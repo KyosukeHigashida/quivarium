@@ -23,9 +23,9 @@ window.wellTest=()=>{
   }
   worst.step=gap(ends[0].p,ends[1].p);worst.turn=norm(V(ends[0].T,ends[1].T,-1));worst.len=abs(ends[1].len-ends[1].want);worst.wells=k==='flat'?1:D.wells.length;out[k]=worst
  }
- // 谷を描き直しても、二台の間隔と向きは変わらない。
+ // ひだを車のそばへ移しても、二台の間隔と向きは変わらない。
  change('hills');duet=true;restart(true);advance(1/rapid());const [a,b]=s.cars,d0=sep(a.q,b.q);
- const meet=()=>{const q={...b.q,probe:true};step(q,.5,0);return sep(a.q,q)},m0=meet();recenter(a.q);out.hills=[abs(sep(a.q,b.q)-d0),abs(meet()-m0),a.q.v,a.q.h];
+ const meet=()=>{const q={...b.q,probe:true};step(q,.5,0);return sep(a.q,q)},m0=meet();moveFolds({u:a.q.u,v:.3,h:.2});out.hills=[abs(sep(a.q,b.q)-d0),abs(meet()-m0),a.q.v,a.q.h];
  // 出発の門は、帰ると裏返しに見える。
  for(const k of ['rp','klein','sphere']){change(k);duet=false;restart(true);const f=D.sign,g=quotient()?twinFrame(f):f;advance(circ()*1.0001/rapid());const n=frame(s.cars[0].q);out[k+'Sign']=dot(n.side,g.side)>0?'same':'flip';out[k+'Up']=dot(n.N,g.N)>.5}
  return out
