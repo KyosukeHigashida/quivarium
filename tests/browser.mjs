@@ -163,7 +163,11 @@ try {
           await fixture.close();
         }
       }
-      if (!scoped) await checkPublicNavigation(browser, base, 375);
+      if (!scoped) {
+        context = `${engine.name()} 375px permanent gallery`;
+        await checkPublicNavigation(browser, base, 375);
+        console.log("PASS", context);
+      }
       for (const width of [1360, 390]) {
         context = `${engine.name()} ${width}px gallery`;
         const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: "reduce" });
