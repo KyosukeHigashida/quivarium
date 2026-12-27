@@ -33,7 +33,7 @@ window.inspectFinish=()=>{
    assert.equal(a.stop.len,0);assert.equal(a.pause.len,0);
    if(reducedMotion==='reduce')assert.equal(a.fast.len,0);
    else assert.ok(a.fast.len>2*a.half.len&&a.half.len>0);
-   assert.deepEqual(a.fast.values,['180','180']);
+   assert.deepEqual(a.fast.values,['300','300']);
    assert.deepEqual(a.fast.needles,[true,false,false]);
    assert.deepEqual(a.turn.needles,[false,true,true]);
    assert.deepEqual(errors,[]);await p.close();console.log(reducedMotion+' OK')

@@ -9,7 +9,7 @@ window.skyTest={advance,car,step,frame,get s(){return s},get key(){return key},g
  for(let k of ['sphere','rp','klein','torus','shell','twin','hills','flat']){
   change(k);duet=!paired();restart(true);
   let c=s.cars[0],o=c.now,other=s.cars[1];
-  const exact=key==='hills'?7:key==='flat'?3:paired()?25:circ();
+  const exact=key==='hills'?7:key==='flat'?3:paired()?45:circ();
   let events=[],prev=null;
   for(let i=0;i<480;i++){
    advance(exact/(480*rapid()));
@@ -28,7 +28,7 @@ window.skyTest={advance,car,step,frame,get s(){return s},get key(){return key},g
    alternate=true;duet=false;restart(true);advance((circ()+1e-6)/rapid());results.meridian=D.lap?.flip;
   }
   if(key==='shell'){
-   inverted=true;restart(true);advance(13/rapid());results.reverse=[D.crossed,s.cars[0].q.sign]
+   inverted=true;restart(true);advance(24/rapid());results.reverse=[D.crossed,s.cars[0].q.sign]
   }
  }
  for(const k of ['flat','sphere','torus','hills','rp','klein']){
@@ -66,13 +66,13 @@ const html=h.replace('return {active,name,start,fit,aboard,advance,render,ui,url
     assert.ok(out.klein.meeting<.0001);assert.equal(out.klein.other,1);assert.equal(out.meridian,false);
     assert.ok(out.twin.events.length>=5&&out.shell.events.length>=5);
     assert.equal(out.reverse[1],-1);
-    const expected=2*2.35*Math.asinh(Math.sinh(7/2.35)*Math.sin(.105/2));
+    const expected=2*3.4*Math.asinh(Math.sinh(7/3.4)*Math.sin(.105/2));
     assert.ok(Math.abs(out.hills.divider-expected)<.0001);
-    assert.ok(Math.abs(out.long-2*2.35*Math.asinh(Math.sinh(24/2.35)*Math.sin(.105/2)))<.0001, 'lateral drive');
+    assert.ok(Math.abs(out.long-2*3.4*Math.asinh(Math.sinh(24/3.4)*Math.sin(.105/2)))<.0001, 'lateral drive');
    }
    const tap=async sel=>{if(width<900)await p.locator(sel).tap();else await p.locator(sel).click()};
    const choose=async k=>{await tap('#worldButton');await tap('[data-dest='+k+']');await p.waitForFunction(k=>land.dataset.place===k,k)};
-   await p.evaluate(()=>{skyTest.distance(8);skyTest.play(true)});
+   await p.evaluate(()=>{skyTest.distance(15.8);skyTest.play(true)});
    await tap('#toBrane');await p.locator('#trace').waitFor();assert.match(await p.locator('#atTitle').innerText(),/一本/);
    await p.locator('#trace').evaluate(e=>{e.value=740;e.dispatchEvent(new Event('input'))});
    assert.match(await p.locator('#whichEdge').innerText(),/朱色/);
@@ -92,7 +92,7 @@ const html=h.replace('return {active,name,start,fit,aboard,advance,render,ui,url
    await tap('#play');await tap('#again');
    if(width===375){
     await tap('#toBrane');await tap('[data-do=watch]');
-    await p.evaluate(()=>skyTest.distance(8));await p.locator('#thread').waitFor();
+    await p.evaluate(()=>skyTest.distance(15.8));await p.locator('#thread').waitFor();
     await tap('[data-do=leave]');await p.goto('http://atlas.test/?world=hills');
     await p.waitForFunction(()=>land.dataset.place==='hills');
     await tap('#look');await tap('[data-do=bridge]');await p.evaluate(()=>skyTest.distance(2));

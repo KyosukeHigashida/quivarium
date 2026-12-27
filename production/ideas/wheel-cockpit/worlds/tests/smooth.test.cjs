@@ -15,8 +15,8 @@ window.glueNow=()=>D.glue;`;
  await p.route('http://w.test/**',r=>r.fulfill({contentType:'text/html',body:html.replace(tail,probe+tail)}));
  await p.goto('http://w.test/?world=rp');await p.waitForFunction(()=>window.gluing);
  for(const [k,off] of [['shell',0],['shell',.12],['twin',0],['twin',.1]]){
-  const r=await p.evaluate(([k,off])=>smoothness(k,6,off),[k,off]);console.log(k,off,r);
-  assert.ok(r.crossed>=1,'筒を抜ける');assert.ok(r.turn<6.5&&r.view<6.5&&r.jump<.03,'筒の途中で跳ねない')
+  const r=await p.evaluate(([k,off])=>smoothness(k,8,off),[k,off]);console.log(k,off,r);
+  assert.ok(r.crossed>=1,'筒を抜ける');assert.ok(r.turn<3.6&&r.view<3.2&&r.jump<.03,'筒の途中で跳ねない')
  }
  const f=await p.evaluate(()=>smoothness('hills',30));console.log('hills',f);assert.ok(f.turn<3&&f.view<2);
  assert.ok(await p.evaluate(()=>folds())<1e-6,'ひだを移しても間隔は同じ');
