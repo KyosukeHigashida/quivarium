@@ -521,6 +521,36 @@ main[data-seat=in] #run #glove{margin:14px auto 20px;padding:0 12px;max-width:10
 #sheet .here{border-left:3px solid #c98a1f;padding-left:12px}#sheet .model{font-size:14px;color:#436267}
 #cosmo #whiteOn{font-size:14px;color:var(--a);text-decoration:underline;text-underline-offset:4px;min-height:40px;margin:-6px 0 10px}
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}#passed{transition:none}}
+/* 乳白色の握り、深い緑の琺瑯、真鍮の縁。操作範囲は元のまま。 */
+#run #helmBox:before{inset:7%;background:radial-gradient(circle,#04172099 0 55%,transparent 69%);box-shadow:0 4px 11px #0009}
+#run #helm .scale{stroke:#f4d89f;stroke-width:1.7;opacity:.78}
+#run #helm .spoke{fill:url(#helmMetal);stroke:#644323;stroke-width:1}
+#run #helm .ring{stroke:url(#helmIvory);stroke-width:14}
+#run #helm.held .ring{stroke:#fff5d7}
+#run #hub,#run #hub:hover{inset:36.5%;border:1px solid #ebc389;background:radial-gradient(ellipse at 33% 17%,#386366,#133c42 44%,#061d27 88%);box-shadow:0 0 0 2px #73502c,0 0 0 3px #fed898,0 2px 6px 3px #0007,inset 0 0 0 2px #0d252c}
+#run #hub .wheels{stroke:#f8da9a}
+#run #hub .open{stroke:#fff3d9}
+main[data-seat=in] #run #dial{background:none}
+#run #dial .ticks{stroke:#ffebbd;opacity:1}
+#run #dial text{font-family:Georgia,"Times New Roman",serif;font-variant-numeric:tabular-nums}
+#run #dial :is(#v0,#v1){font-family:system-ui,sans-serif;font-size:24px;font-weight:600}
+#run #odos{margin-top:3px;gap:9px}
+#run .drums{border-radius:4px;box-shadow:0 0 0 1px #d7b27498,0 1px 5px #000a}
+#run .drums i:not(:last-child){background:linear-gradient(#ae9770,#f9efd8 30%,#fff5df 57%,#c6af87)}
+#run #plate rect{fill:url(#pedalMetal);stroke:#50301d;stroke-width:1.3}
+#run #pedal.down #plate rect{stroke:#fff3be;stroke-width:2}
+#run #plate .ribs{stroke:#203438;stroke-width:4}
+#run #depth{stroke:#ffcc72;stroke-width:4}
+#run #gas .cap{color:#f4e3c2}
+#run #dash{color:#f7e3be}
+#run :is(#toBrane,#again,#look,#play){border:1px solid #d5ad6e;box-shadow:inset 0 0 0 2px #0d1a2066,inset 0 2px 1px #fff4,0 3px 6px #0008}
+#run :is(#toBrane,#again):enabled{background:linear-gradient(155deg,#f8da96,#e9bb68 55%,#ffe0a3);color:#172c2b}
+#run :is(#play,#look){background:linear-gradient(155deg,#25474c,#0d2831 66%);color:#fff1d4}
+#run :is(#play,#look):hover{background:#30545a}
+#run :is(#toBrane,#again,#look,#play):active{box-shadow:inset 0 2px 5px #030b12a1}
+main[data-seat=in] #run :is(#mirrorBar,#seatBtn),#run #bar{box-shadow:inset 0 0 0 1px #deb67d99,0 2px 8px #0007}
+#run #bar{background:#f4ebd8}
+#run #straight[data-on]{background:#f8d48d}
 </style>
 </head>
 <body>
@@ -1701,21 +1731,40 @@ const arcPath=(r,a,b)=>{
 // 計器の色。暗い盤の上では、走行画面の夜の轍と同じ明るい二色を使う。
 const lampL='#6fe0cf',lampR='#ff8d66',lampG='#f0bd55';
 const dialAt=v=>-128+256*min(100,v)/100;
+// 金属の反射は固定の塗りで描く。操舵中はリム全体の変換だけを更新する。
+function fittings(id){
+ return `<defs>
+ <linearGradient id="${id}Metal" x1="0%" y1="0%" x2="86%" y2="100%">
+  <stop stop-color="#83532a"/><stop offset=".16" stop-color="#ffe9b0"/><stop offset=".37" stop-color="#d9a75a"/><stop offset=".54" stop-color="#996129"/><stop offset=".76" stop-color="#f2ca80"/><stop offset=".88" stop-color="#ffe6ac"/><stop offset="1" stop-color="#9f6e37"/>
+ </linearGradient>
+ <radialGradient id="${id}Face" cx=".35" cy=".16" r=".86">
+  <stop stop-color="#285058"/><stop offset=".46" stop-color="#102e35"/><stop offset="1" stop-color="#061720"/>
+ </radialGradient>
+ <linearGradient id="${id}Ivory" x1="0" y1="0" x2=".25" y2="1">
+  <stop stop-color="#fff8e6"/><stop offset=".48" stop-color="#efdfbe"/><stop offset=".9" stop-color="#c8a777"/><stop offset="1" stop-color="#fff2cf"/>
+ </linearGradient></defs>`
+}
 function dashboard(){
- const scale=samples(12,(_,i)=>i*20-120).map(a=>'<path d="M100 3V'+(a%60?8:13)+'" transform="rotate('+a+' 100 100)"/>').join('');
- const spoke='M88 101 34 88Q31 100 34 112L88 109ZM112 101l54-13q3 12 0 24l-54-3ZM93 111l-6 53q13 3 26 0l-6-53Z';
- const ticks=samples(20,(_,i)=>'<path d="M100 14v'+(i%2?5:10)+'" transform="rotate('+F(dialAt(i*5))+' 100 100)"/>').join('');
- const marks=[20,40,60,80].map(v=>{const a=rad(dialAt(v));return txt(100+59*sin(a),105.500-59*cos(a),v*(ch===5&&terrainKey===WILD?PACE:1),16,'#b9cbc6')}).join('');
+ const scale=samples(24,(_,i)=>i*10-120).map(a=>'<path d="M100 2V'+(a%30?6:11)+'" transform="rotate('+a+' 100 100)"/>').join('');
+ const spoke=series(3,i=>`<g transform="rotate(${i*120} 100 100)">
+  <path class="spoke" d="M90 117L110 117 113 169Q100 174 87 169Z"/>
+  <path d="M97 127H103L105 158Q100 161 95 158Z" fill="#12333b" stroke="#ffedbd" stroke-width="1.2"/>
+ </g>`);
+ const grip=series(3,i=>`<g transform="rotate(${i*120} 100 100)"><path d="M91 165Q100 167 109 165L111 183Q100 185 89 183Z" fill="url(#helmMetal)" stroke="#6f4a27"/><circle cx="100" cy="175" r="3.6" fill="#173339" stroke="#ffedbd"/></g>`);
+ const ticks=samples(40,(_,i)=>'<path stroke-width="'+(i%8?i%2?1.2:1.9:3.2)+'" d="M100 15v'+(i%8?i%2?4:8:12)+'" transform="rotate('+F(dialAt(i*2.5))+' 100 100)"/>').join('');
+ const marks=[20,40,60,80].map(v=>{const a=rad(dialAt(v));return txt(100+60*sin(a),106-60*cos(a),v*(ch===5&&terrainKey===WILD?PACE:1),17,'#f4e2b9')}).join('');
  const drum=i=>'<span class="odo" style="--tone:'+(i?lampR:lampL)+'">'+(i?'右':'左')+'<span class="drums" id="odo'+i+'">'+'<i><b>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</b></i>'.repeat(4)+'</span></span>';
  $('deck').innerHTML='<div id="dash">'+
- '<div id="helmBox"><svg id="helm" role="slider" tabindex="0" aria-label="ハンドル" aria-valuemin="-100" aria-valuemax="100" viewBox="0 0 200 200"><g class="scale">'+scale+'</g><path id="bite"/>'+
- '<g id="rim"><circle cx="100" cy="100" r="96" fill="transparent"/><path class="spoke" d="'+spoke+'"/><circle class="ring" cx="100" cy="100" r="74"/><circle class="shine" cx="100" cy="100" r="79"/><path class="mark" d="M94 18.500h12v15h-12z"/></g></svg>'+
+ '<div id="helmBox"><svg id="helm" role="slider" tabindex="0" aria-label="ハンドル" aria-valuemin="-100" aria-valuemax="100" viewBox="0 0 200 200">'+fittings('helm')+'<g class="scale">'+scale+'</g><path id="bite"/>'+
+ '<g id="rim"><circle cx="100" cy="100" r="96" fill="transparent"/>'+spoke+
+ '<circle fill="none" stroke="url(#helmMetal)" stroke-width="21" cx="100" cy="100" r="74"/><circle class="ring" cx="100" cy="100" r="74"/><circle class="shine" cx="100" cy="100" r="79"/>'+grip+'<path fill="url(#helmMetal)" d="M93 16h14v20H93Z"/><path fill="#10313b" d="M96 17h8l-4 15Z"/></g></svg>'+
  '<span id="hub" aria-hidden="true"><svg viewBox="0 0 40 40"><path class="wheels" d="M8 11v18M32 11v18"/><path class="open" d="M8 20h24"/></svg></span></div>'+
- '<div id="cluster"><svg id="dial" viewBox="0 0 200 184" role="img" aria-label="左右の車輪の速さを示す二本の針"><g class="ticks">'+ticks+'</g>'+marks+
- '<path id="wedge"/><path id="needle0" class="needle" fill="'+lampL+'"/><path id="needle1" class="needle" fill="'+lampR+'"/><path id="needleG" class="needle" fill="'+lampG+'"/><circle cx="100" cy="100" r="8" fill="#e9e4d5"/>'+
- '<text id="v0" x="72" y="163" fill="'+lampL+'"></text><text id="v1" x="128" y="163" fill="'+lampR+'"></text>'+txt(100,181,'m/s',12.500,'#9fb5b0')+'</svg>'+
+ '<div id="cluster"><svg id="dial" viewBox="-9 0 218 200.56" role="img" aria-label="左右の車輪の速さを示す二本の針">'+fittings('dial')+
+ '<circle cx="100" cy="100" r="99" fill="url(#dialMetal)" stroke="#654524" stroke-width="1.5"/><circle cx="100" cy="100" r="93" fill="url(#dialFace)" stroke="#4d341d" stroke-width="2"/><circle cx="100" cy="100" r="89" fill="none" stroke="#dbc089" stroke-width="1.1"/><path d="M58 129H142" stroke="#d6ae69" opacity=".7"/><g class="ticks">'+ticks+'</g>'+
+ '<path id="wedge"/><path id="needle0" class="needle" fill="'+lampL+'"/><path id="needle1" class="needle" fill="'+lampR+'"/><path id="needleG" class="needle" fill="'+lampG+'"/><g stroke="#102932" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">'+marks+'</g><circle cx="100" cy="100" r="10" fill="url(#dialMetal)" stroke="#624322"/><circle cx="100" cy="100" r="4.5" fill="#143239" stroke="#ffedc2"/>'+
+ '<text id="v0" x="74" y="154" fill="'+lampL+'"></text><text id="v1" x="126" y="154" fill="'+lampR+'"></text>'+txt(100,176,'m/s',14,'#e6ce9e')+'</svg>'+
  '<div id="odos" aria-hidden="true">'+drum(0)+drum(1)+'</div></div>'+
- '<div id="gas"><svg id="pedal" role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="'+TOP+'" viewBox="0 0 84 160"><rect class="slot" x="6" y="4" width="72" height="152" rx="13"/><path class="depth" d="M14 146V14"/><path id="depth"/><g id="plate"></g></svg><span class="cap">アクセル</span></div></div>';
+ '<div id="gas"><svg id="pedal" role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="'+TOP+'" viewBox="0 0 84 160">'+fittings('pedal')+'<rect x="3" y="2" width="78" height="156" rx="19" fill="url(#pedalMetal)"/><rect x="7" y="6" width="70" height="148" rx="15" fill="url(#pedalFace)" stroke="#432e19" stroke-width="2"/><path stroke="#030e15" stroke-width="9" d="M42 16V144"/><path stroke="#dbb36f" stroke-width="2" d="'+samples(12,(_,j)=>'M63 '+(20+j*10)+'h'+(j%3?5:8)).join('')+'"/><path id="depth"/><g id="plate"></g></svg><span class="cap">アクセル</span></div></div>';
  const el=$('helm'),pedal=$('pedal'),both=ch>=4;
  const angle=e=>{const b=el.getBoundingClientRect();return deg(atan2(e.clientX-b.left-b.width/2,b.top+b.height/2-e.clientY))};
  el.onpointerdown=e=>{
@@ -1785,13 +1834,19 @@ function dashboardDraw(){
    const digit=rest%10;rest=Math.floor(rest/10);turn=digit+carry;carry=digit===9?carry:0
   }
  }
- const y=122-84*helm.gas,h=62-15*helm.gas,ribs=samples(3,t=>'M24 '+F(y-h/2+h*(.2+.6*t))+'h36').join('');
- const token=[round(helm.x*100),locked,F(helm.gas),fixed].join();
+ const y=122-84*helm.gas;
+ const token=[round(helm.x*100),locked,helm.gas,fixed].join();
  if(el.dataset.token===token)return;
  el.dataset.token=token;
- $('plate').innerHTML='<path class="arm" d="M37 '+F(y)+'h10V154H37z"/><rect x="13" y="'+F(y-h/2)+'" width="58" height="'+F(h)+'" rx="9"/><path class="ribs" d="'+ribs+'"/>';
- $('depth').setAttribute('d',helm.gas?'M8.500 146V'+F(146-132*helm.gas):'');
- $('pedal').setAttribute('aria-valuenow',round(helm.gas*TOP));$('pedal').setAttribute('aria-valuetext',helm.gas?'毎秒 '+round(helm.gas*TOP*(ch===5&&terrainKey===WILD?PACE:1))+' メートル':'踏んでいない');
+ // ハンドル操作でペダルを作り直さない。
+ if($('pedal').dataset.gas!==String(helm.gas)){
+  const plate=$('plate');
+  if(!plate.firstChild)plate.innerHTML='<rect x="16" y="-26" width="52" height="52" rx="10"/><path fill="url(#pedalFace)" stroke="#fae2a2" d="M25-21H59Q63-21 63-17V17Q63 21 59 21H25Q21 21 21 17V-17Q21-21 25-21Z"/><path d="M29-12H55M29-4H55M29 4H55M29 12H55" stroke="#edce8d" stroke-width="3" stroke-linecap="round"/>';
+  plate.setAttribute('transform','translate(0 '+F(y)+')');
+  $('depth').setAttribute('d',helm.gas?'M12 141V'+F(141-122*helm.gas):'');
+  $('pedal').dataset.gas=String(helm.gas);
+  $('pedal').setAttribute('aria-valuenow',round(helm.gas*TOP));$('pedal').setAttribute('aria-valuetext',helm.gas?'毎秒 '+round(helm.gas*TOP*(ch===5&&terrainKey===WILD?PACE:1))+' メートル':'踏んでいない')
+ }
  const n=round(helm.x*FULL_TURN);
  el.setAttribute('aria-valuenow',round(helm.x*100));el.setAttribute('aria-valuetext',n?(n>0?'右':'左')+'へ '+abs(n)+' 度':'まっすぐ');
  el.setAttribute('aria-disabled',String(locked));
@@ -3275,6 +3330,10 @@ const bulk=document.createElement('canvas');bulk.id='bulk';bulk.setAttribute('ar
 bulk.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=false});
 bulk.addEventListener('webglcontextrestored',()=>{gl=null;dirty=true});
 land.after(bulk);
+// 速さは100 m/sを1とする走行座標。停止・動きの軽減時には点だけ残す。
+function trailLength(speed,onboard){
+ return speed*(.034+.106*smooth(clamp(speed/(TOP*PACE/100))))*(onboard?1:.25)
+}
 function setupGL(){
  const g=bulk.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
  if(!g)return null;
@@ -3293,6 +3352,36 @@ function setupGL(){
   float w=.5+.5*sin(a*2.+.7*sin(a*3.+uT*.03)),b=.5+.5*sin(a*3.-1.3);
   vec3 c=vec3(.012,.018,.035)+mix(vec3(.13,.42,.44),vec3(.42,.24,.58),w)*(.50*exp(-h*11.)+.13*exp(-h*3.))+vec3(.95,.52,.30)*.22*b*exp(-h*26.);
   o=vec4(c,1.);}`);
+ // 空間に固定した光。目と光の距離によって、同じ速さでも残光の長さが変わる。
+ // 手前と奥の端をそれぞれ透視投影し、見回しても車の本当の進行方向を使う。
+ const grains=make(`in vec4 seed;uniform vec2 uPixels;uniform vec3 uTrail;
+ out vec2 local;out vec3 tint;out float shine;
+ void main(){
+  vec3 p=seed.xyz*vec3(10.,10.,H);
+  p.xy+=10.*floor((uP.xy-p.xy)*.1+.5);
+  vec3 d=p-uP;
+  float r=length(d),z=dot(d,uZ);
+  if(z<.09||r>5.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  vec4 a=see(p),b=see(p+uTrail*(.75+.55*seed.w));
+  vec2 delta=(b.xy/max(b.w,.06)-a.xy/a.w)*uPixels*.5;
+  float len=length(delta);
+  vec2 axis=len>.001?delta/len:vec2(1.,0.);
+  float t=float((gl_VertexID%4)/2),side=float(gl_VertexID%2)*2.-1.;
+  float width=(.84+1.66*seed.w*seed.w)*max(.66,uPixels.y/785.);
+  float run=min(len,.18*uPixels.y);
+  vec2 shift=axis*(t*(run+2.*width)-width)+vec2(-axis.y,axis.x)*side*width;
+  gl_Position=a;gl_Position.xy+=2.*shift/uPixels*a.w;
+  local=vec2(t,side);
+  float motion=smoothstep(.5,4.,run);
+  tint=mix(vec3(.59,.86,1.),vec3(1.,.85,.56),smoothstep(.69,.98,seed.w));
+  shine=(.38+.62*seed.w)*smoothstep(.12,.68,z)*(1.-smoothstep(2.,5.,r));
+  shine*=.46+.63*motion;
+ }`,`in vec2 local;in vec3 tint;in float shine;out vec4 o;
+ void main(){
+  float x=local.x,y=local.y;
+  float glow=exp(-y*y*5.)*smoothstep(0.,.12,x)*(1.-x)*(1.-x);
+  o=vec4(tint*glow*shine,0.);
+ }`);
  const sheet=make(`in vec2 a;uniform vec2 uC;uniform float uB;uniform vec4 uWell[5];uniform vec4 uWave[6];uniform float uSize[6];uniform vec4 uHole[14];uniform vec3 uCar;uniform vec3 uTint[5];uniform highp int uCount;out vec3 warm;out vec2 q;out float dist,deep,rip;
  vec2 wrap(vec2 d){return d-vec2(${WX}.,${WY}.)*floor(d/vec2(${WX}.,${WY}.)+.5);}
  void main(){q=uC+a;deep=0.;warm=vec3(0.);for(int i=0;i<5;i++){vec2 d=wrap(q-uWell[i].xy);warm+=uTint[i]*.34*exp(-dot(d,d)/max(.01,uWell[i].z*uWell[i].z*.32));float k=max(0.,1.-dot(d,d)/max(1e-4,uWell[i].z*uWell[i].z));deep+=uWell[i].w*k*k*k*k;}
@@ -3303,15 +3392,19 @@ function setupGL(){
  tone+`in vec2 q;in float dist,deep,rip;uniform float uB;uniform vec4 uHole[14];uniform highp int uCount;uniform vec2 uPit;uniform float uVeil;in vec3 warm;out vec4 o;
  vec2 wrap(vec2 d){return d-vec2(${WX}.,${WY}.)*floor(d/vec2(${WX}.,${WY}.)+.5);}
  float hash(vec2 p){p=fract(p*vec2(127.31,311.71));p+=dot(p,p+34.23);return fract(p.x*p.y);}
- float stars(vec2 p,float n){p*=n;vec2 i=floor(p),f=fract(p)-.5;float h=hash(i);if(h<.62)return 0.;vec2 k=vec2(hash(i+7.3),hash(i+19.1))-.5;float r=.035+.09*pow(hash(i+3.7),4.);float d=length(f-k*.7),w=max(fwidth(p.x)+fwidth(p.y),1e-4);return smoothstep(r+w*.6,r-w*.3,d)*min(1.,r/w*1.6);}
+ float stars(vec2 p,float n){p*=n;vec2 i=floor(p),f=fract(p)-.5;float h=hash(i);if(h<.62)return 0.;vec2 k=vec2(hash(i+7.3),hash(i+19.1))-.5;float r=.018+.045*pow(hash(i+3.7),4.);float d=length(f-k*.7),w=max(fwidth(p.x)+fwidth(p.y),1e-4);return (1.-smoothstep(r*.22,r+w*.63,d))*min(1.,r/w*1.6);}
  void main(){vec2 s=q;float rim=0.;
   for(int i=0;i<uCount;i++){vec4 h=uHole[i];if(h.z<=0.)continue;vec2 d=q-h.xy;float r=length(d);if(r<h.z)discard;rim+=exp(-(r-h.z)*7.)*h.w;s-=d*(h.z*h.z*1.5)/max(r*r,.01)*exp(-max(0.,r-h.z)*.8);}
   vec2 e=wrap(q-uPit);float r1=length(e);if(r1<1.)discard;float hot=exp(-(r1-1.)*3.2);s-=e*1.9/(r1*r1)*exp(-max(0.,r1-1.)*.6);
   float fog=uVeil*exp(-dist*.135)*smoothstep(0.,.35,dist);vec3 t=uB>.5?VIO:TEAL;
-  float a=max(line(q.x*2.5,.55)*.55,line(q.y*2.5,.55)*.55);a=max(a,max(line(q.x*.5,.95),line(q.y*.5,.95))*.95);a=max(a,line(deep*14.,.6)*step(.02,deep)*.7);
-  vec3 c=t*a*(.75+.8*smoothstep(0.,.05,abs(rip)));
+  float detail=1.-smoothstep(.45,3.9,dist),coarse=1.-smoothstep(1.35,7.8,dist);
+  float fine=max(line(q.x*2.5,.52),line(q.y*2.5,.52));
+  float major=max(line(q.x*.5,.83),line(q.y*.5,.83));
+  float a=max(fine*(.035+.36*detail),major*(.045+.58*coarse));
+  a=max(a,line(deep*14.,.6)*smoothstep(.01,.04,deep)*.68);
+  vec3 c=t*a*(.76+.8*smoothstep(0.,.05,abs(rip)));
   c+=warm;
-  float st=stars(s,2.3)+.6*stars(s+4.7,4.9);c+=mix(vec3(1.),t,.35)*st*1.15;
+  float st=stars(s,2.3)+.55*stars(s+4.7,4.9);c+=mix(vec3(1.),t,.4)*st*.94;
   c+=GOLD*rim*.55+mix(vec3(1.,.42,.16),vec3(.62,.50,1.),uB)*hot*.8+GOLD*min(1.,abs(rip)*9.)*a*1.3;
   float body=.40+.25*smoothstep(0.,.3,deep);o=vec4(c*fog,body*fog);}`);
  const tube=make(`in vec3 aC,aE,aN;in vec2 aS;uniform vec4 uForm;uniform float uLam,uFrom,uLen,uPinch,uSnap;uniform vec3 uShift;uniform vec2 uYaw;uniform float uB;out vec3 n,wp;out vec2 sv;out float dist,cutA;
@@ -3341,6 +3434,15 @@ function setupGL(){
  const indexed=(o,idx)=>{o.idx=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,o.idx);g.bufferData(g.ELEMENT_ARRAY_BUFFER,idx,g.STATIC_DRAW);o.n=idx.length;return o};
  const lattice=(rows,cols)=>{const q=[];for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;q.push(a,b,a+1,a+1,b,b+1)}return new Uint16Array(q)};
  const quad=new Float32Array([-1,-1,1,-1,-1,1,1,1]),skyQuad=array(quad,sky,[['a',2]]),cardQuad=array(quad,card,[['a',2]]);
+ // 乱数列は既存の星空から一度だけ取得。走行中の粒ごとの配列生成は不要。
+ // 一枚のメッシュにまとめ、粒ごとの小さな描画を避ける。
+ const grainCount=1080,seeds=new Float32Array(grainCount*16),faces=new Uint16Array(grainCount*6);
+ for(let i=0;i<grainCount;i++){
+  const k=i*4;
+  for(let j=0;j<4;j++)seeds.set(dust[i],(k+j)*4);
+  faces.set([k,k+1,k+2,k+2,k+1,k+3],i*6)
+ }
+ const fieldStars=indexed(array(seeds,grains,[['seed',4]]),faces);
  // 車の足元ほど細かく、遠くほど粗い円盤。
  const platter=(rings,spokes)=>{const disc=[];for(let i=0;i<=rings;i++){const t=i/rings,r=7*t+33*t**4;for(let j=0;j<=spokes;j++)disc.push(r*cos(j*TAU/spokes),r*sin(j*TAU/spokes))}
   return indexed(array(new Float32Array(disc),sheet,[['a',2]]),lattice(rings,spokes))};
@@ -3364,7 +3466,7 @@ function setupGL(){
  const tints=halo.map(h=>h.split(',').map(x=>x/255));
  // 帯の頂点は、使い回す一つの配列に直に書く。毎コマ新しい配列を作らないので、掃除の引っかかりが出ない。
  let vb=new Float32Array(8*24000),vn=0,quality=1,lens=[1,1];
- const watch={n:0,sum:0,skip:20,was:0,from:0,done:false};
+ const watch={n:0,sum:0,skip:8,was:0,from:0,done:false};
  const use=pr=>{const c=W.view;g.useProgram(pr.p);const a=pr.at;a.uP&&g.uniform3fv(a.uP,c.p);a.uR&&g.uniform3fv(a.uR,c.R);a.uU&&g.uniform3fv(a.uU,c.U);a.uZ&&g.uniform3fv(a.uZ,c.Z);a.uLens&&g.uniform2fv(a.uLens,lens);a.uT&&g.uniform1f(a.uT,W.clock);return a};
  const band=(pts,widthOf,sideOf,color)=>{
   // 帯を三角形の列にする。切れ目は面積 0 の三角形でつなぐ。
@@ -3481,11 +3583,12 @@ function setupGL(){
   drop(o){o.mesh=null},
   // 重い端末では解像度を下げて、動きの滑らかさを守る。下げても速くならないなら原因は別にあるので、元に戻す。
   pace(ms){
-   const m=watch;if(m.done||ms>90||ms<3)return;if(m.skip>0){m.skip--;return}
-   m.sum+=ms;if(++m.n<24)return;
+   // 長いフレームも測定に含める。非表示からの復帰や一度だけの遅れには反応しない。
+   const m=watch;if(m.done||ms>500||ms<3||document.hidden)return;if(m.skip>0){m.skip--;return}
+   m.sum+=min(300,ms);m.n++;if(m.n<12||(m.n<24&&m.sum<55*m.n))return;
    const mean=m.sum/m.n;m.n=m.sum=0;
    if(m.from){if(mean>m.was*.94){quality=m.from;m.done=true;layoutDirty=true;return}m.from=0}
-   if(mean>18.7&&quality>.5){m.from=quality;m.was=mean;quality=max(.45,quality*.8);m.skip=6;layoutDirty=true}
+   if(mean>18.7&&quality>.5){m.from=quality;m.was=mean;quality=max(.52,quality*(mean>55?.68:.8));if(quality===m.from){m.done=true;return}m.skip=5;layoutDirty=true}
   },
   get quality(){return quality},
   fit(){
@@ -3510,7 +3613,7 @@ function setupGL(){
    // 口は床と天井に一つずつ。どちらから見ても同じ喉につながっている。
    for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])for(const z of [0,HOP])drawTube(pitMesh,{...base,len:DEEP,shift:[near.x+i*WX,near.y+j*WY,z]});
    g.depthMask(false);
-   const plate=box?smallplate:wideplate,a=use(sheet);g.bindVertexArray(plate.vao);
+   const plate=box||quality<.7?smallplate:wideplate,a=use(sheet);g.bindVertexArray(plate.vao);
    for(const b of [0,1]){
     const q=place(b,c.p),wells=[],tint=[],holes=[],waves=[],sizes=[];
     for(let i=0;i<5;i++){const m=membranes[b][i];wells.push(...(m?[m[0],m[1],m[2],m[3]]:[0,0,.001,0]));tint.push(...(m?tints[m[6]]:[0,0,0]))}
@@ -3579,14 +3682,13 @@ function setupGL(){
      band(pts,k=>max(.0045,.0032*far)*(k<1||k>n-1?2.1:1),k=>sides[k],()=>[1,.60,.80,glow])
     }
    }
-   if(W.flow){
-    const v=mul(car.now.T,W.flow*.05);
-    for(let i=0;i<70;i++){
-     const d=dust[i],p=[0,1,2].map(k=>{const m=k===2?GAP:7,o=c.p[k];return k===2?d[2]*GAP:o+wrap(d[k]*m-o,m)}),q=V(p,v),b=cross(v,V(p,c.p,-1));if(norm(b)<1e-6||norm(V(p,c.p,-1))<.3)continue;
-     const k=unit(b),dist=norm(V(p,c.p,-1));band([p,q],()=>max(.003,.0016*dist),()=>k,j=>[.8,.93,1,2+.55*(j?1:.05)*exp(-dist*.28)])
-    }
-   }
-   flush();g.bindVertexArray(null);g.disable(g.SCISSOR_TEST)
+   flush();
+   // 低速では点、高速では糸を引く。外から見るときは距離に合わせて控えめにする。
+   const particles=use(grains),exposure=trailLength(W.flow,front);
+   g.uniform2f(particles.uPixels,bw,bh);
+   g.uniform3fv(particles.uTrail,mul(car.now.T,exposure));
+   g.bindVertexArray(fieldStars.vao);g.drawElements(g.TRIANGLES,fieldStars.n,g.UNSIGNED_SHORT,0);
+   g.bindVertexArray(null);g.disable(g.SCISSOR_TEST)
   }
  };
  return api
