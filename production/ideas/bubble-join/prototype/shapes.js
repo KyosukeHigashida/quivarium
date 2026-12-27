@@ -1,0 +1,13 @@
+import { Surface } from "./surface.js";
+const TAU = 2 * Math.PI, unit = p => { const l = Math.hypot(...p); return p.map(x => x / l); };
+function ball(level, half) { const g = (1 + Math.sqrt(5)) / 2, V = [[0, 1, g], [0, 1, -g], [0, -1, g], [0, -1, -g], [1, g, 0], [1, -g, 0], [-1, g, 0], [-1, -g, 0], [g, 0, 1], [-g, 0, 1], [g, 0, -1], [-g, 0, -1]].map(unit); let F = []; for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) if ([[a, b], [b, c], [a, c]].every(([i, j]) => V[i][0] * V[j][0] + V[i][1] * V[j][1] + V[i][2] * V[j][2] > .4)) F.push([a, b, c]); for (let l = 0; l < level; l++) { const m = new Map(), mid = (a, b) => { const k = a < b ? a + "," + b : b + "," + a; if (!m.has(k)) { m.set(k, V.length); V.push(unit([0, 1, 2].map(d => V[a][d] + V[b][d]))); } return m.get(k); }; F = F.flatMap(([a, b, c]) => { const x = mid(a, b), y = mid(b, c), z = mid(a, c); return [[a, x, z], [x, b, y], [z, y, c], [x, y, z]]; }); }
+  if (!half) return { V, F }; const seen = new Map(), id = V.map((p, i) => { const s = p.find(x => Math.abs(x) > 1e-6) < 0 ? -1 : 1, k = p.map(x => (x * s + 0).toFixed(5).replace("-0.00000", "0.00000")).join(); if (!seen.has(k)) seen.set(k, seen.size); return seen.get(k); }), U = [], done = new Set(), G = []; V.forEach((p, i) => { U[id[i]] ??= p; }); for (const f of F) { const g = f.map(i => id[i]), k = [...g].sort((a, b) => a - b).join(); if (!done.has(k)) { done.add(k); G.push(g); } } return { V: U, F: G }; }
+// シュタイナーのローマ曲面。同じ点の表と裏が同じ場所へ行く
+const roman = p => [p[1] * p[2], p[2] * p[0], p[0] * p[1]].map(x => x * 2.15);
+export const LOBES = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(unit).map(n => ({ n, q: n.map(x => x * 2.15 / Math.sqrt(3)) }));
+export function make(kind, h) {
+  let s; if (kind === "ring") { const R = .93, r = .60, A = 56, B = 26, X = [], F = [], v = (i, j) => (i % A) * B + j % B; for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const u = i / A * TAU, w = j / B * TAU, k = R + r * Math.cos(w); X.push(k * Math.cos(u), k * Math.sin(u), r * Math.sin(w)); F.push(v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j), v(i + 1, j + 1), v(i, j + 1)); } s = new Surface(Float64Array.from(X), F, X.slice(0, A * B).fill(1)); return s; }
+  else { const { V, F } = ball(kind === "flip" ? 4 : 3, kind === "flip"); s = new Surface(Float64Array.from(V.flatMap(p => kind === "flip" ? roman(p) : p)), F.flat(), V.map(() => kind === "flip" ? 2 : 0)); if (kind === "flip") return s; }
+  const c = [0, 0, 0]; for (let i = 0; i < s.X.length; i++) c[i % 3] += s.X[i] / s.n; for (let i = 0; i < s.X.length; i++) s.X[i] -= c[i % 3];
+  for (let i = 0; i < 4; i++) s.remesh(h); return s;
+}

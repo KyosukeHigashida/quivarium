@@ -1,10 +1,15 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { KINDS, alone, choose, pose, where, merge, link, bend, add, sub, len, dot, turn, unit, cross, mul } from "./model.js";
-const kinds = Object.keys(KINDS), near = (a, b, e = 1e-6) => assert(len(sub(a, b)) < e, `${a} ${b}`);
-test("くっつく場所は膜の上にある", () => { for (const k of kinds) for (const s of KINDS[k].spots) { let m = 9; for (let i = 0; i <= 200; i++) for (let j = 0; j <= 200; j++) { const [p, n] = KINDS[k].put(i / 200, j / 200); const d = len(sub(p, s.q)); if (d < m) { m = d; if (d < .03) assert(Math.abs(dot(n, s.n)) > .97); } } assert(m < .04, k + m); } });
-test("つなぎ目の輪が両側で重なり、なめらかにつながる", () => { for (const k of kinds) for (const h of kinds) {
-  const a = alone(k, [-3, .3, 0]), b = alone(h, [0, 0, 0]), c = choose(a, b), neck = Math.min(KINDS[k].neck, KINDS[h].neck); assert.equal(c.bad, 0);
-  for (const t of [.2, .6, .9, 1.1, 3]) { const L = link(neck, t), to = pose(a, c.ab, c.as, b, c.bb, c.bs, 2 * L.z, c.q); const ring = (g, x, s, o) => { const K = KINDS[x.kind], e = unit(cross(s.n, [.3, .5, .81])), w = where(g, x); return [0, 1, 2, 3].map(i => { const p = add(s.q, turn([...mul(s.n, Math.sin(i * .7)), Math.cos(i * .7)], mul(e, o))); return add(w.p, turn(w.q, bend(p, s, K, L))); }); };
-    const S = world => ({ c: world.reduce(add).map(x => x / 4) }); void S;
-    const mid = add(turn(b.q, c.bs.q), mul(c.bs.n, L.z)), n = c.bs.n; for (const [g, x, s] of [[to, c.ab, c.as], [b, c.bb, c.bs]]) for (const p of ring(g, x, s, L.inner)) { const d = sub(p, mid); assert(Math.abs(dot(d, n)) < (L.e < 1 ? .03 : 1e-6), "面からずれる " + dot(d, n)); assert(Math.abs(len(d) - L.r) < .03); }
-    if (t === 3) for (const [g, x, s] of [[to, c.ab, c.as], [b, c.bb, c.bs]]) { const p = ring(g, x, s, L.inner)[0], q = ring(g, x, s, L.inner + .002)[0], v = unit(sub(q, p)); assert(Math.abs(dot(v, n)) > .97, k + h + dot(v, n)); } } } });
-test("六つまで続けてくっつけても、ほかの泡に重ならない", () => { let bad = 0; for (let s = 0; s < 12; s++) { let g = alone(kinds[s % 3], [0, 0, 0]); for (let i = 0; i < 5; i++) { const f = i * 2.3 + s, a = alone(kinds[(s + i * (1 + s % 2)) % 3], [5 * Math.cos(f), 3 * Math.sin(f), 0]), c = choose(a, g); bad = Math.max(bad, c.bad); Object.assign(a, pose(a, c.ab, c.as, g, c.bb, c.bs, .12, c.q)); c.ab.joints.push({ spot: c.as }); c.bb.joints.push({ spot: c.bs }); g = merge(a, g); } assert.equal(g.list.length, 6); near(g.list.reduce((s, x) => add(s, x.p), [0, 0, 0]), [0, 0, 0]); } assert(bad < 4, "重なり " + bad); console.log("最大の重なり", bad / 20); });
+import test from "node:test"; import assert from "node:assert/strict";
+import { alone, plan, unite, task, turn, add, dot, gap, link, STILL } from "./model.js"; import { Surface, settle } from "./surface.js";
+const CHI = { sphere: 2, ring: 0, flip: 1 };
+const open = s => { let k = 0; for (const e of s.E.values()) if (e[1] < 0) k++; return k; };
+const run = g => { let f, n = 0; for (f of settle(Surface, task(g.s))) n++; const s = new Surface(Float64Array.from(f.B), [...f.F], f.tag); return { ...g, s, n }; };
+const box = s => { const c = [0, 0, 0]; for (let i = 0; i < s.X.length; i++) c[i % 3] += s.X[i] / s.n; let lo = 9, hi = 0; for (let i = 0; i < s.X.length; i += 3) { const r = Math.hypot(s.X[i] - c[0], s.X[i + 1] - c[1], s.X[i + 2] - c[2]); lo = Math.min(lo, r); hi = Math.max(hi, r); } return [lo, hi]; };
+const join = (a, b) => { const j = plan(a, b); assert.ok(j, "窓が切れる"); return unite(j); };
+const sane = (g, kinds) => { assert.equal(open(g.s), 0); assert.equal(g.s.chi, kinds.reduce((s, k) => s + CHI[k] - 2, 2)); assert.equal(g.s.two, !kinds.includes("flip")); assert.ok(g.s.X.every(Number.isFinite)); };
+for (const [x, y] of [["sphere", "sphere"], ["sphere", "ring"], ["ring", "ring"], ["sphere", "flip"], ["ring", "flip"], ["flip", "flip"]]) test(`${x} と ${y} がつながり、落ちついても種類が変わらない`, () => {
+  const a = alone(x, [-2, .2, 0], [.1, .2, .3, .927]), b = alone(y, [1.5, 0, 0]), g = join(a, b); sane(g, [x, y]); const e = run(g); sane(e, [x, y]);
+  const [lo, hi] = box(e.s); console.log(x, y, "steps", e.n, "n", e.s.n, "r", lo.toFixed(2), hi.toFixed(2)); if (x === "sphere" && y === "sphere") assert.ok(hi / lo < 1.04, "まるに戻る"); assert.ok(hi < 3.2);
+});
+test("落ちついた泡にも続けてくっつけられる", () => { let g = alone("sphere", [0, 0, 0]); const all = ["sphere"]; for (const k of ["ring", "flip", "ring", "flip", "sphere", "ring"]) { all.push(k); const f = all.length * 1.3; g = run(join(g, alone(k, add(g.p, [4 * Math.cos(f), 4 * Math.sin(f), 0]), [.3, .1, .2, .927]))); sane(g, all); g.R = box(g.s)[1]; console.log(all.length, g.n, g.s.n, g.R.toFixed(2)); } });
+test("近さは、離れていれば正、重なれば 0", () => { const a = alone("sphere", [0, 0, 0]); assert.ok(gap(a, alone("sphere", [2.5, 0, 0])) > .3); assert.equal(gap(a, alone("sphere", [.4, 0, 0])), 0); });
+test("ふるえは STILL までにおさまる", () => { const a = link(.4, STILL), b = link(.4, 99); assert.ok(Math.abs(a.r - b.r) < .001 && Math.abs(a.z - b.z) < .001); });
