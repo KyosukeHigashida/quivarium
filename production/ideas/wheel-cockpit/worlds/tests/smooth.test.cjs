@@ -9,7 +9,11 @@ const probe=String.raw`window.smoothness=(k,sec,off)=>{change(k);duet=k==='hills
  return {turn,view,jump,crossed}};
 window.gluing=k=>{change(k);restart(true);let same=0,open=0;for(let i=0;i<400;i++){const u=i*2.4,v=k==='rp'?asin(2*(i+.5)/400-1):i*1.7,x=raise(k==='rp'?mul(ball(u,v),radius(0)):tor(u,v,radius(0)),0);same=max(same,gap(warp(x,1),warp(twinPoint(x),1)));open=max(open,gap(warp(x,0),mul(x,shrink())),gap(warp(x,1e-6),warp(x,0)))}return {same,open}};
 window.folds=()=>{change('hills');duet=true;restart(true);let e=0;for(let i=0;i<300;i++){advance(1/60)}const a=s.cars[0].q,b=s.cars[1].q,d=sep(a,b);moveFolds({u:a.u,v:.3,h:.2});return abs(sep(a,b)-d)};
-window.glueNow=()=>D.glue;`;
+window.glueNow=()=>D.glue;
+// 車が画面の中に残るか。急な旋回と、筒の出入りで、車の中心の位置を測る。
+window.framing=(k,sec,turnBy,gas)=>{change(k);restart(true);play=true;if(gas)go(gas);steer(turnBy);let x=0,low=-1e9,high=1e9,over=0;
+ for(let i=0;i<sec*60;i++){gear?.();advance(1/60);s.age+=1/60;seatCamera(1/60);W.view=W.seat;c=gx;onboardCar(gx,ride);x=max(x,abs(seat.carX));low=max(low,seat.carY);high=min(high,seat.carY)}
+ steer(0);return {x:x/seat.wide,low:low/444,high:high/444,foot:1-seat.foot/444}};`;
 (async()=>{
  const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('http://w.test/**',r=>r.fulfill({contentType:'text/html',body:html.replace(tail,probe+tail)}));
@@ -17,6 +21,10 @@ window.glueNow=()=>D.glue;`;
  for(const [k,off] of [['shell',0],['shell',.12],['twin',0],['twin',.1]]){
   const r=await p.evaluate(([k,off])=>smoothness(k,8,off),[k,off]);console.log(k,off,r);
   assert.ok(r.crossed>=1,'筒を抜ける');assert.ok(r.turn<3.6&&r.view<3.2&&r.jump<.03,'筒の途中で跳ねない')
+ }
+ for(const [k,t] of [['shell',0],['twin',0],['shell',1],['sphere',1],['rp',-1],['flat',1]]){
+  const r=await p.evaluate(([k,t])=>framing(k,16,t,60),[k,t]);console.log('車の位置',k,t,r);
+  assert.ok(r.x<.33,'横に切れない');assert.ok(r.low<r.foot+.01&&r.high>.2,'縦に切れない')
  }
  const f=await p.evaluate(()=>smoothness('hills',30));console.log('hills',f);assert.ok(f.turn<3&&f.view<2);
  assert.ok(await p.evaluate(()=>folds())<1e-6,'ひだを移しても間隔は同じ');

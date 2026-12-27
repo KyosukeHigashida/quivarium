@@ -385,9 +385,7 @@ main[data-page="5"][data-land=branes] #bulk{display:block}main[data-land=branes]
 html{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #notes,#cosmo{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}#notes summary,#cosmo summary{user-select:none;-webkit-user-select:none}
 /* 計器の見方 */
-#guide{margin:18px 0 6px;grid-column:1/-1}#guide h2{font-size:18px;margin-bottom:4px}#parts button{font-size:13px;min-height:40px}
-#meaning{min-height:5.1em;font-size:14.5px;border-left:3px solid var(--g);padding-left:12px;margin-top:8px}
-#dash .lit{filter:drop-shadow(0 0 5px #ffe08a) drop-shadow(0 0 12px #f0bd55)!important}#cab.lit{box-shadow:inset 0 0 0 4px #f0bd55}
+#guide{margin:14px 0 4px;border-top:1px solid #bfaa7a42;padding-top:4px}#guide summary{min-height:44px;display:flex;align-items:center;gap:8px;color:#eccb91;font-size:14.5px;cursor:pointer}#guide dl{display:grid;grid-template-columns:max-content 1fr;gap:9px 16px;margin:4px 0 12px;font-size:14px;line-height:1.75}#guide dt{color:#f0d9a8;font-weight:600}#guide dd{margin:0;color:#c9d8d8}
 #cab,#mirrorBar,#glove{display:none}
 #seatBtn{position:absolute;z-index:3;right:max(14px,calc(50% - 50vw + 14px));bottom:62px;background:var(--ink);color:var(--white);border-radius:99px;padding:0 20px;font-size:14px;font-weight:600;min-height:44px;box-shadow:0 3px 12px #0005}
 #seatBtn:hover{background:var(--a);color:var(--white)}
@@ -424,24 +422,14 @@ main[data-seat=in] .pick button[aria-pressed=true]{background:#dbe5dc;border-col
 main[data-seat=in] #run #routes #terrains button[aria-pressed=true]{background:#dbe5dc;color:#142f37}
 main[data-seat=in] button.example{color:var(--ink);border-color:#4c6c72;background:none}
 main[data-seat=in] .primary{background:#f0bd55;color:#142f37}
-main #glove{display:block;margin:12px auto 0;max-width:860px}
-#gloveBtn{width:100%;min-height:52px;border-radius:12px;background:#18353e;box-shadow:inset 0 1px 0 #ffffff1c,inset 0 -2px 0 #0004;color:#dfe8e0;font-size:14px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:9px}
-#gloveBtn[aria-expanded=true]{border-radius:12px 12px 0 0}#gloveBtn:hover{color:#fff}
-#gloveBtn svg{color:#f0bd55;order:1}#gloveBtn[aria-expanded=true] svg{transform:rotate(180deg)}
 :is(#notes,#cosmo) .lead{font-size:16px;line-height:1.95;max-width:38em}:is(#notes,#cosmo) .more>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--a);font-size:15px;list-style:none}.more>summary::-webkit-details-marker{display:none}.more>summary:after{content:"";width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.more[open]>summary:after{transform:translateY(2px) rotate(225deg)}:is(#notes,#cosmo) .more h3{font-size:17px;margin:8px 0}
 main :is(#gloveBody,#garage){--paper:#f6f4ee;--ink:#142f37;--dim:#436267;--line:#c9cec5;--a:#005967;--b:#b63c1e;--g:#8c5816;--white:#fffef9;color:var(--ink)}
 main[data-seat=in] #garage .bay button[aria-pressed=true]{background:#e2ebe6}
-#gloveBody{background:#f6f4ee;padding:18px clamp(16px,4%,40px) 8px;border-radius:0 0 12px 12px}
 main[data-seat=in] #gloveBody :is(#title,#intro){display:block!important}main[data-seat=in] #gloveBody #task{min-height:0}
-main[data-seat=in] #gloveBody .pick button[aria-pressed=true]{background:#142f37;border-color:#142f37;color:#fffef9}
-main[data-seat=in] #gloveBody .primary{background:#142f37;color:#fffef9}
-main[data-seat=in] #gloveBody button.example{color:#124849;border-color:#96aaa5}
-main[data-seat=in] #run #gloveBody .foot{max-width:none;margin:14px 0 0}
 #hub{pointer-events:none}
 @media(max-width:740px){
  main[data-seat=in] #cab{height:clamp(270px,47svh,460px)}
  main[data-seat=in] #run #deck{margin-top:-10px}
- #meaning{min-height:6.8em;font-size:14px}#parts button{flex:1 0 30%}
  #seatBtn{bottom:54px}
 }
 @media(orientation:landscape) and (max-height:520px){main[data-seat=in] #cab{height:74svh;min-height:240px}}
@@ -489,11 +477,12 @@ main[data-seat=in] #run :is(#mirrorBar,#seatBtn):hover{background:#1d4650}
 main[data-view=in] #run #seatBtn,main[data-view=out] #run #mirrorBar{display:none!important}main[data-view=out] #run #seatBtn{display:flex}
 main[data-view=out] #run #views{position:absolute;z-index:4;right:10px;bottom:calc(100svh - 112px);width:max-content}
 #place,#straight,#passed{position:absolute;z-index:3;pointer-events:none}
+#hint{position:absolute;z-index:3;pointer-events:none;left:50%;top:142px;transform:translateX(-50%);width:max-content;max-width:88%;padding:9px 20px;border-radius:12px;background:#0b2128dd;color:#f7ebd0;font-size:15px;line-height:1.6;text-align:center;transition:opacity .5s}#hint span{white-space:nowrap}#hint[data-off],#passed[data-on]~#hint,main[data-view=out] #hint{opacity:0}
+#run :is(#cab,#land){transition:transform .28s ease-out}#run.choosing :is(#cab,#land){transform:translateY(calc(-1*var(--lift,0px)))}
 #place{left:16px;top:70px;color:#e4f6ef;font-size:13px;text-shadow:0 1px 4px #000}
-#straight{left:10px;top:96px;min-width:8.4em;padding:5px 14px;border-radius:99px;background:#0b2128b0;color:#c2d1cd;font-size:14px;line-height:1.5;text-align:center;font-variant-numeric:tabular-nums}
+#straight{left:10px;top:96px;min-width:6.2em;padding:5px 14px;border-radius:99px;background:#0b2128b0;color:#c2d1cd;font-size:14px;line-height:1.5;text-align:center;font-variant-numeric:tabular-nums}
 #straight[data-on]{color:#142f37;background:#ffce69;font-weight:600}
 #passed{left:50%;top:142px;transform:translateX(-50%);width:max-content;max-width:88%;padding:9px 20px;border-radius:12px;background:#0b2128dd;color:#ffd98a;font-size:17px;font-weight:600;line-height:1.5;text-align:center;opacity:0;transition:opacity .45s}#passed[data-on]{opacity:1}
-main[data-seat=in] #run #glove{margin:14px auto 20px;padding:0 12px;max-width:1040px}
 @media(max-width:375px){main[data-seat=in] #helmBox{width:min(100%,122px)}#run :is(#toBrane,#play,#again,#look){font-size:13px}}
 @media(min-width:900px){
  main[data-seat=in] #run .stage aside{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,520px) minmax(0,1fr);gap:9px 26px;padding:0 24px 18px;align-items:end}
@@ -509,9 +498,10 @@ main[data-seat=in] #run #glove{margin:14px auto 20px;padding:0 12px;max-width:10
 @media(orientation:landscape) and (max-height:520px){main[data-seat=in] #run .stage{min-height:300px}main[data-seat=in] #helmBox{width:112px}main[data-seat=in] #cluster{width:124px}main[data-seat=in] #pedal{width:54px}}
 /* 横長の小画面では、車が隠れないよう既存の横並び用の配置を使う。 */
 @media(orientation:landscape) and (min-width:560px) and (max-width:899px) and (max-height:520px){
- main[data-view] #run .stage aside{max-width:none;grid-template-columns:1fr minmax(280px,340px) 1fr;gap:6px;padding:0 8px max(8px,env(safe-area-inset-bottom));align-items:end}
- main[data-view] #run aside>#deck{grid-column:2;grid-row:1/4}
- main[data-view] #run aside>:is(#controls,#look,#travel){grid-column:3;justify-self:end;width:min(140px,100%)}
+ main[data-view] #run .stage aside{max-width:none;grid-template-columns:1fr 140px;gap:6px 16px;padding:0 8px max(8px,env(safe-area-inset-bottom));align-items:end}
+ main[data-view] #run aside>#deck{grid-column:1;grid-row:1/4}main[data-view] #run #dash{grid-template-columns:104px 116px 1fr 54px;gap:10px}main[data-view] #run #gas{grid-column:4}
+ main[data-view] #run aside>:is(#controls,#look,#travel){grid-column:2;justify-self:end;width:140px}
+ #hint{top:66px;font-size:14px;padding:5px 14px}.bay button b{font-size:10.5px;letter-spacing:-.03em}
  main[data-view] #run aside>#look{grid-row:1}main[data-view] #run aside>#controls{grid-row:2}main[data-view] #run aside>#travel{grid-row:3}
 }
 #sheet .deeper{min-height:44px;color:#005967;font-weight:600;text-decoration:underline;text-underline-offset:4px}
@@ -521,7 +511,7 @@ main[data-seat=in] #run #glove{margin:14px auto 20px;padding:0 12px;max-width:10
 #sheet input{width:100%;height:40px}#bendWord{font-weight:600;min-height:1.8em;text-align:center}
 #sheet .here{border-left:3px solid #c98a1f;padding-left:12px}#sheet .model{font-size:14px;color:#436267}
 #cosmo #whiteOn{font-size:14px;color:var(--a);text-decoration:underline;text-underline-offset:4px;min-height:40px;margin:-6px 0 10px}
-@media(prefers-reduced-motion:reduce){#sheet{animation:none}#passed{transition:none}}
+@media(prefers-reduced-motion:reduce){#sheet{animation:none}#passed,#hint,#run :is(#cab,#land){transition:none}}
 /* 乳白色の握り、深い緑の琺瑯、真鍮の縁。操作範囲は元のまま。 */
 #run #helmBox:before{inset:7%;background:radial-gradient(circle,#04172099 0 55%,transparent 69%);box-shadow:0 4px 11px #0009}
 #run #helm .scale{stroke:#f4d89f;stroke-width:1.7;opacity:.78}
@@ -560,7 +550,7 @@ main[data-surface] #run #bulk{display:none!important}
 #run #worldButton svg{width:27px;height:27px;fill:none;stroke:#efcf8d;stroke-width:1.35}
 #run #worldButton i{border:solid #eac582;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);width:6px;height:6px;margin:-4px 2px 0 3px}
 #run :is(#worldButton,#dive):hover{background:#21515c}
-#run #dive{position:absolute;z-index:4;right:10px;top:122px;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:28px;border:1px solid #dfbe82b3;box-shadow:inset 0 0 0 2px #0a182b,0 2px 8px #0006;background:linear-gradient(155deg,#183942f5,#081824f5);color:#ffe0a3;font-size:13px;font-weight:600}@media(max-width:899px) and (min-height:521px){main[data-seat=in] #run:has(#dive:not([hidden])) #passed{top:178px}}#run #dive[hidden],main[data-view=out] #run #dive{display:none}
+#run #dive{position:absolute;z-index:4;right:10px;top:122px;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:28px;border:1px solid #dfbe82b3;box-shadow:inset 0 0 0 2px #0a182b,0 2px 8px #0006;background:linear-gradient(155deg,#183942f5,#081824f5);color:#ffe0a3;font-size:13px;font-weight:600}@media(max-width:899px) and (min-height:521px){main[data-seat=in] #run:has(#dive:not([hidden])) #passed{top:178px}main[data-seat=in] #run:has(#dive:not([hidden])) #hint{top:178px}}#run #dive[hidden],main[data-view=out] #run #dive{display:none}
 main[data-view=out] #run #worldButton{top:119px}
 main[data-surface] #run #toBrane[data-returned]{box-shadow:0 0 15px #efbb626b,inset 0 0 0 2px #f9e3af;border-color:#fbde82}
 main[data-surface] #run #place{white-space:nowrap}
@@ -623,16 +613,13 @@ main[data-surface] #run #passed{pointer-events:none}
 #sheet,#atlantic,main #gloveBody{--paper:#0c1c29;--ink:#f3e6c8;--dim:#b9cccc;--line:#4a5a5c;--a:#f0cf90;--b:#ff9d78;--g:#ffd27c;--white:#0c1c29}
 #sheet{inset:0;margin:auto;width:min(94vw,540px);height:fit-content;max-height:92svh;padding:20px 22px 24px;border-radius:26px;border:1px solid #c49b60a8;background:radial-gradient(ellipse at 80% 5%,#1d3b4563,transparent 70%),linear-gradient(135deg,#101f2d,#061219);color:#f7ebd0;box-shadow:0 0 0 100vmax #010811c9,inset 0 0 0 4px #07151e,inset 0 0 0 5px #dcb47730;font-size:15px}
 #sheet[hidden]{display:none}#sheet .top{border-bottom:1px solid #b3986d60;padding-bottom:10px;margin-bottom:12px}#sheet h2{font:500 21px/1.4 'Hiragino Mincho ProN','Yu Mincho',serif;letter-spacing:.07em;color:#f5dfb7}
-#sheet #shutLook{color:#f6d69a}#sheet b{color:#ffe7b4;font-weight:600}#sheet .here{border-left-color:#e0b46a}#sheet .model{color:#a9c0c2}#sheet input{accent-color:#ecc371}
+#sheet #shutLook{width:44px;flex:none;border-radius:50%;border:1px solid #e4c28e66;font:300 24px/1 sans-serif;color:#faf0d9}#sheet .top{padding-bottom:13px;border-bottom:1px solid #b3986d60;margin-bottom:14px}#sheet b{color:#ffe7b4;font-weight:600}#sheet .here{border-left-color:#e0b46a}#sheet .model{color:#a9c0c2}#sheet input{accent-color:#ecc371}
 :is(#sheet,#atlantic) #cosmo{margin:18px 0 0;border-top:1px solid #b3986d60;padding-top:16px;max-width:none}
 :is(#sheet,#atlantic) #cosmo h2{font:500 18px/1.6 'Hiragino Mincho ProN','Yu Mincho',serif;color:#f5dfb7;letter-spacing:.05em}
 :is(#sheet,#atlantic) #cosmo .shelf{grid-template-columns:1fr;gap:10px}
 :is(#sheet,#atlantic) #cosmo :is(p,.lead){font-size:14.5px;line-height:1.95;letter-spacing:0;margin:0 0 12px}:is(#sheet,#atlantic) #cosmo h3{font-size:15px;color:#f0d9a8}
 :is(#sheet,#atlantic) #cosmo details{border-block:0;border-top:1px solid #bfaa7a42;margin:10px 0 0;padding:6px 0 0}:is(#sheet,#atlantic) #cosmo summary{color:#eccb91;min-height:44px;display:flex;align-items:center;gap:8px}
-main #gloveBody{background:linear-gradient(150deg,#101f2d,#07141c);color:var(--ink)}
-main[data-seat=in] #gloveBody .pick button{color:#e9dfc6}main[data-seat=in] #gloveBody .pick button[aria-pressed=true]{background:#e9c27a;border-color:#e9c27a;color:#142a33}
-main[data-seat=in] #gloveBody .primary{background:#e9c27a;color:#142a33}
-#views button[hidden]{display:none}@media(max-width:899px){main[data-view=out][data-surface] #run #place{top:124px}main[data-view=out][data-surface] #run #straight{top:142px}}main[data-view=out] #run #views button{padding:0 9px;font-size:13px}
+#views button[hidden]{display:none}@media(max-width:899px) and (min-height:521px){main[data-view=out] #run #straight{top:126px}main[data-view=out] #run #place{top:168px}main[data-view=out] #run #passed{top:198px!important}}main[data-view=out] #run #views button{padding:0 9px;font-size:13px}
 </style>
 </head>
 <body>
@@ -675,8 +662,8 @@ main[data-seat=in] #gloveBody .primary{background:#e9c27a;color:#142a33}
 <article id="notes"></article>
 <section id="cosmo" hidden></section>
 <div class="sr" role="status" id="notice"></div>
-<section id="sheet" role="dialog" aria-label="解説" hidden>
- <div class="top"><h2>見るのは、はしご</h2><button id="shutLook" type="button">とじる</button></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-label="解説" hidden>
+ <div class="top"><h2>見るのは、はしご</h2><button id="shutLook" type="button" aria-label="閉じる">×</button></div>
  <p>車の通る道に、はしごが見えます。横木は、車が同じだけ進むたびに一本。<b>左右の間隔がそろっていれば、車はまっすぐ進んでいます。</b></p>
  <svg id="ladder" viewBox="0 0 600 210" role="img" aria-label="左右の轍と横木"></svg>
  <p id="bendWord"></p>
@@ -3104,7 +3091,7 @@ function rideDisplay(skip){
  if(terrainKey===WILD){
    const air=s.cars[0].site.kind!=='sheet',even=speeds[0]===speeds[1]&&helm.v>1;
    $('straight').toggleAttribute('data-on',even&&play);
-   set('straight',even?'まっすぐ '+round((s.dist-(s.from??0))*10)*10+' m':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
+   set('straight',even?'まっすぐ':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
    if($('passed').hasAttribute('data-on')&&!(s.age-s.saidAt<4.5))$('passed').removeAttribute('data-on');
    land.closest('main').toggleAttribute('data-rest',!play);
    set('task','頭の上の膜へ渡ろう。弦を飛ばすと、道の先に口が開く。');
@@ -3346,7 +3333,7 @@ function passage(car,straight){
  const h=s.hole;s.hole=null;s.home=site.b;
  if(!h||(s.from??0)>h.d)return;
  if(h.site.kind==='arch'){if(s.dist-h.d>h.site.S*.8)arrive('一度も曲がらずに、同じ宇宙の別の場所へ')}
- else arrive(h.b===site.b?'一度も曲がらずに、元の宇宙へ戻った':'一度も曲がらずに、となりの宇宙へ')
+ else arrive('一度も曲がらずに、'+(h.b===site.b?'入ってきた口へ戻った':site.b?'となりの宇宙へ':'元の宇宙へ戻った'))
 }
 function arrive(text){set('passed',text);s.said=s.dist;s.saidAt=s.age;$('passed').dataset.on='';announce(text)}
 function wildAdvance(dt){
@@ -3815,7 +3802,7 @@ cab.append(bulk,glass);
 for(const [b,id] of [[mirrorBar,'mirrorBar'],[seatBtn,'seatBtn']]){b.type='button';b.id=id}
 mirrorBar.textContent='外から見る';seatBtn.textContent='運転席に座る';
 land.before(cab);art.after(mirrorBar,seatBtn);
-seatBtn.insertAdjacentHTML('afterend','<span id="place" aria-hidden="true"></span><span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><button id="look" type="button" aria-haspopup="dialog">解説</button>');
+seatBtn.insertAdjacentHTML('afterend','<span id="place" aria-hidden="true"></span><span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><span id="hint">輪を回すと曲がる。手を離すと、<span>まっすぐ走る。</span></span><button id="look" type="button" aria-haspopup="dialog">解説</button>');
 // 「どこを見る？」。開いているあいだ車は止まり、閉じると続きを走る。
 const HERE={
  sheet:'<b>くぼみのそばで、手を離してみる。</b>はしごの左右はそろったまま、行き先だけが変わっていきます。曲がっているのは、車ではなく地面です。',
@@ -3828,10 +3815,10 @@ function openLook(on){
  if($('sheet').hidden!==on)return;
  if(on&&surfaceAtlas.active()){surfaceAtlas.help();return}
  if(on){resume=play;play=false;letGo();$('here').innerHTML=HERE[s.cars[0].site.kind];$('tryBend').value=0;tryLadder(0)}else play=resume;
- $('sheet').hidden=!on;dirty=true;if(on)$('sheetMore').append($('cosmo'));else shelve();$(on?'shutLook':'look').focus({preventScroll:true})
+ $('sheet').hidden=!on;for(const e of $('run').children)if(e.id!=='sheet')e.inert=on;dirty=true;if(on)$('sheetMore').append(guide,$('cosmo'));else shelve();$(on?'shutLook':'look').focus({preventScroll:true})
 }
 // くわしい解説は一つだけ持ち、ポップを開いている間はその中へ移す。
-function shelve(){const a=$('gloveBody');if($('cosmo').parentNode!==a)a.insertBefore($('cosmo'),a.querySelector('.foot'))}
+function shelve(){$('gloveBody').append(guide,$('cosmo'))}
 function tryLadder(x){
  const bend=x*.0052,half=30,gap=32,at=d=>{const h=bend*d;return bend?[Math.sin(h)/bend,(1-Math.cos(h))/bend,h]:[d,0,0]};
  const side=(d,k)=>{const [a,b,h]=at(d);return F(300+a+k*half*Math.sin(h))+' '+F(105+b-k*half*Math.cos(h))};
@@ -3839,35 +3826,28 @@ function tryLadder(x){
  $('ladder').innerHTML='<g transform="translate(0 '+F(-(at(8*gap)[1])*.5)+')">'+samples(16,t=>'<path d="M'+side((2*t-1)*8*gap,1)+'L'+side((2*t-1)*8*gap,-1)+'"/>').join('').replace(/<path/g,'<path fill="none" stroke-width="'+(gold?5:3.5)+'" stroke="'+(gold?'#ffce69':'#d6f1ec')+'"')+'<path d="'+rail(1)+'" fill="none" stroke="#6fe0cf" stroke-width="5"/><path d="'+rail(-1)+'" fill="none" stroke="#ff8d66" stroke-width="5"/></g>';
  set('bendWord',!x?'左右の間隔は同じ。まっすぐ。':x>0?'左の間隔が広い。右へ曲がっている。':'右の間隔が広い。左へ曲がっている。')
 }
-$('look').onclick=()=>openLook(true);$('shutLook').onclick=()=>openLook(false);
+// 最初の一言。運転に触れるか、少し走ると消える。
+const hush=()=>{$('hint').dataset.off=''};setTimeout(hush,8000);$('deck').addEventListener('pointerdown',hush);$('deck').addEventListener('keydown',hush);
+$('look').onclick=()=>openLook(true);document.addEventListener('pointerdown',e=>{if(!$('sheet').hidden&&!e.target.closest('#sheet')){e.preventDefault();openLook(false)}});$('shutLook').onclick=()=>openLook(false);
 $('tryBend').oninput=e=>{const v=+e.target.value;tryLadder(abs(v)<6?0:v/100)};
 window.addEventListener('keydown',e=>{if(e.key==='Escape')openLook(false)});
 const glove=document.createElement('section');glove.id='glove';
-glove.innerHTML='<button id="gloveBtn" type="button" aria-expanded="false" aria-controls="gloveBody"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 5.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>くわしく</button><div id="gloveBody" hidden></div>';
-// 計器の見方。選んだ部分が盤の上で光る。
+glove.hidden=true;glove.innerHTML='<div id="gloveBody"></div>';
+// 計器の見方。解説の中に置く。
 const manual=[
- ['針','#needle0,#needle1,#needleG,#wedge','青緑の針は左の車輪、朱色の針は右の車輪の速さ。二本の開きが、曲がりの強さになる。まっすぐ走ると重なって、金色の一本になる。'],
- ['数字','#v0,#v1','文字盤の下の数字は、いまの速さ。左が左の車輪、右が右の車輪で、一秒に何メートル進むかを表す。'],
- ['距離計','#odos','走り出してから、それぞれの車輪が転がった長さ。曲がると、外側の車輪だけが余計に進む。'],
- ['ハンドル','#helmBox','輪をつかんで回す。外側の車輪が速くなり、反対側が遅くなる。手を離すと、左右の速さがそろう。'],
- ['アクセル','#gas','上へ押した深さで止まり、その速さで走り続ける。下へ戻すと止まる。'],
- ['点線','#cab','窓の外の点線は、今のハンドルのまま進んだとき、左右の車輪が通る道。']
+ ['針','青緑の針は左の車輪、朱色の針は右の車輪の速さ。二本の開きが、曲がりの強さになる。まっすぐ走ると重なって、金色の一本になる。'],
+ ['数字','文字盤の下の数字は、いまの速さ。左が左の車輪、右が右の車輪で、一秒に何メートル進むかを表す。'],
+ ['距離計','走り出してから、それぞれの車輪が転がった長さ。曲がると、外側の車輪だけが余計に進む。'],
+ ['ハンドル','輪をつかんで回す。外側の車輪が速くなり、反対側が遅くなる。手を離すと、左右の速さがそろう。'],
+ ['アクセル','上へ押した深さで止まり、その速さで走り続ける。下へ戻すと止まる。'],
+ ['点線','窓の外の点線は、今のハンドルのまま進んだとき、左右の車輪が通る道。']
 ];
-const guide=document.createElement('section');guide.id='guide';
-guide.innerHTML='<h2>計器の見方</h2>'+pick('parts',manual.map(m=>m[0]))+'<p id="meaning" aria-live="polite">知りたい部分を選ぶと、盤の上で光る。</p>';
-function light(i){
- for(const e of document.querySelectorAll('.lit'))e.classList.remove('lit');
- select('parts',i);set('meaning',i<0?'知りたい部分を選ぶと、盤の上で光る。':manual[i][2]);
- if(i>=0){for(const e of document.querySelectorAll(manual[i][1]))e.classList.add('lit')}
-}
-function openGlove(on){
- $('gloveBody').hidden=!on;$('gloveBtn').setAttribute('aria-expanded',String(on));$('gloveBtn').lastChild.textContent=on?'とじる':'くわしく';if(!on)light(-1)
-}
+const guide=document.createElement('details');guide.id='guide';guide.className='more';
+guide.innerHTML='<summary>計器の見方</summary><dl>'+manual.map(m=>'<dt>'+m[0]+'</dt><dd>'+m[1]+'</dd>').join('')+'</dl>';
 // 部品の置き場所。外から見る画面では、もとの並びに戻す。
 function furnish(){
  const root=land.closest('main'),aside=document.querySelector('#run aside'),kicker=aside.querySelector('.kicker')||$('gloveBody').querySelector('.kicker'),stage=document.querySelector('#run .stage'),foot=document.querySelector('#run .foot'),bar=$('topbar');
  root.dataset.seat=document.body.dataset.seat='in';root.dataset.view=seated?'in':'out';
- if(!seated)light(-1);
  $('screen').append($('bar'));aside.append($('deck'),$('controls'),$('look'),$('travel'));stage.after(glove);
  $('gloveBody').append($('title'),$('intro'),kicker,$('task'),$('feedback'),guide,$('notes'),$('cosmo'),foot);
  for(const el of [land,art]){
@@ -3945,25 +3925,29 @@ function seatCamera(dt){
  const fresh=!m||seat.key!==a.key;if(fresh){m=seat.cam={N:f.N,T:f.T,tip:null,f:330,roll:0};seat.key=a.key}
  const ease=k=>fresh||!dt?+fresh:1-exp(-dt*k),pull=(from,to,k)=>{const v=V(from,V(to,from,-1),ease(k));return norm(v)>.05?unit(v):to};
  const soft=a.soft||0;m.N=pull(m.N,f.N,mix(16,7,soft));m.T=pull(m.T,f.T,mix(18,7.5,soft));m.T=unit(V(m.T,m.N,-dot(m.T,m.N)));
- const S=cross(m.N,m.T);
+ // 遅れて付いていく目でも、車が画面の外へ出る手前で遅れを頭打ちにする。
+ const lag=(x,y,l)=>l*Math.tanh(atan2(x,y)/l),hold=clamp(.0014*seat.wide,.24,.55),yaw=lag(dot(m.T,f.side),dot(m.T,f.T),hold);
+ const pitch=lag(dot(m.N,f.T),dot(m.N,f.N),dot(m.N,f.T)<0?.075:.4),bank=lag(dot(m.N,f.side),dot(m.N,f.N),.5);
+ const N=unit(V(V(f.N,f.T,Math.tan(pitch)),f.side,Math.tan(bank)));let T=V(mul(f.T,cos(yaw)),f.side,sin(yaw));T=unit(V(T,N,-dot(T,N)));
+ const S=cross(N,T);
  // 目は車体後縁の上。走行面の法線に沿って座り、見回しても車体の位置は変えない。
  // 低い糸の車では少し低く座る。乗り換えのときは急に地平が動かないようにする。
  const height=!showOld&&model===1?HIGH*.84:HIGH;
  m.height=fresh||!play||reduce?height:mix(m.height,height,ease(10));
  const eye=V(mul(f.N,m.height*w*(a.low||1)),f.T,-BACK*w),d=V(a.aim,f.p,-1);
  // 道の先を追う角度には上限を設け、急な傾きでも視界を保つ。
- const wide=clamp((seat.wide-250)/420),short=clamp((seat.foot-154)/90);
- const goal=.365+.075*wide+clamp(.5*atan2(-dot(d,m.N),max(.05,dot(d,m.T))),-.085,.11)+short*.45;m.tip=m.tip===null||!play?goal:mix(m.tip,goal,ease(4));
+ const wide=clamp((seat.wide-250)/420),short=seat.wide>700&&cab.clientHeight<=520?.12:clamp((seat.foot-154)/90);
+ const goal=.365+.075*wide+clamp(.5*atan2(-dot(d,N),max(.05,dot(d,T))),-.085,.11)+short*.45;m.tip=m.tip===null||!play?goal:mix(m.tip,goal,ease(4));
  const v=(speeds[0]+speeds[1])/200*(a.wild?PACE:1);
  const focal=(335-min(100,v*34))*clamp(seat.wide/800,.6,.92)*(1-short*.52);
  m.f=fresh||!play?focal:mix(m.f,focal,ease(3));
  m.roll=mix(m.roll,reduce?0:helm.x*.045,ease(5));
  if(!seat.drag&&play&&v){seat.yaw*=exp(-dt*.9);seat.pitch*=exp(-dt*.9)}
- const down=m.tip-seat.pitch,flat=V(mul(m.T,cos(seat.yaw)),S,-sin(seat.yaw)),Z=V(mul(flat,cos(down)),m.N,-sin(down));
- let R=unit(cross(Z,m.N)),U=cross(R,Z);
+ const down=m.tip-seat.pitch,flat=V(mul(T,cos(seat.yaw)),S,-sin(seat.yaw)),Z=V(mul(flat,cos(down)),N,-sin(down));
+ let R=unit(cross(Z,N)),U=cross(R,Z);
  // ひだの斜面では、頭を少し水平へ戻す。車の傾きで斜面が分かる。
  const tilt=m.roll+(a.up&&!reduce?.45*atan2(dot(a.up,R),max(.2,dot(a.up,U))):0);R=V(mul(R,cos(tilt)),U,-sin(tilt));U=cross(R,Z);
- W.seat={p:a.wild?V(a.at,eye):eye,R,U,Z,N:m.N,f:m.f}
+ W.seat={p:a.wild?V(a.at,eye):eye,R,U,Z,N:N,f:m.f}
 }
 // 同じ目・焦点距離・姿勢で路面とミニカーを投影。車輪の原点は轍の接地点。
 function onboardCar(c,a){
@@ -3978,7 +3962,7 @@ function onboardCar(c,a){
  const point=q=>project(...axis(V(q,camera.p,-1))),p=point(origin);
  const at=(x,y,h,o=p)=>project(o[3]+w*(x*t[0]+y*l[0]+h*n[0]),
    o[4]+w*(x*t[1]+y*l[1]+h*n[1]),o[2]+w*(x*t[2]+y*l[2]+h*n[2]));
- const scale=q=>camera.f*w/max(q[2],near);
+ const scale=q=>camera.f*w/max(q[2],near);seat.carY=at(0,0,1)[1];seat.carX=at(0,0,1)[0]-300;
  const lens={at,scale,rim:atan2(dot(eye,f.T),dot(eye,f.N)-tireR*w),
   bead(o,r,col,alpha,paint){
    if(o[2]<=near)return;
@@ -4034,8 +4018,6 @@ function readyGL(){
  return gl
 }
 mirrorBar.onclick=()=>sit(false);seatBtn.onclick=()=>sit(true);
-glove.querySelector('#gloveBtn').onclick=()=>openGlove($('gloveBody').hidden);
-guide.querySelector('#parts').onclick=e=>{const b=e.target.closest('button');if(b)light(b.getAttribute('aria-pressed')==='true'?-1:+b.dataset.v)};
 cab.onpointerdown=e=>{if(seat.drag||e.button)return;seat.drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:seat.yaw,pitch:seat.pitch};capture(cab,e)};
 cab.onpointermove=e=>{const d=seat.drag;if(!d||d.id!==e.pointerId)return;const f=2.6/cab.clientWidth;seat.yaw=clamp(d.yaw-(e.clientX-d.x)*f,-2.6,2.6);if(e.pointerType==='mouse')seat.pitch=clamp(d.pitch+(e.clientY-d.y)*f,-.9,.9);dirty=true};
 cab.onpointerup=cab.onpointercancel=cab.onlostpointercapture=e=>{if(seat.drag?.id===e.pointerId)seat.drag=null};
@@ -4126,14 +4108,14 @@ function draw(){
     feedback=s.mark?'手を離してからの回転　左 '+((s.l-s.mark.l)/RC).toFixed(2)+' 周　右 '+((s.r-s.mark.r)/RC).toFixed(2)+' 周':'手を離した瞬間の向きに沿って、大円の上に新しい門が並ぶ。';
     if(!s.mark)next='手を離す'
   }
-  if(!l&&!r)task=play?'アクセルを上へ押すと走り出す。':'アクセルを上へ押すか、再生で走り出す。';
+  if(!l&&!r)task=play?'アクセルを上へ押すと走り出す。':'アクセルを上へ押すか、「走る」で走り出す。';
  }else{
   if(ch===4)pairDisplay();else rideDisplay(skip);
-  set('play',s.atEdge?'↻ 再出発':play&&helm.v?'Ⅱ 停止':ch===4&&s.t===1?'↺ 再生':'▶ 再生');
+  set('play',s.atEdge?'↻ 再出発':play&&helm.v?'Ⅱ 停止':ch===4&&s.t===1?'↺ もう一度':'▶ 走る');
   return
  }
  set('task',task);set('badge',badge);set('feedback',feedback);set('progress',progress);
- set('next',next);set('play',play&&helm.v?'Ⅱ 停止':(ch>=4&&s.t===1||s.example===4)?'↺ 再生':'▶ 再生')
+ set('next',next);set('play',play&&helm.v?'Ⅱ 停止':(ch>=4&&s.t===1||s.example===4)?'↺ もう一度':'▶ 走る')
 }
 let beat=0,dashBeat=0;
 function tick(now){
@@ -4329,6 +4311,9 @@ function showGarage(now,force){
 function openGarage(on){
  if(garage.hidden!==on)return;
  garage.hidden=!on;$('carBtn').setAttribute('aria-expanded',String(on));run.classList.toggle('choosing',on);
+ // 選んでいる車が車庫の上に見えるよう、景色ごと持ち上げる。
+ const g=garage.offsetHeight,H=innerHeight,y=seated?(seat.carY||300)/444*cab.clientHeight:.42*H;
+ run.style.setProperty('--lift',(on?clamp(y-(H-g)*.66,0,g):0)+'px');
  if(on){garageAt=performance.now();showGarage(garageAt,true);bays.find(q=>q.index===model&&q.old===showOld)?.b.focus({preventScroll:true})}
  else $('carBtn').focus({preventScroll:true})
 }
@@ -4381,11 +4366,11 @@ const surfaceAtlas=(()=>{
  ['flat','星の平原','くぼみの間を','二台の出発方向の差はほんの少し。走った距離に応じて、二台の間はどのくらい開くだろう。'],
  ['sphere','球面','星の裏へ','ハンドルから手を離して走り続ける。違う方角へ出た二台も、反対側の星で出会う。'],
  ['torus','トーラス','空に浮かぶ道','空に見えるのは、この道の続き。少しだけハンドルを切って、輪の内側と外側を行き来してみよう。'],
- ['hills','双曲山脈','深いひだの間を','山を平らにして、また起こす。二台の離れ方、計器の針、轍の長さは変わるだろうか。'],
+ ['hills','双曲山脈','深いひだの間を','ひだを伸ばして、また寄せる。二台の離れ方、計器の針、轍の長さは変わるだろうか。'],
  ['rp','射影平面','半周の帰還','星の印を通り過ぎたら、手を離す。出発したときの青緑の轍は、次に出会うときも左側にあるだろうか。'],
  ['klein','クラインの壺','二つの帰り道','穴の縁と、管を回る道。同じ時間で戻ってきた二台の、左右の轍を見比べよう。'],
- ['shell','二重球面','ふたつの口','二枚の球面をつないで走る。二本目の口の貼り方を替え、出発点の左右を確かめよう。'],
- ['twin','二重トーラス','輪の中の輪','足元の膜と頭上の膜を、三つの喉がつなぐ。格子が曲がり込んでいるところへ進もう。'],
+ ['shell','二重球面','ふたつの口','二つの球面をつないで走る。二本目の口の貼り方を替え、出発点の左右を確かめよう。'],
+ ['twin','二重トーラス','輪の中の輪','足元の輪と頭上の輪を、三本の筒がつなぐ。格子が曲がり込んでいるところへ進もう。'],
  ['branes','膜宇宙','弦を飛ばす','二枚の膜のあいだを自由に走る。']
  ];
  // 一つの宇宙の解説。題、やさしい話、もう一歩、計算の順。
@@ -4403,12 +4388,12 @@ const surfaceAtlas=(()=>{
   '<h3 class="where">ふくらんだ所と、反った所</h3><p>輪の外側は、球のようにふくらんでいる。並んで走る二台は、そこでは寄ってくる。穴に近い内側は、馬の鞍のように反っていて、二台は離れていく。一番外と一番内の輪は、どちらもまっすぐな道。一周してぴったり戻る道もあれば、いつまでも同じ所に重ならない道もある。</p>',
   '<p>大半径 R = 420 m、管の半径 r = 140 m。管を回る角を v とすると、曲率は cos v / (r(R + r cos v))。外側で正、内側で負になり、面全体で足し合わせると 0 になる。まっすぐな道に沿って (R + r cos v) cos θ は変わらない。θ は、輪に沿う向きと進む向きのなす角。</p>'],
  hills:['ひだを伸ばしても、道のりは変わらない',
-  'うねる深いひだを、斜めに越えて走る宇宙。少し向きの違う二台は、平らな地面よりずっと速く離れていく。「山をたたむ」を押すと、ひだは平らにのびる。それでも、走った長さも、二台の離れ方も変わらない。紙を曲げても、紙に描いた線の長さが変わらないのと同じ。',
+  'うねる深いひだを、斜めに越えて走る宇宙。少し向きの違う二台は、平らな地面よりずっと速く離れていく。「ひだを伸ばす」を押すと、ひだは平らにのびる。それでも、走った長さも、二台の離れ方も変わらない。紙を曲げても、紙に描いた線の長さが変わらないのと同じ。',
   '<h3 class="where">遠くへ行くほど、広くなる</h3><p>この地面は、どこを取っても馬の鞍のように反っている。レタスの葉の縁がひだになるのは、外へ行くほど面が余るから。ここでも、遠くへ行くほど場所が広くなり、二台の間はどんどん開く。</p><p>車はひだを斜めに越えていく。登っても下っても、はしごの横木はそろったまま。金色の線は山の折り目、青い線は谷の折り目で、折り目に沿う線はどれも空間の中でまっすぐ。ひだはゆっくりうねりながら車についてくる。曲げ方が変わるだけなので、走った長さや曲がり方は変わらない。</p>',
   '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 340 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。角度がわずかに α 違う二台の間隔は、およそ αL sinh(d/L)。ひだが車についてくるときは、距離を保つ変換で、車と轍を一緒に移している。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
  rp:['半周で帰ると、左右が入れ替わる',
   '星を半周しただけで、出発した場所に戻ってくる宇宙。しかも、左右が入れ替わっている。出発のときに左の車輪がつけた青緑の跡を、今度は右の車輪が踏む。「出発」の門も、裏返しの文字で待っている。車は一度も曲がっていない。',
-  '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p><h3 class="where">レールは交わらず、影は交わる</h3><p>ジェットコースターのレールは、どこでも自分とぶつからない。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>ボーイ曲面の突き抜けも、これとよく似ている。もっと向きの多い空間に置けば、面は自分とぶつからない。それを三次元に落とした影が、この形になる。クラインの壺は四次元からの影で足りるが、ボーイ曲面には四次元でもまだ狭く、五次元からの影になる。</p>',
+  '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p><h3 class="where">レールは交わらず、影は交わる</h3><p>ジェットコースターのレールは、どこでも自分とぶつからない。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>ボーイ曲面の突き抜けも、これとよく似ている。もっと向きの多い空間に置けば、面は自分とぶつからない。それを三次元に落とした影が、この形になる。クラインの壺は、四次元からの影。ボーイ曲面は、五次元からの影になる。貼り合わせた宇宙そのものは四次元に収まるのに、そこからの影は、この形にはならない。</p>',
   '<p>半径 500 m の球で、点 p と −p を同じ点とみなした面を射影平面という。πR ≈ 1571 m 進むと p は −p に着く。この二点を重ねると、前向きの矢印は出発時と一致し、横向きの矢印は反対になる。車は球の上で連続に計算し、向かい合う点の轍も重ねて描く。貼り合わせた形はボーイ曲面で、途中の形は、球とボーイ曲面の対応する点を直線で結んで作った。中からの眺めは、左右の車輪の間隔が一定に見えるように拡大している。見かけの長さは走った距離と異なる。</p><p>射影平面も、四次元の中になら交わりなしで置ける。ただし、それを三次元に落としても、ボーイ曲面にはならない。ボーイ曲面の交わりの線は、もとの面では一本につながった輪で、半周すると、重なっている相手の点に移る。四つめの座標で片方を高くしておいても、半周する間に高低が入れ替わり、途中のどこかで必ず同じ高さになる。座標をもう一つ足した五次元なら、同じ所を通らずに入れ替われる。</p>'],
  klein:['帰り道によって、左右が変わる',
   '同じ場所から、二つの道が出ている。どちらも同じ長さで帰ってくる。ところが、片方の道だけは、帰ると左右が入れ替わっている。帰り着く前に「出発」の門を見てみよう。文字が裏返っている。',
@@ -4428,7 +4413,7 @@ const surfaceAtlas=(()=>{
  flat:'星の脇を、手を離したまま通り抜けよう。はしごはそろったまま、行き先だけが変わる。',
  sphere:'手を離したまま走り続けよう。二台で違う方角へ出ても、星の反対側でまた出会う。',
  torus:'空に見えるのは、この道の続き。少しだけハンドルを切って、輪の内側と外側を行き来してみよう。',
- hills:'手を離したまま、うねるひだを次々に越えよう。金色の線は山の背、青い線は谷の底。山をたたんでも、はしごの間隔は変わらない。',
+ hills:'手を離したまま、うねるひだを次々に越えよう。金色の線は山の背、青い線は谷の底。ひだを伸ばしても、はしごの間隔は変わらない。',
  rp:'手を離して走り、「出発」の門へ帰ってこよう。文字と、門の左右の色に注目。「ボーイ曲面を走る」で、折りたたんだ面の上からも眺められる。',
  klein:'手を離して一周し、「出発」の文字を見よう。「壺の中を走る」を押して、内側にいたはずの車がどこへ出るかも見届けよう。',
  shell:'光の輪に飛び込もう。筒を抜けると、もう一つの球の上に出る。',
@@ -4903,7 +4888,7 @@ const surfaceAtlas=(()=>{
   if(isBall())dest.t=unit(V(T,dest.n,-dot(T,dest.n)));
   else{const {u,v}=dest;dest.h=atan2(dot(T,[-cos(u)*sin(v),-sin(u)*sin(v),cos(v)]),dot(T,[-sin(u),cos(u),0]))}
   if(!q.probe&&q.b!==b){D.crossed++;D.last=m.i;
-   arrive(b?'内側の膜へ':dest.sign<0?'外側へ。前の轍と左右が逆に':'外側の膜へ')}
+   arrive((b?'内側の':'外側の')+(isBall()?'球へ':'輪へ')+(!b&&dest.sign<0?'。前の轍と左右が逆に':''))}
   Object.assign(q,dest,{pipe:null})
  }
  const mouth=.8,throat=.39,bell=mouth-throat,shoulder=bell*PI/2;
@@ -5633,26 +5618,26 @@ const surfaceAtlas=(()=>{
   $('views').children[1].textContent=quotient()?'ほどいた形':'遠くから';
   $('toBrane').onclick=action;diveLabel()
  }
- const activeLabel=()=>D.link?'口を閉じる':key==='hills'?(D.goal?'山をたたむ':'山を起こす'):paired()?'口を結ぶ':key==='flat'?(duet?'一台に戻す':'二台で出発'):'轍を見る';
+ const activeLabel=()=>D.link?'口を閉じる':key==='hills'?(D.goal?'ひだを伸ばす':'ひだを寄せる'):paired()?'口を結ぶ':key==='flat'?(duet?'一台に戻す':'二台で出発'):'轍を見る';
  function status(){
   const car=s.cars[0],q=car.q,even=speeds[0]===speeds[1]&&helm.v>1;
   $('straight').toggleAttribute('data-on',even&&play);
-  set('straight',even?'まっすぐ '+round((s.dist-s.from)*10)*10+' m':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
+  set('straight',even?'まっすぐ':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
   let at='';
-  if(D.link)at=D.inLink?'喉の中':'ワームホール';
-  else if(paired())at=q.pipe?'喉の中':(q.b?'内側':'外側')+(key==='shell'&&inverted?' ・ 反転':'');
+  if(D.link)at=D.inLink?'筒の中':'ワームホール';
+  else if(paired())at=q.pipe?'筒の中':(q.b?'内側':'外側')+(key==='shell'&&inverted?' ・ 反転':'');
   else if(duet&&key==='hills'){
    const b=s.cars[1].q;
    const length=L*acosh(max(1,cosh(q.v-b.v)+2*cosh(q.v)*cosh(b.v)*sinh((q.u-b.u)/2)**2));
    at='間隔 '+round(length*100)+' m'
   }else if(duet&&key==='flat')at='間隔 '+round(gap(car.now.p,s.cars[1].now.p)*100)+' m';
   else if(car.returns)at=car.returns+' 周';
-  else if(key==='hills')at=D.goal?'山脈':'平らな双曲面';
+  else if(key==='hills')at=D.goal?'深いひだ':'ひだを伸ばした形';
   else if(!D.diverted&&circ())at='一周 '+round(circ()*100)+' m';
   if(key==='torus'&&!D.lap&&!D.link)at='輪の内と外';
   if(!D.inLink&&!seated&&W.mode>=2&&quotient())at=W.mode===4?(key==='rp'?'ボーイ曲面':'クラインの壺'):'向かい合う二台は、同じ一台';
   set('place',at);
-  if(s.age-s.saidAt>2.65)$('passed').removeAttribute('data-on');
+  if(s.age-s.saidAt>2.65||paired()&&q.pipe&&s.age-s.saidAt>.4)$('passed').removeAttribute('data-on');
   root.toggleAttribute('data-rest',!play);
   set('toBrane',activeLabel());select('views',W.mode/2);
   land.dataset.place=key;land.dataset.crossed=D.crossed;land.dataset.laps=car.returns;
@@ -5684,7 +5669,7 @@ const surfaceAtlas=(()=>{
   key=to;duet=false;inverted=false;neckCount=2;alternate=false;return true
  }
  function restart(home=false){
-  close(false);openGlove(false);seat.drag=null;ready=false;seat.cam=null;
+  close(false);seat.drag=null;ready=false;seat.cam=null;
   if(home){seated=true;furnish()}
   W.mode=0;W.view=null;W.cam=null;
   if(key==='branes'){s.orbit=s.pitch=0;$('passed').removeAttribute('data-on')}
@@ -5705,7 +5690,7 @@ const surfaceAtlas=(()=>{
   if(!paired()&&!D.link)row+=button('bridge','弦を飛ばす');
   show(info()[1],'reading','<p class="atLead">'+watchFor[key]+'</p><p>足元のはしごは、横木が 15 m ごとに一本。<b>左右の間隔がそろっていれば、車はまっすぐ進んでいます。</b></p>'+
    (row?'<div class="buttons">'+row+'</div>':'')+(!paired()&&!D.link?'<p id="linkNote">弦を飛ばすと、行く手に光の輪が開きます。くぐると、離れた場所へ抜けます。</p>':'')+
-   '<div id="atNotes"></div>');$('atNotes').append($('cosmo'));
+   '<div id="atNotes"></div>');$('atNotes').append(guide,$('cosmo'));
   const box=dialog.querySelector('.buttons');if(!box)return;
   box.onclick=e=>{
    const a=e.target.dataset.do;if(!a)return;
@@ -5715,25 +5700,27 @@ const surfaceAtlas=(()=>{
    restart()
   }
  }
+ // 口を開けられる場所のうち、道の先に近いもの。なければ、押す前に知らせる。
+ function clearing(){
+  const q=s.cars[0].q,f=s.cars[0].now;if(q.pipe||D.mouths.length>=7)return null;
+  let best=null;
+  const weigh=(u,v,cost,where)=>{
+   const A=tor(u,v,radius(0)),B=tor(u,v,radius(1)),here=q.b?B:A,far=gap(here,f.p);
+   if(far<GATE+1||D.mouths.some(m=>gap(A,m.A)<2*GATE+.1||gap(B,m.B)<2*GATE*.9))return;
+   if(cost===undefined){const d=minus(here,f.p),x=dot(d,f.T),y=dot(d,f.side);where=x>abs(y)?'前方':x<-abs(y)?'後ろ':y>0?'左手':'右手';cost=20+far+(where==='前方'?0:where==='後ろ'?9:4)}
+   if(!best||cost<best.cost)best={u,v,cost,where}
+  };
+  const p={...q,probe:true};for(let i=0;i<300&&!p.pipe;i++){step(p,.045,0);if(!p.pipe&&i>50)weigh(p.u,p.v,i*.045,'前方')}
+  if(!best)for(let i=0;i<72;i++)for(let j=0;j<36;j++)weigh(TAU*i/72,TAU*j/36);
+  return best
+ }
  function connections(){
-  const twin=key==='twin';
-  show('ワームホール','reading','<p class="atLead">'+(twin?'二重の輪のあいだに、新しい通り道を開く。':'二枚の球のあいだに、どんな道を通す？')+'</p><div class="buttons">'+(twin?button('new','前方に口を開く')+button('reset','三本に戻す'):button('one','一本だけ',neckCount===1)+button('two','二本を結ぶ',neckCount===2&&!inverted)+button('reverse','二本目を反転',neckCount===2&&inverted))+'</div><p id="joining">'+(twin?'筒を一本足すたびに、この宇宙の穴が一つ増えます。':'一本なら球、二本ならドーナツと同じ形。二本目を反転すると、大きな球へ帰ったときに左右が入れ替わります。')+'</p>');
+  const twin=key==='twin',spot=twin?clearing():null;
+  show('ワームホール','reading','<p class="atLead">'+(twin?'二重の輪のあいだに、新しい通り道を開く。':'二つの球のあいだに、どんな道を通す？')+'</p><div class="buttons">'+(twin?button('new',spot?(spot.where==='前方'?'前方':'車の'+spot.where)+'に口を開く':'口を開く').replace('<button','<button'+(spot?'':' disabled'))+button('reset','三本に戻す'):button('one','一本だけ',neckCount===1)+button('two','二本を結ぶ',neckCount===2&&!inverted)+button('reverse','二本目を反転',neckCount===2&&inverted))+'</div><p id="joining">'+(twin?spot?'筒を一本足すたびに、この宇宙の穴が一つ増えます。':s.cars[0].q.pipe?'筒の外に出ると、新しい口を開けます。':'空いている場所がもうありません。三本に戻すと、また開けます。':'一本なら球、二本ならドーナツと同じ形。二本目を反転すると、大きな球へ帰ったときに左右が入れ替わります。')+'</p>');
   dialog.querySelector('.buttons').onclick=e=>{
    const a=e.target.dataset.do;if(!a)return;
    if(a==='new'){
-    const q=s.cars[0].q;
-    if(!q.pipe){
-     const p={...q,probe:true};
-     for(let i=0;i<200;i++){
-      step(p,.045,0);if(p.pipe)break;
-      if(i<72)continue;
-      const A=tor(p.u,p.v,radius(0)),B=tor(p.u,p.v,radius(1));
-      if(D.mouths.length<7&&D.mouths.every(m=>gap(A,m.A)>2*GATE+.1&&gap(B,m.B)>2*GATE*.9)&&gap(pos(q),pos(p))>GATE+1){
-       addNeck(p.u,p.v);terrain=makeLines();close();arrive('前方に、新しい口が開いた');dirty=true;return
-      }
-     }
-    }
-    set('joining',D.mouths.length>=7?'七本の口が開いています。三本に戻してやり直せます。':'この先は口が近すぎます。少し場所や方角を変えてみよう。');return
+    addNeck(spot.u,spot.v);terrain=makeLines();close();arrive(spot.where+'に、新しい口が開いた');dirty=true;return
    }
    neckCount=a==='one'?1:2;inverted=a==='reverse';restart()
   }

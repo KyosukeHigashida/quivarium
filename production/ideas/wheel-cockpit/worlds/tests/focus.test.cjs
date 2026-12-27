@@ -14,12 +14,12 @@ async function suite(browser,[name,width,height,touch]){
  const wide=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
  assert.ok(await wide()<=0,'横にはみ出さない');
  const inside=await p.evaluate(()=>[...document.querySelectorAll('#run button')].filter(b=>b.offsetParent&&b.closest('#gloveBody,#garage,#sheet')===null).map(b=>{const r=b.getBoundingClientRect();return [b.id,r.left>=0&&r.right<=innerWidth&&r.height>=40&&b.scrollWidth<=b.clientWidth+1]}));
- assert.deepEqual(inside.map(b=>b[0]).sort(),['carBtn','gloveBtn','look','mirrorBar','play','toBrane','worldButton',...(width>=900?['nextCar','prevCar']:[])].sort());assert.ok(inside.every(b=>b[1]),JSON.stringify(inside));
+ assert.deepEqual(inside.map(b=>b[0]).sort(),['carBtn','look','mirrorBar','play','toBrane','worldButton',...(width>=900?['nextCar','prevCar']:[])].sort());assert.ok(inside.every(b=>b[1]),JSON.stringify(inside));
  assert.ok(await p.evaluate(()=>deck.getBoundingClientRect().bottom<=innerHeight&&play.getBoundingClientRect().top>0&&cab.clientHeight>=innerHeight&&cab.clientWidth>=innerWidth&&document.querySelector('.stage').getBoundingClientRect().top===0),'景色が画面を占め、スクロールせずに運転できる');
  // 見どころを開くと車は止まり、はしごを曲げられ、閉じると走り出す。
  await p.locator('#look').click();const d0=await p.evaluate(()=>Q.s.dist);await p.waitForTimeout(250);assert.equal(await p.evaluate(()=>Q.s.dist),d0);
  await p.locator('#tryBend').evaluate(e=>{e.value=60;e.dispatchEvent(new Event('input'))});assert.match(await p.locator('#bendWord').textContent(),/右へ/);await shot('look');
- await p.keyboard.press('Escape');assert.ok(await p.locator('#sheet').isHidden());await p.waitForFunction(d=>Q.s.dist>d,d0);
+ for(let i=0;i<9;i++){await p.keyboard.press('Tab');assert.ok(await p.evaluate(()=>document.activeElement===document.body||!!document.activeElement.closest('#sheet')),'窓の外へ移らない')}await p.locator('#shutLook').click();assert.ok(await p.locator('#sheet').isHidden()&&!await p.locator('.stage').evaluate(e=>e.inert));await p.locator('#look').click();await p.keyboard.press('Escape');assert.ok(await p.locator('#sheet').isHidden());await p.waitForFunction(d=>Q.s.dist>d,d0);
  // 手を離したまま、となりの宇宙へ。途中で曲がったときは、そう言わない。
  const cross=turnAt=>p.evaluate(turnAt=>{Q.stop();const seen=[];for(let i=0;i<900;i++){if(i===turnAt)Q.steer(.02);if(i===turnAt+4)Q.steer(0);Q.wildAdvance(1/60);const c=Q.s.cars[0].site;if(c.kind==='sheet'&&c.b===1&&Q.s.home===1)break}Q.wildCamera(1/60);Q.touch();return [passed.textContent,Q.s.cars[0].tail.filter(f=>f.free===false).length]},turnAt);
  let r=await cross(-9);assert.equal(r[0],'一度も曲がらずに、となりの宇宙へ');assert.equal(r[1],0);await p.locator('#again').waitFor({state:'visible'});await shot('crossed');assert.ok(await p.evaluate(()=>Math.abs(again.getBoundingClientRect().top-document.getElementById('play').getBoundingClientRect().top)<4||innerWidth>900));

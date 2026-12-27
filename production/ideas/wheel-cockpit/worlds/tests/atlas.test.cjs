@@ -77,7 +77,7 @@ const html=h.replace('return {active,name,start,fit,aboard,advance,render,ui,url
    await p.locator('#trace').evaluate(e=>{e.value=740;e.dispatchEvent(new Event('input'))});
    assert.match(await p.locator('#whichEdge').innerText(),/朱色/);
    await tap('[data-do=leave]');await tap('#mirrorBar');await tap('#seatBtn');
-   await choose('hills');await tap('#toBrane');await p.locator('#toBrane').filter({hasText:'山を起こす'}).waitFor();
+   await choose('hills');await tap('#toBrane');await p.locator('#toBrane').filter({hasText:'ひだを寄せる'}).waitFor();
    await tap('#look');await tap('[data-do=pair]');assert.equal(await p.evaluate(()=>skyTest.s.cars.length),2);
    await tap('#carBtn');assert.equal(await p.locator('#bays button').count(),12);
    await p.locator('#bays button').nth(6).click();await tap('#shut');
