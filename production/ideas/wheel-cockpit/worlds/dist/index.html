@@ -377,6 +377,7 @@ main[data-page="5"][data-land=branes] #bulk{display:block}main[data-land=branes]
 #cosmo{max-width:1040px;margin:26px auto 0;line-height:1.85}#cosmo h2{font-size:22px;margin-bottom:12px}
 .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}.shelf h3{margin:0 0 6px;font-size:16px;border-top:2px solid var(--ink);padding-top:8px}
 #cosmo p{font-size:14.5px;margin-bottom:12px}#cosmo a{color:var(--a);white-space:nowrap}
+#cosmo figure{margin:16px auto 20px;max-width:620px}#cosmo figure canvas{display:block;width:100%;aspect-ratio:28/17;border-radius:12px;background:#081420;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#cosmo figure label{display:flex;align-items:center;gap:12px;min-height:44px;font-size:13.5px;user-select:none;-webkit-user-select:none}#cosmo figure input{flex:1;min-width:0;height:44px;margin:0;accent-color:#ecc371}#cosmo figcaption{font-size:13.5px;line-height:1.8}#cosmo canvas[data-figure=bottle]{touch-action:pan-y;cursor:grab}
 @media(max-width:740px){.shelf{grid-template-columns:1fr;gap:12px}#run #routes #terrains button{font-size:clamp(9px,2.55vw,12px);letter-spacing:-.03em}
  main[data-land=branes] #run #screen #land,main[data-page="5"][data-land=branes] #run #screen #land{height:min(100cqw,45svh)}#wild .strings button{font-size:13px}}
 @media(min-width:741px){main[data-page="5"][data-land=branes] #run #screen #land{height:clamp(300px,50svh,50vw)}}
@@ -1845,7 +1846,7 @@ function dashboard(){
  '<path id="wedge"/><path id="needle0" class="needle" fill="'+lampL+'"/><path id="needle1" class="needle" fill="'+lampR+'"/><path id="needleG" class="needle" fill="'+lampG+'"/><g stroke="#102932" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">'+marks+'</g><circle cx="100" cy="100" r="10" fill="url(#dialMetal)" stroke="#624322"/><circle cx="100" cy="100" r="4.5" fill="#143239" stroke="#ffedc2"/>'+
  '<text id="v0" x="74" y="154" fill="'+lampL+'"></text><text id="v1" x="126" y="154" fill="'+lampR+'"></text>'+txt(100,176,'m/s',14,'#e6ce9e')+'</svg>'+
  '<div id="odos" aria-hidden="true">'+drum(0)+drum(1)+'</div></div>'+
- '<div id="gas"><svg id="pedal" role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="'+TOP+'" viewBox="0 0 84 160">'+fittings('pedal')+'<rect x="3" y="2" width="78" height="156" rx="19" fill="url(#pedalMetal)"/><rect x="7" y="6" width="70" height="148" rx="15" fill="url(#pedalFace)" stroke="#432e19" stroke-width="2"/><path stroke="#030e15" stroke-width="9" d="M42 16V144"/><path stroke="#dbb36f" stroke-width="2" d="'+samples(12,(_,j)=>'M63 '+(20+j*10)+'h'+(j%3?5:8)).join('')+'"/><path id="depth"/><g id="plate"></g></svg><span class="cap">アクセル</span></div></div>';
+ '<div id="gas"><svg id="pedal" role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="'+TOP+'" viewBox="0 0 84 160">'+fittings('pedal')+'<rect x="3" y="2" width="78" height="156" rx="19" fill="url(#pedalMetal)"/><rect x="7" y="6" width="70" height="148" rx="15" fill="url(#pedalFace)" stroke="#432e19" stroke-width="2"/><path stroke="#030e15" stroke-width="9" d="M42 16V144"/><path stroke="#dbb36f" stroke-width="2" d="'+samples(12,(_,j)=>'M63 '+(20+j*10)+'h'+(j%3?5:8)).join('')+'"/><path id="depth"/><g id="plate"></g></svg></div></div>';
  const el=$('helm'),pedal=$('pedal'),both=ch>=4;
  const angle=e=>{const b=el.getBoundingClientRect();return deg(atan2(e.clientX-b.left-b.width/2,b.top+b.height/2-e.clientY))};
  el.onpointerdown=e=>{
@@ -4407,12 +4408,12 @@ const surfaceAtlas=(()=>{
   '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 340 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。角度がわずかに α 違う二台の間隔は、およそ αL sinh(d/L)。ひだが車についてくるときは、距離を保つ変換で、車と轍を一緒に移している。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
  rp:['半周で帰ると、左右が入れ替わる',
   '星を半周しただけで、出発した場所に戻ってくる宇宙。しかも、左右が入れ替わっている。出発のときに左の車輪がつけた青緑の跡を、今度は右の車輪が踏む。「出発」の門も、裏返しの文字で待っている。車は一度も曲がっていない。',
-  '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p>',
-  '<p>半径 500 m の球で、点 p と −p を同じ点とみなした面を射影平面という。πR ≈ 1571 m 進むと p は −p に着く。この二点を重ねると、前向きの矢印は出発時と一致し、横向きの矢印は反対になる。車は球の上で連続に計算し、向かい合う点の轍も重ねて描く。貼り合わせた形はボーイ曲面で、途中の形は、球とボーイ曲面の対応する点を直線で結んで作った。中からの眺めは、左右の車輪の間隔が一定に見えるように拡大している。見かけの長さは走った距離と異なる。</p>'],
+  '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p><h3 class="where">レールは交わらず、影は交わる</h3><p>ジェットコースターのレールは、どこでも自分とぶつからない。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>ボーイ曲面の突き抜けも、これとよく似ている。もっと向きの多い空間に置けば、面は自分とぶつからない。それを三次元に落とした影が、この形になる。クラインの壺は四次元からの影で足りるが、ボーイ曲面には四次元でもまだ狭く、五次元からの影になる。</p>',
+  '<p>半径 500 m の球で、点 p と −p を同じ点とみなした面を射影平面という。πR ≈ 1571 m 進むと p は −p に着く。この二点を重ねると、前向きの矢印は出発時と一致し、横向きの矢印は反対になる。車は球の上で連続に計算し、向かい合う点の轍も重ねて描く。貼り合わせた形はボーイ曲面で、途中の形は、球とボーイ曲面の対応する点を直線で結んで作った。中からの眺めは、左右の車輪の間隔が一定に見えるように拡大している。見かけの長さは走った距離と異なる。</p><p>射影平面も、四次元の中になら交わりなしで置ける。ただし、それを三次元に落としても、ボーイ曲面にはならない。ボーイ曲面の交わりの線は、もとの面では一本につながった輪で、半周すると、重なっている相手の点に移る。四つめの座標で片方を高くしておいても、半周する間に高低が入れ替わり、途中のどこかで必ず同じ高さになる。座標をもう一つ足した五次元なら、同じ所を通らずに入れ替われる。</p>'],
  klein:['帰り道によって、左右が変わる',
   '同じ場所から、二つの道が出ている。どちらも同じ長さで帰ってくる。ところが、片方の道だけは、帰ると左右が入れ替わっている。帰り着く前に「出発」の門を見てみよう。文字が裏返っている。',
-  '<h3 class="where">逆向きにつないだ筒</h3><p>筒の両端をそのままつなぐと、ドーナツになる。片方の端を裏返しの向きにしてつなぐと、クラインの壺になる。この面には、内側と外側の区別がない。</p><p>筒をぐるりと回る道では、左右はそのまま。つなぎ目を一度越える道では、左右が入れ替わる。</p><p>外から見ると、まず大きなドーナツと、向かい合う二台の車が現れる。二台は、同じ一台。金の糸で結ばれた二つの点を一つに引き寄せると、ドーナツは二重に折りたたまれて、クラインの壺になる。細い首が胴を突き抜けて、内側から底へつながる形だ。</p><p>「壺の中を走る」を押すと、その面の上に運転席が移る。壺の内側を走っていたはずが、縁を越えていないのに、いつのまにか外側にいる。首が胴を突き抜けて見える所でも、車が隣の面へ移ることはない。</p>',
-  '<p>大半径 840 m、管の半径 280 m のトーラスで、(u, v) と (u + π, −v) を同じ点とみなした。穴の縁の半周は π × 560 m、管の一周は 2π × 280 m で、どちらも約 1759 m。左右が反対になるのは前者だけ。貼り合わせの途中の形は、ドーナツと壺の対応する点を直線で結んで作った。壺の中からの眺めは、左右の車輪の間隔が一定に見えるように拡大している。模型の見かけの長さは、走った距離と異なる。</p>'],
+  '<h3 class="where">逆向きにつないだ筒</h3><p>筒の両端をそのままつなぐと、ドーナツになる。片方の端を裏返しの向きにしてつなぐと、クラインの壺になる。この面には、内側と外側の区別がない。</p><p>筒をぐるりと回る道では、左右はそのまま。つなぎ目を一度越える道では、左右が入れ替わる。</p><p>外から見ると、まず大きなドーナツと、向かい合う二台の車が現れる。二台は、同じ一台。金の糸で結ばれた二つの点を一つに引き寄せると、ドーナツは二重に折りたたまれて、クラインの壺になる。細い首が胴を突き抜けて、内側から底へつながる形だ。</p><p>「壺の中を走る」を押すと、その面の上に運転席が移る。壺の内側を走っていたはずが、縁を越えていないのに、いつのまにか外側にいる。首が胴を突き抜けて見える所でも、車が隣の面へ移ることはない。</p><h3 class="where">突き抜けて見えるのは、影だから</h3><p>ジェットコースターのレールは、どこでも自分とぶつからないように作られている。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>クラインの壺でも、同じことが起きている。縦、横、高さのほかに、もう一つ向きがある四次元の空間なら、壺は自分とぶつからずに収まる。私たちが見ているのは、それを三次元に落とした影。首と胴が交わって見える所は、四次元では離れている。</p><figure><canvas data-figure="bottle" width="1120" height="680" role="img" aria-label="クラインの壺を、四つめの向きの位置で色分けした図。交わって見える輪の所で、首は金色、胴は青緑"></canvas><figcaption>色は、四つめの向きでの位置を表す。白い輪で首と胴が重なって見えるが、首は金色、胴は青緑。色が違うので、同じ場所にはいない。</figcaption></figure>',
+  '<p>大半径 840 m、管の半径 280 m のトーラスで、(u, v) と (u + π, −v) を同じ点とみなした。穴の縁の半周は π × 560 m、管の一周は 2π × 280 m で、どちらも約 1759 m。左右が反対になるのは前者だけ。貼り合わせの途中の形は、ドーナツと壺の対応する点を直線で結んで作った。壺の中からの眺めは、左右の車輪の間隔が一定に見えるように拡大している。模型の見かけの長さは、走った距離と異なる。</p><p>この壺は、首と胴が一つの輪で交わる。その輪は、首の上の輪と胴の上の輪が重なったもので、もとの面では別々の二本。そこで四つめの座標を、首で大きく、胴で小さくなるようになめらかに決めれば、交わりは消える。上の図の色は、この座標の一例。</p>'],
  shell:['筒を通って、もう一つの球へ',
   '大きな球の中に、小さな球が浮かんでいる。二つの地面をつなぐ筒に入ると、いつのまにか、もう一つの球の上を走っている。「口を結ぶ」で二本目の筒のつなぎ方を逆にすると、大きな球へ戻ったとき、左右が入れ替わる。',
   '<h3 class="where">筒の本数で、宇宙の形が変わる</h3><p>筒が一本なら、二つの球はつながって、伸び縮みさせれば一つの球と同じ形になる。二本なら、一方の筒で行って他方で帰る輪ができ、ドーナツと同じ形になる。二本目を逆向きにつなぐと、クラインの壺と同じ形になる。</p>',
@@ -4435,6 +4436,94 @@ const surfaceAtlas=(()=>{
  };
  const notesOf=()=>{const [a,b,c,d]=story[key];return more([a,b],c+'<details><summary>計算のしかたまで知りたい人へ</summary><div>'+d+(key==='flat'||key==='hills'?'':'<p>星の下のくぼみは、重力の見立て。くぼみの外では、面は元の形のまま。くぼみに触れずに走る道の長さは、上の数のとおりになる。</p>')+'<p>左右の車輪を同じ速さで回すと、二本の針が金色の一本に重なり、車は面に沿ってまっすぐ進む。車の幅は、実際の面の上では近似して扱っている。</p></div></details>')};
  const root=land.closest('main');
+ // 解説の図。交わらないレールの影と、四つめの向きで色分けした壺。見えている間だけ描く。
+ const seen=new Set(),watcher=new IntersectionObserver(list=>{for(const e of list){const f=e.target.figure;if(!f)continue;f.on=e.isIntersecting;if(f.on&&!seen.has(f)){seen.add(f);if(seen.size===1)requestAnimationFrame(drawFigures)}}});
+ let figureTime=0;
+ function drawFigures(now){
+  const dt=min(.05,(now-figureTime)/1000||0);figureTime=now;
+  for(const f of seen){if(!f.on||!f.canvas.isConnected){seen.delete(f);continue}f.draw(dt);if(reduce&&!f.busy)seen.delete(f)}
+  if(seen.size)requestAnimationFrame(drawFigures)
+ }
+ function figures(){
+  for(const canvas of $('cosmo').querySelectorAll('[data-figure]')){
+   const f=canvas.dataset.figure==='coaster'?coaster(canvas):flask(canvas);f.canvas=canvas;canvas.figure=f;watcher.observe(canvas)
+  }
+ }
+ const wake=f=>{if(!seen.has(f)){seen.add(f);if(seen.size===1)requestAnimationFrame(drawFigures)}};
+ function coaster(canvas){
+  const g=canvas.getContext('2d'),sun=canvas.parentNode.querySelector('[data-sun]'),n=180,S=100;
+  const at=t=>{const a=((t%TAU)+TAU)%TAU,b=c=>{const d=wrap(a-c,TAU);return d*d};return [1.85*cos(a),.8*sin(a),.36+1.2*exp(-b(PI/2)/.2)+.3*exp(-b(3.9)/.12)]};
+  const track=Array.from({length:n+1},(_,i)=>{const t=TAU*i/n,p=at(t),q=at(t+.01),l=hypot(q[0]-p[0],q[1]-p[1]),o=[-(q[1]-p[1])/l*.05,(q[0]-p[0])/l*.05,0];return [p,V(p,o,1),V(p,o,-1)]});
+  const see=p=>[280+S*(p[0]+.12*p[1]),188-S*(.84*p[2]+.5*p[1])];
+  let car=0,phase=.2,touched=reduce;const f={draw};
+  sun.oninput=()=>{touched=true;wake(f)};
+  function draw(dt){
+   if(!touched){phase+=dt*.42;sun.value=round(500-470*cos(phase))}
+   if(!reduce)car=(car+dt*.9)%TAU;
+   const low=sun.value/1000,k=.2+1.75*low,fall=p=>[p[0],p[1]-k*p[2],0];
+   g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,560,340);g.lineCap=g.lineJoin='round';
+   const line=(pts,col,w,al=1)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=al;g.stroke();g.globalAlpha=1};
+   // 日の当たる地面
+   const [cx,cy]=see([0,-.75,0]),land0=g.createRadialGradient(cx,cy,10,cx,cy,265);land0.addColorStop(0,'#4f8a8b');land0.addColorStop(.75,'#2a565f');land0.addColorStop(1,'#15323f');
+   g.beginPath();g.ellipse(cx,cy,264,104,0,0,TAU);g.fillStyle=land0;g.fill();
+   const x0=486,y0=30+92*low;glow(g,x0,y0,46,'255,202,110',.9);g.beginPath();g.arc(x0,y0,12,0,TAU);g.fillStyle='#ffe3a1';g.fill();
+   // 影
+   const dark=track.map(a=>a.map(fall)),flat=dark.map(a=>see(a[0]));
+   for(const j of [1,2])line(dark.map(a=>see(a[j])),'#061019',2.6,.85);
+   for(let i=0;i<n;i+=4)line([see(dark[i][1]),see(dark[i][2])],'#061019',1.6,.75);
+   // 支柱
+   for(let i=0;i<n;i+=12){const p=track[i][0];line([see(p),see([p[0],p[1],0])],'#b9c9c6',1,.32)}
+   // 影が交わる所
+   const hits=[];
+   for(let i=0;i<n;i++)for(let j=i+3;j<n;j++){
+    if(!i&&j>n-3)continue;
+    const a=dark[i][0],b=dark[i+1][0],c=dark[j][0],d=dark[j+1][0],ux=b[0]-a[0],uy=b[1]-a[1],vx=d[0]-c[0],vy=d[1]-c[1],z=ux*vy-uy*vx;if(abs(z)<1e-9)continue;
+    const s=((c[0]-a[0])*vy-(c[1]-a[1])*vx)/z,t=((c[0]-a[0])*uy-(c[1]-a[1])*ux)/z;
+    if(s>=0&&s<1&&t>=0&&t<1)hits.push([V(a,V(b,a,-1),s),V(track[i][0],V(track[i+1][0],track[i][0],-1),s),V(track[j][0],V(track[j+1][0],track[j][0],-1),t)])
+   }
+   const order=track.slice(0,n).map((_,i)=>i).sort((a,b)=>track[b][0][1]-track[a][0][1]);
+   const rail=front=>{for(const i of order){if(track[i][0][1]<0!==front)continue;const a=track[i],b=track[i+1];if(i%4===0)line([see(a[1]),see(a[2])],gold,1.7);line([see(a[1]),see(b[1])],aqua,2.4);line([see(a[2]),see(b[2])],ember,2.4)}};
+   rail(false);
+   for(const [q,a,b] of hits){const top=a[2]>b[2]?a:b;g.setLineDash([5,5]);line([see(q),see(top)],'#ffe3a1',1.5,.9);g.setLineDash([])}
+   rail(true);
+   for(const [q,a,b] of hits){for(const p of [a,b]){const x=see(p);g.beginPath();g.arc(x[0],x[1],4,0,TAU);g.fillStyle='#fff6dc';g.fill()}const x=see(q);glow(g,x[0],x[1],18,'255,206,105',.8);g.beginPath();g.ellipse(x[0],x[1],10,6,0,0,TAU);g.strokeStyle='#ffce69';g.lineWidth=2.4;g.stroke()}
+   const p=at(car),x=see(V(p,[0,0,1],.05)),y=see(fall(p));g.beginPath();g.ellipse(y[0],y[1],7,3.6,0,0,TAU);g.fillStyle='#061019';g.fill();glow(g,x[0],x[1],15,'255,255,255',.55);g.beginPath();g.arc(x[0],x[1],5.2,0,TAU);g.fillStyle='#fffbed';g.fill()
+  }
+  return f
+ }
+ function flask(canvas){
+  const g=canvas.getContext('2d'),nu=64,nv=26;let turn=-.35,drag=null;const f={draw};
+  // 交わりの輪。a = 3π/2 ∓ d の二つの水平な円(胴と首)が、同じ高さで交わる点を式で求める。
+  const at=(d,side)=>{const C=6*sin(d)*(1-cos(d)),A=4+2*sin(d),B=4-2*sin(d),x=(A*A-B*B)/(4*C),z=side*Math.sqrt(max(0,A*A-(x+C)**2));return {p:[(x-.6)*.165,z*.165,(-16*cos(d)-1)*.165],C,A,B,x,z,d}};
+  // 円が内側から接する所と、外側から接する所が、輪の両端。
+  const root0=(fn,a,b)=>{for(let i=0;i<50;i++){const m=(a+b)/2;if(fn(a)*fn(m)<=0)b=m;else a=m}return (a+b)/2},d0=root0(d=>1-cos(d)-1/3,.5,1.2),d1=root0(d=>sin(d)*(1-cos(d))-2/3,1,1.5);
+  const ring=samples(64,t=>at((d0+d1)/2-(d1-d0)/2*cos(TAU*t),sin(TAU*t)<0?-1:1)),peak=1.5*PI+(d0+d1)/2,high=u=>.5+.5*cos(2*u-peak);
+  // 同じ点を、首と胴のそれぞれの座標から計算し直して確かめる。
+  f.miss=max(...ring.map(o=>max(gap(o.p,bottle((1.5*PI+o.d)/2,atan2(o.z,o.C-o.x)-PI/2)),gap(o.p,bottle((1.5*PI-o.d)/2,atan2(o.z,-o.C-o.x)-PI/2)))));
+  f.gap=min(...ring.map(o=>high((1.5*PI+o.d)/2)-high((1.5*PI-o.d)/2)));
+  const P=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>bottle(PI*i/nu,TAU*j/nv))),loop=ring.map(o=>o.p);
+  const view=p=>{const a=cos(turn),b=sin(turn),X=p[0]*a-p[1]*b,Y=p[0]*b+p[1]*a;return [280+50*X,176-50*(p[2]*.95+.31*Y),Y*.95-p[2]*.31]};
+  canvas.onpointerdown=e=>{drag=[e.clientX,turn];canvas.setPointerCapture(e.pointerId);f.busy=true;wake(f)};
+  canvas.onpointermove=e=>{if(drag)turn=drag[1]+(e.clientX-drag[0])*.01};
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;f.busy=false};
+  function draw(dt){
+   if(!drag&&!reduce)turn+=dt*.22;
+   g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,560,340);g.lineCap=g.lineJoin='round';
+   const Q=P.map(r=>r.map(view)),list=[];
+   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const q=[Q[i][j],Q[i+1][j],Q[i+1][j+1],Q[i][j+1]];list.push([(q[0][2]+q[1][2]+q[2][2]+q[3][2])/4,q,i,j])}
+   const L=loop.map(view);for(let i=0;i<ring.length-1;i++)list.push([(L[i][2]+L[i+1][2])/2-.12,[L[i],L[i+1]]]);
+   list.sort((a,b)=>b[0]-a[0]);
+   for(const [,q,i,j] of list){
+    g.beginPath();q.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
+    if(q.length===2){g.strokeStyle='#fffdf0';g.lineWidth=3.2;g.globalAlpha=1;g.stroke();continue}
+    g.closePath();const t=smooth(high(PI*(i+.5)/nu)),ax=q[2][0]-q[0][0],ay=q[2][1]-q[0][1],bx=q[3][0]-q[1][0],by=q[3][1]-q[1][1],face=clamp(abs(ax*by-ay*bx)/150),lit=.55+.45*face,mixed=[mix(38,250,t),mix(150,186,t),mix(164,92,t)].map(x=>round(x*lit));
+    g.fillStyle='rgb('+mixed+')';g.globalAlpha=.42;g.fill();
+    if(i%4===0||j%2===0){g.beginPath();if(i%4===0){g.moveTo(q[0][0],q[0][1]);g.lineTo(q[3][0],q[3][1])}if(j%2===0){g.moveTo(q[0][0],q[0][1]);g.lineTo(q[1][0],q[1][1])}g.strokeStyle=t>.5?'#ffe0a0':'#8ce4da';g.lineWidth=.7;g.globalAlpha=.55;g.stroke()}
+   }
+   g.globalAlpha=1
+  }
+  return f
+ }
  // 外からの見方。2 は向かい合う点を両方見せる「ほどいた形」、4 は同じ点を重ねた「貼り合わせた形」。
  let key='branes',D,duet=false,neckCount=2,inverted=false,alternate=false;
  document.addEventListener('visibilitychange',()=>{if(active())prev=0});
@@ -5539,7 +5628,7 @@ const surfaceAtlas=(()=>{
   }
   terrain=makeLines();locked=false;play=!reduce;ready=false;seat.cam=null;seat.yaw=seat.pitch=0;dirty=true;
   $('warp').hidden=true;$('passed').removeAttribute('data-on');
-  $('cosmo').hidden=false;$('cosmo').innerHTML=notesOf();
+  $('cosmo').hidden=false;$('cosmo').innerHTML=notesOf();figures();
   land.setAttribute('aria-label',info()[1]+'。横にドラッグして視点を回す');
   $('views').children[1].textContent=quotient()?'ほどいた形':'遠くから';
   $('toBrane').onclick=action;diveLabel()

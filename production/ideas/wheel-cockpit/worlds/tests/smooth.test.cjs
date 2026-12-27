@@ -28,6 +28,10 @@ window.glueNow=()=>D.glue;`;
   await p.locator('#mirrorBar').click();assert.ok(!await p.locator('#dive').isVisible());await p.waitForFunction(()=>glueNow()===1,null,{timeout:20000});
   await p.locator('#views button').nth(1).click();await p.waitForFunction(()=>glueNow()===0,null,{timeout:20000})
  }
+ for(const k of ['rp','klein']){
+  await p.goto('http://w.test/?world='+k);await p.waitForTimeout(500);await p.locator('#look').click();await p.locator('#cosmo summary').first().click();await p.locator('[data-sun]').fill('850');
+  if(k==='klein'){const f=await p.locator('[data-figure=bottle]').evaluate(c=>[c.figure.miss,c.figure.gap]);assert.ok(f[0]<1e-9&&f[1]>.5,'交わりの輪で色が離れている')}
+ }
  await p.goto('http://w.test/?world=sphere');await p.waitForTimeout(400);assert.ok(!await p.locator('#dive').isVisible());
  assert.deepEqual(errors,[]);await b.close();console.log('滑らかさと貼り合わせの試験 合格')
 })().catch(e=>{console.error(e);process.exit(1)});
