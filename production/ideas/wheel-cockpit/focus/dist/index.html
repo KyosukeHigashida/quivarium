@@ -453,47 +453,66 @@ main[data-seat=in] #run #routes #foldKinds button{color:var(--dim)}main[data-sea
 main[data-seat=in] #carThumb{background:#f0f1e6;border-radius:10px}
 main[data-seat=in] #hall:not([hidden]){--paper:#f6f4ee;--ink:#142f37;--dim:#436267;--line:#c9cec5;--a:#005967;--b:#b63c1e;color:var(--ink);background:#f6f4ee;max-width:none;padding:0 max(3%,calc(50vw - 505px)) 1rem}
 
-/* 膜宇宙だけの画面。窓、盤、車、三つのボタン、くわしくの順。 */
-#run :is(#title,#intro,.kicker,#task,#feedback,#nav,#routes,.foot,#detail,#zoom,#time,#progress,#drivers,#rideExtra,#warp){display:none!important}
-#topbar:empty{display:none}
-main #run .stage aside,main[data-seat=in] #run .stage aside{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:none;gap:10px;align-items:center;max-width:620px;margin:0 auto;padding:0 3%;border:0}
-main #run aside>*{grid-column:1/-1!important;grid-row:auto!important;margin:0!important;min-width:0;max-width:none!important;width:100%}
-main #run aside>#deck{margin-top:-12px!important;padding:0;z-index:2}
-main #run aside>#controls{grid-column:1!important}main #run aside>#travel{grid-column:2!important;display:block}
-main #run :is(#toBrane,#play,#again){width:100%;min-height:52px;border-radius:12px;font-size:16px;font-weight:600;text-align:center;padding:4px 8px}
-#run #toBrane,#run #again{background:#f0bd55;color:#142f37}#run #toBrane:hover,#run #again:hover{background:#f8d07a;color:#142f37}#run #toBrane:disabled{background:#33505a;color:#b9c9c6}
-#run #play{background:#dfe8e0;color:#142f37}#run #play:hover{background:#fff}
-#wild .strings{display:block}#wild .pick{margin:8px 0 0}main[data-seat=in] #views{display:none}
-main[data-rest] #toBrane,main:not([data-rest]) #again,#run #travel #reset{display:none}
-#run #bar{border-radius:14px;background:#f0f1e6;color:#142f37;--dim:#436267;--a:#005967;--ink:#142f37;padding:4px 2px;justify-content:space-between;box-shadow:0 1px 5px #0003}
-#run #carBtn{flex:1;justify-content:center;min-height:62px;gap:12px}#run #carThumb{width:78px;height:65px;background:none}
-#run #carWord{display:block;background:#005967;color:#fffef9;border-color:#005967;padding:6px 13px}#run #carBtn:hover #carWord{background:#0b7580;color:#fff}
-#run :is(#prevCar,#nextCar){margin:0;min-height:62px;color:#142f37}
-#look,#straight,#passed{position:absolute;z-index:3}
-#look{right:12px;bottom:26px;min-height:44px;padding:0 18px;border-radius:99px;background:#fffef9;color:#142f37;font-size:15px;font-weight:600;box-shadow:0 3px 12px #0006}#look:hover{background:#ffe7ae;color:#142f37}
-#straight{left:12px;bottom:26px;min-width:8.2em;padding:7px 14px;border-radius:99px;background:#0b2128cc;color:#a9bcb7;font-size:14px;line-height:1.5;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+/* 膜宇宙だけの画面。景色を画面いっぱいに広げ、計器とボタンをその上に重ねる。 */
+#run :is(#title,#intro,.kicker,#task,#feedback,#nav,#routes,.foot,#detail,#zoom,#time,#progress,#reset,#drivers,#rideExtra,#warp){display:none!important}
+main[data-seat=in] #topbar{display:none}
+main[data-page][data-seat=in]:has(#run:not([hidden])){padding:0}
+main[data-seat=in] #run .stage{position:relative;height:100svh;min-height:480px;overflow:hidden}
+main[data-seat=in] #run #screen{position:absolute;inset:0;align-self:stretch;height:100%;border:0;margin:0}
+main[data-seat=in] #cab{position:absolute;inset:0;height:100%;border-radius:0;touch-action:pan-y}
+main[data-seat=in] #cab:after{border-radius:0;box-shadow:none}
+main[data-seat=in][data-view=in][data-land] #run #screen #land,main[data-view=out] #cab{display:none}
+main[data-page="5"][data-land=branes][data-view=out] #run #screen #land{display:block;position:absolute;inset:0;width:100%;height:100%!important;min-height:0;margin:0;outline:0;border-radius:0;pointer-events:auto;cursor:grab}
+main[data-seat=in] #run .stage aside{position:absolute;inset:auto 0 0;z-index:4;pointer-events:none;display:grid;grid-template-columns:1.25fr 1.1fr .75fr;gap:8px;max-width:560px;margin:0 auto;padding:44px 12px max(8px,env(safe-area-inset-bottom));border:0;background:none}
+main[data-seat=in] .stage:after{content:"";position:absolute;z-index:3;inset:auto 0 0;height:210px;pointer-events:none;background:linear-gradient(#07141a00,#07141ab8 55%,#07141ae6)}
+main[data-seat=in] #run aside>*{margin:0!important;min-width:0;max-width:none!important;width:auto;pointer-events:auto}
+main[data-seat=in] #run aside>#deck{grid-column:1/-1;grid-row:2;padding:0;pointer-events:none}
+main[data-seat=in] #run aside>#controls{grid-column:1;grid-row:1}main[data-seat=in] #run aside>#look{grid-column:2;grid-row:1}main[data-seat=in] #run aside>#travel{grid-column:3;grid-row:1;display:block;border:0;padding:0}
+main[data-seat=in] #run #dash{--board:#0b2128;background:none;box-shadow:none;padding:0;gap:6px;border-radius:0;grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,.5fr);pointer-events:none}
+#dash :is(#helm,#pedal){pointer-events:auto}
+main[data-seat=in] #helmBox{width:min(100%,144px)}main[data-seat=in] #cluster{width:min(100%,158px);margin:0 auto}main[data-seat=in] #pedal{width:min(100%,66px)}
+main[data-seat=in] #dial{background:radial-gradient(circle at 50% 54.3%,#0b2128b8 0 47%,#5b8088 47.6% 49.4%,#0b212800 50%)}
+main[data-seat=in] #run #deck :is(.odo,.cap){text-shadow:0 1px 3px #000}
+#wild .strings{display:block}main[data-view=in] #views{display:none}
+main[data-rest] #toBrane,main:not([data-rest]) #again{display:none}
+#run :is(#toBrane,#play,#again,#look){width:100%;min-height:44px;border-radius:99px;font-size:14.5px;font-weight:600;text-align:center;padding:4px 6px;white-space:nowrap;box-shadow:0 2px 9px #0007}
+#run :is(#toBrane,#again){background:#f0bd55;color:#142f37}#run :is(#toBrane,#again):hover{background:#f8d07a;color:#142f37}#run #toBrane:disabled{background:#33505acc;color:#b9c9c6}
+#run #play{background:#dfe8e0;color:#142f37}#run #play:hover{background:#fff}#run #look{background:#fffef9;color:#142f37}#run #look:hover{background:#ffe7ae}
+#run #bar{position:absolute;z-index:4;left:10px;top:10px;border-radius:99px;background:#f0f1e6f2;color:#142f37;--dim:#436267;--a:#005967;--ink:#142f37;padding:0;box-shadow:0 2px 10px #0008}
+#run #carBtn{justify-content:flex-start;gap:6px;min-height:52px;padding:0 14px 0 8px;flex:none}#run #carThumb{width:58px;height:48px;background:none}
+#run #carBtn>span:nth-child(2){display:none}#run #carWord{display:block;background:none!important;color:#005967!important;border:0;padding:0;font-size:14.5px;font-weight:600}
+#run :is(#prevCar,#nextCar){margin:0;color:#142f37;width:44px;min-height:52px}#run #prevCar,#run #nextCar{display:none}
+main[data-seat=in] #run :is(#mirrorBar,#seatBtn){position:absolute;z-index:4;inset:14px 10px auto auto;margin:0;width:auto;height:auto;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 16px;border-radius:99px;background:#0b2128c4;color:#e8ede4;font-size:14px;font-weight:600;box-shadow:0 2px 9px #0006}
+main[data-seat=in] #run :is(#mirrorBar,#seatBtn):hover{background:#1d4650}
+#mirrorBar:before,#mirrorBar:after{display:none!important}
+main[data-view=in] #run #seatBtn,main[data-view=out] #run #mirrorBar{display:none!important}main[data-view=out] #run #seatBtn{display:flex}
+main[data-view=out] #run #views{position:absolute;z-index:4;right:10px;bottom:calc(100svh - 112px);width:max-content}
+#place,#straight,#passed{position:absolute;z-index:3;pointer-events:none}
+#place{left:16px;top:70px;color:#e4f6ef;font-size:13px;text-shadow:0 1px 4px #000}
+#straight{left:10px;top:96px;min-width:8.4em;padding:5px 14px;border-radius:99px;background:#0b2128b0;color:#c2d1cd;font-size:14px;line-height:1.5;text-align:center;font-variant-numeric:tabular-nums}
 #straight[data-on]{color:#142f37;background:#ffce69;font-weight:600}
-#passed{left:50%;top:calc(var(--mh,0px) + 74px);transform:translateX(-50%);width:max-content;max-width:88%;padding:9px 20px;border-radius:12px;background:#0b2128dd;color:#ffd98a;font-size:17px;font-weight:600;line-height:1.5;text-align:center;pointer-events:none;opacity:0;transition:opacity .45s}#passed[data-on]{opacity:1}
-main[data-seat=out] #seatBtn{top:14px;bottom:auto}
-main[data-seat=in] #cab{touch-action:pan-y}
+#passed{left:50%;top:142px;transform:translateX(-50%);width:max-content;max-width:88%;padding:9px 20px;border-radius:12px;background:#0b2128dd;color:#ffd98a;font-size:17px;font-weight:600;line-height:1.5;text-align:center;opacity:0;transition:opacity .45s}#passed[data-on]{opacity:1}
+main[data-seat=in] #run #glove{margin:14px auto 20px;padding:0 12px;max-width:1040px}
+@media(max-width:375px){main[data-seat=in] #helmBox{width:min(100%,122px)}#run :is(#toBrane,#play,#again,#look){font-size:13px}}
+@media(min-width:900px){
+ main[data-seat=in] #run .stage aside{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,520px) minmax(0,1fr);gap:9px 26px;padding:0 24px 18px;align-items:end}
+ main[data-seat=in] #run aside>#deck{grid-column:2;grid-row:1/4}
+ main[data-seat=in] #run aside>:is(#controls,#look,#travel){grid-column:3;justify-self:end;width:200px}
+ main[data-seat=in] #run aside>#look{grid-row:1}main[data-seat=in] #run aside>#controls{grid-row:2}main[data-seat=in] #run aside>#travel{grid-row:3}
+ main[data-view=out] #run #views{right:24px;bottom:calc(100svh - 118px)}
+ #run #bar{top:auto;bottom:18px;left:24px;border-radius:18px;padding:6px 2px}#run #prevCar,#run #nextCar{display:grid}
+ #run #carBtn{flex-direction:column;gap:1px;width:128px;padding:0;text-align:center;justify-content:center}#run #carThumb{width:104px;height:87px}#run #carBtn>span:nth-child(2){display:block;width:auto}
+ main[data-seat=in] #helmBox{width:176px}main[data-seat=in] #cluster{width:190px}main[data-seat=in] #pedal{width:80px}
+ #place{left:24px;top:20px;font-size:15px}#straight{left:50%;top:18px;transform:translateX(-50%);font-size:16px}#passed{top:70px}main[data-seat=in] #run :is(#mirrorBar,#seatBtn){right:24px;top:18px}
+}
+@media(orientation:landscape) and (max-height:520px){main[data-seat=in] #run .stage{min-height:300px}main[data-seat=in] #helmBox{width:112px}main[data-seat=in] #cluster{width:124px}main[data-seat=in] #pedal{width:54px}}
+#sheet .deeper{min-height:44px;color:#005967;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 #sheet{position:fixed;inset:auto 0 0;z-index:6;max-height:86svh;overflow:auto;overscroll-behavior:contain;background:#f6f4ee;color:#142f37;border-top:1px solid #142f37;padding:10px max(5%,calc(50vw - 330px)) max(20px,env(safe-area-inset-bottom));box-shadow:0 -14px 34px #142f3740;animation:rise .22s ease-out;line-height:1.8;font-size:15.5px}
 #sheet h2{font-size:21px;font-weight:600;flex:1}#sheet .top{display:flex;align-items:center}#sheet p{margin-bottom:10px}#sheet #shutLook{min-width:44px;min-height:44px;color:#142f37;font-weight:600}
 #ladder{display:block;width:100%;height:auto;max-height:31svh;background:#0b1a22;border-radius:12px;margin-bottom:6px}
 #sheet input{width:100%;height:40px}#bendWord{font-weight:600;min-height:1.8em;text-align:center}
 #sheet .here{border-left:3px solid #c98a1f;padding-left:12px}#sheet .model{font-size:14px;color:#436267}
 #cosmo #whiteOn{font-size:14px;color:var(--a);text-decoration:underline;text-underline-offset:4px;min-height:40px;margin:-6px 0 10px}
-main[data-seat=out] #run .stage aside{padding:0}main #run aside>#travel{border:0;align-self:start}main #run aside>#controls{align-self:start}
-@media(max-width:375px){#run #carBtn{gap:5px}#run #carThumb{width:60px;height:50px}#run #carBtn>span:nth-child(2){width:auto;flex:1}#run #chosen{font-size:15px}#run #genre{font-size:11px}#run #carWord{padding:5px 9px;font-size:12px}#run :is(#prevCar,#nextCar){width:32px;flex:none}}
-@media(min-width:900px){
- main[data-seat=in] #cab{height:max(300px,calc(100svh - 262px));border-radius:0}
- main #run .stage aside,main[data-seat=in] #run .stage aside{max-width:1240px;grid-template-columns:minmax(0,1fr) minmax(0,600px) minmax(0,1fr);grid-template-rows:auto auto auto;gap:10px 26px;padding:0 24px}
- main #run aside>#deck{grid-column:2!important;grid-row:1/4!important;margin-top:-18px!important}
- main #run aside>#bar{grid-column:1!important;grid-row:1/4!important}
- main #run aside>#controls{grid-column:3!important;grid-row:1!important;align-self:end}
- main #run aside>#travel{grid-column:3!important;grid-row:2!important;align-self:start}
- #run #bar{display:grid;grid-template-columns:44px 1fr 44px}#run #carBtn{flex-direction:column;gap:3px;text-align:center;padding:8px 0}#run #carThumb{width:112px;height:93px}#run #carBtn>span:nth-child(2){width:auto}
- #look{right:24px}#straight{left:24px}
-}
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}#passed{transition:none}}
 </style>
 </head>
@@ -545,6 +564,7 @@ main[data-seat=out] #run .stage aside{padding:0}main #run aside>#travel{border:0
  <input id="tryBend" type="range" min="-100" max="100" value="0" aria-label="ハンドルを切ってみる">
  <p class="here" id="here"></p>
  <p class="model">この宇宙は、私たちの立体の宇宙を、次元を一つ減らして面に描いた模型です。</p>
+ <button id="deeper" class="deeper" type="button">もっとくわしく</button>
 </section>
 <section id="garage" aria-label="車を選ぶ" hidden>
  <div class="ghead"><b class="serif">車庫</b><p id="theme"></p><button id="listAll" type="button">並べて眺める</button><button id="shut" type="button" aria-label="車庫を閉じる"><svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true"><path d="m2 2 14 14M16 2 2 16"/></svg></button></div>
@@ -2951,6 +2971,7 @@ function rideDisplay(skip){
 // ===== 膜宇宙 =====
 // 二枚の膜が、間の空間（バルク）を挟んで向かい合う。車が走るのは、いつも間に面した側。
 // 走行はどの部分でも同じ積分器で、曲面そのものの上をたどる。見た目だけの近道はない。
+const HAIR=.9,noise=(i,j,b)=>{const x=Math.sin(i*127.1+j*311.7+b*74.7)*43758.5453;return x-Math.floor(x)};
 const RUNG=.15,WILD=9,GAP=2.6,WX=14,WY=11,PACE=3;
 // 中心 x,y・くぼみの半径・深さ・天体の半径・高さ・種類。座標はそれぞれの膜の上のもの。
 const membranes=[
@@ -3453,7 +3474,7 @@ function setupGL(){
    const el=seated?cab:land,k=min(window.devicePixelRatio||1,1.75,2600/el.clientWidth)*quality,ww=round(el.clientWidth*k),h=round(el.clientHeight*k);if(bulk.width!==ww||bulk.height!==h){bulk.width=ww;bulk.height=h}
    if(!seated){bulk.style.cssText='left:'+land.offsetLeft+'px;top:'+land.offsetTop+'px;width:'+land.offsetWidth+'px;height:'+land.offsetHeight+'px';return}
    bulk.style.cssText='';const d=min(window.devicePixelRatio||1,2),gw=round(cab.clientWidth*d),gh=round(cab.clientHeight*d);if(glass.width!==gw||glass.height!==gh){glass.width=gw;glass.height=gh}
-   seat.wide=444*cab.clientWidth/cab.clientHeight
+   seat.wide=444*cab.clientWidth/cab.clientHeight;seat.foot=444*$('deck').offsetHeight/cab.clientHeight;
   },
   // ミラーの場所を、奥の画面の画素で返す。
   mirror(){if(this.box)return this.box;const k=bulk.height/cab.offsetHeight,x=land.offsetLeft-cab.offsetLeft,y=land.offsetTop-cab.offsetTop;return this.box=[round(x*k),round((cab.offsetHeight-y-land.offsetHeight)*k),round(land.offsetWidth*k),round(land.offsetHeight*k)]},
@@ -3521,6 +3542,24 @@ function setupGL(){
     const dist=norm(V(l.p,c.p,-1)),sides=pts.map((p,i)=>unit(cross(V(pts[(i+1)%n],pts[(i+n-1)%n],-1),V(p,c.p,-1))));
     band(pts,()=>max(.02,.006*dist),i=>sides[i],()=>[1,.80,.5,2+.95*seenThrough*fade*exp(-dist*.07)])
    }
+   // 端のある弦。両端は膜から離れられず、膜の上をすべりながら揺れる。
+   for(const b of [0,1]){
+    const [cx,cy]=place(b,car.now.p),R=4.6,I=round(cx/HAIR),J=round(cy/HAIR),up=b?-1:1;
+    for(let i=I-5;i<=I+5;i++)for(let j=J-5;j<=J+5;j++){
+     const z=noise(i,j,b),y=noise(j+31,i-17,b),e=noise(i-53,j+11,b),t=W.clock;if(z<.35)continue;
+     const x0=(i+.7*(y-.5)+.13*sin(t*.31+9*z))*HAIR,y0=(j+.7*(e-.5)+.13*cos(t*.27+7*y))*HAIR,d=hypot(x0-cx,y0-cy);
+     if(d>R||hypot(x0-pitNear(x0,b?-y0:y0).x,y0-(b?-1:1)*pitNear(x0,b?-y0:y0).y)<1.35)continue;
+     if(W.sites.some(o=>o.mouths.some(m=>m.b===b&&hypot(m.x-x0,m.y-y0)<m.R+.25)))continue;
+     const span=.045+.045*y+.012*sin(t*1.7+8*e),tall=.045+.05*e,a=TAU*z+.5*sin(t*.4+5*y),n=24,pts=[];
+     for(let k=0;k<=n;k++){
+      const q=k/n,h=sin(PI*q)*(tall+.016*sin(t*3.1+6*z))+.024*sin(2*PI*q)*sin(t*5+9*y)+.017*sin(3*PI*q)*sin(t*7.3+4*e),l=(2*q-1)*span,sway=.028*sin(PI*q)*sin(t*2.3+7*e)+.02*sin(2*PI*q)*sin(t*4.1+5*z);
+      const p=sheets[b].chart(x0+l*cos(a)-sway*sin(a),y0+l*sin(a)+sway*cos(a),false);p[2]+=up*(max(0,h)+.006);pts.push(p)
+     }
+     const far=norm(V(pts[n>>1],c.p,-1)),sides=pts.map((p,k)=>unit(cross(V(pts[min(n,k+1)],pts[max(0,k-1)],-1),V(p,c.p,-1)))),glow=2+.95*seenThrough*smooth(clamp((R-d)/1.4))*exp(-far*.09);
+     // 膜に付いた端は、少し太くして見せる。
+     band(pts,k=>max(.0045,.0032*far)*(k<1||k>n-1?2.1:1),k=>sides[k],()=>[1,.60,.80,glow])
+    }
+   }
    if(W.flow){
     const v=mul(car.now.T,W.flow*.05);
     for(let i=0;i<70;i++){
@@ -3533,12 +3572,18 @@ function setupGL(){
  };
  return api
 }
+function whereNow(){
+ const car=s.cars[0],site=car.site;
+ const at=site.kind==='sheet'?(site.b?'となりの膜':'こちらの膜'):site.kind==='pit'?car.q[0]<DEEP/2?'深い穴　深さ '+round(100*car.q[0])+' m':'出口まで '+round(100*(DEEP-car.q[0]))+' m':site.kind==='arch'?'同じ膜をつなぐワームホール':'となりの膜へのワームホール';
+ set('place',at);
+ land.dataset.place=site.kind+(site.b??'');land.dataset.sites=W.sites.map(o=>o.kind+':'+o.state).join();land.dataset.quality=gl.quality
+}
 function wildDraw(){
  readyGL();
  const c=paper();if(!W.view)wildCamera(0);
  if(!gl){bulk.style.cssText='left:'+land.offsetLeft+'px;top:'+land.offsetTop+'px;width:'+land.offsetWidth+'px;height:'+land.offsetHeight+'px';words(300,222,'この画面には WebGL2 に対応したブラウザが必要です。','#dcf7ec','center',16);return}
  if(layoutDirty)gl.fit();W.flow=play&&!reduce?speeds.reduce((a,b)=>a+b)*PACE/200:0;
- if(seated){windowDraw();gl.render(gl.mirror())}else gl.render();
+ if(seated){windowDraw();whereNow();return}gl.render();
  const car=s.cars[0],f=car.now,site=car.site,[x,y,z]=seen(f.p);
  if(z>.1){
   const g=W.view.f*w/z;
@@ -3552,21 +3597,19 @@ function wildDraw(){
   const m=membranes[0][4],p=[f.p[0]+wrap(m[0]-f.p[0],WX),f.p[1]+wrap(m[1]-f.p[1],WY),m[5]],[a,b,d]=seen(p);
   if(d>.2&&d<14)words(a,b-W.view.f*.3/d-6,'ホワイトホール（仮説）','#eafcff','center',13)
  }
- const at=site.kind==='sheet'?(site.b?'となりの膜':'こちらの膜'):site.kind==='pit'?car.q[0]<DEEP/2?'深い穴　深さ '+round(100*car.q[0])+' m':'出口まで '+round(100*(DEEP-car.q[0]))+' m':site.kind==='arch'?'同じ膜をつなぐワームホール':'となりの膜へのワームホール';
- W.at=at;words(12-overscan,26,at,'#e4f6ef','left',16);
- land.dataset.place=site.kind+(site.b??'');land.dataset.sites=W.sites.map(o=>o.kind+':'+o.state).join();land.dataset.quality=gl.quality
+ whereNow()
 }
 // ===== 運転席 =====
 // 前の窓には車から見た景色、ミラーには外から見た自分の車。走る計算は一つで、見る場所だけが二つある。
 let seated=true,mirrorBeat=0;
-const seat={yaw:0,pitch:0,cam:null,key:'',drag:null,wide:600};
+const seat={yaw:0,pitch:0,cam:null,key:'',drag:null,wide:600,foot:0};
 const cab=document.createElement('div'),glass=document.createElement('canvas'),gx=glass.getContext('2d'),mirrorBar=document.createElement('button'),seatBtn=document.createElement('button');
 cab.id='cab';glass.id='glass';glass.setAttribute('aria-hidden','true');cab.setAttribute('role','img');cab.setAttribute('aria-label','前の窓から見た道。ドラッグで見回せる');
 cab.append(bulk,glass);
 for(const [b,id] of [[mirrorBar,'mirrorBar'],[seatBtn,'seatBtn']]){b.type='button';b.id=id}
-mirrorBar.innerHTML='<span id="whereabouts"></span><span class="out">外から見る</span>';seatBtn.textContent='運転席に座る';
+mirrorBar.textContent='外から見る';seatBtn.textContent='運転席に座る';
 land.before(cab);art.after(mirrorBar,seatBtn);
-seatBtn.insertAdjacentHTML('afterend','<span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><button id="look" type="button" aria-haspopup="dialog">どこを見る？</button>');
+seatBtn.insertAdjacentHTML('afterend','<span id="place" aria-hidden="true"></span><span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><button id="look" type="button" aria-haspopup="dialog">どこを見る？</button>');
 // 「どこを見る？」。開いているあいだ車は止まり、閉じると続きを走る。
 const HERE={
  sheet:'<b>くぼみのそばで、手を離してみる。</b>はしごの左右はそろったまま、行き先だけが変わっていきます。曲がっているのは、車ではなく地面です。',
@@ -3587,7 +3630,7 @@ function tryLadder(x){
  $('ladder').innerHTML='<g transform="translate(0 '+F(-(at(8*gap)[1])*.5)+')">'+samples(16,t=>'<path d="M'+side((2*t-1)*8*gap,1)+'L'+side((2*t-1)*8*gap,-1)+'"/>').join('').replace(/<path/g,'<path fill="none" stroke-width="'+(gold?5:3.5)+'" stroke="'+(gold?'#ffce69':'#d6f1ec')+'"')+'<path d="'+rail(1)+'" fill="none" stroke="#6fe0cf" stroke-width="5"/><path d="'+rail(-1)+'" fill="none" stroke="#ff8d66" stroke-width="5"/></g>';
  set('bendWord',!x?'左右の間隔は同じ。まっすぐ。':x>0?'左の間隔が広い。右へ曲がっている。':'右の間隔が広い。左へ曲がっている。')
 }
-$('look').onclick=()=>openLook(true);$('shutLook').onclick=()=>openLook(false);
+$('look').onclick=()=>openLook(true);$('deeper').onclick=()=>{openLook(false);openGlove(true);glove.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})};$('shutLook').onclick=()=>openLook(false);
 $('tryBend').oninput=e=>{const v=+e.target.value;tryLadder(abs(v)<6?0:v/100)};
 window.addEventListener('keydown',e=>{if(e.key==='Escape')openLook(false)});
 const glove=document.createElement('section');glove.id='glove';
@@ -3614,9 +3657,9 @@ function openGlove(on){
 // 部品の置き場所。外から見る画面では、もとの並びに戻す。
 function furnish(){
  const root=land.closest('main'),aside=document.querySelector('#run aside'),kicker=aside.querySelector('.kicker')||$('gloveBody').querySelector('.kicker'),stage=document.querySelector('#run .stage'),foot=document.querySelector('#run .foot'),bar=$('topbar');
- root.dataset.seat=document.body.dataset.seat=seated?'in':'out';
+ root.dataset.seat=document.body.dataset.seat='in';root.dataset.view=seated?'in':'out';
  if(!seated)light(-1);
- aside.append($('deck'),$('bar'),$('controls'),$('travel'),glove);
+ $('screen').append($('bar'));aside.append($('deck'),$('controls'),$('look'),$('travel'));stage.after(glove);
  $('gloveBody').append($('title'),$('intro'),kicker,$('task'),$('feedback'),guide,$('notes'),$('cosmo'),foot);
  for(const el of [land,art]){
   if(seated){el.setAttribute('aria-hidden','true')}else el.removeAttribute('aria-hidden')
@@ -3693,8 +3736,8 @@ function seatCamera(dt){
  m.N=pull(m.N,f.N,16);m.T=pull(m.T,f.T,18);m.T=unit(V(m.T,m.N,-dot(m.T,m.N)));
  const S=cross(m.N,m.T),eye=V(mul(m.N,.17),m.T,-.05),d=V(a.aim,eye,-1);
  // 縦長の画面では、道がミラーの下に見えるように少し上を向く。
- const goal=clamp(.78*atan2(-dot(d,m.N),max(.05,dot(d,m.T))),-.55,.75)-.2*smooth(clamp((900-seat.wide)/350));m.tip=m.tip===null?goal:mix(m.tip,goal,ease(4));
- const v=play?(speeds[0]+speeds[1])/200*(a.wild?PACE:1):0;m.f=mix(m.f,335-min(60,v*28),ease(3));m.roll=mix(m.roll,reduce?0:helm.x*.045,ease(5));
+ const goal=clamp(.78*atan2(-dot(d,m.N),max(.05,dot(d,m.T))),-.55,.75)+.13;m.tip=m.tip===null?goal:mix(m.tip,goal,ease(4));
+ const v=play?(speeds[0]+speeds[1])/200*(a.wild?PACE:1):0;m.f=mix(m.f,(335-min(60,v*28))*clamp(seat.wide/800,.6,.92),ease(3));m.roll=mix(m.roll,reduce?0:helm.x*.045,ease(5));
  if(!seat.drag&&play&&v){seat.yaw*=exp(-dt*.9);seat.pitch*=exp(-dt*.9)}
  const down=m.tip-seat.pitch,flat=V(mul(m.T,cos(seat.yaw)),S,-sin(seat.yaw)),Z=V(mul(flat,cos(down)),m.N,-sin(down));
  let R=unit(cross(Z,m.N)),U=cross(R,Z);R=V(mul(R,cos(m.roll)),U,-sin(m.roll));U=cross(R,Z);
@@ -3712,7 +3755,7 @@ function windowDraw(){
   racer({p:[x,y],T:facing(f.T),L:facing(f.side),N:facing(f.N),g:W.view.f*w/z,feet:f.tires.map(seen),dist:[s.l??PI*s.t,s.r??PI*s.t],team:a.night?nocturne[team-1]:tickColor[team-1],link:true,pen:c})
  }
  // 窓の下の端に、左右の車輪の上のほうが見える。回る速さの違いも、そのまま見える。
- const g=clamp(seat.wide*.235,96,185),tilt=.42,base=444-g*.44+2*tireR*g*cos(tilt),left=300-seat.wide/2;
+ const g=clamp(seat.wide*.235,96,185),tilt=.42,base=444-seat.foot-g*.3+2*tireR*g*cos(tilt),left=300-seat.wide/2;
  const rolled=ch===4?[PI*s.t,PI*s.t]:[s.l,s.r];
  for(const k of [-1,1]){
   const yaw=-k*.42,ca=cos(yaw),sa=sin(yaw),tip=v=>[v[0],v[1]*cos(tilt)-v[2]*sin(tilt),v[1]*sin(tilt)+v[2]*cos(tilt)];
@@ -3722,7 +3765,6 @@ function windowDraw(){
  }
  const shade=c.createLinearGradient(0,372,0,444);shade.addColorStop(0,'rgba(9,24,30,0)');shade.addColorStop(1,'rgba(9,24,30,.72)');c.globalAlpha=1;c.fillStyle=shade;c.fillRect(left,372,seat.wide,72);
  W.view=keep;
- set('whereabouts',a.wild?(W.at||'こちらの膜').replace(/^.*ワームホール$/,'ワームホールの中'):a.gates?((ch===2||s.fromLatitude)?'緯線の門　通過 ':'大円の門　通過 ')+(s.loop*10+s.pass):ch===1?(s.k?'半径 '+round(100/s.k)+' m':'平面'):ch===0?'平面':ch===4?(s.flat?'平面':'球面')+'　Aに乗車':surfaces[terrainKey>=6&&terrainKey<9?6:terrainKey]);
  cab.dataset.drawn=(+cab.dataset.drawn||0)+1
 }
 function readyGL(){
@@ -3744,7 +3786,7 @@ function cosmoNotes(on){
  const a=(u,t)=>'<a href="'+u+'">'+t+'</a>';
  el.innerHTML=more(['まっすぐ走ったのに、別の宇宙にいる','紙に描かれた人には「上」がない。それと同じで、膜の上を走る車にも、膜から離れる向きはない。だから車は、地面が曲がっていることに気づかない。左右の車輪を同じだけ回して、まっすぐ進む。それでも地面のほうが曲がっているので、行き先は変わり、気がつくと頭の上にあったもう一枚の宇宙を走っている。'],'<h3 class="where">面に描いた宇宙</h3><p>ここで走る膜は、私たちの立体の宇宙を、次元を一つ減らして面に描いた模型。私たちの宇宙は大きな空間に浮かぶ一枚の膜かもしれない、と考える物理学者がいる。その考えでは、本当の膜は面ではなく立体の広がりを持ち、二枚の膜のあいだは、私たちには見えないもう一つの向きになる。まだ誰も見たことはなく、ここでは二つをつなぐ道を想像して、車で走れるようにした。</p><h3 class="where">どこまでが、いまの学説か</h3><div class="shelf">'+
  '<section><h3>観測されている</h3><p><b>ブラックホールと重力レンズ</b>　重い天体のまわりで光が曲がる。この画面でも、穴や口のまわりで星の像が弧に引き伸ばされる。曲がり方は簡単な式による見立て。</p><p><b>重力波</b>　時空の伸び縮みが波になって伝わる。ワームホールが開くときと切れるときに、膜の上を広がる波として描いた。実際の揺れは途方もなく小さく、ここでは大きく誇張している。</p></section>'+
- '<section><h3>理論にはあるが、見つかっていない</h3><p><b>膜宇宙</b>　物質は膜の上に閉じ込められ、重力は膜の外にも伝わるという模型。弦理論では、端のある弦は膜に付き、輪になった閉じた弦は膜から離れて動ける。'+a('https://link.springer.com/article/10.12942/lrr-2010-5','膜宇宙の総説')+'</p><p><b>通り抜けられるワームホール</b>　膜宇宙の一種である模型では、人が通れるワームホールがありうるという論文がある。'+a('https://arxiv.org/abs/2008.06618v2','論文')+'　また、膜と反対の性質をもつ膜とを、弦の電荷を帯びたワームホールが結ぶ形も調べられている。'+a('https://arxiv.org/pdf/1012.1494','論文')+'</p><p><b>底の見えない穴</b>　ブラックホールには、光も戻れなくなる境目があり、地平面と呼ぶ。電気を限界までため込んだ穴では、そこへ続く道が限りなく長くなる。限界に近い二つの穴の道をつなぎ、通り抜けられるようにした、理論の上での答えがある。'+a('https://arxiv.org/abs/1807.04726v2','論文')+'　ワームホールは、外から見るかぎりブラックホールとほとんど見分けがつかないかもしれない、という研究もある。'+a('https://ar5iv.arxiv.org/html/0704.2667','論文')+'　どちらも、実物は見つかっていない。</p><p><b>ホワイトホール</b>　重力の理論の式には現れるが、星がつぶれてできる穴には伴わない。作る仕組みが知られておらず、できても不安定とされ、確かな観測もない。重力とミクロの世界の法則を合わせる研究には、小さなブラックホールが最後にホワイトホールへ移るという仮説がある。そのため、ふだんは消してあり、「仮説を灯す」と小さな穴が裏返る。'+a('https://en.wikipedia.org/wiki/White_hole','概説')+'</p></section>'+
+ '<section><h3>理論にはあるが、見つかっていない</h3><p><b>膜宇宙</b>　物質は膜の上に閉じ込められ、重力は膜の外にも伝わるという模型。弦理論では、端のある弦は膜に付き、輪になった閉じた弦は膜から離れて動ける。画面では、膜の上で揺れる桃色の小さな弧が端のある弦、膜のあいだを漂う金色の輪が閉じた弦。'+a('https://link.springer.com/article/10.12942/lrr-2010-5','膜宇宙の総説')+'</p><p><b>通り抜けられるワームホール</b>　膜宇宙の一種である模型では、人が通れるワームホールがありうるという論文がある。'+a('https://arxiv.org/abs/2008.06618v2','論文')+'　また、膜と反対の性質をもつ膜とを、弦の電荷を帯びたワームホールが結ぶ形も調べられている。'+a('https://arxiv.org/pdf/1012.1494','論文')+'</p><p><b>底の見えない穴</b>　ブラックホールには、光も戻れなくなる境目があり、地平面と呼ぶ。電気を限界までため込んだ穴では、そこへ続く道が限りなく長くなる。限界に近い二つの穴の道をつなぎ、通り抜けられるようにした、理論の上での答えがある。'+a('https://arxiv.org/abs/1807.04726v2','論文')+'　ワームホールは、外から見るかぎりブラックホールとほとんど見分けがつかないかもしれない、という研究もある。'+a('https://ar5iv.arxiv.org/html/0704.2667','論文')+'　どちらも、実物は見つかっていない。</p><p><b>ホワイトホール</b>　重力の理論の式には現れるが、星がつぶれてできる穴には伴わない。作る仕組みが知られておらず、できても不安定とされ、確かな観測もない。重力とミクロの世界の法則を合わせる研究には、小さなブラックホールが最後にホワイトホールへ移るという仮説がある。そのため、ふだんは消してあり、「仮説を灯す」と小さな穴が裏返る。'+a('https://en.wikipedia.org/wiki/White_hole','概説')+'</p></section>'+
  '<section><h3>この作品の想像</h3><p><b>ブラックホールの底が、となりの膜へ抜けること。</b>ここはフィクション。長い喉どうしをつなぐ理論の解を手本に、行き先を別の膜にした。車で通れる太さや、深さ 1600 m という長さも、この作品で決めた。ふつうのブラックホールは、地平面を越えると引き返せず、別の宇宙へ出られるという証拠もない。</p><p>閉じた弦が膜を渡った跡が太くなり、車の通れるワームホールになるところ。弦が二枚の膜の間を渡ると、その跡は筒の形を描く。そこから着想した。</p><p>生まれては消える間隔、膜の間の近さ、切れるときに弦の輪が二つ飛び出すことも想像。車にかかる重力は扱わず、空間の形だけを走っている。</p></section></div>'+
  '<details><summary>計算のしかたまで知りたい人へ</summary><div><h3>本物の重力とのちがい</h3><p>曲がった面の上で、曲がらずに進む道を測地線という。物が落ちる動きも、時間まで合わせた四次元の時空の測地線として表される。この作品が描くのは空間の形だけなので、くぼみの脇で曲がる角度は、本物の重力の強さを表さない。</p><h3>まっすぐは、筒の中でもまっすぐか</h3><p>膜も、口も、筒も、ひと続きの曲面として計算している。車が口の縁を越えるときは、同じ点と同じ向きを引き継ぐ。左右の輪が同じ速さなら、どこでも測地線をたどる。</p><p>口の中心をねらえば反対側へ抜ける。少しずれると、筒を回り込みながら抜けるか、口の縁で曲がって元の膜へ戻る。軸のまわりに回転対称な所では、r cos θ が道に沿って変わらない。ここで r は軸からの半径、θ は進む向きと輪の方向がなす角。r cos θ が喉の半径より小さい道だけが、向こうへ抜ける。</p><p>向こうの膜に出ると、車は逆さになる。左右は入れ替わらない。カメラも車の足元を下として、一緒に裏返る。</p></div></details>');
  const white=document.createElement('button');white.id='whiteOn';white.type='button';white.onclick=()=>{W.white=!W.white;if(reduce)W.flip=+W.white;dirty=true};
@@ -3776,7 +3818,7 @@ function reframe(){
 }
 function refreshSize(){layoutDirty=true;dirty=true}
 window.addEventListener('resize',refreshSize);
-if(window.ResizeObserver){const observer=new ResizeObserver(refreshSize);observer.observe(cab);observer.observe(land);observer.observe(art)}
+if(window.ResizeObserver){const observer=new ResizeObserver(refreshSize);observer.observe(cab);observer.observe($('deck'));observer.observe(land);observer.observe(art)}
 function paper(){
  const c=ctx,k=land.width/fieldWidth;
  c.setTransform(k,0,0,land.height/444,k*overscan,0);

@@ -14,8 +14,8 @@ async function suite(browser,[name,width,height,touch]){
  const wide=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
  assert.ok(await wide()<=0,'横にはみ出さない');
  const inside=await p.evaluate(()=>[...document.querySelectorAll('#run button')].filter(b=>b.offsetParent&&b.closest('#gloveBody,#garage,#sheet')===null).map(b=>{const r=b.getBoundingClientRect();return [b.id,r.left>=0&&r.right<=innerWidth&&r.height>=40&&b.scrollWidth<=b.clientWidth+1]}));
- assert.deepEqual(inside.map(b=>b[0]).sort(),['carBtn','gloveBtn','look','mirrorBar','nextCar','play','prevCar','toBrane'].sort());assert.ok(inside.every(b=>b[1]),JSON.stringify(inside));
- assert.ok(await p.evaluate(()=>play.getBoundingClientRect().bottom<=innerHeight),'スクロールせずに運転できる');
+ assert.deepEqual(inside.map(b=>b[0]).sort(),['carBtn','gloveBtn','look','mirrorBar','play','toBrane',...(width>=900?['nextCar','prevCar']:[])].sort());assert.ok(inside.every(b=>b[1]),JSON.stringify(inside));
+ assert.ok(await p.evaluate(()=>deck.getBoundingClientRect().bottom<=innerHeight&&play.getBoundingClientRect().top>0&&cab.clientHeight>=innerHeight&&cab.clientWidth>=innerWidth&&document.querySelector('.stage').getBoundingClientRect().top===0),'景色が画面を占め、スクロールせずに運転できる');
  // 見どころを開くと車は止まり、はしごを曲げられ、閉じると走り出す。
  await p.locator('#look').click();const d0=await p.evaluate(()=>Q.s.dist);await p.waitForTimeout(250);assert.equal(await p.evaluate(()=>Q.s.dist),d0);
  await p.locator('#tryBend').evaluate(e=>{e.value=60;e.dispatchEvent(new Event('input'))});assert.match(await p.locator('#bendWord').textContent(),/右へ/);await shot('look');
@@ -29,13 +29,13 @@ async function suite(browser,[name,width,height,touch]){
  await p.evaluate(()=>{passed.textContent='';Q.stop();for(let i=0;i<500;i++){if(Q.s.cars[0].site.kind==='throat'&&!Q.t){Q.t=i;Q.steer(.02)}else if(Q.t&&i===Q.t+4)Q.steer(0);Q.wildAdvance(1/60);if(Q.t&&Q.s.cars[0].site.kind==='sheet')break}});
  assert.equal(await p.evaluate(()=>passed.textContent),'','途中で曲がった');
  // 車は十二通り。どちらの見え方でも選べる。
- await p.locator('#play').click();const first=await p.locator('#chosen').textContent();await p.locator('#nextCar').click();assert.notEqual(await p.locator('#chosen').textContent(),first);
+ await p.locator('#play').click();const first=await p.locator('#chosen').textContent();if(width>=900)await p.locator('#nextCar').click();if(width>=900)assert.notEqual(await p.locator('#chosen').textContent(),first);
  await p.locator('#carBtn').click();assert.equal(await p.locator('#bays button').count(),12);await p.locator('#bays button').nth(9).click();await p.waitForTimeout(200);await shot('garage');await p.locator('#shut').click();
  await p.locator('#mirrorBar').click();await p.waitForTimeout(600);assert.ok(await wide()<=0);assert.ok(await p.locator('#carBtn').isVisible()&&await p.locator('#views').isVisible());await shot('outside');
  await p.locator('#seatBtn').click();
  // 指の上下は景色を動かさず、ページの移動に譲る。
  assert.deepEqual(await p.evaluate(()=>[getComputedStyle(cab).touchAction,getComputedStyle(land).touchAction]),['pan-y','pan-y']);
- await p.locator('#gloveBtn').click();assert.ok(await p.locator('#cosmo').isVisible());await p.locator('#cosmo summary').first().click();await p.locator('#whiteOn').click();assert.ok(await p.evaluate(()=>Q.W.white));assert.ok(await wide()<=0);
+ await p.locator('#look').click();await p.locator('#deeper').click();assert.ok(await p.locator('#cosmo').isVisible());await p.locator('#cosmo summary').first().click();await p.locator('#whiteOn').click();assert.ok(await p.evaluate(()=>Q.W.white));assert.ok(await wide()<=0);
  assert.deepEqual(errors,[]);await context.close();console.log(name+' 合格')
 }
 (async()=>{const b=await chromium.launch(),r=await Promise.allSettled(sizes.map(s=>suite(b,s)));await b.close();for(const x of r)if(x.reason){console.error(x.reason);process.exitCode=1}})();
