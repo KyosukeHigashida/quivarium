@@ -3946,7 +3946,7 @@ function seatCamera(dt){
  // 低い糸の車では少し低く座る。乗り換えのときは急に地平が動かないようにする。
  const height=!showOld&&model===1?HIGH*.84:HIGH;
  m.height=fresh||!play||reduce?height:mix(m.height,height,ease(10));
- const eye=V(mul(f.N,m.height*w),f.T,-BACK*w),d=V(a.aim,f.p,-1);
+ const eye=V(mul(f.N,m.height*w*(a.low||1)),f.T,-BACK*w),d=V(a.aim,f.p,-1);
  // 道の先を追う角度には上限を設け、急な傾きでも視界を保つ。
  const wide=clamp((seat.wide-250)/420),short=clamp((seat.foot-154)/90);
  const goal=.365+.075*wide+clamp(.5*atan2(-dot(d,m.N),max(.05,dot(d,m.T))),-.085,.11)+short*.45;m.tip=m.tip===null||!play?goal:mix(m.tip,goal,ease(4));
@@ -3956,7 +3956,9 @@ function seatCamera(dt){
  m.roll=mix(m.roll,reduce?0:helm.x*.045,ease(5));
  if(!seat.drag&&play&&v){seat.yaw*=exp(-dt*.9);seat.pitch*=exp(-dt*.9)}
  const down=m.tip-seat.pitch,flat=V(mul(m.T,cos(seat.yaw)),S,-sin(seat.yaw)),Z=V(mul(flat,cos(down)),m.N,-sin(down));
- let R=unit(cross(Z,m.N)),U=cross(R,Z);R=V(mul(R,cos(m.roll)),U,-sin(m.roll));U=cross(R,Z);
+ let R=unit(cross(Z,m.N)),U=cross(R,Z);
+ // ひだの斜面では、頭を少し水平へ戻す。車の傾きで斜面が分かる。
+ const tilt=m.roll+(a.up&&!reduce?.45*atan2(dot(a.up,R),max(.2,dot(a.up,U))):0);R=V(mul(R,cos(tilt)),U,-sin(tilt));U=cross(R,Z);
  W.seat={p:a.wild?V(a.at,eye):eye,R,U,Z,N:m.N,f:m.f}
 }
 // 同じ目・焦点距離・姿勢で路面とミニカーを投影。車輪の原点は轍の接地点。
@@ -4397,9 +4399,9 @@ const surfaceAtlas=(()=>{
   '<h3 class="where">ふくらんだ所と、反った所</h3><p>輪の外側は、球のようにふくらんでいる。並んで走る二台は、そこでは寄ってくる。穴に近い内側は、馬の鞍のように反っていて、二台は離れていく。一番外と一番内の輪は、どちらもまっすぐな道。一周してぴったり戻る道もあれば、いつまでも同じ所に重ならない道もある。</p>',
   '<p>大半径 R = 420 m、管の半径 r = 140 m。管を回る角を v とすると、曲率は cos v / (r(R + r cos v))。外側で正、内側で負になり、面全体で足し合わせると 0 になる。まっすぐな道に沿って (R + r cos v) cos θ は変わらない。θ は、輪に沿う向きと進む向きのなす角。</p>'],
  hills:['ひだを伸ばしても、道のりは変わらない',
-  '深いひだのあいだを走る宇宙。少し向きの違う二台は、平らな地面よりずっと速く離れていく。「山をたたむ」を押すと、ひだは平らにのびる。それでも、走った長さも、二台の離れ方も変わらない。紙を曲げても、紙に描いた線の長さが変わらないのと同じ。',
-  '<h3 class="where">遠くへ行くほど、広くなる</h3><p>この地面は、どこを取っても馬の鞍のように反っている。レタスの葉の縁がひだになるのは、外へ行くほど面が余るから。ここでも、遠くへ行くほど場所が広くなり、二台の間はどんどん開く。</p><p>谷は、まん中の峡谷でいちばん狭くなり、そこから離れるほど、両側のひだが大きく広がっていく。金色の線は、ひだの山の折り目。谷を抜けると、いちど平らにして、次の谷を描き直す。どこも同じ作りの地面なので、走った長さや曲がり方は変わらない。</p>',
-  '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 235 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。角度がわずかに α 違う二台の間隔は、およそ αL sinh(d/L)。景色を描き直すときは、距離を保つ変換で車と轍を一緒に移す。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
+  'うねる深いひだを、斜めに越えて走る宇宙。少し向きの違う二台は、平らな地面よりずっと速く離れていく。「山をたたむ」を押すと、ひだは平らにのびる。それでも、走った長さも、二台の離れ方も変わらない。紙を曲げても、紙に描いた線の長さが変わらないのと同じ。',
+  '<h3 class="where">遠くへ行くほど、広くなる</h3><p>この地面は、どこを取っても馬の鞍のように反っている。レタスの葉の縁がひだになるのは、外へ行くほど面が余るから。ここでも、遠くへ行くほど場所が広くなり、二台の間はどんどん開く。</p><p>車はひだを斜めに越えていく。登っても下っても、はしごの横木はそろったまま。金色の線は山の折り目、青い線は谷の折り目で、折り目に沿う線はどれも空間の中でまっすぐ。ひだはゆっくりうねりながら車についてくる。曲げ方が変わるだけなので、走った長さや曲がり方は変わらない。</p>',
+  '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 235 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。角度がわずかに α 違う二台の間隔は、およそ αL sinh(d/L)。ひだが車についてくるときは、距離を保つ変換で、車と轍を一緒に移している。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
  rp:['半周で帰ると、左右が入れ替わる',
   '星を半周しただけで、出発した場所に戻ってくる宇宙。しかも、左右が入れ替わっている。出発のときに左の車輪がつけた青緑の跡を、今度は右の車輪が踏む。「出発」の門も、裏返しの文字で待っている。車は一度も曲がっていない。',
   '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。「立体模型」は、向かい合う二つの点を本当に一つに重ねた姿。面どうしが突き抜けて見える所でも、車は自分の道を進む。</p>',
@@ -4436,7 +4438,7 @@ const surfaceAtlas=(()=>{
  document.addEventListener('visibilitychange',()=>{if(active())prev=0});
  const active=()=>key!=='branes',name=()=>key,info=()=>catalog.find(a=>a[0]===key);
  const isBall=()=>key==='sphere'||key==='shell'||key==='rp',isRing=()=>key==='torus'||key==='klein'||key==='twin',paired=()=>key==='twin'||key==='shell',quotient=()=>key==='rp'||key==='klein';
- const big=4.2,L=2.35,VALE=-1.7;
+ const big=4.2,L=2.35,LEAN=.86;
  const radius=b=>key==='shell'?(b?2.12:3.18):key==='twin'?(b?1.13:2.04):isBall()?2.5:1.4;
  const circ=()=>key==='rp'?2.5*PI:key==='sphere'?5*PI:key==='klein'?TAU*1.4:key==='torus'?TAU*(big-1.4):0;
  const minus=(p,q)=>[p[0]-q[0],p[1]-q[1],p[2]-q[2]],gap=(a,b)=>hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -4449,7 +4451,7 @@ const surfaceAtlas=(()=>{
   if(key==='klein'&&alternate)q.h=PI/2-angle;
   if(key==='torus')q.h=i?PI/2:(duet?0:.22);
   if(key==='twin')q.h=PI/2;
-  if(key==='hills'){q.v=VALE;q.h=PI/2+angle}
+  if(key==='hills')q.h=LEAN+angle;
   if(isBall()){q.n=[1,0,0];q.t=[0,cos(angle),sin(angle)]}
   return q
  }
@@ -4635,17 +4637,18 @@ const surfaceAtlas=(()=>{
    if(radial>=0)continue;
    const side=dot(f.T,E.side);
    Object.assign(q,{pipe:m,entry:j,t:theta,x:mouth-dist,h:atan2(side,-radial)});
-   if(!q.probe){D.crossed++;seat.cam=null;ready=false;arrive('ワームホールの中へ')}
+   if(!q.probe){D.crossed++;seat.cam=null;ready=false;melt();arrive('ワームホールの中へ')}
    return
   }
  }
+ function melt(){if(!reduce&&glass.animate)glass.animate([{opacity:.12},{opacity:1}],{duration:420,easing:'ease-out'})}
  function leaveLink(q){
   const passed=q.x>0,e=q.pipe.ends[q.entry^(passed?1:0)],t=passed?PI-q.t:q.t;
   const dest=lip(e,t,.022);
   yawBy(dest,passed?-q.h:PI-q.h);
   Object.assign(q,dest,{pipe:null,probe:!!q.probe,noLink:false,sign:1});
   if(!q.probe){
-   D.crossed++;seat.cam=null;ready=false;
+   D.crossed++;seat.cam=null;ready=false;melt();
    arrive(passed?'同じ宇宙の、離れた場所へ':'元の口から戻った')
   }
  }
@@ -4730,20 +4733,92 @@ const surfaceAtlas=(()=>{
   s.l+=l*dt*PACE/100;s.r+=r*dt*PACE/100;
   if(key==='hills'){
    if(abs(D.fold-D.goal)<.002)D.fold=D.goal;
-   D.clearance=min(1,(D.clearance??1)+dt*1.8);
-   const q=s.cars[0].q;
-   if(!q.pipe&&abs(q.v)>FAR)recenter(q)
+   follow(ds,!!k)
   }
  }
 
 
- // 喉は二つの四分円と円筒で作る。口の端は各膜に投影し、法線を合わせる。
- const mouth=.735,throat=.39,bell=mouth-throat,shoulder=bell*PI/2;
+ // 二枚の膜をつなぐ筒。断面の向きを 0 から π/2 へ回し、短い円筒をはさんで π まで回す。
+ // 曲がり方は両端で 0 からなだらかに増える。高さには、口の近くで膜そのものの丸みを加える。
+ // これで位置、向き、曲がり方が、膜と筒の境目で途切れない。
+ const ease5=x=>{x=clamp(x);return x*x*x*(10+x*(6*x-15))},DROP=.45,BEND=(()=>{
+  // 四分の一回転。回る速さは台形で、角を丸めてある。
+  const n=256,R=.32;
+  const rate=x=>smooth(clamp(x/R))*smooth(clamp((1-x)/R)),A=[0],C=[0],S=[0];
+  for(let i=0;i<n;i++)A.push(A[i]+(rate(i/n)+4*rate((i+.5)/n)+rate((i+1)/n))/6/n);
+  for(let i=0;i<=n;i++)A[i]*=PI/2/A[n];
+  for(let i=0;i<n;i++){const m=(A[i]+A[i+1])/2;C.push(C[i]+(cos(A[i])+4*cos(m)+cos(A[i+1]))/6/n);S.push(S[i]+(sin(A[i])+4*sin(m)+sin(A[i+1]))/6/n)}
+  return {n,A,C,S}
+ })(),ARC=DROP/BEND.C[BEND.n];
+ // 端から s だけ進んだ所の、半径の減りと深さ。
+ function curl(s){
+  if(s<=0)return [s,0];if(s>=ARC)return [DROP,ARC*BEND.S[BEND.n]+s-ARC];
+  const x=s/ARC*BEND.n,i=min(BEND.n-1,floor(x)),t=x-i,k=1/BEND.n,t2=t*t,t3=t2*t,a=BEND.A[i],b=BEND.A[i+1];
+  const herm=(p,q,u,v)=>(2*t3-3*t2+1)*p+(t3-2*t2+t)*u*k+(3*t2-2*t3)*q+(t3-t2)*v*k;
+  return [ARC*herm(BEND.C[i],BEND.C[i+1],cos(a),cos(b)),ARC*herm(BEND.S[i],BEND.S[i+1],sin(a),sin(b))]
+ }
+ function lane(m,s){
+  if(s<=m.len/2){const [r,z]=curl(s);return [mouth-r,z]}
+  const [r,z]=curl(m.len-s);return [mouth-r,m.span-z]
+ }
+ // 口の中心での接平面から、膜がどれだけ下がるか。
+ function droop(m,b,e,r){
+  const R=radius(b);if(isBall())return R-sqrt(max(0,R*R-r*r));
+  let z=0;const o=V(b?m.B:m.A,e,r);
+  for(let i=0;i<6;i++){const x=V(o,m.n,-z),d=minus(x,tor(atan2(x[1],x[0]),0,0)),l=norm(d);z+=(l-R)/max(.2,dot(d,m.n)/l)}
+  return z
+ }
+ function neckAt(m,s,t){
+  const e=dir(m.X,m.Y,t),[r,z]=lane(m,s),u=1-ease5(2*s/m.len),v=1-ease5(2*(1-s/m.len));
+  return V(V(m.A,e,r),m.n,-z-(u>0?u*droop(m,0,e,r):0)-(v>0?v*droop(m,1,e,r):0))
+ }
+ function neckFrame(q){
+  const m=q.pipe,E=.002,r=lane(m,q.x)[0],p=neckAt(m,q.x,q.t);
+  const A=mul(minus(neckAt(m,q.x+E,q.t),neckAt(m,q.x-E,q.t)),.5/E),B=mul(minus(neckAt(m,q.x,q.t+E),neckAt(m,q.x,q.t-E)),.5/E/r);
+  const T=unit(V(mul(A,cos(q.h)),B,sin(q.h))),N=unit(cross(B,A));
+  return {p,A,B,N,T,side:mul(cross(N,T),q.sign)}
+ }
+ function neckAim(q,T){
+  const {A,B}=neckFrame(q),aa=dot(A,A),ab=dot(A,B),bb=dot(B,B),x=dot(T,A),y=dot(T,B);
+  q.h=atan2(y*aa-x*ab,x*bb-y*ab);return q
+ }
+ function neckFoot(m,y,s){
+  const d=minus(y,m.A),t=atan2(dot(d,m.Y),dot(d,m.X)),z=-dot(d,m.n),r=norm(V(d,m.n,z)),e=dir(m.X,m.Y,t);
+  const flat=s=>{const g=minus(neckAt(m,s,t),m.A);return [dot(g,e)-r,-dot(g,m.n)-z]};
+  for(let i=0;i<4;i++){const f=flat(s),g=flat(s+.002),a=(g[0]-f[0])/.002,b=(g[1]-f[1])/.002;s-=clamp((f[0]*a+f[1]*b)/(a*a+b*b),-.1,.1)}
+  return [s,t]
+ }
+ // 裏返しにつなぐ筒では、出口の膜を鏡に映して見る。車とカメラを一緒に映すので、景色は途切れない。
+ const glassOf=(m,v)=>V(v,m.Y,-2*dot(v,m.Y));
+ function mirrorSeat(m,q){if(q===s.cars[0]?.q&&seat.cam){seat.cam.N=glassOf(m,seat.cam.N);seat.cam.T=glassOf(m,seat.cam.T)}}
+ function neckStep(q,d,yaw){
+  const n=ceil(d/.022),l=d/n;
+  for(let i=0;i<n;i++){
+   const m=q.pipe,f=neckFrame(q);let T=dir(f.T,cross(f.N,f.T),yaw*l*.5);
+   let [x,t]=neckFoot(m,V(f.p,T,l),q.x),y=neckAt(m,x,t);
+   [x,t]=neckFoot(m,V(f.p,T,l*l/gap(y,f.p)),x);y=neckAt(m,x,t);
+   const c0=unit(minus(y,f.p));T=V(mul(c0,2*dot(c0,T)),T,-1);
+   q.x=x;q.t=t;const g=neckFrame(q);T=unit(V(T,g.N,-dot(T,g.N)));T=dir(T,cross(g.N,T),yaw*l*.5);
+   if(x>=0&&x<=m.len){neckAim(q,T);continue}
+   leaveNeck(q,y,T);const rest=d-l*(i+1);if(rest>1e-9)step(q,rest,yaw/q.sign);return
+  }
+ }
+ function leaveNeck(q,y,T){
+  const m=q.pipe,b=+(q.x>m.len/2),turned=reflect(m,b);
+  if(turned){y=V(m.A,glassOf(m,minus(y,m.A)));T=glassOf(m,T);mirrorSeat(m,q)}
+  const dest=surfacePoint(y,b,q.sign*(turned?-1:1));
+  if(isBall())dest.t=unit(V(T,dest.n,-dot(T,dest.n)));
+  else{const {u,v}=dest;dest.h=atan2(dot(T,[-cos(u)*sin(v),-sin(u)*sin(v),cos(v)]),dot(T,[-sin(u),cos(u),0]))}
+  if(!q.probe&&q.b!==b){D.crossed++;D.last=m.i;
+   arrive(b?'内側の膜へ':dest.sign<0?'外側へ。前の轍と左右が逆に':'外側の膜へ')}
+  Object.assign(q,dest,{pipe:null})
+ }
+ const mouth=.8,throat=.39,bell=mouth-throat,shoulder=bell*PI/2;
  function addNeck(u,v){
   const n=ball(u,v),X=isBall()?[-sin(u),cos(u),0]:[-cos(u)*sin(v),-sin(u)*sin(v),cos(v)];
   const mid=isBall()?[0,0,0]:tor(u,0,0);
   const A=V(mid,n,radius(0)),B=V(mid,n,radius(1)),span=radius(0)-radius(1);
-  const m={u,v,n,X,Y:cross(n,X),A,B,span,len:shoulder*2+span-2*bell,i:D.mouths.length};D.mouths.push(m);return m
+  const m={u,v,n,X,Y:cross(n,X),A,B,span,len:2*ARC+span-2*ARC*BEND.S[BEND.n],i:D.mouths.length};D.mouths.push(m);return m
  }
  function setupGates(){
   if(key==='shell'){addNeck(1.12,0);if(neckCount===2)addNeck(-1.68,0)}
@@ -4760,12 +4835,12 @@ const surfaceAtlas=(()=>{
   return isBall()?{b,n,t:n,sign:h}:{b,u,v:atan2(n[2],dot(n,[cos(u),sin(u),0])),sign:h,h:0}
  }
  function ringAt(m,x,t){
+  if(!m.ends)return neckAt(m,x,t);
   const a=profile(m,x),e=dir(m.X,m.Y,t),p=V(V(m.A,m.n,-a.depth),e,a.r);
-  if(m.ends||x>=shoulder&&x<=m.len-shoulder)return p;
-  const b=+(x>m.len/2),w0=b?m.B:m.A,q=V(w0,e,mouth),j=1-smooth(clamp(min(x,m.len-x)/shoulder));
-  return V(p,minus(pos(surfacePoint(q,b,1)),q),j)
+  return p
  }
  function pipeFrame(q){
+  if(!q.pipe.ends)return neckFrame(q);
   const {pipe:m,x,t,h}=q,{angle:a}=profile(m,x);
   const e=dir(m.X,m.Y,t),az=dir(m.Y,m.X,-t),F=dir(mul(e,-1),mul(m.n,-1),a),N=dir(mul(m.n,1),mul(e,-1),a);
   const T=dir(F,az,h);
@@ -4774,81 +4849,65 @@ const surfaceAtlas=(()=>{
  function enter(q){
   const p=pos(q),b=q.b;
   for(const m of D.mouths){
-   const d=minus(p,b?m.B:m.A),r=norm(d);
-   if(r>=mouth||r<.001)continue;
-   const f=frame(q);
-   const e=unit(V(d,m.n,-dot(d,m.n))),az=cross(m.n,e),flip=reflect(m,b)?-1:1;
-   const forward=dot(f.T,e);
-   if(forward>=0)continue;
-   const t=atan2(dot(e,m.Y),dot(e,m.X))*flip;
-   Object.assign(q,{pipe:m,x:b?m.len-(mouth-r):mouth-r,t,h:atan2(dot(f.T,az)*flip,(b?1:-1)*forward),sign:q.sign*flip});return
+   const d=minus(p,b?m.B:m.A),z=dot(d,m.n);if(abs(z)>.75)continue;
+   const e0=V(d,m.n,-z),r=norm(e0);if(r>=mouth||r<.001)continue;
+   const f=frame(q),e=mul(e0,1/r);if(dot(f.T,e)>=0)continue;
+   const turned=reflect(m,b),y=turned?V(m.A,glassOf(m,minus(p,m.A))):p,T=turned?glassOf(m,f.T):f.T;
+   if(turned)mirrorSeat(m,q);
+   const [x,t]=neckFoot(m,y,b?m.len-(mouth-r):mouth-r);
+   Object.assign(q,{pipe:m,x,t,sign:q.sign*(turned?-1:1)});neckAim(q,T);return
   }
  }
  function movePipe(q,d,k){
-  const m=q.pipe;
+  const m=q.pipe;if(!m.ends){neckStep(q,d,k*q.sign);return}
   const rate=(x,h)=>{const a=profile(m,x);return [cos(h),sin(h)/a.r,cos(a.angle)*sin(h)/a.r-q.sign*k]};
   const a=rate(q.x,q.h),b0=rate(q.x+d*a[0]/2,q.h+d*a[2]/2);
   q.x+=d*b0[0];q.t+=d*b0[1];q.h+=d*b0[2];
   if(q.x>=0&&q.x<=m.len)return;
-  if(m.ends){leaveLink(q);return}
-  const b=+(q.x>=m.len),flip=reflect(m,b)?-1:1,t=q.t*flip,sign=q.sign*flip;
-  const e=dir(m.X,m.Y,t),az=cross(m.n,e);
-  let p=V(b?m.B:m.A,e,mouth+.01);
-  for(let i=0;i<4;i++){
-   let d=gap(pos(surfacePoint(p,b,sign)),b?m.B:m.A);
-   p=V(p,e,mouth+.006-d)
-  }
-  const dest=surfacePoint(p,b,sign),T=V(mul(e,(b?1:-1)*cos(q.h)),az,sin(q.h)*flip);
-  if(isBall())dest.t=unit(V(T,dest.n,-dot(T,dest.n)));
-  else{const {u,v}=dest;dest.h=atan2(dot(T,[-cos(u)*sin(v),-sin(u)*sin(v),cos(v)]),dot(T,[-sin(u),cos(u),0]))}
-  if(!q.probe&&q.b!==b){D.crossed++;D.last=m.i;
-   arrive(b?'内側の膜へ':sign<0?'外側へ。前の轍と左右が逆に':'外側の膜へ')}
-  Object.assign(q,dest,{pipe:null});
+  leaveLink(q)
  }
  // H³ の双曲面モデル。単位速の波形 G を作り、F(u,v)=(cosh v G(u),sinh v)。
  // 第一基本形式 L²(cosh² v du² + dv²) は G の曲げ方によらない。
  // 視点付近を毎回原点にして、遠くへ進んでも巨大な座標を引き算しない。
- // Recenter the intrinsic H² chart after a long lateral excursion. Boost to the
- // rider, then rotate to the forward tangent. Transport both histories and mouths.
- // The new mountain profile fades in from the flat metric between ranges.
- function recenter(q){
-  const U=q.u,V=q.v,C=cosh(V),S=sinh(V),a=cos(q.h),b=sin(q.h);
-  const transform=(u,v,h)=>{
-   const r=u-U,m=cosh(v),n=sinh(v),j=sinh(r),k=cosh(r),l=2*sinh(r*.5)**2;
-   const x=m*j,y=sinh(v-V)-m*S*l,Y=y*a-x*b,X=x*a+y*b;
-   const w=asinh(Y),t=asinh(X/hypot(1,Y));
-   const ex=cos(h),ey=sin(h),dx=ex*k+ey*n*j,dy=ey*(cosh(v-V)-S*n*l)-S*ex*j;
-   const dt=ey*(sinh(v-V)+C*n*l)+C*ex*j;
-   const east=cosh(t)*(a*dx+b*dy)-sinh(t)*dt,north=(a*dy-b*dx)/cosh(w);
-   return ahead(t,w,atan2(north,east))
-  };
-  // 新しい谷の入り口へ、谷に沿う向きで置く。四分の一回転と、谷に沿う平行移動。
-  const ahead=(u,v,h)=>{
-   const go=([x,y,t])=>[-y,x*cosh(VALE)+t*sinh(VALE),t*cosh(VALE)+x*sinh(VALE)];
-   const su=sinh(u),cu=cosh(u),sv=sinh(v),cv=cosh(v),X=go([cv*su,sv,cv*cu]),T=go([cos(h)*cu+sin(h)*sv*su,sin(h)*cv,cos(h)*su+sin(h)*sv*cu]);
+ // ひだは、車のあとをなめらかについてくる。双曲平面の距離を保つ動き(平行移動と回転)で、
+ // 車から見た折り目の向きと位置を少しずつ戻す。車、轍、口は同じ動きで一緒に移すので、
+ // 走った長さも曲がり方も変わらず、どこまで走っても継ぎ目がない。
+ function rebase(q,to){
+  const from={u:0,v:q.v,h:q.h},U=q.u,shiftU=to.u;
+  const basis=({v,h})=>{const c=cosh(v),d=sinh(v);return [[cos(h),sin(h)*c,sin(h)*d],[-sin(h),cos(h)*c,cos(h)*d],[0,d,c]]};
+  const A=basis(from),B=basis(to),dotL=(a,b)=>a[0]*b[0]+a[1]*b[1]-a[2]*b[2];
+  const carry=x=>{const a=dotL(x,A[0]),b=dotL(x,A[1]),c=-dotL(x,A[2]);return [0,1,2].map(i=>a*B[0][i]+b*B[1][i]+c*B[2][i])};
+  return (u0,v,h)=>{
+   const u=u0-U,su=sinh(u),cu=cosh(u),sv=sinh(v),cv=cosh(v),X=carry([cv*su,sv,cv*cu]),T=carry([cos(h)*cu+sin(h)*sv*su,sin(h)*cv,cos(h)*su+sin(h)*sv*cu]);
    const v1=asinh(X[1]),u1=asinh(X[0]/cosh(v1));
-   return {u:u1,v:v1,h:atan2(T[0]*sinh(v1)*sinh(u1)+T[1]*cosh(v1)-T[2]*sinh(v1)*cosh(u1),T[0]*cosh(u1)-T[2]*sinh(u1)),b:0,sign:1}
-  };
-  for(const [i,c] of s.cars.entries()){
-   const change=t=>sample(transform(t.p[0],t.p[1],t.h),t.d,t.free);
-   c.tail=c.tail.filter(t=>!t.pipe&&abs(t.p[1]-V)<5&&abs(t.p[0]-U)<4).map(change);
-   Object.assign(c.q,i?transform(c.q.u,c.q.v,c.q.h):{u:0,v:VALE,h:PI/2});
-   c.home=c.now=sample(c.q,s.dist);c.run=0;
-   if(!c.tail.length)c.tail.push(c.now)
+   return {u:u1+shiftU,v:v1,h:atan2(T[0]*sinh(v1)*sinh(u1)+T[1]*cosh(v1)-T[2]*sinh(v1)*cosh(u1),T[0]*cosh(u1)-T[2]*sinh(u1)),b:0,sign:1}
   }
-  if(D.link)for(const e of D.link.ends){
-   Object.assign(e.q,transform(e.q.u,e.q.v,e.q.h));makeLip(e)
-  }
-  D.clearance=0;D.origin=s.cars[0].now;seat.cam=null;ready=false
  }
- // 谷を離れたと見なす幅。ここで山も床の起伏も消えているので、描き直しが跳ねて見えない。
- const FAR=2.05;
- // 谷底は u = 0。狭い峡谷(v = 0)の手前から入り、向こうへ抜ける。
-
+ function moveFolds(to){
+  const q=s.cars[0].q,go=rebase(q,to),change=t=>{
+   const g=go(t.p[0],t.p[1],t.h);return {...t,p:[g.u,g.v,0],h:g.h,T:[cos(g.h),sin(g.h),0],side:[-sin(g.h),cos(g.h),0],tires:t.tires.map(x=>{const y=go(x[0],x[1],0);return [y.u,y.v,0]})}
+  };
+  for(const c of s.cars){
+   c.tail=c.tail.filter(t=>!t.pipe&&abs(t.p[1])<4.5&&abs(t.p[0]-q.u)<4.5).map(change);
+   if(c.q!==q)Object.assign(c.q,go(c.q.u,c.q.v,c.q.h));
+   if(!c.home.pipe)c.home=change(c.home)
+  }
+  Object.assign(q,to);for(const c of s.cars){c.now=sample(c.q,s.dist,c.now.free);if(!c.tail.length)c.tail.push(c.now)}
+  D.origin=s.cars[0].home
+ }
+ function follow(ds,turning){
+  const q=s.cars[0].q;if(q.pipe||D.link)return;
+  const wantV=.28*sin(q.u*.8),v=mix(q.v,wantV,1-exp(-ds*1.5));
+  // 折り目を斜めに横切る四つの向きのうち、いまの向きに近いものへ。切っている間は回さない。
+  let h=wrap(q.h,TAU);const goal=[LEAN,PI-LEAN,-LEAN,LEAN-PI].reduce((a,b)=>abs(wrap(b-h,TAU))<abs(wrap(a-h,TAU))?b:a);
+  if(!turning)h+=wrap(goal-h,TAU)*(1-exp(-ds*.7));
+  D.flow+=v-q.v;moveFolds({u:q.u,v,h})
+ }
+ // 折り目の並び。ゆっくりうねるが、曲げ方が変わるだけで、面の上の距離は変わらない。
+ const bend=u=>D.fold*sin(4*u+.4*sin(.45*D.clock+.8*u))*(1+.17*cos(1.7*u+.5)+.09*sin(.6*D.clock+1.3*u));
  function mountain(q){
   const delta=.019/max(1,cosh(q.v)*.5),n=206,U=q.u,C=cosh(q.v),S=sinh(q.v),rows=new Array(2*n+1),normals=new Array(2*n+1);
-  D.visibility=smooth(min(D.clearance??1,clamp((FAR-abs(q.v))*3.2)));
-  const bend=u=>D.fold*D.visibility*sin(5*u)*(1.12+.2*cos(2.3*u));
+  D.visibility=1;D.lean=bend(U);
   rows[n]=[1,0,0];normals[n]=[0,0,1];
   for(const side of [-1,1]){
    const h=side*delta,A=cosh(h),B=sinh(h);
@@ -4923,7 +4982,7 @@ const surfaceAtlas=(()=>{
    const x=sample(probe,s.dist+i*.05,!turnOf());
    ahead.push(key==='hills'&&!insideLink?hillPoint(x,D.map):x)
   }
-  return {f,aim:ahead.length>12?ahead[12].p:V(f.p,f.T,.4),at:f.p,wild:true,key:key,wide:seat.wide,ahead}
+  return {up:key==='hills'&&!insideLink?[sin(D.lean),0,cos(D.lean)]:null,f,aim:ahead.length>12?ahead[12].p:V(f.p,f.T,.4),at:f.p,wild:true,key:key,wide:seat.wide,ahead,low:car.q.pipe&&!insideLink?1-.42*sin(PI*clamp(car.q.x/car.q.pipe.len))**2:1}
  }
  function observe(f){
   const far=W.mode>=2,all=far&&!['flat','hills'].includes(key);
@@ -4936,7 +4995,7 @@ const surfaceAtlas=(()=>{
   }else{
    const tilt=clamp((far?.97:.53)+s.pitch,-.63,1.43);
    const F=dir(f.T,f.side,s.orbit+(far?-.4:.36));
-   toward=dir(mul(F,-1),f.N,tilt);up=f.N;dist=far?6.3:2.64;
+   up=key==='hills'?unit(V(mul(f.N,.25),D.upward,.75)):f.N;toward=unit(V(mul(F,-cos(tilt)),up,sin(tilt)));dist=far?6.3:key==='hills'?3.7:2.64;
    aim=V(f.p,f.N,.1)
   }
   const Z=mul(toward,-1),R=unit(cross(Z,up)),U=cross(R,Z);
@@ -4993,7 +5052,8 @@ const surfaceAtlas=(()=>{
    skyCache={b,key,w:span}
   }
   c.drawImage(skyCache.b,lo,0,span,444);
-  const {Z,R,U,f}=eye;
+  let {Z,R,U,f}=eye;
+  if(key==='hills'&&!D.inLink){const a=cos(D.lean),b=sin(D.lean),still=v=>[v[0]*a-v[2]*b,v[1],v[0]*b+v[2]*a];Z=still(Z);R=still(R);U=still(U)}
   c.fillStyle='#dffcff';
   for(let i=0;i<deepStars.length;i++){
    const a=deepStars[i],z=Z[0]*a[0]+Z[1]*a[1]+Z[2]*a[2];
@@ -5011,7 +5071,7 @@ const surfaceAtlas=(()=>{
   const extra=trailLength(play&&!reduce?rapid():0,true),p=f.p;
   const t=key==='hills'&&!D.inLink?D.map.U*L:0;
   for(let j=0;j<650;j++){
-   const [x,y,z,a]=dust[j],o=[wrap(9*x-p[0]-t,9),wrap(9*y-p[1],9),wrap(9*z-p[2],9)];
+   const [x,y,z,a]=dust[j],o=[wrap(9*x-p[0]-t,9),wrap(9*y-p[1]-(key==='hills'&&!D.inLink?(D.map.V-D.flow)*L:0),9),wrap(9*z-p[2],9)];
    const v=project([p[0]+o[0],p[1]+o[1],p[2]+o[2]]);
    if(!inside(v)||v[2]<.17)continue;
    const strength=clamp((4.6-v[2])/3)*clamp(v[2]*2-.3);
@@ -5133,8 +5193,8 @@ const surfaceAtlas=(()=>{
  // ひだの面を、目から遠い順に一枚ずつ塗る。手前のひだが、奥の床と轍を隠す。
  function hillGrid(){
   const {along:g,U,V:v}=D.map;
-  const du=.07/2**max(0,floor(log(cosh(v))/Math.LN2)),dv=.15,ix=round(U/du),iy=round(v/dv),cols=56,rows=38;
-  const P=Array.from({length:2*cols+1},(_,i)=>{const u=(ix+i-cols)*du;return Array.from({length:rows+1},(_,j)=>g(u,(iy+j-rows/2)*dv))});
+  const du=.07/2**max(0,floor(log(cosh(v))/Math.LN2)),dv=.15,ix=round(U/du),iy=round((v-D.flow)/dv),cols=56,rows=38;
+  const P=Array.from({length:2*cols+1},(_,i)=>{const u=(ix+i-cols)*du;return Array.from({length:rows+1},(_,j)=>g(u,(iy+j-rows/2)*dv+D.flow))});
   const order=Array.from({length:2*cols},(_,i)=>({i,z:seated?abs(i+.5-cols):gap(mul(V(P[i][rows/2],P[i+1][rows/2]),.5),eye.p)})).sort((a,b)=>b.z-a.z);
   const show=D.visibility;
   for(const {i} of order){
@@ -5151,6 +5211,7 @@ const surfaceAtlas=(()=>{
    // 山の折り目は金色に光らせる。
    const C=P[i-1]?.[rows/2];
    if(C&&D.fold>.1&&A[2]>=C[2]&&A[2]>B[2]&&abs(A[2]-C[2])+abs(A[2]-B[2])<.12){c.beginPath();for(let k=0;k<rows;k++)segment(a[k],a[k+1]);stroke(gold,4.5,.2*show*fog*D.fold);stroke(gold,1.6,.95*show*fog*D.fold)}
+   if(C&&D.fold>.1&&A[2]<=C[2]&&A[2]<B[2]&&abs(A[2]-C[2])+abs(A[2]-B[2])<.12){c.beginPath();for(let k=0;k<rows;k++)segment(a[k],a[k+1]);stroke('#58c8ff',4,.18*show*fog*D.fold);stroke('#8fe0ff',1.4,.8*show*fog*D.fold)}
   }
  }
 
@@ -5164,9 +5225,10 @@ const surfaceAtlas=(()=>{
   };
   if(key==='hills'){
    const {U,V:v,along:g}=D.map;
-   for(let i=floor(U)-1;i<=floor(U)+2;i++){
-    const j=((i%5)+5)%5,p=g(i+.46,(i%2===0?.66:-.82),.35);
-    pic(p,.076,j)
+   // 星は山の折り目の上に浮かぶ。
+   for(let i=round(U/(PI/2))-2;i<=round(U/(PI/2))+2;i++)for(const k of [0,1]){
+    const j=(((i*2+k)%5)+5)%5,x=v+wrap(2.1*k+1.3*noise(i,k,8)+D.flow-v,4.2);if(abs(x-v)>2)continue;
+    pic(g(i*PI/2+.2+.25*k,x,.26),.075+.05*noise(i,k,4),j)
    }
   }else if(isRing()||isBall()){
    D.stars.forEach(([p,r,k])=>pic(p,r,k))
@@ -5282,14 +5344,14 @@ const surfaceAtlas=(()=>{
   };
   const ring=(o,A,B,N,r,i)=>samples(26,q=>{const a=TAU*q,R=r*(1+.2*sin(2*a+t*6+i)+.12*sin(3*a-t*9));return V(V(V(o,A,R*cos(a)),B,R*sin(a)),N,.25*r*sin(4*a+t*8))});
   if(flat||hills){
-   const [U0,V0]=hills?[D.map.U,D.map.V]:here,C=hills?.4:.9,I=round(U0/C),J=round(V0/C),n=seated?5:6;
+   const [U0,V0]=hills?[D.map.U,D.map.V-D.flow]:here,C=hills?.4:.9,I=round(U0/C),J=round(V0/C),n=seated?5:6;
    for(let i=I-n;i<=I+n;i++)for(let j=J-(hills?4:n);j<=J+(hills?4:n);j++){
     if(noise(i,j,0)<.42)continue;
-    const x=[(i+.7*(noise(j,i,4)-.5))*C,(j+.7*(noise(i,j,6)-.5))*C,0];
+    const x=[(i+.7*(noise(j,i,4)-.5))*C,(j+.7*(noise(i,j,6)-.5))*C+(hills?D.flow:0),0];
     draw(open(x,X3,Y3,0,i*37+j),'#ff9acb',.0045)
    }
    for(let i=0;i<8;i++){
-    const w=hills?3.4:9,wv=hills?1.8:9,x=U0+wrap(w*noise(i,1,9)+(hills?.05:.16)*t*cos(i*2.4)-U0,w),y=V0+wrap(wv*noise(i,2,9)+(hills?.03:.16)*t*sin(i*2.4)-V0,wv);
+    const w=hills?3.4:9,wv=hills?1.8:9,x=U0+wrap(w*noise(i,1,9)+(hills?.05:.16)*t*cos(i*2.4)-U0,w),y=V0+wrap(wv*noise(i,2,9)+(hills?.03:.16)*t*sin(i*2.4)-V0,wv)+(hills?D.flow:0);
     if(hills){const o=.5+.35*noise(i,3,9),d=.09;draw(samples(26,q=>{const a=TAU*q,R=d*(1+.2*sin(2*a+t*6+i)+.12*sin(3*a-t*9));return put(x+R*cos(a)/cosh(y),y+R*sin(a)*.4,o+R*2*sin(a))}),'#ffce80',.007)}
     else{const a=i*1.7+t*.3;draw(ring([x,y,.55+.5*noise(i,3,9)],[cos(a),sin(a),0],[-.5*sin(a),.5*cos(a),.86],unit([.86*sin(a),-.86*cos(a),.5]),.17,i),'#ffce80',.007)}
    }
@@ -5326,6 +5388,7 @@ const surfaceAtlas=(()=>{
   D.inLink=!!s.cars[0].q.pipe?.ends;
   if(key==='hills'&&!seated&&!D.inLink)D.map=mountain(s.cars[0].q);
   const conv=f=>D.inLink?f:key==='hills'?hillPoint(f,D.map):onModel()?modelFrame(f):f;
+  if(key==='hills')D.upward=[sin(D.lean),0,cos(D.lean)];
   center=seated?ride.f:conv(s.cars[0].now);
   eye=seated?W.seat:observe(center);
   if(seated&&center.sign<0)eye={...eye,R:mul(eye.R,-1)};
@@ -5389,7 +5452,7 @@ const surfaceAtlas=(()=>{
  }
  function start(){
   W.mode=key==='klein'?4:quotient()||paired()?2:0;W.view=null;announce('');
-  D={ww:0,hh:0,clock:0,mouths:[],wells:[],fold:1,goal:1,crossed:0,lap:null,diverted:false,origin:null,stars:[]};
+  D={ww:0,hh:0,clock:0,mouths:[],wells:[],flow:0,lean:0,fold:1,goal:1,crossed:0,lap:null,diverted:false,origin:null,stars:[]};
   s.orbit=s.pitch=s.from=s.dist=s.l=s.r=0;s.double=s.atEdge=s.zoomed=false;s.zoom=0;layoutDirty=true;
   setupGates();setWells();
   s.cars=[car(0)];if(duet)s.cars.push(car(1));D.origin=s.cars[0].now;
