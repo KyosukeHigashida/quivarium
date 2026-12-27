@@ -506,6 +506,13 @@ main[data-seat=in] #run #glove{margin:14px auto 20px;padding:0 12px;max-width:10
  #place{left:24px;top:20px;font-size:15px}#straight{left:50%;top:18px;transform:translateX(-50%);font-size:16px}#passed{top:70px}main[data-seat=in] #run :is(#mirrorBar,#seatBtn){right:24px;top:18px}
 }
 @media(orientation:landscape) and (max-height:520px){main[data-seat=in] #run .stage{min-height:300px}main[data-seat=in] #helmBox{width:112px}main[data-seat=in] #cluster{width:124px}main[data-seat=in] #pedal{width:54px}}
+/* 横長の小画面では、車が隠れないよう既存の横並び用の配置を使う。 */
+@media(orientation:landscape) and (min-width:560px) and (max-width:899px) and (max-height:520px){
+ main[data-view=in] #run .stage aside{max-width:none;grid-template-columns:1fr minmax(280px,340px) 1fr;gap:6px;padding:0 8px max(8px,env(safe-area-inset-bottom));align-items:end}
+ main[data-view=in] #run aside>#deck{grid-column:2;grid-row:1/4}
+ main[data-view=in] #run aside>:is(#controls,#look,#travel){grid-column:3;justify-self:end;width:min(140px,100%)}
+ main[data-view=in] #run aside>#look{grid-row:1}main[data-view=in] #run aside>#controls{grid-row:2}main[data-view=in] #run aside>#travel{grid-row:3}
+}
 #sheet .deeper{min-height:44px;color:#005967;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 #sheet{position:fixed;inset:auto 0 0;z-index:6;max-height:86svh;overflow:auto;overscroll-behavior:contain;background:#f6f4ee;color:#142f37;border-top:1px solid #142f37;padding:10px max(5%,calc(50vw - 330px)) max(20px,env(safe-area-inset-bottom));box-shadow:0 -14px 34px #142f3740;animation:rise .22s ease-out;line-height:1.8;font-size:15.5px}
 #sheet h2{font-size:21px;font-weight:600;flex:1}#sheet .top{display:flex;align-items:center}#sheet p{margin-bottom:10px}#sheet #shutLook{min-width:44px;min-height:44px;color:#142f37;font-weight:600}
@@ -663,30 +670,36 @@ const objects=[
 const names=['一筆の結び目','星を測る環','雨乞いの祭壇'],codes=['05','01','02'];
 let model=0;
 const tireR=.88,RC=TAU*WIDTH*tireR;
-// The same orthographic primitives serve all scenes, the animated catalogue and the print plate.
-function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=model}){
+// 車庫・外観・運転席で同じ造形を使う。運転席だけ各頂点を透視投影する。
+function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=model,lens=null}){
  let out='';
  const k=which,[,,,dark,base,light,thick]=objects[k],milk='#fffbee',gold='#e9b34b',coal='#181f23',body=team||base;
  const lean=L[2]<0?-1:1,phase=(dist[0]+dist[1])*PI/RC;
- const at=(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
+ const at=lens?lens.at:(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
+ // 開いた輪と細い糸は外観と同じ夜色。結び目は白い縁と内側の墨を区別する。
+ let knotInk=false;
  const paint=(pts,color,width=0,opacity=1)=>{
   if(svg){out+=path(pts,width?color:'none',width,opacity,'',width?'none':color);return}
-  if(ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
+  if((!lens||k===1||k===2||k===0&&!knotInk)&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
    if(color===dark||color==='#131f24'||color==='#181f23')color=k<=2?'#f2fcf4':'#23616a';
    else if(color==='#cf482d'||color==='#d64729')color='#ff936b';
    else if(color==='#0e7691')color='#76f4de';
    if(width)width=max(width,1.18)
-  }else if(ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
+  }else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
    width=max(width,1.38)
   }
-  pen.globalAlpha=opacity;pen.beginPath();for(let a of pts)pen.lineTo(a[0],a[1]);
+  if(lens){
+   if(!lens.path(pen,pts,!!width))return;
+   if(width)width*=lens.scale(pts[pts.length>>1])/g
+  }else{pen.beginPath();for(let a of pts)pen.lineTo(a[0],a[1])}
+  pen.globalAlpha=opacity;
   if(width){pen.strokeStyle=color;pen.lineWidth=width;pen.stroke()}
   else{pen.fillStyle=color;pen.closePath();pen.fill()}
  };
  if(!svg){pen.save();pen.setLineDash([]);pen.lineJoin='round';pen.lineCap='round'}
  const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68,g*w),a);
  const ring=(f,n=g>26?80:28)=>samples(n,t=>f(TAU*t));
- const bead=(o,r,col,a=1)=>paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.1?64:24),col,0,a);
+ const bead=(o,r,col,a=1)=>lens?lens.bead(o,r,col,a,paint):paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.1?64:24),col,0,a);
  const map3=pts=>pts.map(([x,y,z])=>at(x,y,z));
  const wire=(pts,c,w,a)=>linework(map3(pts),c,w,a),face=(pts,c,a)=>paint(map3(pts),c,0,a);
  const orbit=(f,c,w,a)=>linework(ring(f),c,w,a);
@@ -700,7 +713,7 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
  const dotat=(x,y,z,r,c)=>bead(at(x,y,z),r,c);
  const red='#cf482d',brass='#d4a147',blue='#2f817d';
  function wheel(i){
-  const o=sole(i),a=phi(i),y=lean*thick,view=atan2(T[2],N[2]);
+  const o=sole(i),a=phi(i),y=(lens?-sides[i]:lean)*thick,view=lens?lens.rim:atan2(T[2],N[2]);
   const q=(t,r=.88,h=y)=>at(r*sin(t),h,.88+r*cos(t),o);
   const hoop=(r,c,w=.024,h=y,alpha=1)=>orbit(t=>q(t,r,h),c,w,alpha);
   const arc=(l,u,r,c,w=.035)=>linework(samples(g>30?32:14,t=>q(mix(l,u,t),r)),c,w);
@@ -799,12 +812,12 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
   if(k>=3){if(team)hoop(.802,team,.104);arc(a-.14,a+.135,.85,milk,.052)}
   if(k!==2&&k!==1){disk(k===0?.058:.086,link?brass:milk);disk(.032,dark)}
  }
- wheel(1-front);
+ wheel(1-front);if(lens)wheel(front);
  if(k!==1&&k!==2)for(let j=0;j<2;j++){
   const bar=[at(0,0,.88),at(0,0,.88,sole(j))];
   linework(bar,dark,k===0?.05:.14);linework(bar,link?brass:milk,k===0?.022:.058)
  }
- const zaxis=lean;
+
  function slab(x,y,z,a,b,h,top,c,d,t=0){
   const u=T[2]*cos(t)+L[2]*sin(t),v=L[2]*cos(t)-T[2]*sin(t);
   const X=u>0?a:-a,Y=v>0?b:-b,Z=N[2]>0?h:0;
@@ -821,6 +834,7 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
  const pi=PI;
  switch(k){
  case 0:{
+  knotInk=true;
   // A single closed trefoil. Near strands cover the gaps where the line crosses itself.
   const knot=t=>[.492*(sin(t)+2*sin(2*t)),.612*sin(3*t),1.927-.389*(cos(t)-2*cos(2*t))];
   const project=t=>at(...knot(t));
@@ -853,6 +867,7 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
    const t=phase*.301+TAU*i/3;
    bead(project(t),i?.067:.127,i?body:red)
   }
+  knotInk=false;
   break
  }
  case 1:{
@@ -969,7 +984,7 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
   dotat(0,0,h+.178,.152,team||blue);break
  }
  }
- wheel(front);
+ if(!lens)wheel(front);
  if(!svg)pen.restore();
  return out
 }
@@ -991,30 +1006,34 @@ const archived=(()=>{const objects=[
 ];
 let model=0;
 const tireR=.88,RC=TAU*WIDTH*tireR;
-// The same orthographic primitives serve all scenes, the animated catalogue and the print plate.
-function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=model}){
+// 車庫・外観・運転席で同じ造形を使う。運転席だけ各頂点を透視投影する。
+function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=model,lens=null}){
  let out='';
  const k=which,[,,,dark,base,light,thick]=objects[k],milk='#fffbee',gold='#e9b34b',coal='#181f23',body=team||base;
  const lean=L[2]<0?-1:1,phase=(dist[0]+dist[1])*PI/RC;
- const at=(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
+ const at=lens?lens.at:(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
  const paint=(pts,color,width=0,opacity=1)=>{
   if(svg){out+=path(pts,width?color:'none',width,opacity,'',width?'none':color);return}
-  if(ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
+  if((!lens||k===4)&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
    if(color===dark||color==='#131f24'||color==='#181f23')color=k<=2?'#f2fcf4':'#23616a';
    else if(color==='#cf482d'||color==='#d64729')color='#ff936b';
    else if(color==='#0e7691')color='#76f4de';
    if(width)width=max(width,1.18)
-  }else if(ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
+  }else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
    width=max(width,1.38)
   }
-  pen.globalAlpha=opacity;pen.beginPath();for(let a of pts)pen.lineTo(a[0],a[1]);
+  if(lens){
+   if(!lens.path(pen,pts,!!width))return;
+   if(width)width*=lens.scale(pts[pts.length>>1])/g
+  }else{pen.beginPath();for(let a of pts)pen.lineTo(a[0],a[1])}
+  pen.globalAlpha=opacity;
   if(width){pen.strokeStyle=color;pen.lineWidth=width;pen.stroke()}
   else{pen.fillStyle=color;pen.closePath();pen.fill()}
  };
  if(!svg){pen.save();pen.setLineDash([]);pen.lineJoin='round';pen.lineCap='round'}
  const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68,g*w),a);
  const ring=(f,n=g>26?80:28)=>samples(n,t=>f(TAU*t));
- const bead=(o,r,col,a=1)=>paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.23?56:18),col,0,a);
+ const bead=(o,r,col,a=1)=>lens?lens.bead(o,r,col,a,paint):paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.23?56:18),col,0,a);
  const map3=pts=>pts.map(([x,y,z])=>at(x,y,z));
  const wire=(pts,c,w,a)=>linework(map3(pts),c,w,a),face=(pts,c,a)=>paint(map3(pts),c,0,a);
  const orbit=(f,c,w,a)=>linework(ring(f),c,w,a);
@@ -1024,8 +1043,8 @@ function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=
  for(let i of [0,1]){shade(sole(i),.73,thick+.13,.115);shade(sole(i),.32,thick+.065,.26)}
  const glass=['#ea5852','#8d4679','#6556b4','#548fc6','#2faaa0','#efab54'];
  function wheel(i){
-  const foot=sole(i),accent=team||(i?B:A),ang=dist[i]%RC*TAU/RC,sight=atan2(T[2],N[2]);
-  const y=thick*lean;
+  const foot=sole(i),accent=team||(i?B:A),ang=dist[i]%RC*TAU/RC,sight=lens?lens.rim:atan2(T[2],N[2]);
+  const y=thick*(lens?-sides[i]:lean);
   const q=(a,r=.88,b=y)=>at(r*sin(a),b,.88+r*cos(a),foot);
   const disk=(r,c,o=1)=>paint(ring(t=>q(t,r)),c,0,o);
   const hoop=(r,c,w,b=y,o=1)=>orbit(t=>q(t,r,b),c,w,o);
@@ -1139,7 +1158,7 @@ function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=
   if(k!==4&&k!==5)arc(ang+.19,ang+.62,.852,accent,.047)
  }
  const rear=L[2]>0?1:0;
- wheel(rear);
+ wheel(rear);if(lens)wheel(1-rear);
  for(let side of sides){
   const bar=[at(0,0,.88),at(0,0,.88,sole(side>0?0:1))];
   linework(bar,dark,k===4?.077:.17);linework(bar,link?gold:milk,k===4?.028:.058)
@@ -1292,7 +1311,7 @@ function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=
   wire([[-1,lean*.34,1.01],[1,lean*.34,1.01]],light,.056);break
  }
  }
- wheel(1-rear);
+ if(!lens)wheel(1-rear);
  if(!svg)pen.restore();
  return out
 }
@@ -3474,7 +3493,7 @@ function setupGL(){
    const el=seated?cab:land,k=min(window.devicePixelRatio||1,1.75,2600/el.clientWidth)*quality,ww=round(el.clientWidth*k),h=round(el.clientHeight*k);if(bulk.width!==ww||bulk.height!==h){bulk.width=ww;bulk.height=h}
    if(!seated){bulk.style.cssText='left:'+land.offsetLeft+'px;top:'+land.offsetTop+'px;width:'+land.offsetWidth+'px;height:'+land.offsetHeight+'px';return}
    bulk.style.cssText='';const d=min(window.devicePixelRatio||1,2),gw=round(cab.clientWidth*d),gh=round(cab.clientHeight*d);if(glass.width!==gw||glass.height!==gh){glass.width=gw;glass.height=gh}
-   seat.wide=444*cab.clientWidth/cab.clientHeight;seat.foot=444*$('deck').offsetHeight/cab.clientHeight;
+   seat.wide=444*cab.clientWidth/cab.clientHeight;seat.foot=444*document.querySelector('#run .stage aside').offsetHeight/cab.clientHeight;
   },
   // ミラーの場所を、奥の画面の画素で返す。
   mirror(){if(this.box)return this.box;const k=bulk.height/cab.offsetHeight,x=land.offsetLeft-cab.offsetLeft,y=land.offsetTop-cab.offsetTop;return this.box=[round(x*k),round((cab.offsetHeight-y-land.offsetHeight)*k),round(land.offsetWidth*k),round(land.offsetHeight*k)]},
@@ -3734,14 +3753,69 @@ function seatCamera(dt){
  const fresh=!m||seat.key!==a.key;if(fresh){m=seat.cam={N:f.N,T:f.T,tip:null,f:330,roll:0};seat.key=a.key}
  const ease=k=>fresh||!dt?+fresh:1-exp(-dt*k),pull=(from,to,k)=>{const v=V(from,V(to,from,-1),ease(k));return norm(v)>.05?unit(v):to};
  m.N=pull(m.N,f.N,16);m.T=pull(m.T,f.T,18);m.T=unit(V(m.T,m.N,-dot(m.T,m.N)));
- const S=cross(m.N,m.T),eye=V(mul(m.N,.17),m.T,-.05),d=V(a.aim,eye,-1);
- // 縦長の画面では、道がミラーの下に見えるように少し上を向く。
- const goal=clamp(.78*atan2(-dot(d,m.N),max(.05,dot(d,m.T))),-.55,.75)+.13;m.tip=m.tip===null?goal:mix(m.tip,goal,ease(4));
- const v=play?(speeds[0]+speeds[1])/200*(a.wild?PACE:1):0;m.f=mix(m.f,(335-min(60,v*28))*clamp(seat.wide/800,.6,.92),ease(3));m.roll=mix(m.roll,reduce?0:helm.x*.045,ease(5));
+ const S=cross(m.N,m.T);
+ // 目は車体後縁の上。走行面の法線に沿って座り、見回しても車体の位置は変えない。
+ // 低い糸の車では少し低く座る。乗り換えのときは急に地平が動かないようにする。
+ const height=!showOld&&model===1?3.14:3.91;
+ m.height=fresh||!play||reduce?height:mix(m.height,height,ease(10));
+ const eye=V(mul(f.N,m.height*w),f.T,-2.28*w),d=V(a.aim,f.p,-1);
+ // 道の先を追う角度には上限を設け、急な傾きでも視界を保つ。
+ const wide=clamp((seat.wide-250)/420),short=clamp((seat.foot-154)/90);
+ const goal=.365+.075*wide+clamp(.5*atan2(-dot(d,m.N),max(.05,dot(d,m.T))),-.085,.11)+short*.45;m.tip=m.tip===null||!play?goal:mix(m.tip,goal,ease(4));
+ const v=(speeds[0]+speeds[1])/200*(a.wild?PACE:1);
+ const focal=(335-min(60,v*28))*clamp(seat.wide/800,.6,.92)*(1-short*.52);
+ m.f=fresh||!play?focal:mix(m.f,focal,ease(3));
+ m.roll=mix(m.roll,reduce?0:helm.x*.045,ease(5));
  if(!seat.drag&&play&&v){seat.yaw*=exp(-dt*.9);seat.pitch*=exp(-dt*.9)}
  const down=m.tip-seat.pitch,flat=V(mul(m.T,cos(seat.yaw)),S,-sin(seat.yaw)),Z=V(mul(flat,cos(down)),m.N,-sin(down));
  let R=unit(cross(Z,m.N)),U=cross(R,Z);R=V(mul(R,cos(m.roll)),U,-sin(m.roll));U=cross(R,Z);
  W.seat={p:a.wild?V(a.at,eye):eye,R,U,Z,N:m.N,f:m.f}
+}
+// 同じ目・焦点距離・姿勢で路面とミニカーを投影。車輪の原点は轍の接地点。
+function onboardCar(c,a){
+ const camera=W.view,f=a.f,origin=a.at||f.p;
+ const eye=V(camera.p,origin,-1),axis=v=>[dot(v,camera.R),-dot(v,camera.U),dot(v,camera.Z)];
+ const t=axis(f.T),l=axis(f.side),n=axis(f.N),near=.012;
+ // 投影後も深さとカメラ座標を保持する。横や後ろを向いたときの近面切断にも使う。
+ const project=(u,v,z)=>{
+  const k=camera.f/max(near,z);
+  return [300+k*u,222+k*v,z,u,v]
+ };
+ const point=q=>project(...axis(V(q,camera.p,-1))),p=point(origin);
+ const at=(x,y,h,o=p)=>project(o[3]+w*(x*t[0]+y*l[0]+h*n[0]),
+   o[4]+w*(x*t[1]+y*l[1]+h*n[1]),o[2]+w*(x*t[2]+y*l[2]+h*n[2]));
+ const scale=q=>camera.f*w/max(q[2],near);
+ const lens={at,scale,rim:atan2(dot(eye,f.T),dot(eye,f.N)-tireR*w),
+  bead(o,r,col,alpha,paint){
+   if(o[2]<=near)return;
+   const size=scale(o)*r;
+   paint(samples(size>6?40:16,t=>[o[0]+size*cos(TAU*t),o[1]+size*sin(TAU*t),o[2]]),col,0,alpha)
+  },
+  path(pen,pts,stroke){
+   let prev=stroke?null:pts[pts.length-1],started=false;
+   pen.beginPath();
+   for(const q of pts){
+    const visible=q[2]>=near;
+    if(prev&&visible!==(prev[2]>=near)){
+     const t=(near-prev[2])/(q[2]-prev[2]),k=camera.f/near;
+     const x=300+mix(prev[3],q[3],t)*k,y=222+mix(prev[4],q[4],t)*k;
+     if(stroke&&visible)pen.moveTo(x,y);else pen.lineTo(x,y);
+     started=true
+    }
+    if(visible){
+     if(started)pen.lineTo(q[0],q[1]);else pen.moveTo(q[0],q[1]);
+     started=true
+    }
+    prev=q
+   }
+   return started
+  }
+ };
+ // 面の表裏や交差の前後は、視線を振っても目の位置から決まる。
+ const dir=unit(eye),basis=v=>[0,0,dot(dir,v)];
+ const feet=a.wild?f.tires.map(point):[at(0,1,0),at(0,-1,0)];
+ racer({p,T:basis(f.T),L:[0,0,0],N:basis(f.N),g:scale(p),feet,
+  dist:ch===4?[PI*s.t,PI*s.t]:[s.l,s.r],link:locked||speeds[0]===speeds[1],pen:c,lens})
 }
 function windowDraw(){
  if(!ready)seatCamera(0);ready=false;
@@ -3754,15 +3828,9 @@ function windowDraw(){
   const [x,y,z]=seen(f.p);if(z<.12||dot(f.N,V(W.view.p,f.p,-1))<0)continue;
   racer({p:[x,y],T:facing(f.T),L:facing(f.side),N:facing(f.N),g:W.view.f*w/z,feet:f.tires.map(seen),dist:[s.l??PI*s.t,s.r??PI*s.t],team:a.night?nocturne[team-1]:tickColor[team-1],link:true,pen:c})
  }
- // 窓の下の端に、左右の車輪の上のほうが見える。回る速さの違いも、そのまま見える。
- const g=clamp(seat.wide*.235,96,185),tilt=.42,base=444-seat.foot-g*.3+2*tireR*g*cos(tilt),left=300-seat.wide/2;
- const rolled=ch===4?[PI*s.t,PI*s.t]:[s.l,s.r];
- for(const k of [-1,1]){
-  const yaw=-k*.42,ca=cos(yaw),sa=sin(yaw),tip=v=>[v[0],v[1]*cos(tilt)-v[2]*sin(tilt),v[1]*sin(tilt)+v[2]*cos(tilt)];
-  const T=tip([sa,0,-ca]),L=tip([-ca,0,-sa]),N=tip([0,-1,0]),mid=[300+k*g*.3,base];
-  c.save();c.beginPath();c.rect(k<0?left:300,0,seat.wide/2,444);c.clip();
-  racer({p:mid,T,L,N,g,feet:[1,-1].map(e=>[mid[0]+L[0]*g*e,mid[1]+L[1]*g*e]),dist:rolled,link:speeds[0]===speeds[1],pen:c});c.restore()
- }
+ // 左右に分割せず、一台を一度だけ描く。
+ const left=300-seat.wide/2;
+ onboardCar(c,a);
  const shade=c.createLinearGradient(0,372,0,444);shade.addColorStop(0,'rgba(9,24,30,0)');shade.addColorStop(1,'rgba(9,24,30,.72)');c.globalAlpha=1;c.fillStyle=shade;c.fillRect(left,372,seat.wide,72);
  W.view=keep;
  cab.dataset.drawn=(+cab.dataset.drawn||0)+1
