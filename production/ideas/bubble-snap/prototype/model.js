@@ -6,13 +6,15 @@ const mean = l => mul(l.reduce(add), 1 / l.length);
 
 const sphere = {
   put: c => mul(c, 1.12), normal: c => c, mid: unit, move: (c, from, to) => c, round: true,
-  start() { const p = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(unit); return { n: 4, faces: [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]].map(f => f.map(v => ({ v, c: p[v] }))) }; }
+  // 二十面体
+  start(few) { if (few) return this.least(); const g = (1 + Math.sqrt(5)) / 2, p = [[0, 1, g], [0, 1, -g], [0, -1, g], [0, -1, -g], [1, g, 0], [1, -g, 0], [-1, g, 0], [-1, -g, 0], [g, 0, 1], [-g, 0, 1], [g, 0, -1], [-g, 0, -1]].map(unit), faces = []; for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) if ([[a, b], [b, c], [a, c]].every(([i, j]) => dot(p[i], p[j]) > .4)) { const f = dot(cross(sub(p[b], p[a]), sub(p[c], p[a])), p[a]) > 0 ? [a, b, c] : [a, c, b]; faces.push(f.map(v => ({ v, c: p[v] }))); } return { n: 12, faces }; },
+  least() { const p = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(unit); return { n: 4, faces: [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]].map(f => f.map(v => ({ v, c: p[v] }))) }; }
 };
 const ring = {
   put: ([u, v]) => { const r = 1 + .47 * Math.cos(v * TAU); return [r * Math.cos(u * TAU), r * Math.sin(u * TAU), .47 * Math.sin(v * TAU)]; },
   normal: ([u, v]) => [Math.cos(v * TAU) * Math.cos(u * TAU), Math.cos(v * TAU) * Math.sin(u * TAU), Math.sin(v * TAU)],
   mid: c => c, move: (c, from, to) => add(c, sub(to, from)),
-  start() { const faces = [], q = (i, j) => ({ v: (i % 3) * 3 + j % 3, c: [i / 3, j / 3] }); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) faces.push([q(i, j), q(i + 1, j), q(i + 1, j + 1)], [q(i, j), q(i + 1, j + 1), q(i, j + 1)]); return { n: 9, faces }; }
+  start(few) { const A = few ? 3 : 8, B = few ? 3 : 4, faces = [], q = (i, j) => ({ v: (i % A) * B + j % B, c: [i / A, (j + (few ? 0 : .5)) / B] }); for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) faces.push([q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)].slice(0, 4)); return { n: A * B, faces: few ? faces.flatMap(([a, b, c, d]) => [[a, b, c], [a, c, d]]) : faces }; }
 };
 // 7つの点のうきわ。最後の形はチャーサールの多面体で、面どうしは突き抜けない。
 const CS = [[.633, 0, 0], [-.633, -1.064, -.538], [-.548, .538, -1.064], [-.38, .447, -.442], [-.38, -.447, .442], [-.548, -.538, 1.064], [-.633, 1.064, .538]].map(p => add(p, [.2, 0, 0]));
@@ -25,7 +27,15 @@ const flip = {
   put: ([x, y, z]) => mul([y * z, z * x, x * y], 2.5),
   normal(c) { const a = unit(cross(c, Math.abs(c[0]) < .8 ? [1, 0, 0] : [0, 1, 0])), b = cross(c, a), d = w => [c[1] * w[2] + w[1] * c[2], c[2] * w[0] + w[2] * c[0], c[0] * w[1] + w[0] * c[1]]; return unit(cross(d(a), d(b))); },
   mid: unit, move: (c, from, to) => dot(from, to) < 0 ? mul(c, -1) : c, round: true,
-  start() {
+  start(few) {
+    const all = this.least(); if (few) return all;
+    // 辺の真ん中と面の真ん中にも点を打つ
+    const V = [], key = c => { const i = V.findIndex(b => Math.abs(dot(b, c)) > .9999); return i < 0 ? V.push(c) - 1 : i; }, at = c => ({ v: key(c), c }), faces = [];
+    for (const f of all.faces) f.forEach(q => at(q.c));
+    for (const f of all.faces) { const o = at(unit(mean(f.map(q => q.c)))); f.forEach((q, k) => { const r = f[(k + 1) % f.length], m = at(unit(add(q.c, r.c))); faces.push([o, at(q.c), m], [o, m, at(r.c)]); }); }
+    return { n: V.length, faces };
+  },
+  least() {
     const base = [[0, 1, 1], [0, 1, -1], [1, 0, 1], [1, 0, -1], [1, 1, 0], [1, -1, 0]].map(unit), at = p => { const c = unit(p), v = base.findIndex(b => Math.abs(dot(b, c)) > .99); return { v, c }; };
     const face = ps => { const f = ps.map(at), n = mean(ps); return dot(cross(sub(f[1].c, f[0].c), sub(f[2].c, f[1].c)), n) < 0 ? f.reverse() : f; };
     return { n: 6, faces: [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => { const x = 1, y = a ? -1 : 1, z = b ? -1 : 1; return face([[0, y, z], [x, 0, z], [x, y, 0]]); }).concat([face([[1, 1, 0], [1, 0, 1], [1, -1, 0], [1, 0, -1]]), face([[1, 1, 0], [0, 1, 1], [-1, 1, 0], [0, 1, -1]]), face([[1, 0, 1], [0, 1, 1], [-1, 0, 1], [0, -1, 1]])]) };
@@ -34,7 +44,7 @@ const flip = {
 export const SHAPES = { sphere, ring, seven, flip };
 
 export class Bubble {
-  constructor(kind) { this.kind = kind; this.S = SHAPES[kind]; const s = this.S.start(); this.faces = s.faces; this.at = []; for (const f of this.faces) for (const q of f) this.at[q.v] ??= this.S.put(q.c); this.flat = s.flat ?? this.at.map(p => [...p]); }
+  constructor(kind, few) { this.kind = kind; this.S = SHAPES[kind]; const s = this.S.start(few); this.faces = s.faces; this.at = []; for (const f of this.faces) for (const q of f) this.at[q.v] ??= this.S.put(q.c); this.flat = s.flat ?? this.at.map(p => [...p]); }
   get count() { const V = this.at.length, E = this.faces.reduce((s, f) => s + f.length, 0) / 2, F = this.faces.length; return { V, E, F, chi: V - E + F }; }
   // 面 i の中、広げた先の位置 c に点を足す
   put(i, c) {

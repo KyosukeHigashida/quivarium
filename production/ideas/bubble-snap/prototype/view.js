@@ -1,12 +1,12 @@
 import { Bubble, hit, unit, cross, dot, sub } from "./model.js"; import { film } from "./film.js";
 const $ = id => document.getElementById(id), canvas = $("stage"), paint = film(canvas), calm = matchMedia("(prefers-reduced-motion: reduce)");
-const START = { sphere: [.5, .22], ring: [.4, .85], seven: [2.5, .5], flip: [.62, .5] }, FAR = { sphere: 3.95, ring: 4.5, seven: 4.6, flip: 4.35 }, LENS = .36, MAX = 48;
-let bubble, mesh, born, yaw = 0, tilt = .3, spin = 0, way = -1, since = 9, last = performance.now() / 1000, later = [], counted = true;
+const START = { sphere: [.5, .22], ring: [.4, .85], seven: [2.5, .5], flip: [.62, .5] }, FAR = { sphere: 3.95, ring: 4.5, seven: 4.6, flip: 4.35 }, LENS = .36, MAX = 70;
+let few = false, bubble, mesh, born, yaw = 0, tilt = .3, spin = 0, way = -1, since = 9, last = performance.now() / 1000, later = [], counted = true;
 const now = () => performance.now() / 1000;
 $("nogl").hidden = !!paint;
 function load() { mesh = bubble.mesh(); const pts = []; bubble.at.forEach((p, v) => pts.push(...p, ...bubble.flat[v], born[v] ?? -9)); paint?.load(mesh, pts); }
 function choose(kind) {
-  bubble = new Bubble(kind); born = []; later = []; way = -1; since = 9; [yaw, tilt] = START[kind]; spin = 0; load(); label();
+  bubble = new Bubble(kind, few); $("few").setAttribute("aria-pressed", few); $("few").disabled = kind === "seven"; born = []; later = []; way = -1; since = 9; [yaw, tilt] = START[kind]; spin = 0; load(); label();
   document.querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === kind));
 }
 const VIEWED = { sphere: "丸い泡", ring: "うきわの形の泡", seven: "7つの点を打ったうきわの形の泡", flip: "自分を突き抜けている、裏返る泡" };
@@ -16,7 +16,8 @@ function label() {
 }
 function go(w) { if (w === way) return; way = w; since = 0; label(); }
 $("snap").onclick = () => { if (later.length) return; go(-way); };
-$("again").onclick = () => choose(bubble.kind);
+// 見ている向きと、張っているかどうかは保つ
+$("few").onclick = () => { few = !few; const y = yaw, t = tilt, w = way; choose(bubble.kind); yaw = y; tilt = t; if (w > 0) { later = [[now() + .45, () => go(1)]]; } };
 $("kinds").onclick = e => { const b = e.target.closest("[data-kind]"); if (b) choose(b.dataset.kind); };
 $("why").onclick = () => { const p = $("guide"), open = p.hidden; p.hidden = !open; $("why").setAttribute("aria-expanded", open); if (open && innerWidth < 900) p.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "nearest" }); };
 // カメラ。泡の座標のままで目の位置を動かす
