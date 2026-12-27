@@ -163,6 +163,11 @@ try {
           await fixture.close();
         }
       }
+      if (!scoped && engine === chromium) {
+        context = "chromium stress";
+        const {stress} = await import("./navigation-stress.mjs");
+        await stress(browser,base);
+      }
       if (!scoped) {
         context = `${engine.name()} 375px permanent gallery`;
         await checkPublicNavigation(browser, base, 375);
