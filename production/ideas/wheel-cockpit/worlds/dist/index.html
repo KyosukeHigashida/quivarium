@@ -508,10 +508,10 @@ main[data-seat=in] #run #glove{margin:14px auto 20px;padding:0 12px;max-width:10
 @media(orientation:landscape) and (max-height:520px){main[data-seat=in] #run .stage{min-height:300px}main[data-seat=in] #helmBox{width:112px}main[data-seat=in] #cluster{width:124px}main[data-seat=in] #pedal{width:54px}}
 /* 横長の小画面では、車が隠れないよう既存の横並び用の配置を使う。 */
 @media(orientation:landscape) and (min-width:560px) and (max-width:899px) and (max-height:520px){
- main[data-view=in] #run .stage aside{max-width:none;grid-template-columns:1fr minmax(280px,340px) 1fr;gap:6px;padding:0 8px max(8px,env(safe-area-inset-bottom));align-items:end}
- main[data-view=in] #run aside>#deck{grid-column:2;grid-row:1/4}
- main[data-view=in] #run aside>:is(#controls,#look,#travel){grid-column:3;justify-self:end;width:min(140px,100%)}
- main[data-view=in] #run aside>#look{grid-row:1}main[data-view=in] #run aside>#controls{grid-row:2}main[data-view=in] #run aside>#travel{grid-row:3}
+ main[data-view] #run .stage aside{max-width:none;grid-template-columns:1fr minmax(280px,340px) 1fr;gap:6px;padding:0 8px max(8px,env(safe-area-inset-bottom));align-items:end}
+ main[data-view] #run aside>#deck{grid-column:2;grid-row:1/4}
+ main[data-view] #run aside>:is(#controls,#look,#travel){grid-column:3;justify-self:end;width:min(140px,100%)}
+ main[data-view] #run aside>#look{grid-row:1}main[data-view] #run aside>#controls{grid-row:2}main[data-view] #run aside>#travel{grid-row:3}
 }
 #sheet .deeper{min-height:44px;color:#005967;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 #sheet{position:fixed;inset:auto 0 0;z-index:6;max-height:86svh;overflow:auto;overscroll-behavior:contain;background:#f6f4ee;color:#142f37;border-top:1px solid #142f37;padding:10px max(5%,calc(50vw - 330px)) max(20px,env(safe-area-inset-bottom));box-shadow:0 -14px 34px #142f3740;animation:rise .22s ease-out;line-height:1.8;font-size:15.5px}
