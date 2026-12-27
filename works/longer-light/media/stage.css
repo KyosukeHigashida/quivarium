@@ -8,32 +8,17 @@
 button{border:none;cursor:pointer;color:inherit;font:inherit;font-size:14px;padding:0;background:transparent;touch-action:manipulation;white-space:nowrap}
 button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-#space{position:relative;height:clamp(300px,52cqw,620px);overflow:hidden}
+#space{position:relative;height:clamp(300px,min(52cqw,100svh - 300px),620px);overflow:hidden}
 #art{display:block;position:absolute;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #art:active{cursor:grabbing}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;padding:8px var(--pad) 0}
-.hint{font-size:15px;letter-spacing:.03em;line-height:1.7;opacity:.9;min-height:3.4em;max-width:36em;display:flex;align-items:center}
-.group{display:flex;gap:10px;flex-direction:column;align-items:flex-end;flex:none}
-#read{font-size:14px;letter-spacing:.025em;font-variant-numeric:tabular-nums;color:var(--a);min-height:1.5em;white-space:nowrap}
-.tools,#actions{display:flex;align-items:center;gap:8px}
-.tools button{display:flex;align-items:center;justify-content:center;border:1px solid var(--hair);height:44px;min-width:44px;border-radius:24px;line-height:1}
-#actions button{padding:0 16px;letter-spacing:.03em}
-#actions button.on{color:var(--bg);background:var(--ink)}
-.tools button:hover{color:var(--a)}
 #chapters:not([hidden]),#sweep,#probeArea:not([hidden]){display:flex;align-items:center;justify-content:center}
 #chapters{gap:clamp(25px,4.6cqw,76px);margin:0 auto;flex:none}
 #chapters button{padding:9px 3px 12px;font:500 16px var(--ser);letter-spacing:.08em;color:#c2b9ad;position:relative}
 #chapters i{font:italic 15px Georgia;color:#c59c65;margin-right:.35em}
 #chapters [aria-pressed=true],#chapters [aria-pressed=true] i{color:#ffe1a7}
 #chapters [aria-pressed=true]::after{content:"";position:absolute;height:1px;bottom:1px;left:0;right:0;background:linear-gradient(90deg,transparent,#ffce7b,transparent);box-shadow:0 1px 10px #f88b2044}
-.bar{padding-top:5px;padding-bottom:13px}
-#read{font-size:14px;letter-spacing:.025em}
 #optical{width:min(780px,100%);padding:3px var(--pad) 0;margin:0 auto;flex:none}
 #sweep{gap:14px;font-size:14px;color:#ecd8ba;white-space:nowrap}
-#sweep button{padding:6px 9px;line-height:1.5;color:#d8cdbc}
-#sweep button[aria-pressed=true]{color:#ffcc7f}
-#sweep button:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 7px 2px 0;background:#665f53}
-#sweep button[aria-pressed=true]:before{background:#ffdc9b;box-shadow:0 0 9px #ffc871}
 .rail{flex:1;position:relative;min-width:40px;display:flex;height:40px;align-items:center}
 .rail:before{position:absolute;content:"";height:2px;left:6px;right:6px;background:linear-gradient(to right,#faba5f var(--pct),#635243 var(--pct))}
 #ticks{position:absolute;inset:0 7px;pointer-events:none}#ticks i{position:absolute;height:10px;top:15px;width:1px;background:#e8be80}
@@ -48,27 +33,15 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
  #chapters{gap:clamp(14px,5cqw,32px)}
  #chapters button{padding:6px 0 10px;font-size:14px;letter-spacing:.03em}
  #chapters i{font-size:13px;margin-right:2px}
- #sweep{gap:8px;font-size:13px}#sweep button{padding:4px 1px 4px 5px}
- .bar{gap:4px}.group{gap:4px}
- .hint{min-height:0}#read{font-size:13px}
- .tools,#actions{gap:5px}#actions button{padding:0 10px}
  #probeArea{gap:5px;font-size:13px}
+ #space{height:clamp(300px,96cqw,520px)}
+ #lead{padding-bottom:12px;min-height:8.7em}#ask{font-size:18px}#try{font-size:14px}
 }
 #optical{position:relative}
 #probeArea{position:absolute;bottom:calc(100% + 6px);padding:5px 9px;left:50%;transform:translateX(-50%);width:min(95cqw,415px);background:#110d0ae8;border:1px solid #ffdda533;border-radius:8px;pointer-events:none}
 #unprobe{pointer-events:auto}
-@container (max-width:369px){#actions button{padding:0 7px}.tools{gap:4px}}
 #chapters button{min-height:44px}
-#autoSweep{min-height:44px}
-@container (max-width:680px){
- .bar{flex-direction:column;align-items:stretch;gap:6px}
- .group{align-items:stretch;gap:6px}
- .hint{font-size:14px;line-height:1.6;min-height:4.8em;letter-spacing:0}
- #space{height:clamp(300px,96cqw,520px)}
- .tools{justify-content:space-between}
- #actions{gap:5px}#actions button{padding:0 10px;font-size:13px}
-}
-/* The notes replace the controls while open; their text can be copied. */
+/* The notes open below the controls; their text can be copied. */
 #notes{max-width:780px;margin:0 auto;padding:12px var(--pad) 4px}
 .notehead{display:flex;align-items:center;gap:12px}
 #noteCount{font-size:13px;color:#c2b9ad;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -86,8 +59,21 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 #noteInk.corner{left:8px;transform:none;width:min(60cqw,360px);height:92px}
 #noteText .jade{color:#72ffd7}
 
-/* Narrow plates give the scene's own buttons a full row in every scene. */
-@container (max-width:369px){
- .tools{flex-wrap:wrap;justify-content:flex-end;gap:6px 8px}
- #actions{flex:0 0 100%}
-}
+#lead{max-width:800px;margin:0 auto;padding:4px var(--pad) 16px;text-align:center;min-height:6.2em}
+#ask{margin:0;font:500 21px/1.5 var(--ser);color:#ffe1a7;text-wrap:balance}
+#try{margin:4px 0 0;font-size:15px;line-height:1.7;color:#e6dccb;text-wrap:balance}
+#lead span{display:inline-block}
+#sweep button{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--hair)}
+#sweep #play{color:var(--bg);background:var(--ink);border-color:transparent}
+#play svg{fill:currentColor;stroke:none;width:22px;height:22px}
+#sweep button:hover{box-shadow:0 0 0 3px #ffc76d55}
+.ripple{width:30px;height:16px;color:#e8be80;flex:none}
+#optical{padding-top:12px}
+/* A little notice board, hung from the top edge of the picture. */
+#sign{position:absolute;top:22px;right:clamp(12px,2.4cqw,30px);display:flex;align-items:center;gap:5px;height:44px;padding:0 14px 0 9px;border-radius:12px;color:#4a2508;background:#fff1cf;border:2.5px solid #ffb84d;box-shadow:0 3px 0 #b8640f,0 6px 18px #0009;font:700 16px/1 "Hiragino Maru Gothic ProN","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;letter-spacing:.08em;transform:rotate(-2deg);transform-origin:50% -22px}
+#sign::before,#sign::after{content:"";position:absolute;bottom:100%;width:2px;height:26px;background:#d9a45c}
+#sign::before{left:17px;transform:rotate(3deg)}#sign::after{right:17px;transform:rotate(1deg)}
+#sign svg{width:27px;height:27px;stroke:#c2660c;stroke-width:2}#sign svg circle{fill:#ffd36b;stroke:none}
+#sign[aria-expanded=true]{background:#ffd98a}
+#sign:active{box-shadow:0 1px 0 #b8640f;translate:0 2px}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){#sign{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}#sign:hover{transform:rotate(2deg)}}

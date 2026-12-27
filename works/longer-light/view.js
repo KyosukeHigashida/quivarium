@@ -48,18 +48,18 @@ const markup = `<section id="chapters" aria-label="遠回りの光の三つの�
 <button data-i="1"><i>Ⅱ</i> 寄り道</button>
 <button data-i="2"><i>Ⅲ</i> 波の干渉</button>
 </section>
-<div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="hint" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas><canvas id="noteInk" role="img" aria-label="波長を変えたときの波の重なり" hidden></canvas></div>
+<div id="lead"><p id="ask"></p><p id="try"></p></div>
+<div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="ask try" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas><canvas id="noteInk" role="img" hidden></canvas>
+<button id="sign" aria-controls="notes" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><path d="M16 1v3M16 28v3M1 16h3M28 16h3M5.4 5.4l2.1 2.1M24.5 24.5l2.1 2.1M5.4 26.6l2.1-2.1M24.5 7.5l2.1-2.1M12.5 14v2M19.5 14v2M12.5 19.2q3.5 3 7 0"/></svg><span>解説</span></button></div>
 <div id="optical">
 <div id="probeArea" hidden><canvas id="phaseInk" width="408" height="92" aria-label="近くの波と、それらを足した波"></canvas><span id="probeText"></span><button id="unprobe" aria-label="波の比較を閉じる">×</button></div>
-<div id="sweep"><span id="from"></span><div class="rail"><div id="ticks"></div><input type="range" min="0" max="1000" step="1" id="tune"></div><span id="to"></span><button id="autoSweep" aria-pressed="true">自動</button></div>
+<div id="sweep"><button id="play"></button><svg class="ripple" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8Q9-6 17 8T33 8"/></svg><div class="rail"><div id="ticks"></div><input type="range" min="0" max="1000" step="1" id="tune"></div><svg class="ripple" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8Q3-2 5 8T9 8T13 8T17 8T21 8T25 8T29 8T33 8"/></svg><button id="reset" title="最初に戻す" aria-label="最初に戻す"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button></div>
 </div>
 <section id="notes" aria-label="解説" hidden>
 <div class="notehead"><span id="noteCount"></span><h3 id="noteTitle"></h3><button id="noteClose" aria-label="解説を閉じる">×</button></div>
 <p id="noteText" aria-live="polite"></p>
 <div class="notenav"><button id="notePrev">戻る</button><button id="noteNext">次へ</button></div>
-</section>
-<div class="bar"><div class="hint" id="hint" role="status"></div>
-<div class="group"><div id="read"></div><div class="tools"><div id="actions"></div><button id="play"></button><button id="reset" title="最初に戻す" aria-label="最初に戻す"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button></div></div></div>`;
+</section>`;
 
 export async function mount(root) {
 const life=lifetime(),{requestAnimationFrame}=life;
@@ -76,14 +76,19 @@ function line(a,b,col,w){stroke([a,b],col,w)}
 function dot(p,r,col,edge,w=1.5){c.beginPath();c.arc(...p,max(.01,r),0,T);if(col){c.fillStyle=col;c.fill()}if(edge){c.lineWidth=w;c.strokeStyle=edge;c.stroke()}}
 function glow(p,r,col){let g=c.createRadialGradient(...p,0,...p,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');dot(p,r,g)}
 function layer(w,h=w){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
-function say(s){if($('#read').textContent!==s)$('#read').textContent=s}
-function run(on){paused=!on;let b=$('#play');b.title=b.ariaLabel=on?'一時停止':'再生';b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" style="width:18px"><path d="'+(on?'M6 4h3v16H6zM15 4h3v16h-3z':'M6 4l14 8-14 8z')+'"/></svg>'}
-function controls(){let el=$('#actions');el.replaceChildren();for(let [txt,fn,on] of scene.buttons()){let b=document.createElement('button');b.textContent=txt;b.className=on?'on':'';if(txt==='解説'){b.setAttribute('aria-controls','notes');b.setAttribute('aria-expanded',String(!$('#notes').hidden))}b.onclick=()=>{fn();controls();paint()};el.append(b)}}
+function run(on){paused=!on;icon()}
+function icon(){
+ const on=!!scene?.playing(),b=$('#play');
+ if(b.dataset.on===String(on))return;
+ b.dataset.on=on;b.title=b.ariaLabel=on?'一時停止':'再生';
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="'+(on?'M7 5h3v14H7zM14 5h3v14h-3z':'M8 5l11 7-11 7z')+'"/></svg>'
+}
 const accent='#ffc76d',ink='#fffbef';
 function build(){
 // Store positions relative to the entire visible canvas, including portrait margins.
-let a=null,b=null,center=[.5,.513],angle=-Math.atan(.135),n=1.6,test=null,drag=null,travel=0;
+let a=null,b=null,center=[.5,.513],angle=-Math.atan(.135),test=null,drag=null,travel=0;
 let speed=305,tailSeconds=.2;
+const n=1.6; // How much slower the amber side is, except in the detour scene.
 const slow=2; // In the detour scene the amber side runs at exactly half speed.
 const white=['#fffefa','#fff3b0','#ffb541'],ice=['#efffff','#8eeaff','#27aaff'],jade=['#e1fff6','#72ffd7','#26cfa1'];
 const addV=(p,v,t)=>[p[0]+v[0]*t,p[1]+v[1]*t],proj=(p,q,v)=>(p[0]-q[0])*v[0]+(p[1]-q[1])*v[1];
@@ -173,13 +178,14 @@ function inside(f,p){
  return f.rel(p).map((x,i)=>{let e=pad/(i?f.H:f.W);return cl(x,e,1-e)})
 }
 // All paths read the same clock. Only the viewing speed near the finish changes.
-function advance(first,last,cycle){
+// The race is run once and then rests.
+function advance(first,last,end){
  const lead=last-first;
  const rate=lead<.00001?1:cl(lead/(speed*.75),.18,1);
  const margin=max(.001,min(46,first*.22));
  for(let left=dt;left>0;left-=.005){
    let near=smooth((travel-first+margin)/(margin*.85))*smooth((last+margin-travel)/(margin*.85));
-   travel=mod(travel+speed*min(left,.005)*mix(1,rate,near),cycle)
+   travel=min(end,travel+speed*min(left,.005)*mix(1,rate,near))
  }
 }
 function ember(p,r,palette){
@@ -215,62 +221,68 @@ function arrival(r,B){
  c.save();c.globalAlpha=1-smooth(age/.25);
  glow(B,32+age*115,r.palette[2]+'78');ember(B,13+age*19,r.palette);c.restore()
 }
-let duration=1,chapter=0,spread=.3,wave=.08,auto=true,raw=false,probe=null,clock=0,roundNo=1,tween=null,fieldCache=null,bet=null,finished=false,note=null,sweep=false,probeAuto=false;
-const rail=$('#tune'),autoButton=$('#autoSweep');
-const hints=[
- '白と青が同時に出発します。先に着くと思うほうを選んでください。',
- 'オレンジの中では、光の速さは半分。黒い側へ寄り道するのは、得でしょうか、損でしょうか。',
- '波長を短くすると、どの道が残るでしょう。境目をなぞると波を比べられます。'
+let duration=1,chapter=0,spread=.3,wave=.08,auto=false,raw=false,probe=null,clock=0,fieldCache=null,note=null,sweep=false,probeAuto=false,caption='',captionAt=0;
+const rail=$('#tune'),sweepTime=10.6;
+// One question to hold in mind and one thing to do, before anything is touched.
+const leads=[
+ [['近道を行く青と、','遠回りする白。','先に着くのは、','どちらの光？'],['オレンジの中では、','光は遅くなります。','予想してから、','▶ を押してください。','光の玉と境目は、','指で動かせます。']],
+ [['黒い側へ寄り道するのは、','得？　それとも損？'],['オレンジの中では、','光の速さは半分です。','▶ で走らせたら、','玉を左右に動かして、','勝ち負けが入れかわる所を','探してみてください。']],
+ [['すべての道へ、','同時に光を送ると？'],['光は波です。','つまみを右へ動かすと、','波が細かくなります。','明るく残るのは、','どの道でしょう。']]
 ];
-function setHint(txt){if($('#hint').textContent!==txt)$('#hint').textContent=txt}
-function autoSet(x){auto=x;sweep=false;autoButton.setAttribute('aria-pressed',String(x))}
 function slider(q,description){
  const value=round(cl(q)*1000);
  if(rail.valueAsNumber!==value)rail.value=value;
  rail.parentElement.style.setProperty('--pct',value/10+'%');
  rail.setAttribute('aria-valuetext',description)
 }
+function ticks(marks){
+ const el=$('#ticks'),key=marks.map(m=>m.join(':')).join();
+ if(el.dataset.d===key)return;
+ el.dataset.d=key;
+ el.replaceChildren(...marks.map(([at,color])=>{const i=document.createElement('i');i.style.left=100*at+'%';i.style.background=color;return i}))
+}
 function stage(k){
- chapter=k;drag=null;lastControl='';nextSweep=0;if(k!==2)release();travel=0;clock=0;tween=null;probe=null;raw=false;roundNo=1;
- closeNote();if(k===1)spread=example(0);
+ closeNote();
+ chapter=k;drag=null;lastControl='';nextSweep=0;if(k!==2)release();travel=0;clock=0;probe=null;raw=false;auto=false;sweep=false;
+ if(k===1){const z=duo(frame());spread=mix(z.low,z.tie,.35)}
  if(k===2)wave=.08;
- autoSet(true);if(k===0)bet=null;run(k!==0&&!reduced.matches);
+ // The race waits for its button; the waves drift from the start.
+ run(k===2&&!reduced.matches);
  $('#chapters').querySelectorAll('button').forEach((b,i)=>{
    b.setAttribute('aria-pressed',String(i===k));
-   b.onclick=()=>{if(chapter!==i){stage(i);controls();fit()}}
+   b.onclick=()=>{if(chapter!==i){stage(i);fit()}}
  });
- $('#optical').hidden=false;autoButton.hidden=k===0;$('#probeArea').hidden=true;$('#ticks').replaceChildren();$('#ticks').dataset.d='';
- setHint(hints[k]);
- $('#from').textContent=['出発','近く','長い波'][k];$('#to').textContent=['到着','遠く','短い波'][k];
- rail.setAttribute('aria-label',['出発からの時間','ゴールまでの距離','波長を短くする'][k]);
+ $('#probeArea').hidden=true;ticks([]);
+ // Lines break between phrases, never inside one.
+ leads[k].forEach((phrases,i)=>$(i?'#try':'#ask').replaceChildren(...phrases.map(x=>{const s=document.createElement('span');s.textContent=x;return s})));
+ for(const x of $('#sweep').querySelectorAll('.ripple'))x.style.display=k===2?'':'none';
+ rail.setAttribute('aria-label',k===2?'波の細かさ':'出発からの時間');
  rail.oninput=()=>{
-   autoSet(false);tween=null;
-   if(chapter===0){run(false);travel=duration*rail.valueAsNumber/1000}
-   else if(chapter===2)wave=rail.valueAsNumber/1000;
-   else{const z=duo(frame());spread=mix(z.low,z.high,rail.valueAsNumber/1000);
-     if(seeking&&abs(z.tie-spread)<.011)spread=z.tie;
-     restartDuo();controls()}
+   if(chapter===2){auto=false;sweep=false;wave=rail.valueAsNumber/1000;run(!reduced.matches)}
+   else{run(false);travel=duration*rail.valueAsNumber/1000}
    requestPaint()
  };
- let seeking=false;
- rail.onpointerdown=()=>{seeking=true;autoSet(false);tween=null;if(!chapter)run(false)};
- rail.onpointerup=rail.onpointercancel=rail.onblur=()=>{seeking=false};
- autoButton.onclick=()=>{
-   autoSet(!auto);tween=null;
-   if(auto){
-     run(true);
-     if(chapter===2){clock=0;wave=.08;raw=false;controls()}
-     else{roundNo=0;spread=example(0);restartDuo();controls()}
-   }
-   paint()
- };
+ rail.onpointerdown=()=>{if(chapter!==2)run(false)};
  $('#unprobe').onclick=()=>{probe=null;probeAuto=false;$('#probeArea').hidden=true;fit()};
+}
+// In the last scene the button moves the wavelength; the waves drift on their own.
+const sweeping=()=>chapter===2&&(note===null||note===0);
+function playing(){return !paused&&(!sweeping()||auto)}
+function toggle(){
+ if(playing())return run(false);
+ if(sweeping())startSweep(wave>.999?.08:wave);
+ else if(note===null||note===0){if(travel>=duration-1e-6)travel=0}
+ run(true)
+}
+function startSweep(from){
+ let l=0,r=1;for(let i=0;i<30;i++){const m=(l+r)/2;if(.08+.92*smooth(m)<from)l=m;else r=m}
+ clock=l*sweepTime;auto=true
 }
 // Both balls sit on the slow side. The detour climbs to the fast side at the
 // critical angle, runs just inside it, and comes back down.
 function duo(f){
  const {W,H,O,px}=f;
- const h=min(.14*W,.27*H),y=O[1]+.31*H,cx=O[0]+W/2,x=h/sqrt(slow*slow-1);
+ const h=min(.14*W,.27*H),y=O[1]+.4*H,cx=O[0]+W/2,x=h/sqrt(slow*slow-1);
  const tie=tieDistance(h,slow)/W,low=2.5*x/W,high=1-2*max(24*px/W,.06);
  const D=cl(spread,low,high)*W;
  const A=[cx-D/2,y+h],B=[cx+D/2,y+h];
@@ -279,26 +291,21 @@ function duo(f){
  const detour=ray([A,[A[0]+x,y],[B[0]-x,y],B],[slow,1,slow],milk,3.3,13,white);
  return {A,B,x,y,h,D,low,high,tie,direct,detour,up,run}
 }
-function example(k){
- const z=duo(frame());
- return cl([mix(z.low,z.tie,.35),z.high,z.tie][k],z.low,z.high)
-}
-function restartDuo(){travel=0;finished=false;setHint(hints[1])}
-function choose(k){autoSet(false);tween=null;spread=example(k);restartDuo();run(true)}
 // Each note holds the picture at the moment it describes.
+const live=['いま、どうなっている？',''];
 const notes={
- 0:[
+ 0:[live,
   ['いちばん短い道は、直線','左上の光を、右下のゴールへ届けます。いちばん短い道は、まっすぐな線です。<b class="ice">青い光</b>は、この近道を進みます。'],
   ['オレンジの側では、遅くなる','<b class="ice">点</b>は、同じ時間ごとの光の位置です。オレンジの側に入ると、間隔が狭くなります。ここでは光の速さが、黒い側の6割ほどに落ちるからです。'],
   ['遅い側を、短く抜ける','<b class="milk">白い光</b>は、速い黒い側を長めに進み、遅いオレンジの側を短く抜けます。道のりは長くても、かかる時間は短くなり、青い光より先に着きます。'],
   ['曲がりすぎると、損','では、曲がるほど得でしょうか。境目を通る場所を<b class="jade">緑の道</b>で動かすと、かかる時間は谷の形に変わります。<b class="milk">白い道</b>は、その谷の底です。'],
   ['谷の底で、光は折れる','手前で境目を越えると、遅いオレンジの側が長くなります。先まで行きすぎると、回り道が長くなります。その間のちょうどよい所で、光は折れます。これが「屈折」です。']],
- 1:[
+ 1:[live,
   ['光は、円く広がる','光は出発点から、あらゆる向きへ同じ速さで進みます。同じ時間で着いた所をつなぐと、<b class="ice">水色の円</b>になります。この先頭の線を「波面」と呼びます。'],
   ['速い側で、先へ伸びる','境目を越えた光は、速さが2倍になります。すると<b class="milk">白い波面</b>は大きくふくらみ、境目の上では、水色の円よりも先を走ります。'],
   ['斜めの直線は、円の集まり','境目を走る先頭は、通った所から次々に<b class="amber">小さな円</b>を下へ広げます。先に出た円ほど大きいので、円の端がそろい、<b class="milk">斜めの直線</b>になります。'],
   ['ゴールに届く、一本','斜めの波面は、線に直角な向きへ進みます。ゴールに触れたときが、寄り道の光の到着です。その光が来た道を逆にたどると、<b class="milk">白い折れた道</b>になります。上へ飛び去った光は、もう戻りません。']],
- 2:[
+ 2:[live,
   ['道を、一本に決めない','ここでは、境目のあらゆる点を通る光を、ぜんぶ同時に走らせます。たくさんの線は、その一つ一つの道です。'],
   ['波長は、波ひとつ分の長さ','光は、山と谷をくり返しながら進む波です。山から次の山までの長さを、<b class="amber">波長</b>と呼びます。すぐ上のつまみを動かすと、図の波長が変わります。'],
   ['同じずれでも、波長で変わる','道が違うと長さも違うので、波は<b class="amber">少しずつずれて</b>届きます。ずれの幅は、波長を変えても同じです。長い波にはわずかなずれなので、山はほぼそろいます。短い波には大きなずれなので、山と谷が混ざり、<b class="ice">足した波</b>は消えます。'],
@@ -307,37 +314,53 @@ const notes={
   ['だから、一本に見える','波長が短いほど、わずかなずれでも消し合います。残るのは、いちばん早い道のまわりだけ。光が早い道を選んだように見えるのは、このためです。']]
 };
 function showNote(k){
- const list=notes[chapter];
- const opening=note===null;
- // The notes of the first and last scenes describe the opening arrangement.
- if(opening&&chapter!==1){a=b=null;center=[.5,.513];angle=-Math.atan(.135);n=1.6;test=null}
- note=k;tween=null;autoSet(false);travel=0;clock=0;
- $('#notes').hidden=false;$('.bar').hidden=autoButton.hidden=true;$('#noteInk').hidden=chapter===0?k!==2&&k!==3:chapter===1||(k!==1&&k!==2);$('#noteInk').className=chapter===0?'corner':'';
- $('#noteInk').ariaLabel=chapter===2?'波長を変えたときの波の重なり':k===2?'二つの道にかかる時間の比較':'境目を通る場所と、かかる時間のグラフ';
- $('#optical').hidden=chapter<2;
+ const list=notes[chapter],opening=note===null;
+ // The first page follows the reader's own race; the later ones use the opening arrangement.
+ if(k&&chapter!==1&&!note){a=b=null;center=[.5,.513];angle=-Math.atan(.135);test=null}
+ const midway=opening&&k===0&&playing();
+ note=k;clock=0;caption='';captionAt=-9;auto=false;
+ if(!midway)travel=0;
+ ticks([]);
+ $('#notes').hidden=false;$('#sign').setAttribute('aria-expanded','true');
+ $('#noteInk').hidden=chapter===0?k!==3&&k!==4:chapter===1||(k!==2&&k!==3);$('#noteInk').className=chapter===0?'corner':'';
+ $('#noteInk').ariaLabel=chapter===2?'波長を変えたときの波の重なり':k===3?'二つの道にかかる時間の比較':'境目を通る場所と、かかる時間のグラフ';
  $('#noteCount').textContent=(k+1)+' / '+list.length;$('#noteTitle').textContent=list[k][0];$('#noteText').innerHTML=list[k][1];
  $('#notePrev').disabled=k===0;$('#noteNext').textContent=k===list.length-1?'閉じる':'次へ';
- if(chapter===1){const z=duo(frame());spread=cl(max(.6,z.tie*1.12),z.low,z.high)}
- else if(chapter===2){
-   raw=k===0;wave=[.08,.3,.04,.5,.5,.3][k];probe=null;probeAuto=k===3||k===4;sweep=(k===2||k===5)&&!reduced.matches;
-   if(k===5&&reduced.matches)wave=1;
-   $('#probeArea').hidden=!probeAuto
+ if(chapter===1&&k){const z=duo(frame());spread=cl(max(.6,z.tie*1.12),z.low,z.high)}
+ if(chapter===2){
+   if(k||!midway)wave=[.08,.08,.3,.04,.5,.5,.3][k];
+   raw=k===1;probe=null;probeAuto=k===4||k===5;sweep=(k===3||k===6)&&!reduced.matches;
+   if(k===6&&reduced.matches)wave=1;
+   $('#probeArea').hidden=!probeAuto;$('#probeText').hidden=!probeAuto;
+   if(k===0&&!reduced.matches)startSweep(wave)
  }
  run(!reduced.matches);paint();
- if(opening)$('#noteNext').focus({preventScroll:true})
+ if(opening){$('#noteNext').focus({preventScroll:true});reveal()}
+}
+// Bring the picture and its window into view together, where they fit.
+function reveal(){
+ const below=$('#notes').getBoundingClientRect().bottom+10-window.innerHeight,above=$('#space').getBoundingClientRect().top-6;
+ const by=min(below,above);
+ if(by>0)window.scrollBy({top:by,behavior:reduced.matches?'auto':'smooth'})
 }
 function closeNote(){
  if(note===null)return;
- note=null;probe=null;probeAuto=false;raw=false;sweep=false;$('#probeArea').hidden=true;
- $('#notes').hidden=true;$('.bar').hidden=false;autoButton.hidden=chapter===0;$('#optical').hidden=false;$('#noteInk').hidden=true;
- if(chapter===1)restartDuo();
- if(chapter===0){bet=null;travel=0;delete root.dataset.prediction;setHint(hints[0]);run(false)}
+ note=null;probe=null;probeAuto=false;raw=false;sweep=false;auto=false;travel=0;
+ $('#probeArea').hidden=$('#notes').hidden=$('#noteInk').hidden=true;$('#sign').setAttribute('aria-expanded','false');ticks([]);
+ run(chapter===2&&!reduced.matches)
 }
-function endNote(){closeNote();controls();paint();$('#actions').lastElementChild?.focus({preventScroll:true})}
+function endNote(){closeNote();paint();$('#sign').focus({preventScroll:true})}
 $('#noteClose').onclick=endNote;
+$('#sign').onclick=()=>note===null?showNote(0):endNote();
 $('#notePrev').onclick=()=>showNote(note-1);
 $('#noteNext').onclick=()=>note===notes[chapter].length-1?endNote():showNote(note+1);
-const distanceNow=()=>{const z=duo(frame()),d=z.D/z.tie/frame().W;return abs(d-1)<1e-6?2:d<1?0:1};
+// The first page says what the light is doing now. A sentence stays long enough
+// to be read; returns whether the latest one is showing.
+function tell(text){
+ if(caption===text)return true;
+ if(caption&&!paused&&time-captionAt<1.8)return false;
+ caption=text;captionAt=time;$('#noteText').textContent=text;return true
+}
 function label(txt,x,y,size,col,align='left'){
  c.font='500 '+size+'px "Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
  c.textAlign=align;c.textBaseline='middle';c.fillStyle=col;c.fillText(txt,x,y)
@@ -387,14 +410,14 @@ function spill(z,t,px){
 }
 function drawNote(z,t,px){
  const {A,B,x,y,h,up,run}=z,critical=Math.asin(1/slow),w=max(1.2,1.1*px);
- if(note===0){
+ if(note===1){
    c.save();c.globalAlpha=.4;
    for(let i=0;i<16;i++){const a=T*(i+.5)/16;line(A,[A[0]+t/slow*cos(a),A[1]+t/slow*sin(a)],ice[0],w)}
    c.restore();
    if(t>slow*h*.35)label('波面',A[0]+t/slow+10*px,A[1],14*px,ice[0])
  }
- if(note===1&&t>up)label('先頭',A[0]+x+t-up+12*px,y-16*px,14*px,'#fff0c9');
- if(note===2){
+ if(note===2&&t>up)label('先頭',A[0]+x+t-up+12*px,y-16*px,14*px,'#fff0c9');
+ if(note===3){
    c.save();c.beginPath();c.rect(A[0]-5e3,y,1e4,5e3);c.clip();c.strokeStyle='#ffc76d';c.lineWidth=max(1.4,1.3*px);
    for(let i=0;i<=9;i++){
      const start=run*i/10,r=(t-up-start)/slow;if(r<=0)continue;
@@ -402,62 +425,49 @@ function drawNote(z,t,px){
    }
    c.restore()
  }
- if(note===3)spill(z,t,px)
+ if(note===4)spill(z,t,px)
 }
 function drawDuo(f){
  const {W,H,O,px}=f;
- if(tween){
-   tween.t+=dt;spread=mix(tween.from,tween.to,smooth(tween.t/.95));
-   if(tween.t>=.95){spread=tween.to;tween=null;restartDuo();controls()}
- }
- const z=duo(f),{A,B,h,y,D,low,high,tie,direct,detour,up,run:fastRun}=z;
- const ticks=$('#ticks'),layout=[tie,low,high].join(',');
- if(ticks.dataset.d!==layout||ticks.childElementCount===0){
-   ticks.dataset.d=layout;ticks.replaceChildren();
-   const mark=document.createElement('i');mark.style.left=100*(tie-low)/(high-low)+'%';ticks.append(mark)
- }
- slider((D/W-low)/(high-low),'同着になる距離の '+(D/W/tie).toFixed(2)+' 倍');
+ const z=duo(f),{A,B,h,y,D,high,direct,detour,up,run:fastRun}=z,deep=note>0;
  // One clock and one time scale for every distance; the notes run slower.
  const longest=slow*high*W;
- speed=longest/(note===null?3.3:[11,9,9,6.5][note]);
- const last=max(direct.end,detour.end),first=min(direct.end,detour.end);
- const cycle=last+speed*3.1,old=travel;
- const [open,close]=note===null?[0,last]:[[0,slow*h],[slow*h*.55,up+fastRun*.5],[up,up+fastRun*.92],[0,detour.end]][note];
- if(note!==null&&!drag){
-   travel=max(travel,open);
-   // Hold the finished picture for a moment, then show it again.
-   if(reduced.matches)travel=close;
-   else{travel+=speed*dt;if(travel>close+speed*2)travel=open}
- }else if(!tween&&!drag)advance(first,last,cycle);
- if(old>travel&&auto&&!drag&&!tween){
-   roundNo=(roundNo+1)%3;tween={t:0,from:spread,to:example(roundNo)}
+ speed=longest/(note===null?3.3:[8,11,9,9,6.5][note]);
+ const last=max(direct.end,detour.end),first=min(direct.end,detour.end),delta=detour.end-direct.end,even=abs(delta)<1e-5;
+ const [open,close]=!deep?[0,last+speed*.4]:[[0,slow*h],[slow*h*.55,up+fastRun*.5],[up,up+fastRun*.92],[0,detour.end]][note-1];
+ duration=close;
+ if(deep)loop(open,close);
+ else{
+   if(!paused&&!drag)advance(first,last,close);
+   const told=note===null||tell(
+     travel>=first-1e-6?even?'同時に着きました。ここが、損と得の分かれ目です。'
+       :delta<0?'白が先に着きました。遠い所までは、速い側を長く走れます。上り下りの手間を取り返せました。'
+       :'青が先に着きました。近い所までは、速い側を長く走れません。白は、上り下りの手間を取り返せませんでした。'
+     :travel<up?'二つの光が同時に出発しました。青はまっすぐ、白は黒い側へ向かっています。'
+     :travel<up+fastRun?'白は黒い側に出て、速さが2倍になりました。青は遅いままです。'
+     :'白がオレンジの側へ戻りました。ゴールまで、あと少しです。');
+   if(!paused&&!drag&&travel>=close&&told)run(false);
+   ticks([[detour.end/close,'#fff4c4'],[direct.end/close,'#8eeaff']])
  }
- const delta=detour.end-direct.end,even=abs(delta)<1e-5;
- if(note===null&&travel>=last&&!finished){
-   finished=true;
-   setHint(even?'ここが分かれ目。上り下りで損した時間と、速い側で得した時間が、ちょうど同じです。'
-     :delta>0?'近いと、上り下りの手間を取り返せません。まっすぐ進むほうが先に着きます。'
-     :'遠いと、速い側を長く走れます。上り下りの手間を取り返して、寄り道が先に着きます。')
- }
+ slider(travel/close,'ゴールまでの '+round(100*cl(travel/close))+' パーセント');
  surface({...f,C:[O[0],y],t:[1,0],v:[0,1],ends:[],span:W,P:x=>[O[0]+x,y]});
- const left=O[0]+W*.045,floorY=O[1]+H*.74,idle=tween||drag;
+ const left=O[0]+W*.045,floorY=O[1]+H*(deep?.76:1);
  // Ripples, one per equal interval of time, hold still once both have arrived.
- const t=idle?0:min(travel,close),beat=longest/18,rest=note===null&&travel>last?mix(1,.45,smooth((travel-last)/(speed*.5))):1;
+ const t=drag?0:min(travel,deep?close:last),beat=longest/18,rest=!deep&&travel>last?mix(1,.45,smooth((travel-last)/(speed*.4))):1;
  c.save();c.beginPath();c.rect(O[0]-W,O[1]-H,3*W,floorY-O[1]+H);c.clip();
  for(let k=6;k>=0;k--)crest(z,t-k*beat,rest*(k?.3*(1-k/7):.9),max(1,px*(k?1:1.7)));
- if(note!==null&&!idle)drawNote(z,t,px);
+ if(deep&&!drag)drawNote(z,t,px);
  c.restore();
  const w=max(2,1.7*px);
  for(const [r,col] of [[direct,ice[1]],[detour,milk]]){
-   if(note!==null&&(note<3||r===direct))continue;
+   if(deep&&(note<4||r===direct))continue;
    c.save();c.globalAlpha=.34;stroke(r.points,col,max(1,px));
    if(t>0){c.globalAlpha=1;stroke(r.part(0,min(t,r.end)),col,w)}
    c.restore();
-   if(!idle){pulse(r);arrival(r,B)}
+   if(!drag){pulse(r);arrival(r,B)}
  }
  ember(A,12,white);ember(B,drag?16:11,white);
- label('速い側',left,O[1]+H*.07,13*px,'#fff3d6');
- label('遅い側（速さは半分）',left,floorY-20*px,13*px,'#fff3d6');
+ if(!deep)return;
  // The same two trips, straightened: length is time.
  c.fillStyle='#100c09';c.fillRect(O[0]-W,floorY,3*W,H);
  const x0=O[0]+W*.045+66*px,scaleT=(O[0]+W*.955-34*px-x0)/longest,rowY=k=>floorY+H*.26*(k?.74:.36);
@@ -476,16 +486,31 @@ function drawDuo(f){
    if(t>0)dot([x0+now*scaleT,yy],4.2*px,tint);
    if(t>0&&now>=r.end&&r.end<=first+1e-5)label(even?'同着':'先着',x0+r.end*scaleT+9*px,yy,12.5*px,tint)
  }
- if(idle)say('ゴールまでの距離を変えています');
- else if(travel<first)say('同時に出発');
- else if(even)say('同時に到着');
- else say(delta>0?'まっすぐが先着':'寄り道が先着')
+}
+// What the two lights of the first scene are doing at this moment.
+function story(f,fastest,straight,same,edge){
+ const slowStart=f.h(f.A)>0,[,white]=fastest.marks,[,blue]=straight.marks;
+ if(same)return 'この置き方では、近道がそのまま、いちばん早い道です。白と青は並んで進みます。';
+ if(travel>=fastest.end-1e-6)return edge?'白が先に着きました。黒い側で急いだぶんが、上り下りの手間より大きかったからです。'
+   :'白が先に着きました。遠回りでも、遅い側を短く通ったからです。';
+ if(edge)return travel<white?'二つの光が同時に出発しました。白は、黒い側へ向かっています。'
+   :travel<fastest.marks[2]?'白は黒い側に出て、速くなりました。青は遅い側を進み続けています。':'白がオレンジの側へ戻りました。ゴールまで、あと少しです。';
+ if(travel<min(white,blue))return '二つの光が同時に出発しました。いまは、どちらも同じ速さです。';
+ if(slowStart)return travel<blue?'白が先に黒い側へ抜けて、速くなりました。青はまだ、遅い側にいます。':'青も黒い側へ出ました。でも、白のほうが早く着けます。';
+ return travel<white?'青がオレンジの側に入り、遅くなりました。白はまだ、黒い側を速く走っています。':'白もオレンジの側に入りました。遅い側に残る道は、青より短くてすみます。'
 }
 function duoMove(p){
  const {f}=drag,z=duo(f);
  const r=cl(2*abs(p[0]-f.O[0]-f.W/2)/f.W,z.low,z.high);
  spread=abs(r-z.tie)*f.W<10*f.px?z.tie:r;
- restartDuo()
+ travel=0
+}
+// A note repeats the stretch of time it describes, holding its last moment.
+function loop(open,close){
+ if(drag)return;
+ if(reduced.matches&&paused){if(!travel)travel=close;return}
+ travel=max(travel,open);
+ if(!paused){travel+=speed*dt;if(travel>close+(chapter===0&&note===4?0:speed*2))travel=open}
 }
 function noteScreen(){
  const screen=$('#noteInk'),wide=screen.clientWidth,high=screen.clientHeight;
@@ -500,11 +525,9 @@ function noteScreen(){
 function drawRace(f){
  const {A,B,O,W,H,px,t,v,lo,span}=f,{fastest,straight,via}=paths(f);
  speed=305*cl(hypot(f.W,f.H)/1380,.85,1.55)*.62;
- const close=note<2?straight.end:max(straight.end,fastest.end);
- if(reduced.matches)travel=close;
- else if(!drag){travel+=speed*dt;if(travel>close+speed*1.6)travel=0}
+ const close=note===4?speed*8.4:note<3?straight.end:max(straight.end,fastest.end);
+ duration=close;loop(0,close);slider(travel/close,'到着までの '+round(100*cl(travel/close))+' パーセント');
  surface(f);
- label('速い側',O[0]+W*.6,O[1]+H*.1,13*px,'#fff3d6');label('遅い側',O[0]+W*.045,O[1]+H-122*px,13*px,'#fff3d6');
  const now=min(travel,close),w=max(2,1.8*px),beat=straight.end/15;
  const race=(r,prints)=>{
    const col=r===straight?ice[1]:milk;
@@ -513,8 +536,8 @@ function drawRace(f){
    if(prints)for(let u=beat;u<=min(now,r.end)+1e-6;u+=beat)dot(r.at(u),3.4*px,col,'#2b1404',px*.8);
    c.restore();pulse(r);arrival(r,B)
  };
- if(note<3){race(straight,note>0);if(note===2)race(fastest,true)}
- if(note===2){
+ if(note<4){race(straight,note>1);if(note===3)race(fastest,true)}
+ if(note===3){
    const s=noteScreen();
    if(s){
      const {ctx,wide,text}=s,x0=78,k=(wide-x0-48)/straight.end;
@@ -529,8 +552,8 @@ function drawRace(f){
      })
    }
  }
- if(note===3){
-   const best=(f.s(fastest.points[1])-lo)/span,left=.06,right=.94,u=reduced.matches?.3:.5-.44*cos(time*.75),r=via(lo+span*u,'#78f4ed',2.4,9,jade);
+ if(note===4){
+   const best=(f.s(fastest.points[1])-lo)/span,left=.06,right=.94,u=.5-.44*cos(T*travel/close),r=via(lo+span*u,'#78f4ed',2.4,9,jade);
    c.save();c.globalAlpha=.75;stroke(fastest.points,milk,max(1,1.2*px));c.restore();
    stroke(r.points,jade[1],w);ember(r.points[1],9*px,jade);ember(fastest.points[1],6*px,white);
    const s=noteScreen();
@@ -543,7 +566,7 @@ function drawRace(f){
      for(const [x,z,col,size] of [[best,low,'#fffef2',4.5],[u,r.end,'#72ffd7',5.5]]){ctx.beginPath();ctx.arc(X(x),Y(z),size,0,T);ctx.fillStyle=col;ctx.fill()}
    }
  }
- if(note===4){
+ if(note===5){
    const P=fastest.points[1],far=min(W,H)*.2,up=addV(P,v,-far*1.25),down=addV(P,v,far*1.25);
    race(fastest,false);
    c.save();c.setLineDash([5*px,5*px]);c.globalAlpha=.75;line(up,down,'#fffbef',px);c.setLineDash([]);
@@ -652,7 +675,8 @@ function inspectWave(g,f){
    ctx.globalAlpha=.24*weights[j-k+radius];trace(re[j],im[j],'#ffcb72',1.65)
  }
  ctx.globalAlpha=1;trace(x,y,'#8eeaff',3.2);
- const message='重なり '+round(m*100)+'％\n'+(m>.78?'強め合う':m<.22?'打ち消し合う':'一部が残る');
+ if($('#probeText').hidden)return;
+ const message=(m>.78?'強め合う':m<.22?'打ち消し合う':'一部が残る');
  if($('#probeText').textContent!==message)$('#probeText').textContent=message
 }
 // Scrubbing the wavelength repaints this field on every frame. Hundreds of wide
@@ -757,7 +781,7 @@ function drawLesson(){
    ctx.stroke();ctx.globalAlpha=1
  };
  const span=(a,b,y,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,y-5);ctx.lineTo(a,y+5);ctx.moveTo(a,y);ctx.lineTo(b,y);ctx.moveTo(b,y-5);ctx.lineTo(b,y+5);ctx.stroke()};
- if(note===1){
+ if(note===2){
    curve(high*.62,high*.24,[0],'#8eeaff',2.6,1);
    const from=x0+gap,to=from+length;
    if(to<=x1){span(from,to,high*.22,'#ffc76d');to-from>54?text('波長',(from+to)/2,high*.22-8,'#ffc76d','center'):text('波長',to+9,high*.22+4,'#ffc76d')}
@@ -773,20 +797,18 @@ function drawLesson(){
  }
 }
 function drawWaves(f){
- if(auto&&!drag){
-   clock=mod(clock+dt,23);
-   if(time>=nextSweep){
-     nextSweep=time+.047;
-     wave=.08+.92*(smooth((clock-1.2)/10.6)-smooth((clock-15.9)/6.2))
-   }
+ if(auto&&!drag&&!paused){
+   clock=min(sweepTime,clock+dt*(note===0?.8:1));
+   if(time>=nextSweep||clock>=sweepTime){nextSweep=time+.047;wave=.08+.92*smooth(clock/sweepTime)}
+   if(clock>=sweepTime){auto=false;icon()}
  }
  if(sweep&&!drag){
-   clock=mod(clock+dt,note===2?8.5:8);
-   if(time>=nextSweep){nextSweep=time+.047;wave=note===2?.04+.96*(smooth((clock-1)/3)-smooth((clock-5.5)/2.5)):.3+.7*smooth(clock/5)}
+   clock=mod(clock+dt,note===3?8.5:8);
+   if(time>=nextSweep){nextSweep=time+.047;wave=note===3?.04+.96*(smooth((clock-1)/3)-smooth((clock-5.5)/2.5)):.3+.7*smooth(clock/5)}
  }
  if(probeAuto){
    const {fastest}=paths(f),near=(f.s(fastest.points[1])-f.lo)/f.span;
-   probe=note===3?cl(near,.02,.98):near<.5?near+.24:near-.24
+   probe=note===4?cl(near,.02,.98):near<.5?near+.24:near-.24
  }
  const {A,B,span,px}=f,q=round(wave*1000),geometry=waveBank(f);
  const key=geometry.key+'|'+q;
@@ -838,30 +860,26 @@ function drawWaves(f){
  }
  c.restore();
  if(probe!=null)inspectWave(g,f);
- if(note===1||note===2)drawLesson();
- const m=raw?'全経路を同じ重みで表示':g.reflection?'同じ層の二点  ·  反射の道を観察中':wave<.29?'長い波  ·  広い範囲で強め合う':wave<.72?'波がずれた道から暗くなる':'短い波  ·  波がそろう道だけが明るい';
- say(m)
+ if(note===2||note===3)drawLesson();
+ if(note===0)tell(wave<.29?'長い波です。たくさんの道の波がそろって届くので、広い範囲が明るく見えます。'
+   :wave<.8?'波が細かくなってきました。離れた道の波は、ずれて届いて打ち消し合い、暗くなっています。'
+   :'短い波です。波がそろうのは、境目を通るいちばん早い道のまわりだけ。明るい道が、一本残りました。')
 }
 
-return {stage,release,current:()=>chapter,bounds(){let f=frame();return [f.O,[f.O[0]+f.W,f.O[1]+f.H]]},draw(){
+return {stage,release,playing,toggle,replay:()=>showNote(note),current:()=>chapter,bounds(){let f=frame();return [f.O,[f.O[0]+f.W,f.O[1]+f.H]]},draw(){
  const f=frame(),{A,B}=f;
  if(chapter===1)return drawDuo(f);
  if(chapter===2)return drawWaves(f);
- if(note!==null)return drawRace(f);
+ if(note)return drawRace(f);
  const {fastest,straight,chosen,candidates,same,edge,crossing}=paths(f);
  speed=305*cl(hypot(f.W,f.H)/1380,.85,1.55);
- const cycle=max(straight.end,fastest.end,chosen?.end??0,...candidates.map(r=>r.end))+speed*.30;
- advance(fastest.end,straight.end,cycle);
- duration=max(1,cycle-speed*.30);
+ if(note===0)speed*=.42;
+ duration=max(1,max(straight.end,fastest.end,chosen?.end??0,...candidates.map(r=>r.end))+speed*.30);
+ if(!paused&&!drag)advance(fastest.end,straight.end,duration);
+ const told=note===null||tell(story(f,fastest,straight,same,edge));
+ if(!paused&&!drag&&travel>=duration&&told)run(false);
  slider(travel/duration,'到着までの '+round(100*cl(travel/duration))+' パーセント');
- const ticks=$('#ticks'),layout='time'+fastest.end+'/'+straight.end+'/'+duration;
- if(ticks.dataset.d!==layout||!ticks.childElementCount){
-   ticks.dataset.d=layout;ticks.replaceChildren();
-   for(const r of [fastest,straight]){
-     const mark=document.createElement('i');mark.style.left=100*r.end/duration+'%';
-     mark.style.background=r===straight?'#8eeaff':'#fff4c4';ticks.append(mark)
-   }
- }
+ ticks([[fastest.end/duration,'#fff4c4'],[straight.end/duration,'#8eeaff']]);
  surface(f);
  for(let r of candidates){stroke(r.points,r.col,r.w);pulse(r)}
  if(chosen){stroke(chosen.points,chosen.col,chosen.w);ember(chosen.points[1],8,jade);pulse(chosen)}
@@ -870,53 +888,19 @@ return {stage,release,current:()=>chapter,bounds(){let f=frame();return [f.O,[f.
  ember(A,drag?.kind==='start'?19:14,white);ember(B,drag?.kind==='finish'?18:11,white);
  pulse(fastest);arrival(fastest,B);
  if(!same){pulse(straight);arrival(straight,B)}
- const extra=r=>fastest.end>1e-6?max(0,(r.end/fastest.end-1)*100):0;
- const gap=extra(straight);
- const delay=r=>extra(r)<.05?'ほぼ同時':extra(r).toFixed(1)+'％ 遅れ';
- let msg;
- if(!bet&&travel===0)msg='青は近道、白は遠回り';
- else if(dist(A,B)<1e-5)msg='出発点と行き先が同じです';
- else if(same)msg=travel<fastest.end?'白と青は同じ道を進みます':'白と青が同時に到着';
- else if(travel<fastest.end)msg=travel>=fastest.end-46?'ゴール直前':'白と青が同時に出発';
- else if(travel<straight.end)msg='白が到着　青はまだ途中';
- else{
-   msg=gap<.05?'白と青はほぼ同時に到着':'白が先着　青は '+delay(straight);
-   if(bet&&bet!=='seen'){
-     const right=bet==='white'&&gap>=.05;
-     setHint((right?'予想どおり、遠回りした白が先でした。':'先に着いたのは、遠回りした白でした。')+'光の玉や境目を動かして、青が追いつく置き方を探せますか。');
-     root.dataset.prediction=right?'right':'surprised';bet='seen'
-   }
- }
- if(same&&bet==='seen'&&!drag&&travel>=fastest.end){
-   setHint('同着です。近道がいちばん速くなるのは、光の玉と境目がどんな位置にあるときでしょう。');
-   root.dataset.prediction='matched'
- }
- if(edge&&travel<fastest.end-46)msg='白は速い側へ寄り道しています';
- if(chosen&&fastest.end>1e-6)msg='直進は'+(same?'最速':delay(straight))+'　選んだ道は'+delay(chosen);
- if(drag?.moved)msg=({spin:'境目を回転',shift:'境目を移動',start:'出発点を移動',finish:'行き先を移動'})[drag.kind]??msg;
- say(msg)},
-resume(){bet??='seen'},
-buttons:()=>chapter===1?[
- ...['近く','同着','遠く'].map((name,i)=>{const k=[0,2,1][i];return [name,()=>choose(k),!tween&&distanceNow()===k]}),
- ['解説',()=>showNote(0)]
- ]:chapter===2?[
- ['速さの差 '+(n===1?'なし':n.toFixed(1)+'倍'),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n]}],
- [raw?'干渉':'全経路',()=>{raw=!raw;autoSet(false)},raw],
- ['解説',()=>showNote(0)]
- ]:!bet?[
- ['青が先',()=>{bet='blue';travel=0;run(true)}],['白が先',()=>{bet='white';travel=0;run(true)}],['解説',()=>showNote(0)]
- ]:[['速さの差 '+(n===1?'なし':n.toFixed(1)+'倍'),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n];travel=0;run(true)}],['もう一度',()=>{travel=0;run(true)}],['解説',()=>showNote(0)]],
+},
 grips(p){
- // In the second scene both balls move sideways only; the first scene's notes play by themselves.
- if(chapter===1||(chapter===0&&note!==null))return false;
+ // In the second scene both balls move sideways only; the later notes play by themselves.
+ if(chapter===1||note)return false;
  const f=frame(),{px,A,B,ends}=f;
  return min(dist(p,A),dist(p,B))<31*px||min(dist(p,ends[0]),dist(p,ends[1]))<30*px||(chapter===0&&abs(f.h(p))<13*px)
 },
 down(p){
- if(chapter===0&&note!==null)return;
+ if(chapter!==1&&note)return;
  const f=frame(),{px,span,s,lo,h,A,B,mid,ends}=f;
  if(chapter===1){
-   drag={f,p};autoSet(false);tween=null;run(true);duoMove(p);return
+   if(note)return;
+   drag={f,p};duoMove(p);return
  }
  const da=dist(p,A),db=dist(p,B),edgeDist=min(dist(p,ends[0]),dist(p,ends[1]));
  const u=(s(p)-lo)/span,band=21*px;
@@ -926,7 +910,7 @@ down(p){
  else if(abs(h(p))<band)kind='line';
  else kind='field';
  if(chapter===2&&kind==='line'){
-   kind='probe';probe=cl(u);probeAuto=false;autoSet(false);$('#probeArea').hidden=false
+   kind='probe';probe=cl(u);$('#probeText').hidden=true;$('#probeArea').hidden=false
  }
  drag={f,p,kind,side,angle,moved:false};
 },
@@ -937,7 +921,7 @@ move(p){
  const d=drag,f=d.f,{px,W,H,O,rel,t,v,P,lo,span,s,mid}=f;
  const dx=p[0]-d.p[0],dy=p[1]-d.p[1],du=proj(p,d.p,t),dv=proj(p,d.p,v);
  if(!d.moved&&hypot(dx,dy)<4*px)return;
- d.moved=true;
+ d.moved=true;if(chapter===0)travel=0;
  if(d.kind==='line')d.kind=abs(du)>abs(dv)*1.15?'route':'shift';
  if(d.kind==='field')d.kind='shift';
  if(d.kind==='start'||d.kind==='finish'){
@@ -961,19 +945,21 @@ move(p){
 },
 up(p){
  if(!drag)return;
- if(chapter===1){drag=null;restartDuo();return}
+ if(chapter===1){drag=null;travel=0;run(true);return}
  const {kind,f,moved}=drag;
  if(!moved&&p){
    if(kind==='field')b=inside(f,p);
-   else if(chapter===2&&kind==='spin'){probe=cl((f.s(p)-f.lo)/f.span);probeAuto=false;autoSet(false);$('#probeArea').hidden=false}
+   else if(chapter===2&&kind==='spin'){probe=cl((f.s(p)-f.lo)/f.span);$('#probeText').hidden=true;$('#probeArea').hidden=false}
    else if(kind==='line'||kind==='spin'){
      const u=cl((f.s(p)-f.lo)/f.span,.005,.995);
      test=test!==null&&abs(test-u)*f.span<20*f.px?null:u
    }
  }
- drag=null;if(!paused)travel=0
+ drag=null;
+ // A new arrangement is raced at once.
+ if(chapter===0){travel=0;run(true)}
 },
-cancel(){drag=null}
+cancel(){drag=null;travel=0}
 }}
 function fit(){
  const w=art.clientWidth,h=art.clientHeight;
@@ -1001,14 +987,14 @@ function frames(t){
  requestAnimationFrame(frames)
 }
 function open(chapter=0){
- scene?.release();active=cursor=null;time=dt=0;delete root.dataset.prediction;
- scene=build();scene.stage(chapter);controls();fit()
+ scene?.release();active=cursor=null;time=dt=0;
+ scene=build();scene.stage(chapter);icon();fit()
 }
 function point(e){const b=art.getBoundingClientRect();return [(e.clientX-b.left-posX)/scale,(e.clientY-b.top-posY)/scale]}
 // A finger that lands on a ball or a handle moves it. Anywhere else a vertical
 // swipe scrolls the page; a tap or a sideways drag still reaches the picture.
 let waiting=null;
-function press(p){scene.down?.(p);controls();paint()}
+function press(p){scene.down?.(p);paint()}
 art.onpointerdown=e=>{
  if(active!=null)return;
  cursor=null;active=e.pointerId;const p=point(e);
@@ -1033,12 +1019,12 @@ art.onpointerup=art.onpointercancel=e=>{
  const cancelled=e.type==='pointercancel',held=waiting;waiting=null;
  if(held){if(cancelled){active=null;return}press(held.p)}
  if(cancelled&&scene.cancel)scene.cancel();else scene.up?.(point(e));
- active=null;controls();paint()
+ active=null;paint()
 };
-art.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key))return;e.preventDefault();cursor??=[500,300];let step=e.shiftKey?5:24;if(e.key==='Enter'){if(active==='key'){scene.up?.(cursor);active=null}else{active='key';scene.down?.(cursor)}}else{let [low,high]=scene.bounds?.()??[[0,0],[1000,600]];cursor=[cl(cursor[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),low[0],high[0]),cl(cursor[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),low[1],high[1])];if(active==='key')scene.move?.(cursor)}controls();paint()};
+art.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key))return;e.preventDefault();cursor??=[500,300];let step=e.shiftKey?5:24;if(e.key==='Enter'){if(active==='key'){scene.up?.(cursor);active=null}else{active='key';scene.down?.(cursor)}}else{let [low,high]=scene.bounds?.()??[[0,0],[1000,600]];cursor=[cl(cursor[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),low[0],high[0]),cl(cursor[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),low[1],high[1])];if(active==='key')scene.move?.(cursor)}paint()};
 art.onblur=()=>{if(active==='key'){scene.up?.(cursor);active=null}cursor=null;paint()};
-$('#play').onclick=()=>{if(paused)scene.resume?.();run(paused);controls();paint()};
-$('#reset').onclick=()=>open(scene.current());
+$('#play').onclick=()=>{scene.toggle();paint()};
+$('#reset').onclick=()=>{$('#notes').hidden?open(scene.current()):scene.replay()};
 
 life.onEnd(()=>scene?.release());
 open();
