@@ -64,16 +64,20 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 #try{margin:4px 0 0;font-size:15px;line-height:1.7;color:#e6dccb;text-wrap:balance}
 #lead span{display:inline-block}
 #sweep button{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--hair)}
-#sweep #play{color:var(--bg);background:var(--ink);border-color:transparent}
 #play svg{fill:currentColor;stroke:none;width:22px;height:22px}
 #sweep button:hover{box-shadow:0 0 0 3px #ffc76d55}
 .ripple{width:30px;height:16px;color:#e8be80;flex:none}
 #optical{padding-top:12px}
-/* A little notice board, hung from the top edge of the picture. */
-#sign{position:absolute;top:22px;right:clamp(12px,2.4cqw,30px);display:flex;align-items:center;gap:5px;height:44px;padding:0 14px 0 9px;border-radius:12px;color:#4a2508;background:#fff1cf;border:2.5px solid #ffb84d;box-shadow:0 3px 0 #b8640f,0 6px 18px #0009;font:700 16px/1 "Hiragino Maru Gothic ProN","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;letter-spacing:.08em;transform:rotate(-2deg);transform-origin:50% -22px}
-#sign::before,#sign::after{content:"";position:absolute;bottom:100%;width:2px;height:26px;background:#d9a45c}
-#sign::before{left:17px;transform:rotate(3deg)}#sign::after{right:17px;transform:rotate(1deg)}
-#sign svg{width:27px;height:27px;stroke:#c2660c;stroke-width:2}#sign svg circle{fill:#ffd36b;stroke:none}
-#sign[aria-expanded=true]{background:#ffd98a}
-#sign:active{box-shadow:0 1px 0 #b8640f;translate:0 2px}
-@media (hover:hover) and (prefers-reduced-motion:no-preference){#sign{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}#sign:hover{transform:rotate(2deg)}}
+/* The two buttons that matter most are lit like the balls of light in the picture. */
+#sweep #play,#sign{color:#3a1d06;border:0;background:radial-gradient(circle at 50% 42%,#fffdf0 0 22%,#ffe6ad 58%,#ffc76d);box-shadow:0 0 0 1px #ffe3a4,0 0 18px #ffb54166}
+#sweep #play:hover,#sign:hover{color:#3a1d06;box-shadow:0 0 0 1px #fff3d0,0 0 26px #ffb541a6}
+#top{position:relative;display:flex;align-items:center;justify-content:center;padding:0 var(--pad)}
+#sign{position:absolute;right:var(--pad);top:0;display:flex;align-items:center;gap:7px;height:44px;padding:0 17px 0 13px;border-radius:22px;font:600 16px/1 var(--ser);letter-spacing:.1em;background:linear-gradient(#fff6da,#ffd58a)}
+#sign svg{width:20px;height:20px;stroke-width:1.7}#sign circle{fill:currentColor;stroke:none}#sign .seam{opacity:.45}
+#sign[aria-expanded=true]{background:#ffc76d}
+@container (max-width:680px){
+ #top{justify-content:space-between;gap:8px}
+ #chapters{margin:0}
+ #sign{position:static;flex:none;font-size:15px;padding:0 13px 0 10px;gap:5px;letter-spacing:.05em}
+}
+@container (max-width:380px){#chapters{gap:10px}#chapters i{display:none}#sign svg{display:none}#sign{padding:0 14px}}

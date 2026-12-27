@@ -43,14 +43,14 @@ async function openStage(root, reason, markup) {
   return { host, stage, body };
 }
 
-const markup = `<section id="chapters" aria-label="遠回りの光の三つの場面">
+const markup = `<div id="top"><section id="chapters" aria-label="遠回りの光の三つの場面">
 <button data-i="0"><i>Ⅰ</i> 遠回り</button>
 <button data-i="1"><i>Ⅱ</i> 寄り道</button>
 <button data-i="2"><i>Ⅲ</i> 波の干渉</button>
 </section>
+<button id="sign" aria-controls="notes" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seam" d="M2 13H22"/><path d="M4 4L14 13L18 21"/><circle cx="4" cy="4" r="2"/></svg><span>解説</span></button></div>
 <div id="lead"><p id="ask"></p><p id="try"></p></div>
-<div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="ask try" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas><canvas id="noteInk" role="img" hidden></canvas>
-<button id="sign" aria-controls="notes" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><path d="M16 1v3M16 28v3M1 16h3M28 16h3M5.4 5.4l2.1 2.1M24.5 24.5l2.1 2.1M5.4 26.6l2.1-2.1M24.5 7.5l2.1-2.1M12.5 14v2M19.5 14v2M12.5 19.2q3.5 3 7 0"/></svg><span>解説</span></button></div>
+<div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="ask try" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas><canvas id="noteInk" role="img" hidden></canvas></div>
 <div id="optical">
 <div id="probeArea" hidden><canvas id="phaseInk" width="408" height="92" aria-label="近くの波と、それらを足した波"></canvas><span id="probeText"></span><button id="unprobe" aria-label="波の比較を閉じる">×</button></div>
 <div id="sweep"><button id="play"></button><svg class="ripple" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8Q9-6 17 8T33 8"/></svg><div class="rail"><div id="ticks"></div><input type="range" min="0" max="1000" step="1" id="tune"></div><svg class="ripple" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8Q3-2 5 8T9 8T13 8T17 8T21 8T25 8T29 8T33 8"/></svg><button id="reset" title="最初に戻す" aria-label="最初に戻す"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button></div>

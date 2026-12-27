@@ -53,6 +53,11 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
     const edge = root.getBoundingClientRect().right;
     return [...root.firstElementChild.shadowRoot.querySelectorAll('button')].every(b => b.getBoundingClientRect().right <= edge);
   }), 'a control leaves the plate');
+  // The picture carries no buttons.
+  assert(await work.evaluate(root => {
+    const at = id => root.firstElementChild.shadowRoot.getElementById(id).getBoundingClientRect(), space = at('space');
+    return at('sign').bottom <= space.top && at('play').top >= space.bottom;
+  }), 'a button covers the picture');
 
   // The board opens on what the light is doing now, then explains step by step.
   const walk = async titles => {
