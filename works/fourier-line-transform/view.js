@@ -214,7 +214,16 @@ export async function mount(root) {
       ink+=line(anchor,point(anchor.x,y1),'trace')+line(edge,point(edge.x,y2),'trace');
       ink+=grip('center',point(anchor.x,y1),'ink',{initial:params.center,unit:spatialScale});
       ink+=grip('width',point(edge.x,y2),'gold',{initial:params.width,unit:spatialScale});
-      const circumference=point(end.x,Math.min(end.y,upperLimit-18)+8);
+      // Keep the grip reachable as the seam leaves the frame. Only the control
+      // moves inside the bounds; the curve and the actual seam stay in px().
+      const gripX=clamp(end.x,22,width-22);
+      // Clear the direction buttons (top: 59%) as the grip moves to the right.
+      const gripBottom=mix(upperLimit-10,height*.59-22,ease(gripX,mid,width*.58));
+      const gripY=Math.min(end.y+8,gripBottom);
+      // Pass to the left of the modulation dial, including its rotating tip.
+      const mod=point(width*.88,Math.min(upperLimit-36,positionY+43));
+      const clearance=ease(Math.abs(gripY-mod.y),42,74);
+      const circumference=point(Math.min(gripX,mix(mod.x-42,width-22,clearance)),gripY);
       const periodGrip={initial:L,initialCamera:camera,unit:narrow?105:160};
       ink+=grip('period',circumference,'shift',periodGrip);
       if(full){
@@ -223,7 +232,6 @@ export async function mount(root) {
           ink+=dot(anchor,12,'grab');
         }
       }
-      const mod=point(width*.88,Math.min(upperLimit-36,positionY+43));
       ink+=plane(mod,17)+arrow(mod,cis(params.modulation*.85),18,'scale');
       ink+=grip('modulation',tip(mod,cis(params.modulation*.85),18),'scale',{origin:mod});
       ink+=line(fx(-spanF),fx(spanF),'axis');

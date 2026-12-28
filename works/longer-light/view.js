@@ -49,7 +49,7 @@ const markup = `<div id="top"><section id="chapters" aria-label="遠回りの光
 <button data-i="2"><i>Ⅲ</i> 波の干渉</button>
 </section>
 <button id="sign" aria-controls="notes" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seam" d="M2 13H22"/><path d="M4 4L14 13L18 21"/><circle cx="4" cy="4" r="2"/></svg><span>解説</span></button></div>
-<div id="lead"><p id="ask"></p><p id="try"></p></div>
+<div id="lead"><p id="ask"></p><div id="guide"><p id="reserve" aria-hidden="true"></p><p id="try" aria-live="polite"></p></div></div>
 <div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="ask try" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas><canvas id="noteInk" role="img" hidden></canvas></div>
 <div id="optical">
 <div id="probeArea" hidden><canvas id="phaseInk" width="408" height="92" aria-label="近くの波と、それらを足した波"></canvas><span id="probeText"></span><button id="unprobe" aria-label="波の比較を閉じる">×</button></div>
@@ -229,6 +229,23 @@ const leads=[
  [['黒い側へ寄り道するのは、','得？　それとも損？'],['オレンジの中では、','光の速さは半分です。','▶ で走らせたら、','玉を左右に動かして、','勝ち負けが入れかわる所を','探してみてください。']],
  [['すべての道へ、','同時に光を送ると？'],['光は波です。','つまみを右へ動かすと、','波が細かくなります。','明るく残るのは、','どの道でしょう。']]
 ];
+// Reserve the original instructions' height even when a short result replaces them.
+function phrases(el,lines){
+ el.replaceChildren(...lines.map(x=>{const s=document.createElement('span');s.textContent=x;return s}))
+}
+const guide=$('#try');
+let shown;
+function raceLead(whiteEnd,blueEnd,tied){
+ const answer=note>0?'光の進み方を、下の解説と見比べてください。'
+   :travel===0&&paused&&note===null?''
+   :travel<min(whiteEnd,blueEnd)?'白と青、ゴールに着く順に注目してください。'
+   :tied?'白と青が同時に着きました。'
+   :whiteEnd<blueEnd?'白が青より先に着きました。':'青が白より先に着きました。';
+ if(shown===answer)return;
+ shown=answer;
+ if(answer)guide.textContent=answer;
+ else phrases(guide,leads[chapter][1])
+}
 function slider(q,description){
  const value=round(cl(q)*1000);
  if(rail.valueAsNumber!==value)rail.value=value;
@@ -254,7 +271,10 @@ function stage(k){
  });
  $('#probeArea').hidden=true;ticks([]);
  // Lines break between phrases, never inside one.
- leads[k].forEach((phrases,i)=>$(i?'#try':'#ask').replaceChildren(...phrases.map(x=>{const s=document.createElement('span');s.textContent=x;return s})));
+ phrases($('#ask'),leads[k][0]);
+ phrases(guide,leads[k][1]);
+ $('#reserve').replaceChildren(...Array.from(guide.children,s=>s.cloneNode(true)));
+ shown='';
  for(const x of $('#sweep').querySelectorAll('.ripple'))x.style.display=k===2?'':'none';
  rail.setAttribute('aria-label',k===2?'波の細かさ':'出発からの時間');
  rail.oninput=()=>{
@@ -449,6 +469,7 @@ function drawDuo(f){
    if(!paused&&!drag&&travel>=close&&told)run(false);
    ticks([[detour.end/close,'#fff4c4'],[direct.end/close,'#8eeaff']])
  }
+ raceLead(detour.end,direct.end,even);
  slider(travel/close,'ゴールまでの '+round(100*cl(travel/close))+' パーセント');
  surface({...f,C:[O[0],y],t:[1,0],v:[0,1],ends:[],span:W,P:x=>[O[0]+x,y]});
  const left=O[0]+W*.045,floorY=O[1]+H*(deep?.76:1);
@@ -870,12 +891,13 @@ return {stage,release,playing,toggle,replay:()=>showNote(note),current:()=>chapt
  const f=frame(),{A,B}=f;
  if(chapter===1)return drawDuo(f);
  if(chapter===2)return drawWaves(f);
- if(note)return drawRace(f);
+ if(note){raceLead();return drawRace(f)}
  const {fastest,straight,chosen,candidates,same,edge,crossing}=paths(f);
  speed=305*cl(hypot(f.W,f.H)/1380,.85,1.55);
  if(note===0)speed*=.42;
  duration=max(1,max(straight.end,fastest.end,chosen?.end??0,...candidates.map(r=>r.end))+speed*.30);
  if(!paused&&!drag)advance(fastest.end,straight.end,duration);
+ raceLead(fastest.end,straight.end,same);
  const told=note===null||tell(story(f,fastest,straight,same,edge));
  if(!paused&&!drag&&travel>=duration&&told)run(false);
  slider(travel/duration,'到着までの '+round(100*cl(travel/duration))+' パーセント');

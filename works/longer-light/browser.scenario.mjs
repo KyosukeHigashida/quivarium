@@ -13,9 +13,13 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await shows('try', '予想してから');
   await state('再生');
   assert.equal(await el('tune').inputValue(), '0');
-  const still = await words();
+  const top = () => el("space").evaluate(e=>e.getBoundingClientRect().top+scrollY);
+  const initialTop = await top();
   await el('play').click();
   await state('一時停止');
+  await shows('try', 'ゴールに着く順');
+  const still = await words();
+  assert(!still.includes('予想してから'));
   for (let i = 0; i < 6; i++) {
     await page.waitForTimeout(120);
     assert.equal(await words(), still);
@@ -31,12 +35,16 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await el('play').click();
   await state('再生');
   assert.equal(await el('tune').inputValue(), '1000');
+  await shows('try','白が青より先に着きました');
+  assert(Math.abs(await top()-initialTop)<1,'result moved the canvas');
   await el('play').click();
   await state('一時停止');
   assert(Number(await el('tune').inputValue()) < 500);
+  await shows('try','ゴールに着く順');
   await el('reset').click();
   assert.equal(await el('tune').inputValue(), '0');
 
+  await shows('try','予想してから');
   // Moving the goal races the new arrangement at once.
   await el('art').scrollIntoViewIfNeeded();
   let art = await el('art').boundingBox();
@@ -95,8 +103,10 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await page.waitForTimeout(500);
   await separate(.56);
   await now(1000, '青が先に着きました');
+  await shows('try','青が白より先に着きました');
   await separate(.93);
   await now(1000, '白が先に着きました');
+  await shows('try','白が青より先に着きました');
   await walk(['光は、円く広がる', '速い側で、先へ伸びる', '斜めの直線は、円の集まり', 'ゴールに届く、一本']);
 
   await chapter(2);

@@ -336,6 +336,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   on(svg, 'pointercancel', clearGesture);
   on(svg, 'click', event => {
     const cell = event.target.dataset.cell;
+    // Pointer gestures already commit on pointerup. A touch-generated click
+    // can also have detail 0; keep only non-pointer activation for assistive input.
+    if (event.pointerType || event.sourceCapabilities?.firesTouchEvents) return;
     if (event.detail === 0 && cell !== undefined) activate(Number(cell));
   });
   on(svg, 'keydown', event => {
