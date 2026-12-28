@@ -2907,7 +2907,9 @@ function trailLength(speed,onboard){
  return speed*(.034+.106*smooth(clamp(speed/(TOP*PACE/100))))*(onboard?1:.25)
 }
 function setupGL(){
- const g=bulk.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+ // 細い格子はフラグメント側で平滑化。小画面では多重サンプルを避ける。
+ const compact=innerWidth<760;
+ const g=bulk.getContext('webgl2',{antialias:!compact,alpha:false,powerPreference:'high-performance'});
  if(!g)return null;
  const head='#version 300 es\nprecision highp float;\nuniform vec3 uP,uR,uU,uZ;uniform vec2 uLens;uniform float uT;const float H='+GAP.toFixed(3)+',PI=3.14159265;\n';
  const see='vec4 see(vec3 p){vec3 d=p-uP;float z=dot(d,uZ);return vec4(dot(d,uR)*uLens.x,dot(d,uU)*uLens.y,z*1.0012-.06,z);}\n';
@@ -3020,7 +3022,7 @@ function setupGL(){
   return indexed(array(new Float32Array(disc),sheet,[['a',2]]),lattice(rings,spokes))};
  // 小さなミラーには、目の粗い面で足りる。
  const wideplate=platter(132,120),smallplate=platter(64,64);
- const NU=88,NV=40,tubeIdx=lattice(NU,NV),tubeParts=[['aC',3],['aE',3],['aN',3],['aS',2]];
+ const NU=compact?44:88,NV=compact?20:40,tubeIdx=lattice(NU,NV),tubeParts=[['aC',3],['aE',3],['aN',3],['aS',2]];
  const tubeMesh=(chart,centre,u0,u1,pitch=t=>t)=>{
   const d=[];for(let i=0;i<=NU;i++){const u=mix(u0,u1,pitch(i/NU)),c=centre(u);for(let j=0;j<=NV;j++){const v=j*TAU/NV,[p,a,b]=chart(u,v),n=unit(cross(a,b));d.push(...c,...V(p,c,-1),...n,u,v)}}
   return indexed(array(new Float32Array(d),tube,tubeParts),tubeIdx)
@@ -3038,7 +3040,7 @@ function setupGL(){
  const tints=halo.map(h=>h.split(',').map(x=>x/255));
  // 帯の頂点は、使い回す一つの配列に直に書く。毎コマ新しい配列を作らないので、掃除の引っかかりが出ない。
  let vb=new Float32Array(8*24000),vn=0,quality=1,lens=[1,1];
- const watch={n:0,sum:0,skip:8,was:0,from:0,done:false};
+ const watch={n:0,sum:0,skip:3,was:0,from:0,done:false};
  const use=pr=>{const c=W.view;g.useProgram(pr.p);const a=pr.at;a.uP&&g.uniform3fv(a.uP,c.p);a.uR&&g.uniform3fv(a.uR,c.R);a.uU&&g.uniform3fv(a.uU,c.U);a.uZ&&g.uniform3fv(a.uZ,c.Z);a.uLens&&g.uniform2fv(a.uLens,lens);a.uT&&g.uniform1f(a.uT,W.clock);return a};
  const band=(pts,widthOf,sideOf,color)=>{
   // 帯を三角形の列にする。切れ目は面積 0 の三角形でつなぐ。
@@ -3189,7 +3191,7 @@ function setupGL(){
    m.sum+=min(300,ms);m.n++;if(m.n<12||(m.n<24&&m.sum<55*m.n))return;
    const mean=m.sum/m.n;m.n=m.sum=0;
    if(m.from){if(mean>m.was*.94){quality=m.from;m.done=true;layoutDirty=true;return}m.from=0}
-   if(mean>18.7&&quality>.6){m.from=quality;m.was=mean;quality=max(.68,quality*.8);if(quality===m.from){m.done=true;return}m.skip=5;layoutDirty=true}
+   if(mean>18.7&&quality>.7){m.from=quality;m.was=mean;quality=max(.7,quality*.8);if(quality===m.from){m.done=true;return}m.skip=5;layoutDirty=true}
   },
   get quality(){return quality},
   fit(){
@@ -3214,7 +3216,7 @@ function setupGL(){
    // 口は床と天井に一つずつ。どちらから見ても同じ喉につながっている。
    for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])for(const z of [0,HOP])drawTube(pitMesh,{...base,len:DEEP,shift:[near.x+i*WX,near.y+j*WY,z]});
    g.depthMask(false);
-   const plate=box||quality<.7?smallplate:wideplate,a=use(sheet);g.bindVertexArray(plate.vao);
+   const plate=box||quality<=.84?smallplate:wideplate,a=use(sheet);g.bindVertexArray(plate.vao);
    for(const b of [0,1]){
     const q=place(b,c.p),wells=[],tint=[],holes=[],waves=[],sizes=[];
     for(let i=0;i<5;i++){const m=membranes[b][i];wells.push(...(m?[m[0],m[1],m[2],m[3]]:[0,0,.001,0]));tint.push(...(m?tints[m[6]]:[0,0,0]))}
