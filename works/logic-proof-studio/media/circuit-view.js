@@ -1,3 +1,4 @@
+import { circuitStorage, slotOf } from './circuit-storage.js';
 import {artwork,captions,provenance,pieceSize,nestedArrow} from './abstract-machine.js';
 import { tapSequence, wireAt } from './circuit-tap.js';
 import { boundaryPosition, routedWire, wireStroke } from './circuit-route.js';
@@ -55,7 +56,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     return prior;
   }
-  let workspaces={};
+  const drafts=circuitStorage(()=>localStorage,storageKey);
+  let legacyStorage,revision;
+  let readError='';
   let expression = '';
   let formulaOpen = false;
 
@@ -94,6 +97,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label><input data-mode type="checkbox"> 古典</label>
     ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}${glyphButton('配線を保って整列','整列','arrange')}${glyphButton('全画面編集','⤢','fullscreen')}${glyphButton('完成回路の画像','⇩','image')}
   </div>
+  <div class="sd-saves" role="status" hidden><span></span> <button type="button" hidden>別の保存を開く</button></div>
   <div class="sd-viewport" tabindex="0" aria-label="証明回路">
     <div class="sd-plane" aria-hidden="true"></div><div class="sd-board" tabindex="0" aria-label="作業面。空白を選ぶと規則を追加できます。"></div>
     <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}${glyphButton('100%表示','1∶1','actual')}</div>
@@ -173,7 +177,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return value.meta?undefined:value;
   }));
 
-  function reset(example, classical) {
+  function reset(example, classical, opening=false) {
     const first=editCircuit(starterCircuit(example,classical),draft=>{
       for(const rule of lessons[example]?.rules??(example==='intro'?['andI']:[])) addNode(draft,rule);
     });
@@ -186,7 +190,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     // Keep the first row and its destination within one short wiring gesture.
     const places=first.board.context.length && first.board.goal
       ? {[goal]:{x:initialWidth/2,y:260}} : {};
-    return openEntry(first,places);
+    return openEntry(first,places,[],false,opening?{}:undefined);
   }
 
   function clearSelection() {
@@ -205,31 +209,50 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for(const edge of ink.querySelectorAll('[data-ambiguous]')) delete edge.dataset.ambiguous;
   }
 
-  function saveWorkspace() {
+  const saves=find('.sd-saves');
+  const alternate=saves.querySelector('button');
+  function saveWorkspace(opening) {
+    const {board,geometry:{places,repaired}}=state();
+    const slot=slotOf(board);
+    let message=readError;
+    alternate.hidden=true;
     try {
-      const {board,geometry:{places,repaired}}=state();
-      const active=board.task+'/'+Number(board.classical);
-      workspaces[active]={version:2,board,places,...(repaired.length?{geometryRepair:repaired}:{})};
-      localStorage.setItem(storageKey,JSON.stringify({version:2,active,workspaces}));
+      if(opening) revision=opening.id;
+      else revision=drafts.write({version:2,board,places,...(repaired.length?{geometryRepair:repaired}:{})},revision);
+      drafts.focus(slot);
+      if(drafts.heads(slot).length>1) {
+        alternate.hidden=false;
+        message+='この課題には複数の保存があります。';
+      }
     } catch {
-      // Local storage can be disabled or full; the live workspace remains usable.
+      message+='端末に保存できません。画面を閉じたり課題を変えたりすると編集が失われることがあります。';
     }
+    saves.querySelector('span').textContent=message;
+    saves.hidden=!message;
   }
 
-  async function openWorkspace(example,classical) {
-    const recent=workspaces[example+'/'+Number(classical)];
-    if(!recent) return reset(example,classical);
+  alternate.addEventListener('click',()=>{
+    const {task,classical}=state().board;
+    void openWorkspace(task,classical,revision);
+  },events);
+
+  async function openWorkspace(example,classical,after) {
+    const slot=example+'/'+Number(classical);
     try {
-      const {places,geometryRepair,legacyPlaces,...restored}=restoreWorkspace(recent);
+      const source=drafts.read(slot,legacyStorage,after);
+      if(!source.record) return reset(example,classical,true);
+      const {places,geometryRepair,legacyPlaces,...restored}=restoreWorkspace(source.record);
+      if(slotOf(restored.board)!==slot) throw new Error('wrong draft');
       clearSelection();
       formulaOpen=false;
       fit=false;
       resetCamera();
       previousComplete=false;
       notice('');
-      return await openEntry(restored,places,geometryRepair,legacyPlaces);
+      return await openEntry(restored,places,geometryRepair,legacyPlaces,source);
     } catch {
-      return reset(example,classical);
+      readError='保存を読み込めませんでした。元のデータは残っています。';
+      return reset(example,classical,true);
     }
   }
 
@@ -248,7 +271,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(bounds)camera.center(inflate(bounds,24));
   }
 
-  async function openEntry(model,places,repaired=[],legacy=false) {
+  async function openEntry(model,places,repaired=[],legacy=false,opening) {
     const request=++editRequest;
     await measure(model);
     if(request!==editRequest||controller.signal.aborted) return;
@@ -257,7 +280,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     history.reset(entry);
     centerDiagram(entry);
     notice('');
-    saveWorkspace();
+    saveWorkspace(opening);
     return render();
   }
 
@@ -1584,28 +1607,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     zoomAt(camera.scale*Math.exp(-event.deltaY*.0021),event.clientX,event.clientY);
   },{passive:false,signal:controller.signal});
   const resize = new ResizeObserver(() => { if (!drag?.active) render(); });
-  let saved;
   try {
     const text=readSaved(storageKey);
-    if(text) {
-      const storage=JSON.parse(text);
-      if(storage.version===2 && storage.workspaces && Object.hasOwn(storage.workspaces,storage.active)) {
-        workspaces=storage.workspaces;
-        saved=restoreWorkspace(workspaces[storage.active]);
-      } else saved=restoreWorkspace(storage);
-    }
+    if(text) legacyStorage=JSON.parse(text);
   } catch {
-    notice('保存データを読み込めませんでした。');
+    readError='旧版の保存を読み込めませんでした。';
   }
-  if(saved) {
-    const {places,geometryRepair,legacyPlaces,...model}=saved;
-    select.value=model.board.task;
-    mode.checked=saved.board.classical;
-    resetCamera();
-    notice('');
-    await openEntry(model,places,geometryRepair,legacyPlaces);
-    if(!state()) await reset('intro',false);
-  } else await reset('intro',false);
+  let active;
+  try {
+    active=drafts.active() ?? legacyStorage?.active ?? (legacyStorage?.board && slotOf(legacyStorage.board));
+  } catch { readError='端末の保存を読み込めません。'; }
+  const [task,flag]=String(active||'intro/0').split('/');
+  select.value=task;
+  if(!select.value) select.value='intro';
+  mode.checked=flag==='1';
+  await openWorkspace(select.value,mode.checked);
+  if(!state()) await reset(select.value,mode.checked,true);
   resize.observe(viewport);
   root.dataset.ready = 'true';
   return { destroy() { clearRefusal(); gestures.clear(); clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };

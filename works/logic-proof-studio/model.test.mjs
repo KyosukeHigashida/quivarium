@@ -385,3 +385,64 @@ test('単一ベジェは左右の反転でも水平範囲を保ち、交点は�
   assert.deepEqual(wireAt(edges,{x:20,y:20},1,false).ambiguous,edges);
   assert.equal(wireAt(edges,{x:8,y:8},1,false).key,'a');
 });
+
+import { circuitStorage } from './media/circuit-storage.js';
+import { restoreWorkspace as recover } from './media/circuit-editor.js';
+
+function sharedDrafts() {
+  const storage=Object.create(null);
+  Object.defineProperties(storage,{
+    getItem:{value:k=>storage[k]??null},
+    setItem:{value:(k,v)=>{if(storage.full) throw Error('quota');storage[k]=v;}},
+    removeItem:{value:k=>delete storage[k]}
+  });
+  return {storage,tab:()=>circuitStorage(()=>storage,'test')};
+}
+function pairDraft(mask=7) {
+  const {board}=strings.editCircuit(strings.circuit(),b=>{
+    strings.addNode(b,'andI');
+    if(mask&1) strings.wireAcross(b,'h/given0','n1:0');
+    if(mask&2) strings.wireAcross(b,'h/given1','n1:1');
+    if(mask&4) strings.wireAcross(b,'n1>','goal');
+  });
+  return {version:2,board,places:{goal:{x:100,y:260}}};
+}
+
+test('別画面の自由制作と古典モードは連言の完成・途中状態に干渉しない',()=>{
+  for(let mask=0;mask<8;mask++){
+    const {tab}=sharedDrafts(), a=tab(), b=tab();
+    const legacy={version:2,active:'intro/0',workspaces:{'intro/0':pairDraft(0)}};
+    const source=a.read('intro/0',legacy);
+    b.read('intro/0',legacy);
+    const draft=pairDraft(mask);
+    a.write(draft,source.id);
+    b.focus('free/0');
+    b.write({version:2,board:strings.circuit('free'),places:{}});
+    b.write({version:2,board:strings.circuit('intro',true),places:{}});
+    assert.equal(tab().active(),'free/0');
+    const restored=recover(tab().read('intro/0',legacy).record);
+    assert.deepEqual(restored.board.edges,draft.board.edges);
+    assert.deepEqual(restored.places,draft.places);
+    assert.equal(strings.proofResult(restored,'goal').kind,mask===7?'proved':'open');
+    assert.deepEqual(legacy.workspaces['intro/0'],pairDraft(0));
+  }
+});
+test('古い画面でも同じ課題の別編集を消さない。保存失敗後にやり直せる',()=>{
+  const {tab,storage}=sharedDrafts(), a=tab(), b=tab();
+  assert.deepEqual(a.read('intro/0',pairDraft()).record,pairDraft());
+  const base=a.write(pairDraft(0));
+  const stale=b.read('intro/0').id;
+  const done=a.write(pairDraft(),base);
+  const partial=b.write(pairDraft(1),stale);
+  assert.equal(a.heads('intro/0').length,2);
+  assert.equal(a.read('intro/0',null,partial).id,done);
+  storage.full=true;
+  assert.throws(()=>b.write(pairDraft(3),partial),/quota/);
+  assert.deepEqual(b.read('intro/0',null,done).record,pairDraft(1));
+  storage.full=false;
+  let id=partial;
+  for(let i=0;i<200;i++) id=b.write(pairDraft(i%8),id);
+  assert.equal(a.heads('intro/0').length,2);
+  assert.equal(a.read('intro/0',null,id).id,done);
+  assert.equal(storage[base],undefined);
+});

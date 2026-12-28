@@ -427,6 +427,41 @@ export default async function ({page,work,assert,perform,width}) {
     }
   }
 
+  // Keep the 1360px geometry suite and this reload suite in separate timing budgets.
+  if(width===390) {
+    const url=page.url();
+    const browser=page.context().browser();
+    const viewport=page.viewportSize();
+    // Two real pages with shared storage. Leave the second editor stale.
+    const context=await browser.newContext({viewport,reducedMotion:'reduce'});
+    try {
+      const [a,b]=await Promise.all([0,1].map(async()=>{
+        const tab=await context.newPage();
+        await tab.goto(url);
+        await tab.locator(terminal('n1>')).waitFor();
+        return tab;
+      }));
+      await a.bringToFront();
+      for(const id of ['h/given0','n1:0','h/given1','n1:1','n1>','goal']) {
+        await a.locator(terminal(id)).press('Enter');
+      }
+      const solved=a.locator('.sd-board[data-solved="true"]');
+      await solved.waitFor();
+      await a.reload();
+      await solved.waitFor();
+      await b.bringToFront();
+      await b.locator('.sd-head select').selectOption('free');
+      await b.locator(terminal('n1>')).waitFor({state:'detached'});
+      await a.bringToFront();
+      await a.reload();
+      await a.locator('[data-ready] .sd-head select').selectOption('intro');
+      await solved.waitFor();
+      assert.equal(await solved.locator('[data-edge]').count(),3);
+    } finally {
+      await context.close();
+    }
+  }
+
   if(width===1360) {
     const url=page.url();
     const browser=page.context().browser();
