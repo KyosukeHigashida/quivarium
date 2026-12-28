@@ -1,10 +1,9 @@
 /* 盤は画面より少し低い。残した余白をなぞると、ページを上下に送れる。 */
 [data-example="soaring-tracks"] {
-  position: relative;
-  left: 50%;
-  width: min(1600px, 100vw - 64px);
+  --stage: min(1600px, 100vw - 64px);
+  width: var(--stage);
+  margin-inline: calc((100% - var(--stage)) / 2);
   margin-block: 1rem 2rem;
-  transform: translateX(-50%);
 }
 [data-example="soaring-tracks"] > iframe {
   display: block;
@@ -18,11 +17,14 @@
   background: #07131f;
 }
 @media (max-width: 760px) {
-  [data-example="soaring-tracks"] { width: 100vw; }
+  [data-example="soaring-tracks"] { width: auto; margin-inline: -32px; }
   [data-example="soaring-tracks"] > iframe { border-radius: 0; }
+}
+@media (max-width: 520px) {
+  [data-example="soaring-tracks"] { margin-inline: -16px; }
 }
 /* 横向きのスマホでは高さを使い切り、左右に余白を残す。 */
 @media (max-height: 520px) and (orientation: landscape) {
-  [data-example="soaring-tracks"] { width: calc(100vw - 88px); }
+  [data-example="soaring-tracks"] { --stage: calc(100vw - 88px); width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2); }
   [data-example="soaring-tracks"] > iframe { height: 100vh; height: 100svh; min-height: 0; }
 }
