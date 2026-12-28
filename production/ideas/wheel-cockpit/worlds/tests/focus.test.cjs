@@ -34,7 +34,7 @@ async function suite(browser,[name,width,height,touch]){
  await p.locator('#mirrorBar').click();await p.waitForTimeout(600);assert.ok(await wide()<=0);assert.ok(await p.locator('#carBtn').isVisible()&&await p.locator('#views').isVisible());await shot('outside');
  await p.locator('#seatBtn').click();
  // 指の上下は景色を動かさず、ページの移動に譲る。
- assert.deepEqual(await p.evaluate(()=>[getComputedStyle(cab).touchAction,getComputedStyle(land).touchAction]),['pan-y','pan-y']);
+ assert.deepEqual(await p.evaluate(()=>[getComputedStyle(cab).touchAction,getComputedStyle(land).touchAction]),['none','none']);
  await p.locator('#look').click();assert.ok(await p.locator('#sheet #cosmo').isVisible());await p.locator('#cosmo summary').first().click();await p.locator('#whiteOn').click();assert.ok(await p.evaluate(()=>Q.W.white));assert.ok(await wide()<=0);
  assert.deepEqual(errors,[]);await context.close();console.log(name+' 合格')
 }

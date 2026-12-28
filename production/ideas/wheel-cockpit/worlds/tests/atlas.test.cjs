@@ -44,7 +44,7 @@ window.skyTest={advance,car,step,frame,get s(){return s},get key(){return key},g
  change('rp');return results
 }};
 `;
-const html=h.replace('return {active,name,start,fit,aboard,advance,render,ui,url,help,modal}',probe+'return {active,name,start,fit,aboard,advance,render,ui,url,help,modal}');
+const html=h.replace('return {active,name,start,fit,aboard,advance,render,ui,url,help,modal,free}',probe+'return {active,name,start,fit,aboard,advance,render,ui,url,help,modal}');
 (async()=>{
  const browser=await chromium.launch();
  try{

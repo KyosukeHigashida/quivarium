@@ -49,7 +49,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  #travel{gap:6px}#intro{font-size:13px}
  .stage{margin-bottom:4px}
 }
-#land{display:block;width:100%;aspect-ratio:600/444;touch-action:pan-y}
+#land{display:block;width:100%;aspect-ratio:600/444;touch-action:none}
 #deck{margin:4px 0 8px;position:relative}
 #pairview{font-size:13px;line-height:1.5;color:var(--dim)}
 #badge{font-weight:500;font-size:13px}
@@ -447,7 +447,7 @@ main[data-seat=in] #topbar{display:none}
 main[data-page][data-seat=in]:has(#run:not([hidden])){padding:0}
 main[data-seat=in] #run .stage{position:relative;height:100svh;min-height:480px;overflow:hidden}
 main[data-seat=in] #run #screen{position:absolute;inset:0;align-self:stretch;height:100%;border:0;margin:0}
-main[data-seat=in] #cab{position:absolute;inset:0;height:100%;border-radius:0;touch-action:pan-y}
+main[data-seat=in] #cab{position:absolute;inset:0;height:100%;border-radius:0;touch-action:none}
 main[data-seat=in] #cab:after{border-radius:0;box-shadow:none}
 main[data-seat=in][data-view=in][data-land] #run #screen #land,main[data-view=out] #cab{display:none}
 main[data-page="5"][data-land=branes][data-view=out] #run #screen #land{display:block;position:absolute;inset:0;width:100%;height:100%!important;min-height:0;margin:0;outline:0;border-radius:0;pointer-events:auto;cursor:grab}
@@ -466,8 +466,8 @@ main[data-rest] #dial :is(.needle,#v0,#v1){opacity:.38}#dial :is(.needle,#v0,#v1
 #run :is(#toBrane,#play,#again,#look){width:100%;min-height:44px;border-radius:99px;font-size:14.5px;font-weight:600;text-align:center;padding:4px 6px;white-space:nowrap;box-shadow:0 2px 9px #0007}
 #run :is(#toBrane,#again){background:#f0bd55;color:#142f37}#run :is(#toBrane,#again):hover{background:#f8d07a;color:#142f37}#run #toBrane:disabled{background:#33505acc;color:#b9c9c6}
 #run #play{background:#dfe8e0;color:#142f37}#run #play:hover{background:#fff}#run #look{background:#fffef9;color:#142f37}#run #look:hover{background:#ffe7ae}
-#run #bar{position:absolute;z-index:4;left:10px;top:10px;border-radius:99px;background:#f0f1e6f2;color:#142f37;--dim:#436267;--a:#005967;--ink:#142f37;padding:0;box-shadow:0 2px 10px #0008}
-#run #carBtn{justify-content:flex-start;gap:6px;min-height:52px;padding:0 14px 0 8px;flex:none}#run #carThumb{width:58px;height:48px;background:none}
+#run #bar{position:absolute;z-index:4;left:10px;top:10px;border-radius:15px;background:#f0f1e6f2;color:#142f37;--dim:#436267;--a:#005967;--ink:#142f37;padding:0;box-shadow:0 2px 10px #0008}
+#run #carBtn{justify-content:flex-start;gap:6px;min-height:54px;padding:4px 13px 4px 4px;gap:10px;flex:none}#run #carThumb{width:55px;height:46px;border-radius:11px}
 #run #carBtn>span:nth-child(2){display:none}#run #carWord{display:block;background:none!important;color:#005967!important;border:0;padding:0;font-size:14.5px;font-weight:600}
 #run :is(#prevCar,#nextCar){margin:0;color:#142f37;width:44px;min-height:52px}#run #prevCar,#run #nextCar{display:none}
 main[data-seat=in] #run :is(#mirrorBar,#seatBtn){position:absolute;z-index:4;inset:14px 10px auto auto;margin:0;width:auto;height:auto;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 16px;border-radius:99px;background:#0b2128c4;color:#e8ede4;font-size:14px;font-weight:600;box-shadow:0 2px 9px #0006}
@@ -2130,7 +2130,7 @@ function begin(i,reset=false){
  $('detail').onclick=()=>{s.detail=!s.detail;if(reduce)s.close=+s.detail;draw()};
  putHeading();land.closest('main').dataset.page=i;panel.innerHTML='';$('deck').innerHTML='';$('routes').innerHTML='';
  land.hidden=i===4;art.toggleAttribute('hidden',i!==4);art.style.touchAction='none';$('time').hidden=i!==4;
- land.style.touchAction='pan-y';
+ land.style.touchAction='none';
  if(i===5)land.setAttribute('tabindex','0');else land.removeAttribute('tabindex');
  land.setAttribute('aria-label',i===5?'地面の上の二輪車。ドラッグか Shift と矢印キーで視点を回転':'車の走る地面と二本の轍');
  if(i<4){
@@ -3237,7 +3237,7 @@ function rideInit(){
  // 狭い画面では、結果が見えるところまで景色を戻す。
  const lookUp=()=>{if(land.getBoundingClientRect().top<-60)land.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})};
  $('toBrane').onclick=()=>{const ok=callString(false);lookUp();if(ok){play=true;announce('弦が渡り、前方に口が開きます。')}else announce('いまは開ける場所がありません。')};
- bindPick('views',i=>{W.mode=2*i;s.orbit=s.pitch=0;lookUp()});
+ bindPick('views',i=>{W.mode=2*i;s.spin=s.fling=null,s.orbit=s.pitch=0;lookUp()});
  $('warp').onclick=()=>{
   gravityOn=!gravityOn;
   const az=s.az,elev=s.elev,orbit=s.orbit,pitch=s.pitch;
@@ -3496,7 +3496,7 @@ function launchWild(){
  Object.assign(W,{sites:[],loops:[],waves:[],clock:0,next:3,cam:null});
  starsSeed=2167;
  const car={site:sheets[0],q:[0,0,.012],tail:[],sparks:[],until:[.02,.04]};
- car.now=trackPoint(car.q,car.site,0);car.tail.push(car.now);s.cars=[car];s.double=false;s.orbit=s.pitch=0;
+ car.now=trackPoint(car.q,car.site,0);car.tail.push(car.now);s.cars=[car];s.double=false;s.spin=s.fling=null,s.orbit=s.pitch=0;
  const first=open(makeThroat(4.3,0),1,30);first.t=.5;
  const spare=[makeArch(0,-3,-.6,2.6,2.7),makeThroat(7.7,.3),makeArch(1,1.5,.4,.4,2.7)];
  for(const [i,o] of spare.entries())if(fits(o)){open(o,0,14+i*6);if(i<2){o.state='open';o.lam=o.g=1}}
@@ -3548,7 +3548,7 @@ function wildCamera(dt){
  const goal=eye?{D:0,lift:0,yaw:0,f:300-V0*22,ahead:1}:far?{D:5.6,lift:.13,yaw:.95,f:470,ahead:0}:
   {D:mix(2.3+V0*.42+inTube*1.5,1.05,fall),lift:mix(.36-.08*inTube,.2,fall),yaw:.72*inTube,f:mix(440-V0*62,270,fall),ahead:mix(.42,.3,fall)};
  for(const k in goal)m[k]=mix(m[k],goal[k],ease(k==='f'?3:2.2));
- if(!viewDrag&&play&&V0){s.orbit*=exp(-dt*.5);s.pitch*=exp(-dt*.5)}
+ if(!viewDrag&&play&&V0&&!far){s.orbit*=exp(-dt*.5);s.pitch*=exp(-dt*.5)}
  const yaw=eye?s.orbit:m.yaw+s.orbit,lift=clamp(m.lift+s.pitch,-.1,1.35),R0=cross(m.F,m.U);
  const dir=V(mul(m.F,cos(yaw)),R0,sin(yaw));
  let pos,look;
@@ -4080,7 +4080,7 @@ function sit(on,quick){
  if(on===seated&&!quick)return;
  const view=()=>(ch===4?art:land),from=view().getBoundingClientRect();
  seated=on;viewDrag=null;seat.cam=null;seat.yaw=seat.pitch=0;furnish();
- s.lastGrid=null;s.orbit=s.pitch=0;W.cam=null;refreshSize();window.scrollTo(0,0);
+ s.lastGrid=null;s.spin=s.fling=null,s.orbit=s.pitch=0;W.cam=null;refreshSize();window.scrollTo(0,0);
  if(ch===5&&terrainKey===WILD)$('views').hidden=false;
  draw();
  const to=view().getBoundingClientRect();
@@ -4276,7 +4276,7 @@ function readyGL(){
 }
 mirrorBar.onclick=()=>sit(false);seatBtn.onclick=()=>sit(true);
 cab.onpointerdown=e=>{if(seat.drag||e.button)return;seat.drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:seat.yaw,pitch:seat.pitch};capture(cab,e)};
-cab.onpointermove=e=>{const d=seat.drag;if(!d||d.id!==e.pointerId)return;const f=2.6/cab.clientWidth;seat.yaw=clamp(d.yaw-(e.clientX-d.x)*f,-2.6,2.6);if(e.pointerType==='mouse')seat.pitch=clamp(d.pitch+(e.clientY-d.y)*f,-.9,.9);dirty=true};
+cab.onpointermove=e=>{const d=seat.drag;if(!d||d.id!==e.pointerId)return;const f=2.6/cab.clientWidth;seat.yaw=clamp(d.yaw-(e.clientX-d.x)*f,-2.6,2.6);seat.pitch=clamp(d.pitch+(e.clientY-d.y)*f,-.9,.9);dirty=true};
 cab.onpointerup=cab.onpointercancel=cab.onlostpointercapture=e=>{if(seat.drag?.id===e.pointerId)seat.drag=null};
 function wildTick(dt,ms){
  if(gl&&play&&ms)gl.pace(ms);
@@ -4454,14 +4454,32 @@ art.onpointerdown=e=>{
  viewDrag={id:e.pointerId};capture(art,e);pairEdit(e)
 };
 art.onpointermove=e=>{if(viewDrag&&viewDrag.id===e.pointerId&&ch===4)pairEdit(e)};
+// 右へ x、下へ y だけ、手前の面を指と一緒に動かす。
+function spin(x,y){
+ let [r,u,t]=s.spin||[[1,0,0],[0,1,0],[0,0,1]];
+ t=V(mul(t,cos(x)),r,-sin(x));t=unit(V(mul(t,cos(y)),u,sin(y)));
+ r=unit(cross(V(u,t,-dot(u,t)),t));s.spin=[r,cross(t,r),t];dirty=true
+}
+// 指を払うと、少しだけ回り続けて止まる。
+function glide(){
+ const g=s.fling;if(!g)return;
+ const now=performance.now(),dt=min(.05,(now-g.at)/1000);g.at=now;
+ spin(g.x*dt,g.y*dt);g.x*=exp(-dt*3.2);g.y*=exp(-dt*3.2);
+ if(hypot(g.x,g.y)<.03)s.fling=null
+}
 land.onpointerdown=e=>{
  if(ch!==5||viewDrag||seated)return;
- viewDrag={id:e.pointerId,x:e.clientX,y:e.clientY,a:s.zoomed||terrainKey===WILD?s.orbit:s.az,b:s.zoomed||terrainKey===WILD?s.pitch:s.elev};capture(land,e)
+ s.fling=null;
+ viewDrag={px:e.clientX,py:e.clientY,at:e.timeStamp,vx:0,vy:0,id:e.pointerId,x:e.clientX,y:e.clientY,a:s.zoomed||terrainKey===WILD?s.orbit:s.az,b:s.zoomed||terrainKey===WILD?s.pitch:s.elev};capture(land,e)
 };
 land.onpointermove=e=>{
  if(ch!==5||!viewDrag||viewDrag.id!==e.pointerId)return;
  const f=4/land.getBoundingClientRect().width;
- if(terrainKey===WILD){s.orbit=viewDrag.a+(e.clientX-viewDrag.x)*f*1;if(e.pointerType==='mouse')s.pitch=clamp(viewDrag.b+(e.clientY-viewDrag.y)*f,-.5,1.1);dirty=true;return}
+ if(surfaceAtlas.active()&&surfaceAtlas.free()){
+  const box=land.getBoundingClientRect(),d=viewDrag,k=4.2/min(box.width,box.height),x=(e.clientX-d.px)*k,y=(e.clientY-d.py)*k,dt=max(.004,(e.timeStamp-d.at)/1000),a=min(1,dt*18);
+  d.vx=mix(d.vx,x/dt,a);d.vy=mix(d.vy,y/dt,a);d.px=e.clientX;d.py=e.clientY;d.at=e.timeStamp;spin(x,y);return
+ }
+ if(terrainKey===WILD){s.orbit=viewDrag.a+(e.clientX-viewDrag.x)*f*1;s.pitch=clamp(viewDrag.b+(e.clientY-viewDrag.y)*f,-.5,1.1);dirty=true;return}
  if(s.zoomed){
   s.orbit=viewDrag.a-(e.clientX-viewDrag.x)*f;
   s.pitch=clamp(viewDrag.b+(e.clientY-viewDrag.y)*f,-.46,.78);dirty=true;return
@@ -4470,7 +4488,12 @@ land.onpointermove=e=>{
  s.elev=clamp(viewDrag.b+(e.clientY-viewDrag.y)*f,terrainKey===5?.29:terrainKey===3?.895:terrainKey===4?.245:terrainKey===7?.36:terrainKey===8?.79:-1.48,1.54);
  dirty=true
 };
-for(const target of [land,art])target.onpointerup=target.onpointercancel=target.onlostpointercapture=e=>{if(viewDrag?.id===e.pointerId)viewDrag=null};
+for(const target of [land,art])target.onpointerup=target.onpointercancel=target.onlostpointercapture=e=>{
+ const d=viewDrag;if(d?.id!==e.pointerId)return;viewDrag=null;
+ if(target===land&&e.type==='pointerup'&&!reduce&&surfaceAtlas.active()&&surfaceAtlas.free()&&e.timeStamp-d.at<70){
+  const v=hypot(d.vx,d.vy),k=min(1,7/max(v,.01));if(v>.35){s.fling={x:d.vx*k,y:d.vy*k,at:performance.now()};dirty=true}
+ }
+};
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!garage.hidden){openGarage(false);return}
  if(surfaceAtlas.modal())return;
@@ -4479,6 +4502,7 @@ window.addEventListener('keydown',e=>{
  if(e.key===' '){e.preventDefault();toggle()}
  if(ch===5&&e.shiftKey&&e.key.startsWith('Arrow')){
   e.preventDefault();
+  if(surfaceAtlas.active()&&surfaceAtlas.free()){s.fling=null;spin(e.key==='ArrowRight'?.13:e.key==='ArrowLeft'?-.13:0,e.key==='ArrowUp'?-.13:e.key==='ArrowDown'?.13:0);draw();return}
   if(s.zoomed||terrainKey===WILD){s.orbit+=e.key==='ArrowRight'?-.13:e.key==='ArrowLeft'?.13:0;
    s.pitch=clamp(s.pitch+(e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0),-.46,.78);draw();return}
   s.az+=e.key==='ArrowRight'?-.13:e.key==='ArrowLeft'?.13:0;
@@ -5387,12 +5411,14 @@ const surfaceAtlas=(()=>{
   }
   return {up:key==='hills'&&!insideLink?[sin(D.lean),0,cos(D.lean)]:null,f,aim:ahead.length>12?ahead[12].p:V(f.p,f.T,.4),at:f.p,wild:true,key:key,wide:seat.wide,ahead,soft:car.q.pipe&&!insideLink?smooth(clamp(min(car.q.x,car.q.pipe.len-car.q.x)/.9)):0,low:car.q.pipe&&!insideLink?1-.42*sin(PI*clamp(car.q.x/car.q.pipe.len))**2:1}
  }
+ // 外から見る閉じた形は、指についてどの向きにも回る。s.spin は、はじめの見方から見た [右, 上, 手前] の向き。
+ const free=()=>!seated&&W.mode>=2&&!['flat','hills'].includes(key)&&!D.inLink;
  function observe(f){
   const far=W.mode>=2,all=far&&!['flat','hills'].includes(key);
   let aim,toward,up,dist;
   if(all&&!D.inLink){
-   const theta=mix(.7,key==='klein'?-1.15:.7,D.glue)+s.orbit,phi=clamp(.48-s.pitch,-1.39,1.39);
-   toward=ball(theta,phi);up=Z3;aim=[0,0,0];
+   const theta=mix(.7,key==='klein'?-1.15:.7,D.glue);
+   toward=ball(theta,.48);up=Z3;aim=[0,0,0];
    const far0={rp:5.5,klein:11.44,torus:5.72,twin:14.7,sphere:2.75,shell:5.7}[key],R=quotient()?mix(far0*shrink(),key==='rp'?2.16:3.55,D.glue):far0;
    dist=R*sqrt(1+(332/min(151,span*.43))**2)
   }else{
@@ -5401,7 +5427,11 @@ const surfaceAtlas=(()=>{
    up=key==='hills'?unit(V(mul(f.N,.25),D.upward,.75)):f.N;toward=unit(V(mul(F,-cos(tilt)),up,sin(tilt)));dist=far?6.3:key==='hills'?3.7:2.64;
    aim=V(f.p,f.N,.1)
   }
-  const Z=mul(toward,-1),R=unit(cross(Z,up)),U=cross(R,Z);
+  let Z=mul(toward,-1),R=unit(cross(Z,up)),U=cross(R,Z);
+  if(free()){
+   glide();
+   if(s.spin){const b=[R,U,toward],[r,u,t]=s.spin.map(q=>V(V(mul(b[0],q[0]),b[1],q[1]),b[2],q[2]));R=r;U=u;toward=t;Z=mul(t,-1)}
+  }
   return {p:V(aim,toward,dist),f:all?332:far?312:284,R,U,Z}
  }
  // Clip lines at the eye plane before dividing by depth. In H³ a point is stored
@@ -6112,7 +6142,7 @@ const surfaceAtlas=(()=>{
  function start(){
   big=girth();W.mode=quotient()?4:paired()?2:0;W.view=null;announce('');
   D={ww:0,hh:0,clock:0,mouths:[],wells:[],flow:0,lean:0,glue:0,outer:0,inner:0,within:false,sat:true,bent:false,fold:1,goal:1,crossed:0,lap:null,diverted:false,origin:null,stars:[]};
-  s.orbit=s.pitch=s.from=s.dist=s.l=s.r=0;s.double=s.atEdge=s.zoomed=false;s.zoom=0;layoutDirty=true;
+  s.spin=s.fling=null;s.orbit=s.pitch=s.from=s.dist=s.l=s.r=0;s.double=s.atEdge=s.zoomed=false;s.zoom=0;layoutDirty=true;
   setupGates();setWells();
   s.cars=[car(0)];if(duet)s.cars.push(car(1));D.origin=s.cars[0].now;
   D.sign=null;if(circ()){const q=create(0);q.probe=true;if(key==='torus'&&!D.diverted)q.h=duet?0:q.h;D.sign=sample(stride(q,1.05),1.05)}
@@ -6123,7 +6153,7 @@ const surfaceAtlas=(()=>{
   terrain=makeLines();locked=false;play=!reduce;ready=false;seat.cam=null;seat.yaw=seat.pitch=0;dirty=true;
   $('warp').hidden=true;$('passed').removeAttribute('data-on');
   $('cosmo').hidden=false;$('cosmo').innerHTML=notesOf();figures();
-  land.setAttribute('aria-label',info()[1]+'。横にドラッグして視点を回す');
+  land.setAttribute('aria-label',info()[1]+'。ドラッグして視点を回す');
   $('views').children[1].textContent=quotient()?'ほどいた形':'遠くから';
   $('toBrane').onclick=action;diveLabel()
  }
@@ -6181,7 +6211,7 @@ const surfaceAtlas=(()=>{
   close(false);seat.drag=null;ready=false;seat.cam=null;
   if(home){seated=true;furnish()}
   W.mode=0;W.view=null;W.cam=null;
-  if(key==='branes'){s.orbit=s.pitch=0;$('passed').removeAttribute('data-on')}
+  if(key==='branes'){s.spin=s.fling=null,s.orbit=s.pitch=0;$('passed').removeAttribute('data-on')}
   begin(5);prev=0;window.scrollTo(0,0);
   if(!reduce&&glass.animate)glass.animate([{opacity:.78},{opacity:1}],{duration:285});
   hub.blur();$('toBrane').blur();
@@ -6357,7 +6387,7 @@ const surfaceAtlas=(()=>{
   dialog.querySelector('[data-do=leave]').onclick=()=>close();
   strip(performance.now())
  }
- return {active,name,start,fit,aboard,advance,render,ui,url,help,modal}
+ return {active,name,start,fit,aboard,advance,render,ui,url,help,modal,free}
 })();
 
 

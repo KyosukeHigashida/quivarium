@@ -1,6 +1,6 @@
 // 筒とひだを通るときの滑らかさ、貼り合わせの対応、切り替えの操作を調べる。
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert');
-const file=path.join(__dirname,'../dist/index.html'),html=fs.readFileSync(file,'utf8'),tail='return {active,name,start,fit,aboard,advance,render,ui,url,help,modal}';
+const file=path.join(__dirname,'../dist/index.html'),html=fs.readFileSync(file,'utf8'),tail='return {active,name,start,fit,aboard,advance,render,ui,url,help,modal,free}';
 const probe=String.raw`window.smoothness=(k,sec,off)=>{change(k);duet=k==='hills';restart(true);play=true;if(off)step(s.cars[0].q,.4,off);
  let a,turn=0,view=0,jump=0,crossed=0,layer=s.cars[0].q.b;const ang=(x,y)=>deg(acos(clamp(dot(x,y),-1,1)));
  for(let i=0;i<sec*60;i++){advance(1/60);s.age+=1/60;seatCamera(1/60);const q=s.cars[0].q,n=s.cars[0].now,b={N:n.N,p:n.p,Z:W.seat.Z,U:W.seat.U,lean:D.lean};

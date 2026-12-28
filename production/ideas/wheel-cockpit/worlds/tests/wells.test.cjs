@@ -1,6 +1,6 @@
 // くぼみの上の測地線と、描き直しの等長性。実行: node tests/wells.test.cjs
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const h=fs.readFileSync(path.resolve(__dirname,'../dist/index.html'),'utf8'),tail='return {active,name,start,fit,aboard,advance,render,ui,url,help,modal}';
+const h=fs.readFileSync(path.resolve(__dirname,'../dist/index.html'),'utf8'),tail='return {active,name,start,fit,aboard,advance,render,ui,url,help,modal,free}';
 const probe=String.raw`
 window.wellTest=()=>{
  const out={};
