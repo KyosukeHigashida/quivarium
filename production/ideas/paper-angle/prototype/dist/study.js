@@ -36,7 +36,7 @@
   const pixels=image.data;pixels.fill(0);depths.fill(-3);
   // The steepest spherical normal is k radians from vertical. Keep the
   // whole cap front-facing, even at 105 degrees of angular deficit.
-  const tilt=mode===0?0:mode===1?(index?Math.min(.42,.72*(Math.PI/2-model.k)):.4):.30;
+  const tilt=mode===0?0:mode===1?(index?Math.min(.42,.60*(Math.PI/2-model.k)):.4):.30;
   const c=cs(spin),s=sn(spin),snE=cs(tilt),csE=sn(tilt);
   function project3([x,y,z]){
    const yy=s*x+c*y;
@@ -176,7 +176,7 @@
   return {point,circle}
  }
  const labels=all('#study strong'),verdict=all('#verdict span'),shift=$('#shift');
- let geometryKey='';
+ let geometryKey='',keyXY=null;
  function refresh(){
   const limit=100-Math.round(offset*100);
   slider.value=Math.min(wanted,limit);
@@ -200,11 +200,13 @@
    change(labels[i],mode===0||(!i&&edge<=0)?'100%':percent.toFixed(abs(percent-100)<.01?3:2)+'%')
   });
   let lines;
-  if(!mode)lines=['丸めても、平らな紙と同じ一周。','広げれば、どこもぴたりと机につきます。'];
+  const describe=mode===1?'正の曲率':'負の曲率';
+  change($('#study #guide span'),!mode?'曲げるだけで、一周は変わる？':edge<0?'左は頂点だけ。右は全体に'+describe+'。':'どこで一周が平面と同じになる？');
+  if(!mode)lines=['丸めても、一周の長さは同じ。','広げれば、どこもぴたりと机につきます。'];
   else if(rr===1)lines=['外の縁は、左右とも同じ長さ。','小さな円でも同じでしょうか。'];
-  else if(edge>0)lines=[cut?'左は、抜いた分だけ一周が短い。':'左は、足した分だけ一周が長い。',offset?'頂点が円の外に出るまで動かそう。':'頂点から離れると、どうなる？'];
+  else if(edge>0)lines=[cut?'左は紙を抜いたので、一周が短い。':'左は紙を足したので、一周が長い。',offset?'頂点が円の外に出るまで動かそう。':'頂点から離れると、どうなる？'];
   else if(edge===0)lines=['頂点に触れた。左はちょうど 100%！',cut?'球面の一周は、まだ短い。':'鞍形の一周は、まだ長い。'];
-  else lines=['左は頂点を外すと、平らに広がる。',cut?'球面はどこでも一周が短い。これが正の曲率。':'鞍形はどこでも一周が長い。これが負の曲率。'];
+  else lines=['左の円の内側は、平らに広がる。',cut?'球面はどこでも、一周が短い。':'鞍形はどこでも、一周が長い。'];
   verdict.forEach((e,i)=>change(e,lines[i]))
  }
  function reproject(fast=false){
@@ -226,7 +228,7 @@
    change(el,names[i][j]);canvases[j].setAttribute('aria-label',names[i][j]+'の針を動かす')
   });
   change($('#study h2'),i?'尖りと丸み':'丸めた紙と平らな紙');
-  change($('#study #guide span'),i?'どこで一周が平面と同じになる？':'曲げるだけで、一周は変わる？');
+
   change($('#why'),i?'左の紙は、頂点を含まない部分を小さく切り出せば、机にぴたりと広がります。曲率は頂点の一点に集まっています。右は、どこを小さく切り出しても、伸ばしたり縮めたりせずには平らにできません。':'紙を丸めても、紙に沿って測る長さは変わりません。元に戻せば同じ円が描かれています。このように平らに広げられる面のガウス曲率は 0 です。');
   change($('#surfaceNote'),[
    '上から見た線の形が違っても、紙の上を歩くアリが測る円周はどちらも 2πr です。',
@@ -235,7 +237,8 @@
   ][mode]);
   reproject()
  }
- function place(s,a){
+ function place(s,a,viaKeys=false){
+  if(!viaKeys)keyXY=null;
   offset=s<.025?0:Math.min(.94,Paper.tick(s));
   if(offset)angle=a;
   refresh()
@@ -272,7 +275,7 @@
  slider.oninput=()=>{stop();wanted=Math.min(+slider.value,100-Math.round(offset*100));refresh()};
  $('#smoothOpen').onclick=()=>{
   resumeMain=playing;seek(p);modal.showModal();modal.scrollTop=0;
-  offset=Paper.tick(slide);spin=.56;wanted=Math.round(100*r);
+  offset=Paper.tick(slide);keyXY=null;spin=.56;wanted=Math.round(100*r);
   angle=-spin;choose(m);
   if(offset){angle=m?sharp.bearing(bearing):bearing*tau;refresh()}
   else if(!reduced&&wanted<50)travel(Math.min(.56,1-wanted/100),1500)
@@ -291,7 +294,7 @@
     const point=draw[i].pick(e,hold.delta);
     if(point){hold.point=point;if(!pending)pending=requestAnimationFrame(()=>{pending=0;if(hold)place(...hold.point)})}
    }else{
-    spin=hold.spin+(e.clientX-hold.x)*3/canvas.clientWidth;
+    keyXY=null;spin=hold.spin+(e.clientX-hold.x)*3/canvas.clientWidth;
     if(!pending)pending=requestAnimationFrame(()=>{pending=0;reproject(true)})
    }
   };
@@ -307,8 +310,12 @@
    if(!dir&&e.key!=='Home')return;
    e.preventDefault();stop();
    if(!dir)return place(0,angle);
-   const x=offset*cs(angle+spin)+dir[0]*.04,y=offset*sn(angle+spin)+dir[1]*.04;
-   place(Math.hypot(x,y),Math.atan2(y,x)-spin)
+   // Keep exact key steps in the tangent plane. Rounding a polar radius
+   // after each step would accumulate a direction-dependent drift.
+   const [px,py]=keyXY||[offset*cs(angle+spin),offset*sn(angle+spin)];
+   const x=px+dir[0]*.04,y=py+dir[1]*.04,s=Math.hypot(x,y);
+   keyXY=s<.025||s>.94?null:[x,y];
+   place(s,Math.atan2(y,x)-spin,true)
   }
  });
  new ResizeObserver(()=>{if(modal.open&&draw.length)refresh()}).observe(canvases[0]);

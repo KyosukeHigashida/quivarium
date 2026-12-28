@@ -79,3 +79,24 @@ for(let deg=15;deg<=105;deg+=15){
 }
 assert(maxEdge<1e-10&&maxArea<.0001&&maxOuter<.00005);
 console.log({maxEdge,maxArea,maxOuter});
+
+let rr=.42,ss=0;
+for(let i=0;i<6;i++)rr=P.tick(rr-.05);
+for(let i=0;i<3;i++)ss=P.tick(ss+.04);
+assert.equal(rr,.12);assert.equal(ss,rr);
+assert.equal(P.relation(.12000000000000004,.12),0);
+for(const mode of [1,2])for(const angle of [15,75,105]){
+ const d=angle*Math.PI/180;
+ for(let j=5;j<=50;j++){
+  const r=j/100;
+  for(let delta of [-.01,0,.01]){
+   const s=P.tick(r+delta),disk=P.disk(mode,d,r,s);
+   assert.equal(P.relation(r,s),delta<0?1:delta>0?-1:0);
+   if(delta>=0){
+    assert.equal(disk.length,P.tau*r);
+    assert.equal(disk.area,Math.PI*r*r)
+   }else assert((mode===1?-1:1)*(disk.length-P.tau*r)>0)
+  }
+ }
+}
+console.log('OK: tangent, interior and exterior on both sides');

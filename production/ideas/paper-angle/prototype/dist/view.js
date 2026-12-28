@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const {tau,smooth,clamp,roll,shape,measure,phases}=Paper,cs=Math.cos,sn=Math.sin,abs=Math.abs;
 const cv=$('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true}),buffer=document.createElement('canvas'),bc=buffer.getContext('2d',{willReadFrequently:true});
-let tipPhase=0,pickRadius,pickU,pin,space,chart,slide=0,bearing=.12,inkCurve,hingeTip;
+let tipPhase=0,pickRadius,pickU,pin,space,chart,slide=0,bearing=.12,inkCurve,hingeTip,cuePosition;
 let W,H,S,D,ox,oy,buf,Z,rgba,grain,clipW,clipH,originX,originY;
 let ch=0,m=2,p=0,deg=75,r=.42,yaw=.48,elev=.86,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
 let dwell=0,passedHinge=false;
@@ -220,6 +220,7 @@ function pressCue(){
  const [x,y]=hingeTip;
  const side=x>W*.69?-1:1,dx=side*34*D;
  const tx=clamp(x+dx,34*D,W-34*D),ty=clamp(y-39*D,19*D,H-18*D);
+ cuePosition=[tx,ty];
  ctx.save();ctx.globalAlpha=smooth(p,.254,.28)*(1-smooth(p,.36,.53));
  line([[x,y-9*D],[x,y-18*D],[tx,ty]],'#ffdb98',1);
  dot(hingeTip,11,'#f6bd401c','#ffda94',1);
@@ -228,6 +229,7 @@ function pressCue(){
  ctx.fillStyle='#ffe3ae';ctx.fillText('↓ 押す',tx,ty);ctx.restore()
 }
 function render(){
+ cuePosition=null;
  if(ch!==2)thread.setAttribute('d','');
  if(!W||!H)return;
  ctx.clearRect(0,0,W,H);d=tau*deg/360;
@@ -340,8 +342,8 @@ function update(){
  p<.254?'丸い紙に、ひと切れ足したら？':p<.35?'一辺を貼ると、もう一辺が浮く。':p<.79?'押し込むと、余った紙が波打つ。':'紙が余って、波ができた。':
  ch===1?p<.16?flat?'机にぴたりと広がるかな？':'つなぎ目を開いてみよう。':p<.92?'元の丸い紙に戻るかな？':
  ['曲げただけなら、元どおり。','抜いた分だけ、隙間が残った。','足した分だけ、紙が重なった。'][m]:
- p<.78?'同じ半径なら、一周も同じ？':flat?'曲げても、一周は平面と同じ。':edge===0?'頂点に触れた。平面と同じ長さ。':edge<0?'頂点を外すと、平面と同じ長さ。':cut?'頂点を囲むと、一周が短くなる。':'頂点を囲むと、一周が長くなる。';
- const hint=ch===2?'赤い針を動かそう':ch===1?(p>.92?'上に戻して見比べよう':'下に引いて広げよう'):
+ p<.78?'同じ半径なら、一周も同じ？':flat?'曲げても、一周は平面と同じ。':edge===0?'頂点に触れた。平面と同じ長さ。':edge<0?'頂点を外すと、平面と同じ長さ。':cut?'一周が短い。頂点に正の曲率。':'一周が長い。頂点に負の曲率。';
+ const hint=ch===2?(p<.75?'紺の点で半径を変える':'赤い針を動かそう'):ch===1?(p>.92?'上に戻して見比べよう':'下に引いて広げよう'):
  flat?'上下に動かして曲げよう':cut?(p>.8?'下に引いて開こう':'上に引いて貼ろう'):
  p<.254?'朱色の紙を左へ':p<.79?'金色の点を下へ':'上に引いてもう一度';
  change($('#caption'),msg);change($('#hint'),hint);
@@ -373,6 +375,7 @@ function controls(){
  $('#advance').hidden=ch===2;$('#smoothOpen').hidden=ch!==2;
  change($('#advance'),ch===0?'平らにすると？':'一周を測る');
  change($('#smoothOpen'),m?'尖りと丸みを比べる':'平らな紙と比べる');
+ $('#smoothOpen').setAttribute('aria-label',$('#smoothOpen').textContent);
  $('#recenter').disabled=slide===0;
  cv.setAttribute('aria-label',ch===2?'紙をタップして針を移す。W A S D で中心を移動、上下キーで半径を調節':'紙を上下にドラッグして変形。左右にドラッグして回転。矢印キーでも操作できます。');
  const measureMode=ch===2;
@@ -431,7 +434,7 @@ function position(e){let b=cv.getBoundingClientRect();return [(e.clientX-b.left)
 cv.onpointerdown=e=>{
  if(drag||e.button>0)return;
  let [x,y]=position(e);let dist=v=>Math.hypot(x-v[0],y-v[1])/D;
- drag={id:e.pointerId,x,y,yaw:shownAz,elev:shownEl,p,was:playing,kind:ch===2&&pin&&dist(pin)<25&&dist(pin)<=dist(pen)?'pin':ch===2&&pen&&dist(pen)<25?'measure':ch===0&&m===2&&patch&&(dist(patch)<Math.max(30,S/D*.42)||dist(hingeTip)<34)?'press':ch===0&&m===1&&patch&&dist(patch)<Math.max(25,S/D*.33)?'piece':null,scale:S};
+ drag={id:e.pointerId,x,y,yaw:shownAz,elev:shownEl,p,was:playing,kind:ch===2&&pin&&dist(pin)<25&&dist(pin)<=dist(pen)?'pin':ch===2&&pen&&dist(pen)<25?'measure':ch===0&&m===2&&patch&&(dist(patch)<Math.max(30,S/D*.42)||dist(hingeTip)<34||cuePosition&&dist(cuePosition)<33)?'press':ch===0&&m===1&&patch&&dist(patch)<Math.max(25,S/D*.33)?'piece':null,scale:S};
  cv.setPointerCapture(e.pointerId);pause();invalidate()
 };
 cv.onpointermove=e=>{
@@ -467,7 +470,7 @@ cv.onkeydown=e=>{
   e.preventDefault();
   tipPhase=0;if(e.key==='w'||e.key==='s')slide=snap(clamp(slide+(e.key==='w'?.04:-.04),0,.86));
   else bearing=(bearing+(e.key==='a'?-.025:.025)+1)%1;
-  r=Math.min(r,1-slide);seek(1);controls();return
+  r=snap(Math.min(r,1-slide));seek(1);controls();return
  }
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))return;e.preventDefault();
  if(e.key===' ')play.click();

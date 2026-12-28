@@ -168,6 +168,15 @@ dialog small{font-size:14px}
 #study .position button{padding:0 12px;color:var(--brass);min-width:122px}
 #study .position span{font-variant-numeric:tabular-nums}
 #study .track output{font-variant-numeric:tabular-nums}
+#study #verdict{min-height:3.2em}
+#route button{border-bottom:1px solid #d6b47566;min-height:36px}
+#route button{gap:5px}
+#info{font-variant-numeric:tabular-nums}
+#stage #extra{z-index:1}
+@media(max-width:370px){#study .choose button{padding:0 6px}#study h2{font-size:17px;margin-inline:28px}}
+@media(max-width:350px){#study .position{gap:6px}#study .position button{padding:0 4px}}
+@media(max-width:659px) and (orientation:landscape){nav button{font-size:12px}header{gap:1px}#brand h1{font-size:14px}nav{gap:5px}}
+
 #study details{max-width:580px;margin:12px auto 0}
 #study .track input{margin:0}
 #study .choose button{padding:0 12px}
@@ -183,6 +192,29 @@ dialog small{font-size:14px}
 }
 @media(max-width:365px){#hint,#route button{font-size:12px}#route{gap:6px}#study .position button{min-width:92px;padding:0 6px}#study .position{font-size:12px}}
 @media(orientation:landscape) and (max-height:610px){#route{height:42px;gap:8px}#route button,#hint{font-size:12px}#study .pair{width:min(68%,350px)}#panel .track{margin:0}#compare{margin:1px 0}.under{gap:2px}#caption{font-size:15px}}
+@media(max-width:370px){
+ #study #guide span{font-size:14px}#study #guide{font-size:13px}
+ #study small{font-size:12px}#study h2{font-size:16px;line-height:34px;margin:4px 25px}
+ #study #verdict{font-size:12.5px}
+}
+@media(orientation:landscape) and (max-height:610px) and (min-width:570px){
+ #study[open]{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(250px,1fr);grid-template-rows:auto auto auto auto auto auto auto;column-gap:14px;align-items:center;padding:9px 15px;max-height:96svh;max-width:98vw;width:min(96vw,970px)}
+ #study .close{float:none;position:absolute;top:8px;right:10px}
+ #study h2{grid-area:1/1/2/2;font-size:18px;line-height:44px;margin:0}
+ #study .choose{grid-area:1/2/2/3;margin-right:40px;gap:5px}
+ #study .choose button{padding:0 6px;font-size:13px}
+ #study .pair{grid-area:2/1/6/2;width:100%;max-width:min(100%,110svh);margin:auto}
+ #study .pair strong{font-size:21px;line-height:1.25}#study figcaption{font-size:14px}
+ #study>small{grid-area:6/1/7/2;font-size:12px}
+ #study #guide{grid-area:2/2/3/3;margin:2px 0;font-size:13px}
+ #study #guide span{font-size:15px}
+ #study .track{grid-area:3/2/4/3;width:100%;margin:2px auto;gap:6px}
+ #study .position{grid-area:4/2/5/3;font-size:12px;gap:10px}
+ #study .position button{min-width:90px;padding:0 8px}
+ #study #verdict{grid-area:5/2/7/3;font-size:13px;margin:4px 0}
+ #study details{grid-area:7/1/8/3;width:100%;max-width:none;margin:6px 0 0;padding:5px}
+ #study summary{font-size:14px}
+}
 </style>
 <main>
 <header>
@@ -196,7 +228,7 @@ dialog small{font-size:14px}
 <div id="extra" hidden><button id="recenter" aria-label="針を中央に戻す" title="針を中央に戻す"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="1"/></svg>中央に戻す</button></div></section>
 <section id="panel">
 <p id="caption" aria-live="polite"></p>
-<div id="route"><span id="hint"></span><button id="advance"></button><button id="smoothOpen" hidden>尖りと丸みを比べる</button></div>
+<div id="route"><span id="hint"></span><button id="advance"></button><button id="smoothOpen" aria-label="尖りと丸みを比べる" hidden>尖りと丸みを比べる</button></div>
 <div class="track"><button id="play"></button><span id="start"></span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="進み具合"><span id="end"></span></div>
 <div id="compare" hidden><div class="row"><span></span><span>一周の長さ</span><span>円周</span><span>面積</span></div></div>
 <div class="under">
@@ -230,9 +262,9 @@ dialog small{font-size:14px}
 </dialog>
 <dialog id="study"><button class="close" aria-label="比較を閉じる">×</button><h2>尖りと丸み</h2>
 <div class="choose"><button>曲げる</button><button>切り取る</button><button>継ぎ足す</button></div>
-<p id="guide"><span></span><br><b>赤い針</b>を動かすと、両方の円が動きます。</p>
+<p id="guide"><span></span><br><b>赤い針</b>を動かしてみよう。</p>
 <div class="pair"><figure><canvas width="600" height="510" tabindex="0" aria-describedby="guide"></canvas><figcaption></figcaption><strong></strong></figure><figure><canvas width="600" height="510" tabindex="0" aria-describedby="guide"></canvas><figcaption></figcaption><strong></strong></figure></div>
-<small>平面の円周を 100% とした長さ</small>
+<small>同じ半径の平面の円周を 100% とします</small>
 <div class="track"><span>半径</span><input aria-label="比べる円の半径" id="distance" min="5" max="100" value="26" type="range"><output></output></div>
 <div class="position"><span id="offset"></span><button id="shift">中央に戻す</button></div>
 <p id="verdict" aria-live="polite"><span></span><span></span></p>
