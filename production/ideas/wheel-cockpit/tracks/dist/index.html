@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>十二台の轍</title>
+<style>
+:root{color-scheme:dark;--ivory:#f3ead6;--gold:#f0c46a;--night:#07161d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--ivory);font:16px/1.75 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+header{padding:18px 0 10px}
+h1,h2{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-weight:600;letter-spacing:.04em;margin:0;line-height:1.35}
+h1{font-size:25px}h2{font-size:20px}
+header p{margin:4px 0 0;font-size:15px;opacity:.86}
+#stage{position:relative;margin:0 -16px;height:min(56vh,540px);min-height:330px;overflow:hidden;background:#050f16}
+#stage canvas{display:block;width:100%;height:100%}
+#views{position:absolute;top:12px;right:12px;display:flex;border:1px solid #b99655;border-radius:999px;overflow:hidden;background:#0b2029e6}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#views button{border:0;background:none;padding:0 16px;height:44px;font-size:14px}
+#views [aria-pressed=true]{background:var(--ivory);color:#123039;font-weight:600}
+#stage,#cars,#set{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#cars{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:14px 16px 12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+#cars button{flex:0 0 124px;scroll-snap-align:center;border:1px solid #315059;border-radius:14px;background:#0c222b;padding:6px 6px 9px;text-align:center;font-size:13px;line-height:1.35}
+#cars canvas{display:block;width:110px;height:200px;margin:0 auto 6px}
+#cars [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:#12303a}
+#cars span{display:flex;align-items:center;justify-content:center;min-height:36px}
+button:focus-visible,input:focus-visible{outline:3px solid #8ff0df;outline-offset:2px}
+#about{padding:8px 0 4px;min-height:148px}
+#about dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+#about dt{font-weight:600}#about dt i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+#about dd{margin:0;text-wrap:pretty;font-size:15px}
+#set{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;border-top:1px solid #27434c;padding-top:12px}
+#set label{font-size:14px}#set input{width:100%;height:36px;margin:0;accent-color:var(--gold);touch-action:pan-y}
+#set div{grid-column:1/-1;display:flex;gap:10px;margin-top:6px}
+#set button{flex:1;min-height:46px;border-radius:999px;border:1px solid #b99655;background:#123039;font-size:15px;padding:0 10px}
+#set button[aria-pressed=true]{background:var(--gold);color:#1a2a2c}
+.note{font-size:14px;opacity:.8;margin:18px 0 0}
+@media(min-width:900px){#stage{margin:0;border-radius:16px}#cars{display:grid;grid-template-columns:repeat(6,1fr);margin:0;padding:16px 0;overflow:visible}#cars button{flex:none}#about{min-height:0}#set{max-width:640px}}
+</style></head><body><main>
+<header><h1>十二台の轍</h1><p>車を選ぶと、残る轍が変わります。</p></header>
+<section id="stage" aria-label="走る車と轍"><canvas id="view"></canvas>
+<div id="views"><button type="button" data-v="0" aria-pressed="true">運転席</button><button type="button" data-v="1" aria-pressed="false">外から</button></div></section>
+<div id="cars" role="group" aria-label="車を選ぶ"></div>
+<section id="about" aria-live="polite"><h2 id="name"></h2><dl><dt><i id="lc"></i>左</dt><dd id="l"></dd><dt><i id="rc"></i>右</dt><dd id="r"></dd></dl></section>
+<section id="set">
+<label>ハンドル<input id="steer" type="range" min="-100" max="100" value="0"></label>
+<label>速さ<input id="speed" type="range" min="0" max="300" value="160"></label>
+<div><button type="button" id="old" aria-pressed="false">今の轍とくらべる</button><button type="button" id="run">停止</button></div>
+</section>
+<p class="note">これから通る道は、まだ模様のない薄い線です。車輪が通ったところに、車ごとの模様が残ります。まっすぐ走っている間は、横木が金色になります。</p>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const {sin,cos,asin,acos,atan2,abs,sqrt,hypot,min,max,PI,round,exp}=Math,TAU=2*PI;
+
+const A='#005967',B='#b63c1e',I='#142f37',G='#8c5816',P='#f6f4ee',M='#436267',WH='#fffef9';let ctx;
+const clamp=(x,l=0,h=1)=>min(h,max(l,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),F=x=>+x.toFixed(2),deg=x=>x*180/PI,rad=x=>x*PI/180;
+// 三つ組は毎コマ何万回も計算するので、配列の関数を通さずに直に書く。
+const V=(a,b,t=1)=>a.length===3?[a[0]+t*b[0],a[1]+t*b[1],a[2]+t*b[2]]:a.map((x,i)=>x+t*b[i]),mul=(a,t)=>a.length===3?[a[0]*t,a[1]*t,a[2]*t]:a.map(x=>x*t),dot=(a,b)=>a.length===3?a[0]*b[0]+a[1]*b[1]+a[2]*b[2]:a.reduce((s,x,i)=>s+x*b[i],0),norm=a=>a.length===3?Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]):hypot(...a),unit=a=>mul(a,1/(norm(a)||1)),cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+const turn=(v,k,a)=>V(V(mul(v,cos(a)),cross(k,v),sin(a)),k,dot(k,v)*(1-cos(a)));
+
+function path(pts,col=I,w=1,o=1,dash='',fill='none'){if(!pts.length)return '';return '<path d="M'+pts.map(p=>F(p[0])+','+F(p[1])).join('L')+'" fill="'+fill+'" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round" opacity="'+o+'" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>'}
+const samples=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n,i)),series=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+
+const WIDTH=.087;
+
+const objects=[
+ ['三つ葉結び','一本の線','朱の粒を目で追うと、結び目の三つのふくらみを順に巡る。','#172b32','#ba7c1f','#dd4b28',.024],
+ ['あやとり','直線の束','左右の輪を直線で結んだ。片輪を遅くすると、糸の束が絞られ、また開く。','#123244','#0e7691','#b95734',.02],
+ ['円の不在','残された弧','車軸と円周の大半を消した。離れた弧と点が動くと、二つの輪が見えてくる。','#131f24','#d64729','#d19c36',.018],
+ ['子午環','傾いた天球儀','傾いた軸に三つの環を通した。進むほど、環の重なりがほどけていく。','#103b3b','#b88335','#f0c879',.105],
+ ['金環蝕','光と影','黒い天体が金の円盤を横切る。輪の中では小さな月がめぐる。','#162435','#ca8b31','#ffd07a',.083],
+ ['星の秤','宙に吊るす','青い星図に支えられた細い腕が、二つの星を異なる周期で運ぶ。','#183253','#b6833c','#efd89a',.098],
+ ['雲の階','翡翠の石段','緑青を帯びた段を上ると、赤い玉が一つ。輪には四つの角渦を刻んだ。','#153f3c','#32816e','#e0af57',.16],
+ ['太陽の門','ふたつの壁','向かい合う赤土の壁を切り欠き、中央に小さな太陽が通る隙間を残した。','#562c2b','#bd5031','#f5c267',.162],
+ ['逆さの遺跡','浮かぶ積層','宙に浮いた石の層が少しずつ逆向きにずれる。金の隙間が開いては閉じる。','#1c3037','#54666a','#c3903f',.14]
+];
+const names=['一筆の結び目','星を測る環','雨乞いの祭壇'],codes=['05','01','02'];
+let model=0;
+const tireR=.88,RC=TAU*WIDTH*tireR;
+
+// 車庫・外観・運転席で同じ造形を使う。運転席だけ各頂点を透視投影する。
+function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=model,lens=null}){
+ let out='';
+ const k=which,[,,,dark,base,light,thick]=objects[k],milk='#fffbee',gold='#e9b34b',coal='#181f23',body=team||base;
+ const lean=L[2]<0?-1:1,phase=(dist[0]+dist[1])*PI/RC;
+ const at=lens?lens.at:(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
+ // 開いた輪と細い糸は外観と同じ夜色。結び目は白い縁と内側の墨を区別する。
+ let knotInk=false;
+ const paint=(pts,color,width=0,opacity=1)=>{
+  if(svg){out+=path(pts,width?color:'none',width,opacity,'',width?'none':color);return}
+  if((!lens||k===1||k===2||k===0&&!knotInk)&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
+   if(color===dark||color==='#131f24'||color==='#181f23')color=k<=2?'#f2fcf4':'#23616a';
+   else if(color==='#cf482d'||color==='#d64729')color='#ff936b';
+   else if(color==='#0e7691')color='#76f4de';
+   if(width)width=max(width,1.18)
+  }else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
+   width=max(width,1.38)
+  }
+  if(lens){
+   if(!lens.path(pen,pts,!!width))return;
+   if(width)width*=lens.scale(pts[pts.length>>1])/g
+  }else{pen.beginPath();for(let a of pts)pen.lineTo(a[0],a[1])}
+  pen.globalAlpha=opacity;
+  if(width){pen.strokeStyle=color;pen.lineWidth=width;pen.stroke()}
+  else{pen.fillStyle=color;pen.closePath();pen.fill()}
+ };
+ if(!svg){pen.save();pen.setLineDash([]);pen.lineJoin='round';pen.lineCap='round'}
+ const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68,g*w),a);
+ const ring=(f,n=g>26?80:28)=>samples(n,t=>f(TAU*t));
+ const bead=(o,r,col,a=1)=>lens?lens.bead(o,r,col,a,paint):paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.1?64:24),col,0,a);
+ const map3=pts=>pts.map(([x,y,z])=>at(x,y,z));
+ const wire=(pts,c,w,a)=>linework(map3(pts),c,w,a),face=(pts,c,a)=>paint(map3(pts),c,0,a);
+ const orbit=(f,c,w,a)=>linework(ring(f),c,w,a);
+ const sides=[1,-1],sole=i=>feet?feet[i]:at(0,sides[i],0);
+ const shade=(o,a,b,v)=>paint(ring(t=>at(a*sin(t),b*cos(t),0,o),24),dark,0,v);
+ shade(p,1.29,.56,k<=2?.025:.084);
+ for(let i of [0,1]){shade(sole(i),.73,thick+.13,.115);shade(sole(i),.32,thick+.065,.26)}
+ const front=lean>0?0:1;
+ const phi=i=>dist[i]%RC*TAU/RC;
+ const circle=(i,a,r=.88)=>at(r*sin(a),0,.88+r*cos(a),sole(i));
+ const dotat=(x,y,z,r,c)=>bead(at(x,y,z),r,c);
+ const red='#cf482d',brass='#d4a147',blue='#2f817d';
+ function wheel(i){
+  const o=sole(i),a=phi(i),y=(lens?-sides[i]:lean)*thick,view=lens?lens.rim:atan2(T[2],N[2]);
+  const q=(t,r=.88,h=y)=>at(r*sin(t),h,.88+r*cos(t),o);
+  const hoop=(r,c,w=.024,h=y,alpha=1)=>orbit(t=>q(t,r,h),c,w,alpha);
+  const arc=(l,u,r,c,w=.035)=>linework(samples(g>30?32:14,t=>q(mix(l,u,t),r)),c,w);
+  const disk=(r,c)=>paint(ring(t=>q(t,r)),c);
+  const ticks=(n,r,h,c,w=.023)=>{for(let j=0;j<n;j++){let t=a+j*TAU/n;linework([q(t,r),q(t,h)],c,w)}};
+  const strip=(l,u,c)=>{
+   const edge=h=>samples(24,t=>q(view+PI*(t-.5),.88,h));
+   paint(edge(l).concat(edge(u).reverse()),c)
+  };
+  const gem=(t,r,w,c)=>bead(q(t,r),w,c);
+  const inlay=(t,pts,c,w=0)=>paint(pts.map(([x,z])=>q(t+atan2(x,z),hypot(x,z))),c,w*g);
+  if(k>=3){
+   hoop(.86,dark,.045,-y);strip(-y,y,dark);strip(-y*.67,-y*.47,light);
+   strip(-y*.31,y*.54,team||(k===7?'#9e422f':k===6?'#27675b':base));
+   for(let j=0;j<8;j++){
+    const t=a+j*PI/4;
+    if(cos(t-view)>0)linework([q(t,.88,-y),q(t,.88,y)],j?dark:milk,j?.027:.082)
+   }
+  }
+  switch(k){
+   case 0:{
+    hoop(.855,team||dark,.05);linework([q(a,.85),q(a+PI,.85)],base,.025);
+    arc(a+.9,a+2.85,.746,base,.022);gem(a,.85,.081,red);gem(a+PI,.85,.052,dark);break
+   }
+   case 1:{
+    hoop(.855,team||dark,.041);arc(a+.28,a+1.68,.854,light,.056);
+    gem(a,.854,.083,red);gem(a+PI,.854,.051,dark);break
+   }
+   case 2:{
+    // No hub, axle or complete circle. These marks share the angular velocity of a rim.
+    let t=a;
+    arc(t+.22,t+1.43,.805,team||dark,.149);
+    arc(t+2.25,t+3.89,.868,team||dark,.027);
+    arc(t+4.29,t+4.93,.831,i?base:light,.095);
+    gem(t+1.88,.837,.078,i?light:base);
+    gem(t+5.61,.83,.071,dark);
+    for(let j=0;j<4;j++)gem(t+3.99+j*.067,.858,.016,dark);
+    break
+   }
+   case 3:{
+    hoop(.799,dark,.156);hoop(.871,base,.041);hoop(.718,light,.029);
+    ticks(g>30?40:10,.769,.837,light,.014);ticks(10,.704,.87,light,.026);
+    for(let j=0;j<5;j++){
+     let b=a+j*TAU/5;
+     linework([q(b,.1),q(b+.48,.47),q(b,.72)],dark,.046);
+     linework([q(b,.1),q(b-.48,.47),q(b,.72)],base,.023)
+    }
+    hoop(.47,base,.035);disk(.178,dark);hoop(.146,light,.021);gem(a,.765,.073,milk);break
+   }
+   case 4:{
+    disk(.88,dark);hoop(.843,light,.031);hoop(.646,base,.014);
+    arc(a-.73,a+.74,.736,body,.144);
+    for(let j=0;j<9;j++)gem(a+1.07+j*.51,.739,.027,light);
+    const curve=ring(t=>q(a+.64*sin(t),.351+.26*cos(t)));
+    paint(curve,light);
+    paint(ring(t=>q(a+.57*sin(t)+.25,.307+.243*cos(t))),dark);
+    hoop(.195,base,.026);gem(a+PI,.74,.065,light);break
+   }
+   case 5:{
+    disk(.866,dark);hoop(.845,light,.041);hoop(.782,base,.017);
+    const nodes=[0,.53,1.83,2.54,3.1,3.69,5.07].map((b,j)=>q(a+b,[.69,.367,.64,.44,.658,.325,.607][j]));
+    linework(nodes,light,.022);linework([nodes[5],nodes[1],nodes[3]],light,.016);
+    nodes.forEach((p,j)=>bead(p,j%3===0?.068:.038,j%2?milk:light));
+    for(let j=0;j<13;j++)gem(a+j*2.4,.2+.52*((j*.65)%1),.014,milk);
+    break
+   }
+   case 6:{
+    disk(.873,dark);hoop(.789,base,.105);hoop(.865,light,.029);hoop(.697,light,.03);
+    for(let j=0;j<4;j++){
+     const b=a+PI*j/2;
+     inlay(b,[[.08,.128],[.08,.606],[-.233,.606],[-.294,.545],[-.294,.266],[-.067,.266],[-.067,.454],[-.157,.454]],light,.065)
+    }
+    ticks(12,.74,.84,dark,.044);disk(.165,dark);break
+   }
+   case 7:{
+    hoop(.796,dark,.147);hoop(.819,body,.078);hoop(.705,light,.042);
+    for(let j=0;j<8;j++){
+     let t=a+j*PI/4;
+     inlay(t,[[-.22,.67],[.22,.67],[.22,.53],[.14,.53],[.14,.41],[.075,.41],[.075,.275],[-.075,.275],[-.075,.41],[-.14,.41],[-.14,.53],[-.22,.53]],j%2?body:dark);
+     gem(t,.594,.038,light)
+    }
+    disk(.302,dark);hoop(.254,light,.024);ticks(8,.76,.867,light,.022);break
+   }
+   case 8:{
+    disk(.878,dark);hoop(.827,light,.037);ticks(6,.75,.88,light,.045);
+    for(let j=0;j<3;j++){
+     const t=a+j*TAU/3;
+     inlay(t,[[0,.742],[-.59,-.31],[0,-.033]],base);
+     inlay(t,[[0,.74],[.59,-.31],[0,-.033]],'#304855');
+    }
+    const triangle=(r,c,w)=>linework(samples(3,(_,j)=>q(a+TAU*j/3,r)),c,w);
+    triangle(.716,light,.035);triangle(.46,dark,.045);
+    gem(a,.72,.063,milk);disk(.139,dark);break
+   }
+  }
+  if(k>=3){if(team)hoop(.802,team,.104);arc(a-.14,a+.135,.85,milk,.052)}
+  if(k!==2&&k!==1){disk(k===0?.058:.086,link?brass:milk);disk(.032,dark)}
+ }
+ wheel(1-front);if(lens)wheel(front);
+ if(k!==1&&k!==2)for(let j=0;j<2;j++){
+  const bar=[at(0,0,.88),at(0,0,.88,sole(j))];
+  linework(bar,dark,k===0?.05:.14);linework(bar,link?brass:milk,k===0?.022:.058)
+ }
+
+ function slab(x,y,z,a,b,h,top,c,d,t=0){
+  const u=T[2]*cos(t)+L[2]*sin(t),v=L[2]*cos(t)-T[2]*sin(t);
+  const X=u>0?a:-a,Y=v>0?b:-b,Z=N[2]>0?h:0;
+  function side(points,shade){
+   const f=points.map(([i,j,l])=>at(x+i*cos(t)-j*sin(t),y+j*cos(t)+i*sin(t),z+l));
+   paint(f,shade);linework([...f,f[0]],shade,.008)
+  }
+  side([[X,-b,0],[X,b,0],[X,b,h],[X,-b,h]],d);
+  side([[-a,Y,0],[a,Y,0],[a,Y,h],[-a,Y,h]],c);
+  side([[-a,-b,Z],[a,-b,Z],[a,b,Z],[-a,b,Z]],top)
+ }
+ const axial=(a,b,c,w)=>wire([a,b],c,w);
+ const along=(f,c,w)=>linework(samples(g>28?64:28,f),c,w);
+ const pi=PI;
+ switch(k){
+ case 0:{
+  knotInk=true;
+  // A single closed trefoil. Near strands cover the gaps where the line crosses itself.
+  const knot=t=>[.492*(sin(t)+2*sin(2*t)),.612*sin(3*t),1.927-.389*(cos(t)-2*cos(2*t))];
+  const project=t=>at(...knot(t));
+  const pieces=g>26?66:32;
+  const ribbons=Array.from({length:pieces},(_,i)=>{
+   const t=TAU*(i+.5)/pieces,[x,y,z]=knot(t);
+   return {depth:x*T[2]+y*L[2]+z*N[2],line:samples(5,u=>project(t+(u-.5)*TAU/pieces)),w:.06+.029*cos(3*t+.25)}
+  }).sort((a,b)=>a.depth-b.depth);
+  for(let r of ribbons)linework(r.line,milk,r.w+.058);
+  for(let r of ribbons)linework(r.line,team||dark,r.w);
+  // Overpass masks are restricted to actual crossings of non-neighbouring arcs.
+  const det=(u,v)=>u[0]*v[1]-u[1]*v[0];
+  if(g>19){
+   const nodes=samples(pieces,t=>project(t*TAU));
+   const pathZ=t=>{let [x,y,z]=knot(t);return x*T[2]+y*L[2]+z*N[2]};
+   for(let i=0;i<pieces;i++)for(let j=i+4;j<pieces&&j-i<pieces-3;j++){
+    let a=nodes[i],b=nodes[j];
+    if(abs(a[0]-b[0])+abs(a[1]-b[1])>g*1.16)continue;
+    let v=V(nodes[i+1],a,-1),w=V(nodes[j+1],b,-1),d=det(v,w);
+    if(abs(d)<1e-7)continue;
+    let delta=V(b,a,-1),x=det(delta,w)/d,y=det(delta,v)/d;
+    if(x<0||x>=1||y<0||y>=1)continue;
+    const t1=(i+x)*TAU/pieces,t2=(j+y)*TAU/pieces,t=pathZ(t1)>pathZ(t2)?t1:t2;
+    const width=.06+.029*cos(3*t+.25);
+    linework(samples(10,s=>project(t+.121*(s-.5))),milk,width+.065);
+    linework(samples(14,s=>project(t+.212*(s-.5))),team||dark,width)
+   }
+  }
+  for(let i=0;i<3;i++){
+   const t=phase*.301+TAU*i/3;
+   bead(project(t),i?.067:.127,i?body:red)
+  }
+  knotInk=false;
+  break
+ }
+ case 1:{
+  // Chords of two equal circles. With a relative twist d, the waist is r |cos(d/2)|.
+  const n=g>29?37:19,twist=139*PI/180;
+  const end=(j,t)=>circle(j,t+phi(j)+(j?twist:0),.85);
+  const layer=Array.from({length:n},(_,j)=>{
+   const t=TAU*j/n;
+   const depth=t=>sin(t)*T[2]+cos(t)*N[2];
+   return {j,a:end(0,t),b:end(1,t),z:depth(t+phi(0))+depth(t+phi(1)+twist)}
+  }).sort((a,b)=>a.z-b.z);
+  for(let {a,b,j,z} of layer)linework([a,b],team||(j===0?red:j<n*.28?light:base),j===0?.041:.016,j===0?.98:.67+.13*z);
+  for(let j of [0,1])bead(end(j,0),.063,red);
+  break
+ }
+ case 2:{
+  // Three marks in the space where an axle would be.
+  const h=1.826+.21*cos(phase*.5);
+  axial([-.92,-.14,h-.15],[.92,.14,h+.15],team||dark,.028);
+  dotat(.57,.06,h+.78,.223,team||red);
+  dotat(-.83,-.12,h-.136,.06,light);
+  break
+ }
+ case 3:{
+  slab(0,0,.74,.46,.284,.253,base,dark,'#7b5527');
+  const arm=.403;
+  const pole=[sin(arm),0,cos(arm)],eq=[cos(arm),0,-sin(arm)];
+  const center=[0,0,1.916],point=(a,b,c)=>at(...V(V(V(center,eq,a),pole,b),[0,1,0],c));
+  const axis=(r,t)=>point(0,r,t);
+  const ring1=(r,b)=>point(r*cos(b),0,r*sin(b));
+  const mer=(r,b,t)=>point(r*sin(t)*cos(b),r*cos(t),r*sin(t)*sin(b));
+  linework([axis(-1.14,0),axis(1.16,0)],dark,.065);
+  const rot=phase*.206;
+  for(let [r,b,c,w] of [[1.004,.083,dark,.077],[.87,rot,base,.058],[.71,rot+1.57,dark,.034]]){
+   orbit(t=>mer(r,b,t),c,w);
+   if(r>.95)orbit(t=>mer(r-.018,b,t),light,.018)
+  }
+  bead(point(0,0,0),.227,body);bead(point(.043,.054,0),.115,light);
+  orbit(t=>ring1(1.159,t),dark,.052);
+  orbit(t=>ring1(1.038,t),base,.038);
+  for(let i=0;i<32;i++){
+   let t=i*PI/16;
+   linework([ring1(i%4?1.096:1.026,t),ring1(1.142,t)],dark,.018)
+  }
+  bead(ring1(1.159,rot),.089,red);bead(axis(1.16,0),.083,red);
+  break
+ }
+ case 4:{
+  const a=phase*.264,z=1.987;
+  slab(0,0,.802,.172,.116,.704,base,dark,dark);
+  const r=.911;
+  orbit(t=>at(1.077*cos(t),.285*sin(t),z+1.077*sin(t)),body,.019);
+  dotat(0,0,z,r,body);dotat(0,0,z,r-.077,light);
+  dotat(.36*cos(a),0,z+.111*sin(2*a),.786,dark);
+  orbit(t=>at(1.35*cos(t),.55*sin(t),z-.49*cos(t)),dark,.023);
+  dotat(1.35*cos(a),.55*sin(a),z-.49*cos(a),.072,red);
+  break
+ }
+ case 5:{
+  const z=1.5;
+  slab(0,0,.711,.28,.23,.314,light,dark,dark);
+  axial([0,0,.97],[0,0,2.918],dark,.052);
+  for(let [r,h,a,tilt] of [[1.46,1.48,.123*phase,.184],[1.12,2.25,1.09-.194*phase,-.33]]){
+   const pos=t=>[r*cos(t),r*.687*sin(t),h+tilt*cos(t)];
+   orbit(t=>at(...pos(t)),body,.026);
+   const left=pos(a),right=pos(a+PI);
+   axial(left,right,dark,.034);
+   dotat(...right,.121,body);dotat(...left,.19,h<2?blue:red);
+   axial(right,V(right,[0,0,-.318]),dark,.016);
+   dotat(...V(right,[0,0,-.318]),.065,dark)
+  }
+  dotat(0,0,1.9,.246,light);dotat(0,0,2.88,.113,dark);break
+ }
+ case 6:{
+  const edge='#b38649',shade='#175650',sun='#a83820';
+  for(let i=0;i<5;i++){
+   let a=1.215-.188*i,b=.675-.075*i,z=.669+i*.245;
+   slab(0,0,z,a,b,.218,base,dark,shade);
+   slab(0,0,z+.213,a+.019,b+.011,.039,'#4b9b83',edge,light);
+   for(let j=-3+i;j<=3-i;j++)slab(j*.281,lean*b,z+.044,.043,.015,.096,edge,edge,dark)
+  }
+  for(let j=0;j<10;j++){
+   const x=1.372-.104*j;
+   for(let sign of [-1,1])if(T[2]*sign>0||abs(T[2])<.065)slab(sign*x,0,.632+j*.126,.062,.138,.125,light,dark,edge)
+  }
+  slab(0,0,1.924,.278,.224,.168,light,dark,edge);
+  dotat(0,0,2.435,.292,team||red);break
+ }
+ case 7:{
+  const c=team||base,clay='#df7743',ochre='#943b26';
+  slab(0,0,.684,1.213,.424,.299,clay,dark,ochre);
+  for(let sign of (T[2]<0?[1,-1]:[-1,1])){
+   for(let [x,w,z,h] of [[.793,.357,.95,.30],[.869,.285,1.25,.29],[.935,.223,1.54,.39],[.869,.285,1.93,.29],[.793,.357,2.22,.29],[.671,.473,2.51,.248],[.567,.576,2.758,.167]]){
+    slab(x*sign,0,z,w,.247,h,clay,c,sign*T[2]<0?ochre:dark);
+    if(z===1.54)slab(x*sign,0,z+.072,w+.003,.26,.213,light,dark,ochre)
+   }
+   slab(.982*sign,0,2.92,.162,.183,.099,light,dark,ochre)
+  }
+  axial([0,0,.962],[0,0,2.4],dark,.027);
+  dotat(0,0,1.78,.422,body);dotat(0,0,1.78,.341,light);
+  break
+ }
+ case 8:{
+  const t=phase*.32;
+  slab(0,0,.812,.143,.225,.164,light,dark,light);
+  dotat(0,0,1.216,.138,team||blue);
+  for(let i of (N[2]>=0?[0,1,2,3,4]:[4,3,2,1,0])){
+   const z=1.455+i*.259+.041*sin(t+i*.92),a=.257+.204*i,b=.174+.107*i,u=.208*sin(t+i*.85);
+   slab(0,0,z,a,b,.158,base,dark,'#2e474b',u);
+   slab(0,0,z+.154,a,b,.027,i===4?dark:light,'#a87530',light,u)
+  }
+  const u=.208*sin(t+3.4),h=2.682+.041*sin(t+3.68);
+  orbit(a=>at(.37*cos(a),.37*sin(a),h),light,.028);
+  dotat(0,0,h+.178,.152,team||blue);break
+ }
+ }
+ if(!lens)wheel(front);
+ if(!svg)pen.restore();
+ return out
+}
+
+const archived=(()=>{const objects=[
+ ['星を測る環','古代天文器','二つの目盛り環が回ると、真鍮の天球儀の中を小さな星が巡る。','#154943','#be8136','#ffda82',.13],
+ ['雨乞いの祭壇','架空の出土品','階段の頂に一粒の翡翠。石の輪に刻んだ角渦が地面をなぞる。','#653127','#c4653c','#58c3ab',.23],
+ ['太陽の渡し舟','神話と祭具','細い金の舟に朱の太陽を載せた。足元では青い夜空が回り続ける。','#162d4b','#d14525','#edb64e',.12],
+ ['赤と青の均衡','幾何学的抽象','赤い面と青い面の間に、黄の球を一つ。見る角度で色の重なりが変わる。','#15191b','#e43823','#184dba',.055],
+ ['一筆の結び目','線の彫刻','二つの細い輪を、空中でねじれた一本の線で結ぶ。金の粒が回転の目印。','#19272a','#ab7427','#dfa22d',.026],
+ ['欠けてゆく月','墨と箔','墨の円を丸く抜き、片側に金を残した。左右の速さを変えると、二つの月の向きがずれていく。','#262528','#af3425','#d7a241',.074],
+ ['折り潮','紙の立体','折り目の向きだけで白い帆の陰影をつくる。車輪も扇のように折った。','#425871','#eb7051','#fafffa',.118],
+ ['水脈','浮遊生物','半透明の傘から伸びた糸が、進んだ道のりに合わせてうねる。','#19536a','#399aa0','#80efe0',.11],
+ ['種の眠り','植物標本','二輪の花が転がって、中央の葉の間で小さな種が揺れる。','#164b40','#b33350','#ffae67',.063],
+ ['光の礼拝堂','ステンドグラス','二つの薔薇窓が回り、尖ったアーチの奥から宝石色の光がのぞく。','#242440','#5b49a2','#f6af50',.108]
+];
+let model=0;
+const tireR=.88,RC=TAU*WIDTH*tireR;
+// 車庫・外観・運転席で同じ造形を使う。運転席だけ各頂点を透視投影する。
+function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=model,lens=null}){
+ let out='';
+ const k=which,[,,,dark,base,light,thick]=objects[k],milk='#fffbee',gold='#e9b34b',coal='#181f23',body=team||base;
+ const lean=L[2]<0?-1:1,phase=(dist[0]+dist[1])*PI/RC;
+ const at=lens?lens.at:(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
+ const paint=(pts,color,width=0,opacity=1)=>{
+  if(svg){out+=path(pts,width?color:'none',width,opacity,'',width?'none':color);return}
+  if((!lens||k===4)&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
+   if(color===dark||color==='#131f24'||color==='#181f23')color=k<=2?'#f2fcf4':'#23616a';
+   else if(color==='#cf482d'||color==='#d64729')color='#ff936b';
+   else if(color==='#0e7691')color='#76f4de';
+   if(width)width=max(width,1.18)
+  }else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
+   width=max(width,1.38)
+  }
+  if(lens){
+   if(!lens.path(pen,pts,!!width))return;
+   if(width)width*=lens.scale(pts[pts.length>>1])/g
+  }else{pen.beginPath();for(let a of pts)pen.lineTo(a[0],a[1])}
+  pen.globalAlpha=opacity;
+  if(width){pen.strokeStyle=color;pen.lineWidth=width;pen.stroke()}
+  else{pen.fillStyle=color;pen.closePath();pen.fill()}
+ };
+ if(!svg){pen.save();pen.setLineDash([]);pen.lineJoin='round';pen.lineCap='round'}
+ const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68,g*w),a);
+ const ring=(f,n=g>26?80:28)=>samples(n,t=>f(TAU*t));
+ const bead=(o,r,col,a=1)=>lens?lens.bead(o,r,col,a,paint):paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.23?56:18),col,0,a);
+ const map3=pts=>pts.map(([x,y,z])=>at(x,y,z));
+ const wire=(pts,c,w,a)=>linework(map3(pts),c,w,a),face=(pts,c,a)=>paint(map3(pts),c,0,a);
+ const orbit=(f,c,w,a)=>linework(ring(f),c,w,a);
+ const sides=[1,-1],sole=i=>feet?feet[i]:at(0,sides[i],0);
+ const shade=(o,a,b,v)=>paint(ring(t=>at(a*sin(t),b*cos(t),0,o),24),dark,0,v);
+ shade(p,1.29,.56,k===4?.04:.084);
+ for(let i of [0,1]){shade(sole(i),.73,thick+.13,.115);shade(sole(i),.32,thick+.065,.26)}
+ const glass=['#ea5852','#8d4679','#6556b4','#548fc6','#2faaa0','#efab54'];
+ function wheel(i){
+  const foot=sole(i),accent=team||(i?B:A),ang=dist[i]%RC*TAU/RC,sight=lens?lens.rim:atan2(T[2],N[2]);
+  const y=thick*(lens?-sides[i]:lean);
+  const q=(a,r=.88,b=y)=>at(r*sin(a),b,.88+r*cos(a),foot);
+  const disk=(r,c,o=1)=>paint(ring(t=>q(t,r)),c,0,o);
+  const hoop=(r,c,w,b=y,o=1)=>orbit(t=>q(t,r,b),c,w,o);
+  const arc=(a,b,r,c,w)=>linework(samples(18,t=>q(mix(a,b,t),r)),c,w);
+  const petal=(a,r,h,span,c,tilt=0,o=1)=>paint(ring(t=>q(a+tilt*cos(t)+span*sin(t),r+h*cos(t)),20),c,0,o);
+  const ticks=(n,r,h,c,w=.026)=>{for(let j=0;j<n;j++){
+   const a=ang+TAU*j/n;linework([q(a,r),q(a,h)],c,w)
+  }};
+  const strip=(a,b,c,o=1)=>{
+   const edge=h=>samples(18,t=>q(sight+PI*(t-.5),.88,h));
+   paint(edge(a).concat(edge(b).reverse()),c,0,o)
+  };
+  const segment=(a,b,r,u,c)=>paint(samples(10,t=>q(mix(a,b,t),r)).concat(samples(10,t=>q(mix(b,a,t),u))),c);
+  const thin=k===4,rotor=k===3?(i?body:light):dark;
+  if(!thin){
+   hoop(.854,rotor,.053,-y);
+   strip(-y,y,rotor,k===7?.44:1);
+   strip(-y*.7,y*.34,team||[base,'#269080',light,rotor,dark,dark,'#bccbd1','#b3efe7',body,base][k],k===7?.52:.9);
+   if(k!==3&&k!==5)strip(-y*.39,-y*.23,milk,.82)
+  }
+  const count=[12,8,4,2,1,1,16,6,9,8][k];
+  for(let j=0;j<count;j++){
+   const a=ang+TAU*j/count;
+   if(cos(a-sight)<0)continue;
+   linework([q(a,.88,-y),q(a,.88,y)],j?(k===6?dark:light):milk,j?.032:.078,j?.85:1);
+  }
+  switch(k){
+   case 0:{
+    hoop(.80,dark,.157);hoop(.872,base,.042);hoop(.716,light,.03);
+    ticks(g>31?36:12,.75,.826,light,.019);ticks(6,.68,.87,light,.036);
+    for(let j=0;j<6;j++){
+     let a=ang+j*PI/3;
+     linework([q(a,.15),q(a+.24,.48),q(a,.72)],dark,.063);
+     linework([q(a,.15),q(a+.24,.48),q(a,.72)],base,.024)
+    }
+    hoop(.48,dark,.056);hoop(.48,light,.021);disk(.22,dark);hoop(.20,base,.049);
+    bead(q(ang,.50),.095,milk);break
+   }
+   case 1:{
+    disk(.88,dark);hoop(.80,body,.105);disk(.708,'#17675e');hoop(.701,light,.028);
+    for(let j=0;j<4;j++){
+     const a=ang+j*PI/2;
+     const loc=(x,z)=>q(a+atan2(x,z),hypot(x,z));
+     linework([[.10,.17],[.10,.62],[-.21,.57],[-.29,.44],[-.29,.26],[-.06,.26],[-.06,.423],[-.148,.423]].map(t=>loc(...t)),light,.070);
+    }
+    ticks(8,.734,.864,milk,.034);disk(.20,dark);break
+   }
+   case 2:{
+    disk(.865,dark);hoop(.835,light,.055);hoop(.673,light,.022);
+    for(let j=0;j<12;j++){
+     let a=ang+j*PI/6;
+     paint([q(a-.18,.28),q(a,.635),q(a+.17,.28)],j%2?'#507278':light)
+    }
+    disk(.302,light);disk(.242,body);bead(q(ang,.73),.076,milk);break
+   }
+   case 3:{
+    const c=team||(i?base:light);
+    disk(.88,c);segment(ang,ang+1.39,0,.88,i?dark:'#f6bc20');bead(q(ang+.7,.55),.131,milk);break
+   }
+   case 4:{
+    hoop(.85,team||dark,.059);linework([q(ang,.848),q(ang+PI,.848)],dark,.032);
+    linework([q(ang+.97,.85),q(ang,.0)],body,.037);disk(.09,dark);
+    bead(q(ang,.85),.112,light);break
+   }
+   case 5:{
+    // An eccentric circular aperture rotates in the ink disc.
+    const inner=ring(t=>{
+     const a=.392*sin(t)+.464*sin(ang),z=.392*cos(t)+.464*cos(ang);
+     return q(atan2(a,z),hypot(a,z))
+    });
+    paint(ring(t=>q(t)).concat(inner.slice().reverse()),team||dark);
+    linework(inner,light,.042);hoop(.865,dark,.036);
+    arc(ang+1.93,ang+3.13,.85,light,.064);bead(q(ang-2.8,.63),.104,body);break
+   }
+   case 6:{
+    disk(.88,'#c1d0d9');
+    for(let j=0;j<16;j++){
+     let a=ang+j*PI/8,b=a+PI/8;
+     paint([q(a,.08),q(a,.876),q(b,.876),q(b+.28,.44)],j===0?body:j%2?milk:'#7e98a9');
+     paint([q(a,.08),q(a+.28,.44),q(a,.876)],j%2?'#dce6e5':dark,.7)
+    }
+    hoop(.87,dark,.025);disk(.15,body);break
+   }
+   case 7:{
+    disk(.866,'#99e0d7',.46);hoop(.86,dark,.042);hoop(.765,body,.042);
+    for(let j=0;j<5;j++)petal(ang+j*TAU/5,.425,.312,.36,body,.36,.82);
+    hoop(.39,milk,.032);disk(.218,dark);bead(q(ang,.74),.084,milk);break
+   }
+   case 8:{
+    hoop(.86,dark,.038);
+    for(let j=0;j<9;j++){
+     let a=ang+j*TAU/9;
+     petal(a,.501,.373,.345,j%3===0?light:body,.188,.96);
+     linework([q(a-.16,.2),q(a+.06,.67)],milk,.024,.79)
+    }
+    disk(.235,dark);ticks(9,.135,.176,light,.034);break
+   }
+   case 9:{
+    disk(.88,dark);hoop(.823,light,.042);
+    for(let j=0;j<12;j++){
+     let a=ang+j*TAU/12;
+     paint([q(a,.246),q(a-.225,.60),q(a,.779),q(a+.225,.60)],glass[j%6]);
+     linework([q(a,.31),q(a,.68)],milk,.018,.72)
+    }
+    hoop(.245,light,.049);disk(.16,base);break
+   }
+  }
+  if(k!==4){disk(.102,link?gold:milk);disk(.046,dark)}
+  if(team)hoop(.811,team,.099);
+  if(k!==4&&k!==8)arc(ang-.115,ang+.115,.852,milk,.061);
+  if(k!==4&&k!==5)arc(ang+.19,ang+.62,.852,accent,.047)
+ }
+ const rear=L[2]>0?1:0;
+ wheel(rear);if(lens)wheel(1-rear);
+ for(let side of sides){
+  const bar=[at(0,0,.88),at(0,0,.88,sole(side>0?0:1))];
+  linework(bar,dark,k===4?.077:.17);linework(bar,link?gold:milk,k===4?.028:.058)
+ }
+ const vertical=(x,z,r,c,y=0)=>paint(ring(t=>at(x+r*sin(t),y,z+r*cos(t))),c);
+ const plane=(x,z,r,c)=>paint(ring(t=>at(x+r*sin(t),r*cos(t),z)),c);
+ const block=(x,y,z,a,b,h,top,side,end)=>{
+  const X=x+(T[2]>0?a:-a),Y=y+(L[2]>0?b:-b),Z=N[2]>0?z+h:z;
+  face([[X,y-b,z],[X,y+b,z],[X,y+b,z+h],[X,y-b,z+h]],end);
+  face([[x-a,Y,z],[x+a,Y,z],[x+a,Y,z+h],[x-a,Y,z+h]],side);
+  face([[x-a,y-b,Z],[x+a,y-b,Z],[x+a,y+b,Z],[x-a,y+b,Z]],top)
+ };
+ const disc=(x,y,z,r,c)=>bead(at(x,y,z),r,c);
+ const along=(f,col,w,o=1)=>linework(samples(27,f),col,w,o);
+ switch(k){
+ case 0:{
+  const a=phase*.22;
+  block(0,0,.76,.68,.40,.24,body,dark,dark);
+  orbit(t=>at(.81*cos(t),.58*sin(t),1.23+.36*cos(t)),dark,.089);
+  orbit(t=>at(.81*cos(t),.58*sin(t),1.23+.36*cos(t)),light,.035);
+  orbit(t=>at(.90*cos(t),.08*cos(t),1.88+.9*sin(t)),dark,.123);
+  orbit(t=>at(.90*cos(t),.08*cos(t),1.88+.9*sin(t)),body,.077);
+  orbit(t=>at(.69*cos(t)*cos(a),.69*cos(t)*sin(a),1.88+.69*sin(t)),dark,.087);
+  orbit(t=>at(.69*cos(t)*cos(a),.69*cos(t)*sin(a),1.88+.69*sin(t)),light,.045);
+  wire([[-1.06,0,1.40],[1.06,0,2.36]],dark,.065);
+  disc(0,0,1.88,.273,body);disc(.03,0,1.94,.184,light);
+  orbit(t=>at(1.12*sin(t),.74*cos(t),1.89-.34*sin(t)),dark,.06);
+  orbit(t=>at(1.12*sin(t),.74*cos(t),1.89-.34*sin(t)),light,.031);
+  disc(1.12*sin(a),.74*cos(a),1.89-.34*sin(a),.137,dark);
+  disc(1.12*sin(a),.74*cos(a),1.89-.34*sin(a),.083,light);
+  disc(1.06,0,2.36,.087,'#b13d22');break
+ }
+ case 1:{
+  const sun='#f1ae5a',green='#194f47';
+  for(let i=0;i<4;i++){
+   const z=.67+.306*i,x=1.21-.225*i,b=.66-.084*i;
+   block(0,0,z,x,b,.27,body,dark,'#914332');
+   block(0,0,z+.205,x+.038,b+.012,.092,sun,body,'#c37544');
+   block(0,0,z+.298,x-.024,b-.034,.006,['#8f4130','#ae4b31','#bc5537','#95422f'][i],body,dark);
+   for(let j=-3+i;j<=3-i;j++)block(.28*j,lean*b,z+.045,.068,.025,.095,sun,light,green)
+  }
+  for(let j=6;j>=0;j--){
+   const x=-(1.29-.132*j);
+   block(x,0,.68+j*.166,.091,.193,.16,'#ffcf78','#642e2c','#8b4332')
+  }
+  block(0,0,1.89,.312,.21,.17,sun,green,dark);
+  for(let j of sides)face([[0,j*.26,2.24],[.33,0,2.24],[0,0,2.71]],j>0?green:light);
+  for(let j of sides)face([[0,lean*.26,2.24],[j*.33,0,2.24],[0,0,2.71]],j>0?'#188877':light);
+  face([[-.33,0,2.24],[0,lean*.26,2.24],[.33,0,2.24],[0,0,1.99]],green);break
+ }
+ case 2:{
+  const rail=(u,h,y)=>at(3.34*u-1.67,y,1.06+h+.97*Math.pow(2*u-1,4));
+  for(let j of [-lean,lean]){
+   const pts=samples(32,t=>rail(t,0,j*.245)).concat(samples(32,t=>rail(1-t,-.42*sin(t*PI),j*.245)));
+   paint(pts,dark);linework(pts,light,.043);
+   along(t=>rail(t,-.22*sin(t*PI),j*.245),body,.061)
+  }
+  wire([[0,0,.88],[0,0,2.06]],light,.108);
+  disc(0,0,1.99,.702,dark);disc(0,0,1.99,.654,light);disc(0,0,1.99,.582,body);
+  for(let i=0;i<11;i++){
+   const a=PI*(i/10-.5);wire([[.74*sin(a),0,1.99+.74*cos(a)],[.824*sin(a),0,1.99+.824*cos(a)]],base,.038)
+  }
+  for(let j of sides)disc(1.67*j,0,2.04,.09,light);
+  break
+ }
+ case 3:{
+  block(-.47,0,.81,.079,.114,1.91,dark,dark,dark);
+  block(.22,0,1.49,1.61,.087,.117,dark,dark,dark);
+  block(.62,0,1.26,.46,.42,1.018,team||'#ed432a',team||'#e62f16','#a71f14');
+  wire([[-1.24,0,1.55],[-1.24,0,2.03]],dark,.037);disc(-1.24,0,2.25,.279,'#f6bb12');
+  disc(-.47,0,2.66,.114,dark);break
+ }
+ case 4:{
+  const knot=t=>at(1.57*cos(t),.58*sin(t*2),1.67+.911*sin(2*t+.44));
+  orbit(knot,team||dark,.062);
+  orbit(t=>at(.21*sin(t),.78*sin(2*t),1.67+1.05*cos(t)),body,.032);
+  const a=phase*.3;
+  bead(knot(a),.142,light);bead(knot(a+PI),.109,dark);
+  wire([[0,0,.88],[0,0,2.7]],dark,.03);break
+ }
+ case 5:{
+  block(0,0,.83,.248,.208,.907,dark,dark,dark);
+  block(-.28,0,1.612,1.544,.305,.138,body,body,dark);
+  block(.565,0,1.762,.059,.309,.034,light,light,light);
+  plane(.32,1.83,.326,dark);
+  disc(.32,0,2.414,.437,body);
+  wire([[-1.14,0,1.72],[-1.14,0,2.42]],dark,.028);
+  disc(-1.14,0,2.47,.117,light);break
+ }
+ case 6:{
+  const o=[0,0,.88],nose=[1.55,0,1.36],mast=[-.39,0,3],aft=[-1.37,0,1.09];
+  for(let j of [-lean,lean]){
+   const fold=[-.43,.706*j,1.55],wing=[-1.72,.605*j,2.24],knee=[.74,j*.23,1.42];
+   face([aft,wing,fold,o],dark);face([aft,wing,o],'#abc3c8');face([o,fold,mast],'#7f9eb0');
+   face([mast,knee,fold],milk);face([mast,knee,[.62,j*.28,1.61]],body);
+   face([o,knee,nose,fold],dark);face([aft,fold,nose],milk);face([aft,fold,o],'#acc2c8');
+   wire([wing,aft,o,nose,knee,mast,fold],dark,.022)
+  }break
+ }
+ case 7:{
+  for(let j=-3;j<=3;j++){
+   const tend=t=>at(.36-t*(2.02+.4*cos(j*4)),.135*j+.12*sin(t*8+phase+j),1.04+.11*j+t*(.34+.26*sin(phase*.69+7*t+j)));
+   along(tend,j%2?dark:body,j%2?.035:.053,.86);
+   bead(tend(1),.056,body)
+  }
+  const pulse=.065*sin(phase*.64);
+  const dome=(t,a)=>at(.23+(.98+pulse)*cos(a)*sin(t),(.66+pulse)*sin(a)*sin(t),1.37+1.18*cos(t));
+  disc(.23,0,1.5,.395,body);
+  paint(ring(t=>at(.23+.896*sin(t),0,1.597+.862*cos(t))),light,0,.53);
+  for(let j=0;j<12;j++){
+   const a=j*TAU/12,b=(j+1)*TAU/12;
+   let slice=x=>samples(14,t=>dome(t*1.77,x));
+   paint(slice(a).concat(slice(b).reverse()),j%2?light:body, .52);
+   linework(slice(a),dark,.021,.77);
+   bead(dome(1.77,a),.064,light)
+  }
+  orbit(a=>dome(1.77,a),dark,.045);orbit(a=>dome(1.2,a),milk,.026,.8);
+  disc(.25,0,2.32,.096,milk);break
+ }
+ case 8:{
+  const a=sin(.65*phase)*.10;
+  along(t=>at(.47*sin(t*3.9)+a*t,0,.88+1.7*t),dark,.065);
+  for(let j=0;j<5;j++){
+   const sign=j%2?1:-1,l=1.36-.12*j,h=1.05+.234*j;
+   const edge=b=>samples(16,t=>at(.29+sign*l*t,-.38*sign*t+.22*b*sin(PI*t),h+(.39+.057*j)*t+.29*b*sin(PI*t)+t*a));
+   paint(edge(1).concat(edge(-1).reverse()),j%2?'#53884f':dark);
+   paint(edge(0).concat(edge(1).reverse()),j%2?'#96ad56':'#42805a');
+   linework(edge(0),light,.023)
+  }
+  disc(-.32+a,0,2.69,.244,body);disc(-.30+a,0,2.78,.102,light);break
+ }
+ case 9:{
+  block(0,0,.78,1.05,.341,.28,dark,dark,dark);
+  for(let j of [-1,1,0]){
+   const h=j?2.39:3.18,x=.69*j;
+   const arch=[[x-.324,0,.91],[x-.324,0,h-.56],[x,0,h],[x+.324,0,h-.56],[x+.324,0,.91]];
+   face(arch,glass[j+3],.89);wire(arch,dark,.091);
+   for(let i of [-1,1]){
+    const q=[x+.282*i,0,h-.57],z=[x,0,h-.97];
+    face([[x,0,h-.12],q,z],i>0?glass[j+4]:glass[j+1]);
+    wire([q,z,[x-.27*i,0,h-1.38]],dark,.05)
+   }
+   wire([[x,0,h-.1],[x,0,1]],dark,.039);disc(x,0,h,.078,light);
+   for(let side of sides){
+    const z=1.06;face([[x-.30,0,z],[x,.31*side,z],[x+.30,0,z],[x,0,z+.28]],glass[2+j+side],.94);
+    wire([[x-.30,0,z],[x,.31*side,z],[x+.30,0,z]],gold,.026)
+   }
+  }
+  for(let i of sides)wire([[1.31*i,0,.9],[.68*i,0,1.95],[0,0,2.43]],dark,.078);
+  wire([[-1,lean*.34,1.01],[1,lean*.34,1.01]],light,.056);break
+ }
+ }
+ if(!lens)wheel(1-rear);
+ if(!svg)pen.restore();
+ return out
+}
+
+ return racer})();
+let showOld=false;
+function racer(opts){
+ if(showOld&&opts.which==null)return archived({...opts,which:[4,0,1][Math.floor(model/3)]});
+ return variation(opts)
+}
+
+
+function onboardCar(c,a){
+ const camera=W.view,f=a.f,origin=a.at||f.p;
+ const eye=V(camera.p,origin,-1),axis=v=>[dot(v,camera.R),-dot(v,camera.U),dot(v,camera.Z)];
+ const t=axis(f.T),l=axis(f.side),n=axis(f.N),near=.012;
+ // 投影後も深さとカメラ座標を保持する。横や後ろを向いたときの近面切断にも使う。
+ const project=(u,v,z)=>{
+  const k=camera.f/max(near,z);
+  return [300+k*u,222+k*v,z,u,v]
+ };
+ const point=q=>project(...axis(V(q,camera.p,-1))),p=point(origin);
+ const at=(x,y,h,o=p)=>project(o[3]+w*(x*t[0]+y*l[0]+h*n[0]),
+   o[4]+w*(x*t[1]+y*l[1]+h*n[1]),o[2]+w*(x*t[2]+y*l[2]+h*n[2]));
+ const scale=q=>camera.f*w/max(q[2],near);seat.carY=at(0,0,1)[1];seat.carX=at(0,0,1)[0]-300;
+ const lens={at,scale,rim:atan2(dot(eye,f.T),dot(eye,f.N)-tireR*w),
+  bead(o,r,col,alpha,paint){
+   if(o[2]<=near)return;
+   const size=scale(o)*r;
+   paint(samples(size>6?40:16,t=>[o[0]+size*cos(TAU*t),o[1]+size*sin(TAU*t),o[2]]),col,0,alpha)
+  },
+  path(pen,pts,stroke){
+   let prev=stroke?null:pts[pts.length-1],started=false;
+   pen.beginPath();
+   for(const q of pts){
+    const visible=q[2]>=near;
+    if(prev&&visible!==(prev[2]>=near)){
+     const t=(near-prev[2])/(q[2]-prev[2]),k=camera.f/near;
+     const x=300+mix(prev[3],q[3],t)*k,y=222+mix(prev[4],q[4],t)*k;
+     if(stroke&&visible)pen.moveTo(x,y);else pen.lineTo(x,y);
+     started=true
+    }
+    if(visible){
+     if(started)pen.lineTo(q[0],q[1]);else pen.moveTo(q[0],q[1]);
+     started=true
+    }
+    prev=q
+   }
+   return started
+  }
+ };
+ // 面の表裏や交差の前後は、視線を振っても目の位置から決まる。
+ const dir=unit(eye),basis=v=>[0,0,dot(dir,v)];
+ const feet=a.wild?f.tires.map(point):[at(0,1,0),at(0,-1,0)];
+ racer({p,T:basis(f.T),L:[0,0,0],N:basis(f.N),g:scale(p),feet,
+  dist:ch===4?[PI*s.t,PI*s.t]:[s.l,s.r],link:locked||speeds[0]===speeds[1],pen:c,lens})
+}
+
+// ここから轍。
+const w=WIDTH,CELL=.15/w; // 横木の間隔 15 m を、車幅の半分を 1 とした長さで。
+// 十二台の轍。左右それぞれを、横木一つ分(CELL)を単位にした部品の列で書く。
+// 座標は進む向きに u、左向きに v。どちらも車幅の半分を 1 とする。
+// 左は明るく冷たい色、右は赤や金。計器の左右の色と同じ側にそろえ、形も左右で変える。
+const HW=.25,{ceil,floor}=Math;
+const seg=(n,f)=>samples(n,t=>f(t));
+const ring=(u,v,r,a=0,b=TAU,n=18)=>seg(n,t=>[u+r*cos(mix(a,b,t)),v+r*sin(mix(a,b,t))]);
+const L=(pts,c,width=.045,a=1)=>({pts,c,width,a}),S=(pts,c,a=1)=>({pts,c,width:0,a}),dotS=(u,v,r,c,a=1)=>S(ring(u,v,r,0,TAU,14),c,a);
+// 曲がり角でも道に沿うよう、長い辺を分けておく。
+const rect=(u,v,a,b)=>[...seg(6,t=>[mix(u,a,t),v]),...seg(6,t=>[mix(a,u,t),b])];
+const C=CELL,wave=(amp,turns,phase=0,n=22)=>seg(n,t=>[t*C,amp*sin(TAU*turns*t+phase)]);
+const star=(u,v,r,k=4,inner=.3)=>Array.from({length:2*k},(_,i)=>{const q=i%2?r*inner:r,a=i*PI/k;return [u+q*cos(a),v+q*sin(a)]});
+const trefoil=(u,v,r)=>ringless(40,t=>[u+r*(sin(t)+2*sin(2*t))/3,v+r*(cos(t)-2*cos(2*t))/3]);
+function ringless(n,f){return samples(n,t=>f(TAU*t))}
+// 渦: 直角に折れながら内へ向かう。
+const fret=(u,v,r)=>[[-1,-1],[1,-1],[1,1],[-.5,1],[-.5,-.35],[.45,-.35],[.45,.4],[.05,.4]].map(([x,y])=>[u+r*x,v+r*y]);
+// 月の満ち欠け。a は光の側の縁のふくらみ。
+const crescent=(u,v,r,a)=>[...seg(14,t=>[u+r*cos(PI*t),v+r*sin(PI*t)]),...seg(14,t=>[u-r*cos(PI*t),v+a*r*sin(PI*t)])];
+
+const designs=[
+{name:'三つ葉結び',car:[0,0],left:'白い縁の三つ葉結びを、一筆の線でつなぐ。',right:'赤い糸がうねり、折り返すたびに玉を結ぶ。',base:['#3fc9b6','#ff6a48'],n:1,
+ L:()=>[L([[0,0],[C*.5-.3,0]],'#fffbee',.07),L([[C*.5+.3,0],[C,0]],'#fffbee',.07),L(trefoil(C/2,0,.34),'#fffbee',.12),L(trefoil(C/2,0,.34),'#168f83',.052)],
+ R:()=>[L(wave(.19,1),'#fff3dd',.13),L(wave(.19,1),'#e4472b',.075),dotS(C*.25,.19,.1,'#fff3dd'),dotS(C*.25,.19,.068,'#ff5a38')]},
+{name:'あやとり',car:[1,0],left:'二本の糸のあいだを、一本の糸が行き来する。',right:'二本の糸が交差して、ひし形を編む。',base:['#76f4de','#ff936b'],n:1,
+ L:()=>[L([[0,.24],[C,.24]],'#76f4de',.035),L([[0,-.24],[C,-.24]],'#76f4de',.035),L([0,1,2,3,4].map(i=>[i*C/4,i%2?-.24:.24]),'#d9fff6',.045),...[0,1,2,3].map(i=>dotS(i*C/4,i%2?-.24:.24,.05,'#ffffff'))],
+ R:()=>[L([0,1,2].map(i=>[i*C/2,i%2?-.25:.25]),'#ff936b',.07),L([0,1,2].map(i=>[i*C/2,i%2?.25:-.25]),'#ffbf9d',.07),dotS(C*.25,0,.065,'#fff1e4'),dotS(C*.75,0,.065,'#fff1e4')]},
+{name:'円の不在',car:[2,0],left:'一か所だけ欠けた白い輪。欠ける向きは少しずつ回る。',right:'左の輪から抜け落ちたような、赤い円。',base:['#f4f0e4','#f0573a'],n:4,
+ L:k=>[L(ring(C/2,0,.24,k*PI/2+.55,k*PI/2+TAU-.55,24),'#fffdf4',.085),dotS(C,0,.045,'#e6b448')],
+ R:k=>[dotS(C/2,0,.2,'#f0573a'),dotS(C,0,.045,'#ffd07a')]},
+{name:'一筆の結び目（原案）',car:[0,1],left:'一本の帯が、半回転ずつねじれていく。',right:'金の線が、途切れずに輪を描きながら進む。',base:['#3cc7bd','#f3b63f'],n:2,
+ L:k=>{const h=t=>.22*cos(PI*t);return [S([...seg(14,t=>[t*C,h(t)]),...seg(14,t=>[(1-t)*C,-h(1-t)])],k%2?'#1d8d90':'#43d6c8'),L(seg(14,t=>[t*C,(k%2?-1:1)*h(t)]),'#eafff8',.035),L(seg(14,t=>[t*C,(k%2?1:-1)*h(t)]),'#eafff8',.035)]},
+ R:()=>[L(seg(34,t=>[C*t-.3*sin(TAU*t),.2*cos(TAU*t)]),'#ffcf62',.065)]},
+{name:'子午環',car:[3,0],left:'傾いた三つの輪が、少しずつずれて重なる。',right:'金の弧が二本、離れては出会い、軸の玉をはさむ。',base:['#7ee0c5','#f2b34c'],n:1,
+ L:()=>[-.24,0,.24].map((x,i)=>L(ringless(26,t=>[C/2+x+.27*cos(t)+.09*sin(t),.23*sin(t)]),['#7ee0c5','#eafff2','#4fb9a5'][i],.045)),
+ R:()=>[L(seg(18,t=>[t*C,.24*sin(PI*t)]),'#ffcc70',.07),L(seg(18,t=>[t*C,-.24*sin(PI*t)]),'#e08a34',.07),dotS(C/2,0,.085,'#fff1c4')]},
+{name:'金環蝕',car:[4,0],left:'銀の月が、一つごとに満ちて、また欠ける。',right:'黒い円のまわりに、金の光だけが残る。',base:['#c9dcf2','#ffbf4d'],n:4,
+ L:k=>{const a=[-.55,.15,.95,.15][k%4],p=crescent(C/2,0,.23,a),flip=k%4===3;return [L(ring(C/2,0,.23),'#7c97b9',.022),S(flip?p.map(([u,v])=>[u,-v]):p,'#e8f1ff')]},
+ R:()=>[dotS(C/2,0,.255,'#ffbf4d'),dotS(C/2+.03,.02,.185,'#04090e'),...[0,1,2,3,4,5,6,7].map(i=>{const a=(i+.5)*PI/4;return L([[C/2+.3*cos(a),.3*sin(a)],[C/2+.38*cos(a),.38*sin(a)]],'#ffe3a1',.03)})]},
+{name:'星の秤',car:[5,0],left:'青い星が、横木二本の間に三つ。細い線で結ばれる。',right:'赤い玉が、横木二本の間に二つ。左の星と、二本ごとに並ぶ。',base:['#86c8ff','#ff7a55'],n:2,
+ L:k=>[L([[0,0],[C,0]],'#5fa3dd',.028),...(k%2?[C/3]:[0,C*2/3]).map(u=>S(star(u,0,u||k%2?.2:.3),u||k%2?'#a9d8ff':'#ffffff'))],
+ R:k=>[L([[0,-.17],[C,-.17]],'#b8823a',.03),L([[0,.17],[C,.17]],'#b8823a',.03),dotS(0,0,k%2?.12:.16,'#ff7a55'),...(k%2?[]:[L(ring(0,0,.24),'#ffd890',.045)])]},
+{name:'星を測る環（原案）',car:[1,1],left:'翡翠色の物差し。横木のところで目盛りが長くなる。',right:'真鍮の球が、二本の線の上を転がった跡。',base:['#5fd0b4','#e6a84c'],n:1,
+ L:()=>[L([[0,.21],[C,.21]],'#5fd0b4',.06),...[0,1,2,3,4,5].map(i=>L([[i*C/6,.21],[i*C/6,i===0?-.25:i===3?-.06:.05]],i?'#a5ead5':'#ffffff',i?.04:.06))],
+ R:()=>[L([[0,-.24],[C,-.24]],'#ffda82',.025),L([[0,.24],[C,.24]],'#ffda82',.025),dotS(C/2,0,.21,'#c9822f'),S(crescent(C/2,0,.21,-.25),'#ffda82'),dotS(C/2+.05,.09,.04,'#fffbe6')]},
+{name:'雲の階',car:[6,0],left:'翡翠の階段が、横木一つごとに三段のぼる。',right:'金の雲が湧き、赤い玉が乗る。',base:['#4fc09f','#f0b755'],n:1,
+ L:()=>{const e=[];for(let i=0;i<3;i++){const x=i*C/3;e.push(S(rect(x,-.24,x+C/3-.03,-.08+i*.16),['#2f8f78','#45ad90','#69d1b1'][i]),L([[x,-.08+i*.16],[x+C/3-.03,-.08+i*.16]],'#eafff0',.035))}return e},
+ R:()=>[...[.2,.5,.8].map((t,i)=>S([...ring(t*C,-.2,i===1?.3:.2,0,PI,14)],i===1?'#ffd486':'#e09e3c')),L([[0,-.21],[C,-.21]],'#fff0c5',.04),dotS(C,.08,.095,'#f4553a')]},
+{name:'太陽の門',car:[7,0],left:'砂色の壁が両側に立ち、細い光の道を通す。',right:'朱の光を放つ、金の太陽。',base:['#f0e2c4','#ff8246'],n:1,
+ L:()=>[S(rect(.16,.1,C-.16,.26),'#f3e4c3'),S(rect(.16,-.26,C-.16,-.1),'#d9bd8d'),L([[0,0],[C,0]],'#a9f0e4',.03)],
+ R:()=>[S(star(C/2,0,.31,8,.62),'#e8512f'),dotS(C/2,0,.15,'#ffd467'),L([[0,0],[C/2-.36,0]],'#e8512f',.04),L([[C/2+.36,0],[C,0]],'#e8512f',.04)]},
+{name:'逆さの遺跡',car:[8,0],left:'石の段が、進む向きへ細くなる。',right:'中身の抜けた金の枠が、逆向きに並ぶ。',base:['#c5dcdf','#e8b04c'],n:1,
+ L:()=>[.25,.17,.09].map((h,i)=>S(rect(.12+i*.5,-h,.12+i*.5+.42,h),['#7fa0a8','#acc6ca','#eaf7f6'][i])),
+ R:()=>[.25,.17,.09].map((h,i)=>L([...rect(C-.12-i*.5-.42,-h,C-.12-i*.5,h),[C-.12-i*.5-.42,-h]],['#d9952f','#f0b950','#ffe7a8'][i],.055))},
+{name:'雨乞いの祭壇（原案）',car:[2,1],left:'翡翠の雨粒が、斜めに降る。',right:'石の輪に刻んだ角渦を、赤土の色で押す。',base:['#58d3b1','#ee7a4e'],n:1,
+ L:()=>{const e=[];for(let i=0;i<4;i++){const u=(i+.5)*C/4,v=i%2?.12:-.12;e.push(S(ringless(14,t=>{const r=.075*(1-cos(t))*.9,x=.17*cos(t),y=r*sin(t)*.95;return [u+x+.35*y,v+y-.35*x]}),i%2?'#a6f5da':'#4ccbaa'))}return e},
+ R:()=>[L(fret(C/2,0,.25),'#ffd2b0',.115),L(fret(C/2,0,.25),'#d95a32',.065),L([[0,-.25],[C/2-.25,-.25]],'#ee7a4e',.05),L([[C/2+.25,-.25],[C,-.25]],'#ee7a4e',.05)]}
+];
+// 今の本体の轍。
+const present={base:['#69dfd2','#ff9167'],n:1,L:()=>[L([[0,0],[C,0]],'#69dfd2',.09)],R:()=>[L([[0,0],[C,0]],'#ff9167',.09)]};
+for(const d of [...designs,present])d.parts=[d.L,d.R].map(f=>Array.from({length:d.n},(_,k)=>f(k)));
+
+const HIGH=4.9,BACK=4.1,ch=5,terrainKey=9,hall={hidden:true},locked=false,seat={},W={};
+// 走る道。道のり STEP ごとに位置と向きを覚え、轍と横木はその記録から描く。
+const STEP=.03,view=$('view'),c=view.getContext('2d');
+let speeds=[160,160],s={t:0,l:0,r:0},play=!reduce,mode=0,old=false,pick=0,trail=[],pos={x:0,y:0,h:0,d:0},cam={},size=[0,0],dpr=1,last=0,sleeping=false;
+const kappa=()=>-($('steer').value/100)*2.1;
+function advance(ds){
+ const k=kappa(),h=pos.h+k*ds/2;pos={x:pos.x+ds*cos(h),y:pos.y+ds*sin(h),h:pos.h+k*ds,d:pos.d+ds,straight:abs(k)<.02};
+ s.l+=ds*(1-k*w);s.r+=ds*(1+k*w)
+}
+// 記録の区切りをまたぐときは、ちょうど STEP の倍数で一度止める。間隔がそろい、曲がり角でも模様が崩れない。
+let marks=0;
+function travel(ds){
+ const end=pos.d+ds;
+ while(end-pos.d>1e-9){
+  const next=(marks+1)*STEP,go=min(end,next);advance(go-pos.d);
+  if(go===next){pos.d=next;marks++;trail.push(pos);if(trail.length>520)trail.shift()}
+ }
+}
+function ahead(){
+ const k=kappa(),out=[pos];let q=pos;
+ for(let i=0;i<90;i++){const h=q.h+k*STEP;q={x:q.x+STEP*cos(h),y:q.y+STEP*sin(h),h:q.h+k*STEP,d:q.d+STEP,straight:abs(k)<.02};out.push(q)}
+ return out
+}
+function aim(dt){
+ const e=k=>cam.h===undefined||!dt?1:1-exp(-dt*k);
+ const dh=pos.h-(cam.h??pos.h);cam.h=(cam.h??pos.h)+dh*e(7);cam.m=mix(cam.m??mode,mode,e(4));
+ const m=smooth(clamp(cam.m)),hi=mix(HIGH,10.5,m)*w,back=mix(BACK,10.5,m)*w,wide=size[0]/size[1]*444;
+ const T=[cos(cam.h),sin(cam.h),0],N=[0,0,1],side=[-sin(cam.h),cos(cam.h),0];
+ const down=mix(.46+.05*clamp((wide-250)/420),.70,m),Z=V(mul(T,cos(down)),N,-sin(down)),R=mul(side,-1),U=cross(R,Z);
+ W.view={p:V(V([pos.x,pos.y,0],T,-back),N,hi),R,U,Z,f:mix(300*clamp(wide/800,.72,.95),520*clamp(wide/560,.62,1),m)};
+}
+const seen=p=>{const q=W.view,a=p[0]-q.p[0],b=p[1]-q.p[1],h=p[2]-q.p[2],z=a*q.Z[0]+b*q.Z[1]+h*q.Z[2],k=q.f/max(z,.012);return [300+k*(a*q.R[0]+b*q.R[1]+h*q.R[2]),222-k*(a*q.U[0]+b*q.U[1]+h*q.U[2]),z]};
+// 道のり d、左へ v の点。
+function place(list,d,v){
+ const i=clamp(floor((d-list[0].d)/STEP),0,list.length-1),a=list[i],b=list[i+1]||a,t=b===a?0:clamp((d-a.d)/(b.d-a.d)),h=mix(a.h,b.h,t);
+ return [mix(a.x,b.x,t)-v*w*sin(h),mix(a.y,b.y,t)+v*w*cos(h),0]
+}
+const NEAR=.03;
+function strip(list,from,to,v,half,color,alpha){
+ // 遠くでも途切れない帯。
+ const a=[],b=[];for(let d=from;;d=min(to,d+STEP)){const p=seen(place(list,d,v+half)),q=seen(place(list,d,v-half));if(p[2]>NEAR&&q[2]>NEAR){a.push(p);b.push(q)}if(d>=to)break}
+ if(a.length<2)return;c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();for(const p of a)c.lineTo(p[0],p[1]);for(const p of b.reverse())c.lineTo(p[0],p[1]);c.fill()
+}
+function motif(list,design,j,cell,from,to){
+ const o=j?-1:1,origin=cell*.15,mid=seen(place(list,clamp(origin+.075,from,to),o));if(mid[2]<-.1)return;
+ const unitPx=W.view.f*w/max(mid[2],.05),detail=clamp((unitPx*HW-1.7)/2.2);if(detail<=0)return;
+ for(const q of design.parts[j][((cell%design.n)+design.n)%design.n]){
+  c.beginPath();let on=false,z=1e9,any=false,sum=0,n=0;
+  for(const [u,v] of q.pts){
+   const d=origin+u*w;if(d>to||d<from){on=false;if(q.width)continue;}
+   const p=seen(place(list,clamp(d,from,to),o+v));if(p[2]<NEAR){if(!q.width){any=false;break}on=false;continue}
+   if(on)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);on=true;any=true;sum+=p[2];n++
+  }
+  if(!any)continue;c.globalAlpha=q.a*detail;
+  if(q.width){c.strokeStyle=q.c;c.lineWidth=max(.7,q.width*w*W.view.f/(sum/n));c.stroke()}else{c.fillStyle=q.c;c.fill()}
+ }
+}
+function rungs(list,from,to,alpha){
+ for(let n=ceil(from/.15);n*.15<=to;n++){
+  const d=n*.15,a=seen(place(list,d,.68)),b=seen(place(list,d,-.68));if(min(a[2],b[2])<NEAR)continue;
+  const i=clamp(floor((d-list[0].d)/STEP),0,list.length-1),gold=list[i].straight;
+  c.globalAlpha=alpha*clamp((4.6-a[2])/1.6)*(gold?.92:.4);if(c.globalAlpha<.01)continue;
+  c.strokeStyle=gold?'#f7c95f':'#cfe9e6';c.lineWidth=clamp((gold?.06:.04)*w*W.view.f/a[2],.8,9);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()
+ }
+}
+function ground(){
+ const G=.6,q=W.view,cx=round(pos.x/G),cy=round(pos.y/G),n=11;c.strokeStyle='#2a7f86';c.lineWidth=1;
+ for(const axis of [0,1])for(let i=-n;i<=n;i++){
+  c.beginPath();let on=false,far=0;
+  for(let k=-n*2;k<=n*2;k++){const u=(axis?cx:cy)*G+i*G,t=(axis?cy:cx)*G+k*G/2,p=seen(axis?[u,t,0]:[t,u,0]);if(p[2]<NEAR){on=false;continue}on?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);on=true}
+  c.globalAlpha=.34*(1-abs(i)/(n+1));c.stroke()
+ }
+}
+function sky(hy){
+ const g=c.createLinearGradient(0,0,0,444);g.addColorStop(0,'#07121d');g.addColorStop(clamp(hy/444),'#0e3340');g.addColorStop(clamp(hy/444+.05),'#081f29');g.addColorStop(1,'#050f16');
+ c.globalAlpha=1;c.fillStyle=g;c.fillRect(-900,0,2400,444);
+ c.fillStyle='#e9f6ff';for(let i=0;i<70;i++){const a=((i*2.399+cam.h)%TAU+TAU)%TAU-PI,x=300+a*330,y=hy-6-((i*67)%101)/101*hy;c.globalAlpha=.25+.5*((i*37)%10)/10;c.fillRect(x,y,1.4,1.4)}
+}
+function facingLens(){
+ const f={p:[pos.x,pos.y,0],T:[cos(pos.h),sin(pos.h),0],side:[-sin(pos.h),cos(pos.h),0],N:[0,0,1]};
+ onboardCar(c,{f})
+}
+function draw(){
+ const k=size[1]/444,d=pos.d,design=old?present:designs[pick],run=trail.concat(pos);
+ c.setTransform(dpr*k,0,0,dpr*k,dpr*(size[0]/2-300*k),0);c.lineCap='round';c.lineJoin='round';
+ sky(clamp(222-W.view.f*Math.tan(asin(-W.view.Z[2])),-60,440));
+ ground();
+ const next=ahead(),end=next[next.length-1].d,start=run[0].d;
+ rungs(next,d,end,.42);for(const j of [0,1])strip(next,d,end,j?-1:1,.03,design.base[j],.36);
+ rungs(run,start,d,1);
+ for(const j of [0,1])strip(run,start,d,j?-1:1,old?.045:HW,design.base[j],old?1:.17);
+ if(!old){
+  // 遠くでは模様を畳み、色の帯だけにする。
+  for(const j of [0,1]){const z=q=>seen(place(run,q,0))[2],limit=W.view.f*w*HW/3.2;let a=null;for(let q=start;q<d;q+=.15)if(z(q)>limit){a??=q}else if(a!==null){strip(run,a,q,j?-1:1,HW*.7,design.base[j],.85);a=null}}
+  for(let n=floor(start/.15)+1;n*.15<=d;n++)for(const j of [0,1])motif(run,design,j,n,start,d)
+ }
+ c.globalAlpha=1;[model,showOld]=[designs[pick].car[1]?designs[pick].car[0]*3:designs[pick].car[0],!!designs[pick].car[1]];
+ facingLens()
+}
+function fit(){const r=$('stage').getBoundingClientRect();dpr=min(2,devicePixelRatio||1);if(size[0]!==r.width||size[1]!==r.height){size=[r.width,r.height];view.width=round(r.width*dpr);view.height=round(r.height*dpr)}}
+function steer(){const k=kappa(),v=+$('speed').value;speeds=[v*(1-k*w),v*(1+k*w)]}
+let dirty=true;
+function tick(now){
+ const dt=min(.05,(now-last)/1000);last=now;
+ if(!document.hidden&&!sleeping&&(play||dirty||abs((cam.m??0)-mode)>.002)){
+  steer();if(play)travel($('speed').value/100*dt);
+  aim(reduce?0:dt);draw();dirty=false
+ }
+ requestAnimationFrame(tick)
+}
+// 札: 車を後ろ上から、その下に轍を真上から。上が進む向き、左が左の輪。
+function card(cv,d){
+ const g=cv.getContext('2d'),r=2;cv.width=220;cv.height=400;g.setTransform(r,0,0,r,0,0);
+ const u=33,cx=55,top=83;g.lineCap=g.lineJoin='round';
+ for(let n=0;n<2;n++){g.strokeStyle='#f7c95f';g.globalAlpha=.75;g.lineWidth=1.4;const y=top+n*CELL*u+3;g.beginPath();g.moveTo(cx-u*.66,y);g.lineTo(cx+u*.66,y);g.stroke()}
+ for(const j of [0,1])for(let k=0;k<2;k++)for(const q of d.parts[j][(1-k+4)%d.n]){
+  g.globalAlpha=q.a;g.beginPath();for(const [a,v] of q.pts)g.lineTo(cx+(j?1:-1)*u-v*u,top+3+(k*CELL+CELL-a)*u);
+  if(q.width){g.strokeStyle=q.c;g.lineWidth=max(.8,q.width*u);g.stroke()}else{g.fillStyle=q.c;g.fill()}
+ }
+ g.globalAlpha=1;
+ const b=.42,a=PI/2-.16,T=[cos(a),-sin(a)*sin(b),-sin(a)*cos(b)],Q=[-sin(a),-cos(a)*sin(b),-cos(a)*cos(b)],N=[0,-cos(b),sin(b)];
+ [model,showOld]=[d.car[1]?d.car[0]*3:d.car[0],!!d.car[1]];racer({T,L:Q,N,p:[cx,77],g:u*.72,dist:[.05,.05],link:true,pen:g})
+}
+function choose(i,move){
+ pick=i;const d=designs[i];$('name').textContent=d.name;$('l').textContent=d.left;$('r').textContent=d.right;$('lc').style.background=d.base[0];$('rc').style.background=d.base[1];
+ [...$('cars').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+ if(move)$('cars').scrollTo({left:$('cars').children[i].offsetLeft-$('cars').clientWidth/2+62,behavior:reduce?'auto':'smooth'});
+ dirty=true
+}
+designs.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<canvas aria-hidden="true"></canvas><span>'+d.name.replace('（','<br>（')+'</span>';b.onclick=()=>choose(i,true);$('cars').append(b);card(b.firstChild,d)});
+$('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=+b.dataset.v;for(const q of $('views').children)q.setAttribute('aria-pressed',String(q===b));dirty=true};
+$('old').onclick=()=>{old=!old;$('old').setAttribute('aria-pressed',String(old));dirty=true};
+$('run').onclick=()=>{play=!play;$('run').textContent=play?'停止':'走る'};if(!play)$('run').textContent='走る';
+$('steer').oninput=$('speed').oninput=()=>dirty=true;
+new ResizeObserver(()=>{fit();dirty=true}).observe($('stage'));
+new IntersectionObserver(l=>sleeping=!l[0].isIntersecting).observe($('stage'));
+// 選んだ車を見せる前に、少しだけ道をつけておく。
+trail.push(pos);steer();travel(9);
+fit();choose(0);requestAnimationFrame(t=>{last=t;tick(t)});
+
+})();
+</script></body></html>
