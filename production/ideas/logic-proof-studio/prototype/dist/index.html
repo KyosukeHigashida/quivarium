@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d202d"><title>証明の工房｜消えた証明 · Quivarium</title>
+<link rel="stylesheet" href="studio.css"></head>
+<body><main>
+<header><div class="brand"><svg width="29" height="25" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="12" r="9"/><path d="M10 12Q18 23 30 22M18 6Q25 5 29 13Q23 18 18 17"/></svg>Quivarium</div><button class="reset" id="reset"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>最初から</button></header>
+<section>
+<div class="copy"><h1>証明の工房</h1>
+<p id="hint" aria-live="polite">金のつまみを下の輪へ。<br>タップでもつながります。</p></div>
+<div id="board">
+<svg id="art" viewBox="0 0 350 342" role="img" aria-label="丸と三角を一組にする連言の証明">
+<defs>
+<pattern id="paper" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="5" cy="6" r=".8" fill="#b7d1da" opacity=".22"/></pattern>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#284654"/><stop offset="1" stop-color="#152f3d"/></linearGradient>
+<linearGradient id="gold" x2=".45" y2="1"><stop stop-color="#fff1b5"/><stop offset="1" stop-color="#d09943"/></linearGradient>
+<linearGradient id="ceramic" x2=".12" y2="1"><stop stop-color="#fffbeb"/><stop offset="1" stop-color="#e4dac0"/></linearGradient>
+<g id="pair"><path d="M-28 -12h-5v24h5M28 -12h5v24h-5" fill="none" stroke="currentColor" stroke-width="2"/><circle r="8" cx="-13" fill="#30998f"/><path d="M12 -10l10 18H2z" fill="#df684a"/></g>
+<g id="bolt"><circle r="3.5" fill="#122731" stroke="#64818a"/><path d="M-2 1l4 -2" stroke="#88a2a4"/></g>
+</defs>
+<rect width="350" height="342" fill="url(#paper)"/>
+<g fill="none" stroke="#638492" opacity=".6"><path d="M9 23V10h13M328 10h13v13M9 319v13h13M328 332h13v-13"/></g>
+<g stroke="#071723" stroke-width="3" fill="url(#ceramic)">
+<rect x="32" y="15" width="76" height="53" rx="24"/><rect x="242" y="15" width="76" height="53" rx="24"/>
+<rect x="118" y="276" width="114" height="55" rx="25"/></g>
+<circle cx="70" cy="41" r="13" fill="#30998f"/><path d="M280 25l16 27h-32z" fill="#df684a"/>
+<use href="#pair" x="175" y="304" color="#254351"/>
+<rect x="91" y="132" width="168" height="71" rx="21" fill="#071723"/>
+<rect x="91" y="128" width="168" height="70" rx="21" fill="url(#metal)" stroke="#77919a"/>
+<use href="#bolt" x="104" y="162"/><use href="#bolt" x="246" y="162"/>
+<use href="#pair" x="175" y="162" color="#f6eddb" id="joined"/>
+<g id="links"></g>
+</svg></div>
+<div class="panel">
+<div class="versions" role="group" aria-label="同じ証明の保存結果">
+<button id="old" disabled>旧版 <b>2本</b></button><button id="fixed" disabled>修正版 <b>2本</b></button>
+</div>
+<button id="compare">別タブで「自由制作」を開く</button>
+<p class="foot">2つのタブを再現した実験です。<br>実際の下書きには触れません。</p>
+</div></section>
+</main><script type="module" src="studio.js"></script></body></html>

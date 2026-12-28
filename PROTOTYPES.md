@@ -83,3 +83,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 [曲面宇宙版と試験手順](https://github.com/KyosukeHigashida/quivarium/tree/codex/wheel-cockpit-seat/production/ideas/wheel-cockpit/atlas/) は専用ブランチ `codex/wheel-cockpit-seat` の `production/ideas/wheel-cockpit/atlas/` にあります。確認版は [`2ee8afa`](https://github.com/KyosukeHigashida/quivarium/commit/2ee8afa69baebc62900e0edf68cee9150d11ed9c)。Claude で並行作業する際はこの版から分岐してください。元の `focus/` と `prototype/` はそのまま残しています。
 
 [実行ファイル](https://github.com/KyosukeHigashida/quivarium/blob/codex/wheel-cockpit-seat/production/ideas/wheel-cockpit/atlas/dist/index.html) は単体で起動できます。画面上の星のボタンで宇宙を切り替えます。射影平面の轍は `?world=rp`、双曲山脈は `?world=hills` で直接開けます。
+
+## 証明の工房・消えた証明（2026-12-28）
+
+[比較版 v1.0 と試験](production/ideas/logic-proof-studio/prototype/)。配信ディレクトリは [dist/](production/ideas/logic-proof-studio/prototype/dist/)。金のつまみを下の輪へ運び、別タブで「自由制作」を開く。旧版と修正版で再読込後の3本の紐を比較。元版 `117bec4`、本体の保存修正は [#237](https://github.com/KyosukeHigashida/quivarium/pull/237)（`dd03351`）。比較版は独立した試作で本番対象外。

@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><pre></pre><script type=module>
+const log=s=>document.querySelector('pre').textContent+=s+'\n'
+window.onunhandledrejection=e=>log(e.reason.stack)
+for(let version of ['dist/index'])for(let width of [375,390,1280]){
+let f=document.createElement('iframe'); f.width=width; f.height=width===375?812:width===390?844:900;f.src=version+'.html';document.body.append(f);await new Promise(r=>f.onload=r)
+const doc=f.contentDocument,w=f.contentWindow,el=id=>doc.getElementById(id)
+const hand=doc.querySelectorAll('.handle')[2],box=hand.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2,dy=78*el('art').getBoundingClientRect().width/350
+function hit(type,delta=0){hand.dispatchEvent(new w.PointerEvent(type,{isPrimary:true,bubbles:true,clientX:x,clientY:y+delta,pointerId:17,pointerType:'touch'}))}
+const assert=(ok,msg)=>{if(!ok)throw Error(msg+' '+width)}
+hand.setPointerCapture=()=>{}
+let ts=[],bottom=el('compare').getBoundingClientRect().bottom
+for(let i=0;i<100;i++){
+  el('reset').click()
+  hit('pointerdown');hit('pointermove',dy/2);hit(i%2?'pointercancel':'lostpointercapture');assert(el('fixed').textContent.includes('2本'),'cancel')
+  hit('pointerdown');hit('pointermove',dy/2);hit('pointerup',-dy);assert(el('fixed').textContent.includes('2本'),'release')
+  let t=performance.now()
+  hit('pointerdown');hit('pointermove',dy/2);hit('pointerup',dy)
+  ts.push(performance.now()-t)
+  assert(el('fixed').textContent.includes('3本'),'drag '+dy)
+  el('compare').click();el('old').click();assert(el('old').textContent.includes('0本'),'old')
+  el('fixed').click();assert(el('fixed').textContent.includes('3本'),'fixed')
+  assert(doc.querySelectorAll('#knob2').length===1,'double')
+  assert(Math.abs(el('compare').getBoundingClientRect().bottom-bottom)<1,'shift')
+}
+log(version+' '+width+'×'+w.innerHeight+' 100 ok y='+w.scrollY+' width='+doc.documentElement.scrollWidth+' bottom='+bottom.toFixed(1)+' drag p95 (ms) '+ts.sort((a,b)=>a-b)[94].toFixed(1))
+f.remove()
+}
+log('done')
+</script>
