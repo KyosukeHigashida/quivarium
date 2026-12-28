@@ -291,7 +291,6 @@ body{container-type:inline-size;overflow-x:clip}
 .ghead{display:flex;align-items:center;gap:18px;min-height:44px}
 .ghead>b{font-size:20px;font-weight:500;letter-spacing:.06em}
 .ghead p{flex:1;font-size:14px;line-height:1.5;color:var(--dim)}
-#listAll{font-size:13px;color:var(--a);white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
 #shut{width:44px;display:grid;place-items:center;margin-right:-12px}
 #bays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 .bay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start}
@@ -463,7 +462,7 @@ main[data-seat=in] #helmBox{width:min(100%,144px)}main[data-seat=in] #cluster{wi
 main[data-seat=in] #dial{background:radial-gradient(circle at 50% 54.3%,#0b2128b8 0 47%,#5b8088 47.6% 49.4%,#0b212800 50%)}
 main[data-seat=in] #run #deck :is(.odo,.cap){text-shadow:0 1px 3px #000}
 #wild .strings{display:block}main[data-view=in] #views{display:none}
-main[data-rest] #toBrane,main:not([data-rest]) #again{display:none}
+main[data-rest] #dial :is(.needle,#v0,#v1){opacity:.38}#dial :is(.needle,#v0,#v1){transition:opacity .25s}main[data-rest] #toBrane,main:not([data-rest]) #again{display:none}
 #run :is(#toBrane,#play,#again,#look){width:100%;min-height:44px;border-radius:99px;font-size:14.5px;font-weight:600;text-align:center;padding:4px 6px;white-space:nowrap;box-shadow:0 2px 9px #0007}
 #run :is(#toBrane,#again){background:#f0bd55;color:#142f37}#run :is(#toBrane,#again):hover{background:#f8d07a;color:#142f37}#run #toBrane:disabled{background:#33505acc;color:#b9c9c6}
 #run #play{background:#dfe8e0;color:#142f37}#run #play:hover{background:#fff}#run #look{background:#fffef9;color:#142f37}#run #look:hover{background:#ffe7ae}
@@ -477,7 +476,7 @@ main[data-seat=in] #run :is(#mirrorBar,#seatBtn):hover{background:#1d4650}
 main[data-view=in] #run #seatBtn,main[data-view=out] #run #mirrorBar{display:none!important}main[data-view=out] #run #seatBtn{display:flex}
 main[data-view=out] #run #views{position:absolute;z-index:4;right:10px;bottom:calc(100svh - 112px);width:max-content}
 #place,#straight,#passed{position:absolute;z-index:3;pointer-events:none}
-#hint{position:absolute;z-index:3;pointer-events:none;left:50%;top:142px;transform:translateX(-50%);width:max-content;max-width:88%;padding:9px 20px;border-radius:12px;background:#0b2128dd;color:#f7ebd0;font-size:15px;line-height:1.6;text-align:center;transition:opacity .5s}#hint span{white-space:nowrap}#hint[data-off],#passed[data-on]~#hint,main[data-view=out] #hint{opacity:0}
+#hint{position:absolute;z-index:3;pointer-events:none;left:50%;top:142px;transform:translateX(-50%);width:max-content;max-width:88%;padding:9px 20px;border-radius:12px;background:#0b2128dd;color:#f7ebd0;font-size:15px;line-height:1.6;text-align:center;transition:opacity .5s}#hint span{white-space:nowrap}#hint[data-off],#passed[data-on]~#hint,main[data-view=out] #hint{opacity:0}main[data-view=out] #hint{transition:none}
 #run :is(#cab,#land){transition:transform .28s ease-out}#run.choosing :is(#cab,#land){transform:translateY(calc(-1*var(--lift,0px)))}
 #place{left:16px;top:70px;color:#e4f6ef;font-size:13px;text-shadow:0 1px 4px #000}
 #straight{left:10px;top:96px;min-width:6.2em;padding:5px 14px;border-radius:99px;background:#0b2128b0;color:#c2d1cd;font-size:14px;line-height:1.5;text-align:center;font-variant-numeric:tabular-nums}
@@ -612,7 +611,7 @@ main[data-surface] #run #passed{pointer-events:none}
 /* 解説のポップと、下の解説。運転席と同じ夜の色にそろえる。 */
 #sheet,#atlantic,main #gloveBody{--paper:#0c1c29;--ink:#f3e6c8;--dim:#b9cccc;--line:#4a5a5c;--a:#f0cf90;--b:#ff9d78;--g:#ffd27c;--white:#0c1c29}
 #sheet{inset:0;margin:auto;width:min(94vw,540px);height:fit-content;max-height:92svh;padding:20px 22px 24px;border-radius:26px;border:1px solid #c49b60a8;background:radial-gradient(ellipse at 80% 5%,#1d3b4563,transparent 70%),linear-gradient(135deg,#101f2d,#061219);color:#f7ebd0;box-shadow:0 0 0 100vmax #010811c9,inset 0 0 0 4px #07151e,inset 0 0 0 5px #dcb47730;font-size:15px}
-#sheet .top>div{flex:1}#sheet .name{margin:0 0 8px;font-size:17px;color:#f0cf90}
+:is(#sheet .top,#atlantic header)>div{flex:1}:is(#sheet,#atlantic) .name{margin:0 0 8px;font-size:17px;color:#f0cf90}
 /* 題名。最初の一言の上と、解説の先頭に出す。 */
 .name{display:block;font:500 25px/1.5 'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP',serif;letter-spacing:.16em;color:#ffe3ad}.name rt{font-size:.36em;letter-spacing:.1em;color:#d9c39a}.name small{display:block;font-size:12px;line-height:1.6;letter-spacing:.24em;color:#d9c39a}#hint .name{margin:0 0 7px;text-indent:.16em}
 #sheet[hidden]{display:none}#sheet .top{border-bottom:1px solid #b3986d60;padding-bottom:10px;margin-bottom:12px}#sheet h2{font:500 21px/1.4 'Hiragino Mincho ProN','Yu Mincho',serif;letter-spacing:.07em;color:#f5dfb7}
@@ -676,7 +675,7 @@ main[data-surface] #run #passed{pointer-events:none}
  <div id="sheetMore"></div>
 </section>
 <section id="garage" aria-label="車を選ぶ" hidden>
- <div class="ghead"><b class="serif">車庫</b><p id="theme"></p><button id="listAll" type="button">並べて眺める</button><button id="shut" type="button" aria-label="車庫を閉じる"><svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true"><path d="m2 2 14 14M16 2 2 16"/></svg></button></div>
+ <div class="ghead"><b class="serif">車庫</b><p id="theme"></p><button id="shut" type="button" aria-label="車庫を閉じる"><svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true"><path d="m2 2 14 14M16 2 2 16"/></svg></button></div>
  <div id="bays"></div>
 </section>
 </section></main>
@@ -4024,7 +4023,7 @@ cab.append(bulk,glass);
 for(const [b,id] of [[mirrorBar,'mirrorBar'],[seatBtn,'seatBtn']]){b.type='button';b.id=id}
 mirrorBar.textContent='外から見る';seatBtn.textContent='運転席に座る';
 land.before(cab);art.after(mirrorBar,seatBtn);
-seatBtn.insertAdjacentHTML('afterend','<span id="place" aria-hidden="true"></span><span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><span id="hint"><b class="name"><ruby>天翔<rt>あまか</rt></ruby>ける<ruby>轍<rt>わだち</rt></ruby><small>九つの宇宙の幾何</small></b>輪を回すと曲がる。手を離すと、<span>まっすぐ走る。</span></span><button id="look" type="button" aria-haspopup="dialog">解説</button>');
+seatBtn.insertAdjacentHTML('afterend','<span id="place" aria-hidden="true"></span><span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><span id="hint"><b class="name"><ruby>天翔<rt>あまか</rt></ruby>ける<ruby>轍<rt>わだち</rt></ruby><small>九つの宇宙の幾何</small></b>ハンドルを回すと曲がる。手を離すと、<span>まっすぐ走る。</span></span><button id="look" type="button" aria-haspopup="dialog">解説</button>');
 // 「どこを見る？」。開いているあいだ車は止まり、閉じると続きを走る。
 const HERE={
  sheet:'<b>くぼみのそばで、手を離してみる。</b>はしごの左右はそろったまま、行き先だけが変わっていきます。曲がっているのは、車ではなく地面です。',
@@ -4049,7 +4048,7 @@ function tryLadder(x){
  set('bendWord',!x?'左右の間隔は同じ。まっすぐ。':x>0?'左の間隔が広い。右へ曲がっている。':'右の間隔が広い。左へ曲がっている。')
 }
 // 最初の一言。運転に触れるか、少し走ると消える。
-const hush=()=>{$('hint').dataset.off=''};setTimeout(hush,8000);$('deck').addEventListener('pointerdown',hush);$('deck').addEventListener('keydown',hush);
+const hush=()=>{$('hint').dataset.off=''};setTimeout(hush,8000);$('deck').addEventListener('pointerdown',hush);$('deck').addEventListener('keydown',hush);$('run').addEventListener('click',hush);
 $('look').onclick=()=>openLook(true);document.addEventListener('pointerdown',e=>{if(!$('sheet').hidden&&!e.target.closest('#sheet')){e.preventDefault();openLook(false)}});$('shutLook').onclick=()=>openLook(false);
 $('tryBend').oninput=e=>{const v=+e.target.value;tryLadder(abs(v)<6?0:v/100)};
 window.addEventListener('keydown',e=>{if(e.key==='Escape')openLook(false)});
@@ -4058,7 +4057,7 @@ glove.hidden=true;glove.innerHTML='<div id="gloveBody"></div>';
 // 計器の見方。解説の中に置く。
 const manual=[
  ['針','青緑の針は左の車輪、朱色の針は右の車輪の速さ。二本の開きが、曲がりの強さになる。まっすぐ走ると重なって、金色の一本になる。'],
- ['数字','文字盤の下の数字は、いまの速さ。左が左の車輪、右が右の車輪で、一秒に何メートル進むかを表す。'],
+ ['数字','文字盤の下の数字は、いまの速さ。止まっている間は薄くなり、次に走り出すときの速さを示す。左が左の車輪、右が右の車輪で、一秒に何メートル進むかを表す。'],
  ['距離計','走り出してから、それぞれの車輪が転がった長さ。曲がると、外側の車輪だけが余計に進む。'],
  ['ハンドル','輪をつかんで回す。外側の車輪が速くなり、反対側が遅くなる。手を離すと、左右の速さがそろう。'],
  ['アクセル','上へ押した深さで止まり、その速さで走り続ける。下へ戻すと止まる。'],
@@ -4286,7 +4285,7 @@ function wildTick(dt,ms){
 function cosmoNotes(on){
  $('notes').hidden=on;const el=$('cosmo');el.hidden=!on;if(!on||el.childElementCount)return;
  const a=(u,t)=>'<a href="'+u+'">'+t+'</a>';
- el.innerHTML=more(['まっすぐ走ったのに、別の宇宙にいる','紙に描かれた人には「上」がない。それと同じで、膜の上を走る車にも、膜から離れる向きはない。だから車は、地面が曲がっていることに気づかない。左右の車輪を同じだけ回して、まっすぐ進む。それでも地面のほうが曲がっているので、行き先は変わり、気がつくと頭の上にあったもう一枚の宇宙を走っている。'],'<h3 class="where">面に描いた宇宙</h3><p>ここで走る膜は、私たちの立体の宇宙を、次元を一つ減らして面に描いた模型。私たちの宇宙は大きな空間に浮かぶ一枚の膜かもしれない、と考える物理学者がいる。その考えでは、本当の膜は面ではなく立体の広がりを持ち、二枚の膜のあいだは、私たちには見えないもう一つの向きになる。まだ誰も見たことはなく、ここでは二つをつなぐ道を想像して、車で走れるようにした。</p><h3 class="where">どこまでが、いまの学説か</h3><div class="shelf">'+
+ el.innerHTML=more(['まっすぐ走ったのに、別の宇宙にいる','紙に描かれた人には「上」がない。それと同じで、膜の上を走る車にも、膜から離れる向きはない。左右の車輪を同じだけ回して、まっすぐ進む。ハンドルも車輪の速さも変わらないので、乗っている人には、道が曲がったとは感じられない。それでも地面のほうが曲がっているので、行き先は変わり、気がつくと頭の上にあったもう一枚の宇宙を走っている。'],'<h3 class="where">面に描いた宇宙</h3><p>ここで走る膜は、私たちの立体の宇宙を、次元を一つ減らして面に描いた模型。私たちの宇宙は大きな空間に浮かぶ一枚の膜かもしれない、と考える物理学者がいる。その考えでは、本当の膜は面ではなく立体の広がりを持ち、二枚の膜のあいだは、私たちには見えないもう一つの向きになる。まだ誰も見たことはなく、ここでは二つをつなぐ道を想像して、車で走れるようにした。</p><p>膜の外へ出なくても、地面の曲がりを知る方法はある。まっすぐ走る二台を並べて出し、間隔の変わり方を測ればいい。平らな地面なら、開き方はいつも一定。球面なら、開いたあとで縮み、双曲山脈なら、どんどん速く開いていく。</p><h3 class="where">どこまでが、いまの学説か</h3><div class="shelf">'+
  '<section><h3>観測されている</h3><p><b>ブラックホールと重力レンズ</b>　重い天体のまわりで光が曲がる。この画面でも、穴や口のまわりで星の像が弧に引き伸ばされる。曲がり方は簡単な式による見立て。</p><p><b>重力波</b>　時空の伸び縮みが波になって伝わる。ワームホールが開くときと切れるときに、膜の上を広がる波として描いた。実際の揺れは途方もなく小さく、ここでは大きく誇張している。</p></section>'+
  '<section><h3>理論にはあるが、見つかっていない</h3><p><b>膜宇宙</b>　物質は膜の上に閉じ込められ、重力は膜の外にも伝わるという模型。弦理論では、端のある弦は膜に付き、輪になった閉じた弦は膜から離れて動ける。画面では、膜の上で揺れる桃色の小さな弧が端のある弦、膜のあいだを漂う金色の輪が閉じた弦。'+a('https://link.springer.com/article/10.12942/lrr-2010-5','膜宇宙の総説')+'</p><p><b>通り抜けられるワームホール</b>　膜宇宙の一種である模型では、人が通れるワームホールがありうるという論文がある。'+a('https://arxiv.org/abs/2008.06618v2','論文')+'　また、膜と反対の性質をもつ膜とを、弦の電荷を帯びたワームホールが結ぶ形も調べられている。'+a('https://arxiv.org/pdf/1012.1494','論文')+'</p><p><b>底の見えない穴</b>　ブラックホールには、光も戻れなくなる境目があり、地平面と呼ぶ。電気を限界までため込んだ穴では、そこへ続く道が限りなく長くなる。限界に近い二つの穴の道をつなぎ、通り抜けられるようにした、理論の上での答えがある。'+a('https://arxiv.org/abs/1807.04726v2','論文')+'　ワームホールは、外から見るかぎりブラックホールとほとんど見分けがつかないかもしれない、という研究もある。'+a('https://ar5iv.arxiv.org/html/0704.2667','論文')+'　どちらも、実物は見つかっていない。</p><p><b>ホワイトホール</b>　重力の理論の式には現れるが、星がつぶれてできる穴には伴わない。作る仕組みが知られておらず、できても不安定とされ、確かな観測もない。重力とミクロの世界の法則を合わせる研究には、小さなブラックホールが最後にホワイトホールへ移るという仮説がある。そのため、ふだんは消してあり、「仮説を灯す」と小さな穴が裏返る。'+a('https://en.wikipedia.org/wiki/White_hole','概説')+'</p></section>'+
  '<section><h3>この作品の想像</h3><p><b>ブラックホールの底が、となりの膜へ抜けること。</b>ここはフィクション。長い喉どうしをつなぐ理論の解を手本に、行き先を別の膜にした。車で通れる太さや、深さ 1600 m という長さも、この作品で決めた。ふつうのブラックホールは、地平面を越えると引き返せず、別の宇宙へ出られるという証拠もない。</p><p>閉じた弦が膜を渡った跡が太くなり、車の通れるワームホールになるところ。弦が二枚の膜の間を渡ると、その跡は筒の形を描く。そこから着想した。</p><p>生まれては消える間隔、膜の間の近さ、切れるときに弦の輪が二つ飛び出すことも想像。車にかかる重力は扱わず、空間の形だけを走っている。</p></section></div>'+
@@ -4611,9 +4610,6 @@ for(const [id,d] of [['prevCar',-1],['nextCar',1]])$(id).onclick=()=>{
 function entry(){
  const hash=location.hash.slice(1);
  const [place,code]=hash.split('-');
- if(place==='all'){
-  run.hidden=true;hall.hidden=false;sampleAll();window.scrollTo(0,lastY);return
- }
  const route=routes.indexOf(place);
  const changed=surfaceAtlas.url(place);
  let idx=objects.findIndex((_,i)=>num(i)===code);
@@ -4627,7 +4623,6 @@ function entry(){
  }
  choose(idx);syncPlace();window.scrollTo(0,0)
 }
-$('listAll').onclick=()=>{openGarage(false);location.hash='all'};
 
 // ==== 曲面宇宙の拡張 ====
 
@@ -4636,7 +4631,7 @@ const surfaceAtlas=(()=>{
  const {sinh,cosh,asinh,acosh,floor,ceil,log,tanh}=Math;
  const catalog=[
  ['flat','星の平原','くぼみの間を','二台の出発方向の差はほんの少し。走った距離に応じて、二台の間はどのくらい開くだろう。'],
- ['sphere','球面','星の裏へ','ハンドルから手を離して走り続ける。違う方角へ出た二台も、反対側の星で出会う。'],
+ ['sphere','球面','星の裏へ','ハンドルから手を離して走り続ける。違う方角へ出た二台も、星の反対側で出会う。'],
  ['torus','トーラス','空に浮かぶ道','空に見えるのは、この道の続き。少しだけハンドルを切って、輪の内側と外側を行き来してみよう。'],
  ['hills','双曲山脈','深いひだの間を','ひだを伸ばして、また寄せる。二台の離れ方、計器の針、轍の長さは変わるだろうか。'],
  ['rp','射影平面','半周の帰還','星の印を通り過ぎたら、手を離す。左の車輪が残した模様は、次に出会うときも左側にあるだろうか。'],
@@ -4664,7 +4659,7 @@ const surfaceAtlas=(()=>{
   '<h3 class="where">遠くへ行くほど、広くなる</h3><p>この地面は、どこを取っても馬の鞍のように反っている。レタスの葉の縁がひだになるのは、外へ行くほど面が余るから。ここでも、遠くへ行くほど場所が広くなり、二台の間はどんどん開く。</p><p>車はひだを斜めに越えていく。登っても下っても、はしごの横木はそろったまま。金色の線は山の折り目、青い線は谷の折り目で、折り目に沿う線はどれも空間の中でまっすぐ。ひだはゆっくりうねりながら車についてくる。曲げ方が変わるだけなので、走った長さや曲がり方は変わらない。</p>',
   '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 340 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。角度がわずかに α 違う二台の間隔は、およそ αL sinh(d/L)。ひだが車についてくるときは、距離を保つ変換で、車と轍を一緒に移している。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
  rp:['半周で帰ると、左右が入れ替わる',
-  '星を半周しただけで、出発した場所に戻ってくる宇宙。しかも、左右が入れ替わっている。出発のときに左の車輪がつけた模様を、今度は右の車輪が踏む。「出発」の門も、裏返しの文字で待っている。車は一度も曲がっていない。',
+  '星を半周しただけで、出発した場所に戻ってくる宇宙。しかも、左右が入れ替わっている。出発のときに左の車輪がつけた模様を、今度は右の車輪が踏む。「出発」の門も、裏返しの文字で待っている。車は一度も曲がっていない。球では半周、この宇宙では、これで一周になる。',
   '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p><h3 class="where">レールは交わらず、影は交わる</h3><p>ジェットコースターのレールは、どこでも自分とぶつからない。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>ボーイ曲面の突き抜けも、これとよく似ている。もっと向きの多い空間に置けば、面は自分とぶつからない。それを三次元に落とした影が、この形になる。クラインの壺は、四次元からの影。ボーイ曲面は、五次元からの影になる。貼り合わせた宇宙そのものは四次元に収まるのに、そこからの影は、この形にはならない。</p>',
   '<p>半径 500 m の球で、点 p と −p を同じ点とみなした面を射影平面という。πR ≈ 1571 m 進むと p は −p に着く。この二点を重ねると、前向きの矢印は出発時と一致し、横向きの矢印は反対になる。車は球の上で連続に計算し、向かい合う点の轍も重ねて描く。貼り合わせた形はボーイ曲面で、途中の形は、球とボーイ曲面の対応する点を直線で結んで作った。中からの眺めは、左右の車輪の間隔が一定に見えるように拡大している。見かけの長さは走った距離と異なる。</p><p>射影平面も、四次元の中になら交わりなしで置ける。ただし、それを三次元に落としても、ボーイ曲面にはならない。ボーイ曲面の交わりの線は、もとの面では一本につながった輪で、半周すると、重なっている相手の点に移る。四つめの座標で片方を高くしておいても、半周する間に高低が入れ替わり、途中のどこかで必ず同じ高さになる。座標をもう一つ足した五次元なら、同じ所を通らずに入れ替われる。</p>'],
  klein:['帰り道によって、左右が変わる',
@@ -4678,7 +4673,7 @@ const surfaceAtlas=(()=>{
  twin:['筒を足すたび、穴が増える',
   '大きな浮き輪の中に、細い浮き輪が入っている。三本の筒が、足元の地面と頭上の地面をつなぐ。格子が曲がり込んでいる所へ進むと、もう一方の地面に出る。「口を結ぶ」で、前方に新しい筒を開くこともできる。',
   '<h3 class="where">穴の数を数える</h3><p>面を伸び縮みさせても、穴の数は変わらない。ドーナツの穴は一つ。二つのドーナツを筒一本でつなぐと、穴は二つ。そこから先は、筒を一本足すごとに一つずつ増える。はじめの三本では、穴が四つある宇宙になる。</p>',
-  '<p>二つのトーラスは大半径 920 m を共有し、管の半径は 520 m と 270 m。トーラスのオイラー標数は 0 で、筒を n 本つなぐと −2n。穴の数 g との関係 2 − 2g = −2n から g = n + 1。三本で 4、七本で 8 になる。筒の口は、輪になじむように近似して作っている。</p>']
+  '<p>二つのトーラスは大半径 920 m を共有し、管の半径は 520 m と 270 m。トーラスのオイラー標数は 0 で、筒を n 本つなぐと −2n。穴の数 g との関係 2 − 2g = −2n から g = n + 1。三本で 4、七本で 8 になる。数学で「二重トーラス」といえば、ふつうは穴が二つの面を指す。ここでは、二つのトーラスを入れ子にした形をそう呼んでいる。筒の口は、輪になじむように近似して作っている。</p>']
  };
  // ボタンの窓に出す、いま何を見るか。
  const watchFor={
@@ -5057,7 +5052,7 @@ const surfaceAtlas=(()=>{
   c.firstFlip=flip;
   if(!i){
    D.lap={flip,len:length,rows:c.tail.filter(t=>t.d>=a.d-length-1e-6).concat(a)};
-   if(D.autoBand){D.autoBand=false;const scene=D;queueMicrotask(()=>{if(D===scene&&!dialog.open)bandRoom()})}
+   if(D.autoBand){D.autoBand=false;if(helm.gas===1)go(D.before*TOP);const scene=D;queueMicrotask(()=>{if(D===scene&&!dialog.open)bandRoom()})}
    const msg=flip?'出発点へ。左右が入れ替わった':'出発点へ。左右は前のまま';
    arrive(duet&&key==='klein'?'二台が再会。片方だけ左右が逆に':msg)
   }
@@ -5085,7 +5080,7 @@ const surfaceAtlas=(()=>{
     c.flash=max(0,c.flash-d*.9)
    }
   }
-  if(duet&&key==='sphere'&&!D.met&&!D.diverted&&s.dist>=2.5*PI){D.met=true;arrive('反対側の星で、二台が再会')}
+  if(duet&&key==='sphere'&&!D.met&&!D.diverted&&s.dist>=2.5*PI){D.met=true;arrive('星の反対側で、二台が再会')}
   s.l+=l*dt*PACE/100;s.r+=r*dt*PACE/100;
   if(key==='hills'){
    if(abs(D.fold-D.goal)<.002)D.fold=D.goal;
@@ -6205,6 +6200,7 @@ const surfaceAtlas=(()=>{
   show(info()[1],'reading','<p class="atLead">'+watchFor[key]+'</p><p>足元のはしごは、横木が 15 m ごとに一本。<b>左右の間隔がそろっていれば、車はまっすぐ進んでいます。</b></p>'+
    (row?'<div class="buttons">'+row+'</div>':'')+(!paired()&&!D.link?'<p id="linkNote">弦を飛ばすと、行く手に光の輪が開きます。くぐると、離れた場所へ抜けます。</p>':'')+
    '<div id="atNotes"></div>');$('atNotes').append(guide,$('cosmo'));
+  const head=document.createElement('div'),h2=$('atTitle');h2.before(head);head.append($('sheet').querySelector('.name').cloneNode(true),h2);
   const box=dialog.querySelector('.buttons');if(!box)return;
   box.onclick=e=>{
    const a=e.target.dataset.do;if(!a)return;
@@ -6304,7 +6300,7 @@ const surfaceAtlas=(()=>{
    const u=key==='torus'?'穴の縁から出発し、ハンドルに触れずに一周します。':key==='klein'?'穴の縁をまっすぐ一周すると、轍をほどいて眺められます。':'手を離して出発点に戻るまで走ると、轍を帯にして見られます。';
    show('一周の轍','reading','<p class="atLead">'+u+'</p><div class="buttons">'+button('watch','一周して見る')+button('again','運転を続ける')+'</div>');
    dialog.querySelector('[data-do=watch]').onclick=()=>{
-    alternate=false;duet=false;restart(true);
+    const before=helm.gas;alternate=false;duet=false;restart(true);D.before=before;
     if(key==='torus'){s.cars[0].q.h=0;D.origin=s.cars[0].now=sample(s.cars[0].q,0);s.cars[0].tail=[D.origin];s.cars[0].home=D.origin;const q={...s.cars[0].q,probe:true};D.sign=sample(stride(q,1.05),1.05)}
     play=true;D.autoBand=true;go(TOP);dirty=true
    };
