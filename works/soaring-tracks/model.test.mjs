@@ -47,3 +47,23 @@ test('there are nine worlds, and only the closed roads have a lap', () => {
   assert.equal(Object.keys(worlds).length, 9);
   assert.deepEqual(Object.keys(worlds).filter(lap).sort(), ['klein', 'rp', 'sphere', 'torus']);
 });
+
+import { separationMeters, splitAngle } from './model.js';
+
+test('equal-distance launch measures intrinsic distance, including the antipode', () => {
+  for (const k of ['flat','sphere','hills']) assert.equal(separationMeters(k,0),0);
+  assert.ok(separationMeters('sphere',Math.PI*250)<1e-9);
+  const d=500;
+  assert.ok(separationMeters('sphere',d)<separationMeters('flat',d));
+  assert.ok(separationMeters('flat',d)<separationMeters('hills',d));
+  assert.ok(Math.abs(separationMeters('flat',d)-Math.hypot(d-d*Math.cos(splitAngle),d*Math.sin(splitAngle)))<1e-9);
+});
+
+test('hyperbolic law of cosines, long drives and overflow boundary', () => {
+  for (const d of [500,4000,4800,8000,8160,8161,8300,20000]) {
+    const expected=340*Math.acosh(1+(1-Math.cos(.105))*Math.sinh(d/340)**2);
+    assert.ok(Math.abs(separationMeters('hills',d)-expected)<1e-8);
+  }
+  assert.equal(Math.round(separationMeters('hills',8000)),13996);
+  assert.ok(Number.isFinite(separationMeters('hills',1e7)));
+});

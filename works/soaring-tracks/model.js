@@ -45,3 +45,15 @@ export function bottle(u, v) {
   const y = 16 * sin(a) + (a < PI ? r * sin(a) * cos(b) : 0);
   return [(x - .6) * .165, r * sin(b) * .165, (y - 1) * .165];
 }
+
+// 二台は同じ点から等速で出発。距離と半径は m。角度は rad。
+export const splitAngle = .105;
+export function separationMeters(world, d) {
+  const a = Math.sin(splitAngle / 2);
+  if (world === 'flat') return 2 * a * d;
+  if (world === 'sphere') return 500 * Math.asin(a * Math.abs(Math.sin(d / 250)));
+  if (world !== 'hills') throw new RangeError(world);
+  const t = d / 340;
+  // t > 24 では asinh(a sinh t) = t + log(a) が倍精度の丸め誤差内。
+  return 680 * (t > 24 ? t + Math.log(a) : Math.asinh(a * Math.sinh(t)));
+}

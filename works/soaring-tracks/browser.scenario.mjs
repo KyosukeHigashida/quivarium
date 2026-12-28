@@ -20,16 +20,22 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   await el('play').click();
   await stage.waitForFunction(was => document.getElementById('cluster').innerHTML !== was, still);
 
-  // The first explanation is one gentle window about the ladder.
+  // Start on the sphere. The comparison is available without opening the guide.
+  assert.equal(await el('land').getAttribute('data-place'), 'sphere');
+  await el('experiment').click();
+  await el('play').click();
+  await stage.waitForFunction(() => +document.querySelector('#land').dataset.travel > 1);
+  assert.match(await el('place').innerText(), /間隔/);
+  await el('experiment').click();
   await el('look').click();
-  assert(await el('sheet').isVisible());
-  await el('shutLook').click();
-  assert(await el('sheet').isHidden());
+  await frame.locator('#atlantic[open]').waitFor();
+  await el('atClose').click();
+  assert(await el('atlantic').isHidden());
 
   // No control leaves the stage, and none covers another.
   const controls = () => stage.evaluate(() => {
     const list = [...document.querySelectorAll('#run button')].filter(b => b.offsetParent && !b.closest('#sheet, #garage'))
-      .map(b => [b.id, b.getBoundingClientRect()]);
+      .map(b => [b.id || b.textContent.trim(), b.getBoundingClientRect()]);
     return {
       outside: list.filter(([, r]) => r.left < 0 || r.right > innerWidth + .5 || r.top < 0 || r.bottom > innerHeight + .5).map(([id]) => id),
       covering: list.flatMap(([a, r], i) => list.slice(i + 1).filter(([, q]) =>
@@ -67,6 +73,37 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   assert(await fits());
   await page.keyboard.press('Escape');
   await stage.waitForFunction(() => !document.getElementById('atlantic').open);
+  // Check both routes, then the three surfaces and the original membrane scene.
+  await el('seatBtn').click();
+  for (const key of ['klein','flat','hills','shell','twin','torus','branes']) {
+    await el('worldButton').click();
+    await frame.locator('[data-dest="' + key + '"]').click();
+    await stage.waitForFunction(k => k === 'branes' ? document.querySelector('#worldButton').innerText.includes('膜宇宙') : document.querySelector('#land').dataset.place === k, key);
+    assert.deepEqual(await controls(), { outside: [], covering: [] });
+    if (key === 'klein') {
+      await el('experiment').click();
+      assert.match(await el('place').innerText(), /管を一周/);
+    }
+    if (key === 'hills' || key === 'flat') {
+      if (key === 'flat') await el('play').click();
+      await el(key === 'flat' ? 'toBrane' : 'experiment').click();
+      await el('play').click();
+      await stage.waitForFunction(() => +document.querySelector('#land').dataset.travel > 3);
+      assert.match(await el('place').innerText(), /間隔/);
+    }
+    if (key === 'shell' || key === 'twin') {
+      await el('play').click();
+      await el('toBrane').click();
+      assert.equal(await frame.locator('.neckMap i').count(), key === 'shell' ? 2 : 3);
+      await el('atClose').click();
+    }
+    if (key === 'branes') {
+      await el('look').click();
+      assert(await el('sheet').isVisible());
+      await el('shutLook').click();
+      assert(await el('sheet').isHidden());
+    }
+  }
   const after = await box();
   before.forEach((v, i) => assert(Math.abs(v - after[i]) < 1));
   await checkBackground();
