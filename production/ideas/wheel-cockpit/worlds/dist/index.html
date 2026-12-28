@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f4ee">
-<title>まっすぐの行方</title>
-<meta name="claude:search" content="まっすぐの行方。二輪車で九つの宇宙を走る数学のインタラクティブ作品。星のくぼみ、球面、トーラス、双曲山脈、射影平面、クラインの壺、二重球面、二重トーラス、膜宇宙。測地線、曲率、左右の入れ替わり、ワームホール。">
+<title>天翔ける轍</title>
+<meta name="claude:search" content="天翔ける轍　九つの宇宙の幾何。二輪車で九つの宇宙を走る数学のインタラクティブ作品。星のくぼみ、球面、トーラス、双曲山脈、射影平面、クラインの壺、二重球面、二重トーラス、膜宇宙。測地線、曲率、左右の入れ替わり、ワームホール。">
 <style>
 :root{--paper:#f6f4ee;--ink:#142f37;--dim:#436267;--line:#c9cec5;--a:#005967;--b:#b63c1e;--g:#8c5816;--white:#fffef9}
 *{box-sizing:border-box}body{background:var(--paper);color:var(--ink);margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic", "Noto Sans CJK JP",sans-serif;font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
@@ -501,7 +501,7 @@ main[data-view=out] #run #views{position:absolute;z-index:4;right:10px;bottom:ca
  main[data-view] #run .stage aside{max-width:none;grid-template-columns:1fr 140px;gap:6px 16px;padding:0 8px max(8px,env(safe-area-inset-bottom));align-items:end}
  main[data-view] #run aside>#deck{grid-column:1;grid-row:1/4}main[data-view] #run #dash{grid-template-columns:104px 116px 1fr 54px;gap:10px}main[data-view] #run #gas{grid-column:4}
  main[data-view] #run aside>:is(#controls,#look,#travel){grid-column:2;justify-self:end;width:140px}
- #hint{top:66px;font-size:14px;padding:5px 14px}.bay button b{font-size:10.5px;letter-spacing:-.03em}
+ #hint{top:66px;font-size:14px;padding:5px 14px}#hint .name{font-size:20px;margin-bottom:2px}#hint .name small{font-size:11px}.bay button b{font-size:10.5px;letter-spacing:-.03em}
  main[data-view] #run aside>#look{grid-row:1}main[data-view] #run aside>#controls{grid-row:2}main[data-view] #run aside>#travel{grid-row:3}
 }
 #sheet .deeper{min-height:44px;color:#005967;font-weight:600;text-decoration:underline;text-underline-offset:4px}
@@ -612,6 +612,9 @@ main[data-surface] #run #passed{pointer-events:none}
 /* 解説のポップと、下の解説。運転席と同じ夜の色にそろえる。 */
 #sheet,#atlantic,main #gloveBody{--paper:#0c1c29;--ink:#f3e6c8;--dim:#b9cccc;--line:#4a5a5c;--a:#f0cf90;--b:#ff9d78;--g:#ffd27c;--white:#0c1c29}
 #sheet{inset:0;margin:auto;width:min(94vw,540px);height:fit-content;max-height:92svh;padding:20px 22px 24px;border-radius:26px;border:1px solid #c49b60a8;background:radial-gradient(ellipse at 80% 5%,#1d3b4563,transparent 70%),linear-gradient(135deg,#101f2d,#061219);color:#f7ebd0;box-shadow:0 0 0 100vmax #010811c9,inset 0 0 0 4px #07151e,inset 0 0 0 5px #dcb47730;font-size:15px}
+#sheet .top>div{flex:1}#sheet .name{margin:0 0 8px;font-size:17px;color:#f0cf90}
+/* 題名。最初の一言の上と、解説の先頭に出す。 */
+.name{display:block;font:500 25px/1.5 'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP',serif;letter-spacing:.16em;color:#ffe3ad}.name rt{font-size:.36em;letter-spacing:.1em;color:#d9c39a}.name small{display:block;font-size:12px;line-height:1.6;letter-spacing:.24em;color:#d9c39a}#hint .name{margin:0 0 7px;text-indent:.16em}
 #sheet[hidden]{display:none}#sheet .top{border-bottom:1px solid #b3986d60;padding-bottom:10px;margin-bottom:12px}#sheet h2{font:500 21px/1.4 'Hiragino Mincho ProN','Yu Mincho',serif;letter-spacing:.07em;color:#f5dfb7}
 #sheet #shutLook{width:44px;flex:none;border-radius:50%;border:1px solid #e4c28e66;font:300 24px/1 sans-serif;color:#faf0d9}#sheet .top{padding-bottom:13px;border-bottom:1px solid #b3986d60;margin-bottom:14px}#sheet b{color:#ffe7b4;font-weight:600}#sheet .here{border-left-color:#e0b46a}#sheet .model{color:#a9c0c2}#sheet input{accent-color:#ecc371}
 :is(#sheet,#atlantic) #cosmo{margin:18px 0 0;border-top:1px solid #b3986d60;padding-top:16px;max-width:none}
@@ -624,7 +627,7 @@ main[data-surface] #run #passed{pointer-events:none}
 </head>
 <body>
 <main>
-<header><span class="brand"><span class="mark"></span>Quivarium</span><small>まっすぐの行方</small></header>
+<header><span class="brand"><span class="mark"></span>Quivarium</span><small>天翔ける轍　九つの宇宙の幾何</small></header>
 <section id="hall" hidden aria-label="九つの変奏">
  <div class="welcome"><div><h1>九つの変奏</h1><p>形を選んで曲面へ。走りながら車庫で乗り換えられます。</p></div>
  <div class="poses" role="group" aria-label="一覧の視点">
@@ -632,7 +635,7 @@ main[data-surface] #run #passed{pointer-events:none}
  </div></div>
  <div id="phasebar"><label for="offset">右の輪をずらす</label><input type="range" min="-180" max="180" step="1" value="0" id="offset"><output id="degrees" for="offset">0°</output><button type="button" id="even">そろえる</button></div>
  <div id="collection"></div>
- <div class="endline">ふたつの輪<span>まっすぐの行方　／　造形試作</span></div>
+ <div class="endline">ふたつの輪<span>天翔ける轍　／　造形試作</span></div>
 </section>
 <section id="run" hidden>
 <p id="boot" role="status">画面が切り替わらない場合は、JavaScript が使えるブラウザで開いてください。</p>
@@ -663,7 +666,7 @@ main[data-surface] #run #passed{pointer-events:none}
 <section id="cosmo" hidden></section>
 <div class="sr" role="status" id="notice"></div>
 <section id="sheet" role="dialog" aria-modal="true" aria-label="解説" hidden>
- <div class="top"><h2>見るのは、はしご</h2><button id="shutLook" type="button" aria-label="閉じる">×</button></div>
+ <div class="top"><div><p class="name"><ruby>天翔<rt>あまか</rt></ruby>ける<ruby>轍<rt>わだち</rt></ruby><small>九つの宇宙の幾何</small></p><h2>見るのは、はしご</h2></div><button id="shutLook" type="button" aria-label="閉じる">×</button></div>
  <p>車の通る道に、はしごが見えます。横木は、車が同じだけ進むたびに一本。<b>左右の間隔がそろっていれば、車はまっすぐ進んでいます。</b></p>
  <svg id="ladder" viewBox="0 0 600 210" role="img" aria-label="左右の轍と横木"></svg>
  <p id="bendWord"></p>
@@ -4021,7 +4024,7 @@ cab.append(bulk,glass);
 for(const [b,id] of [[mirrorBar,'mirrorBar'],[seatBtn,'seatBtn']]){b.type='button';b.id=id}
 mirrorBar.textContent='外から見る';seatBtn.textContent='運転席に座る';
 land.before(cab);art.after(mirrorBar,seatBtn);
-seatBtn.insertAdjacentHTML('afterend','<span id="place" aria-hidden="true"></span><span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><span id="hint">輪を回すと曲がる。手を離すと、<span>まっすぐ走る。</span></span><button id="look" type="button" aria-haspopup="dialog">解説</button>');
+seatBtn.insertAdjacentHTML('afterend','<span id="place" aria-hidden="true"></span><span id="straight" aria-hidden="true"></span><span id="passed" aria-hidden="true"></span><span id="hint"><b class="name"><ruby>天翔<rt>あまか</rt></ruby>ける<ruby>轍<rt>わだち</rt></ruby><small>九つの宇宙の幾何</small></b>輪を回すと曲がる。手を離すと、<span>まっすぐ走る。</span></span><button id="look" type="button" aria-haspopup="dialog">解説</button>');
 // 「どこを見る？」。開いているあいだ車は止まり、閉じると続きを走る。
 const HERE={
  sheet:'<b>くぼみのそばで、手を離してみる。</b>はしごの左右はそろったまま、行き先だけが変わっていきます。曲がっているのは、車ではなく地面です。',
