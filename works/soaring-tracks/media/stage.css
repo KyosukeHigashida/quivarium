@@ -615,3 +615,28 @@ main[data-surface] #run #passed{pointer-events:none}
 #views button[hidden]{display:none}@media(max-width:899px) and (min-height:521px),(max-width:559px){main[data-view=out] #run #straight{top:126px}main[data-view=out] #run #place{top:168px}main[data-view=out] #run #passed{top:198px!important}}main[data-view=out] #run #views button{padding:0 9px;font-size:13px}
 /* 作品が画面に収まるまで、縦のなぞりはページを動かす。 */
 :root[data-peek] :is(#screen,#land,#art,#cab){touch-action:pan-y!important}
+
+/* 運転中に試せる比較。視界の中央は空ける。 */
+#run #experiment{position:absolute;z-index:4;left:10px;top:134px;min-height:44px;padding:0 13px;border-radius:24px;background:#0b2128e8;border:1px solid #dfbe82b3;color:#ffe2a7;font-size:13px}
+#run #experiment[hidden]{display:none}
+#run #hint .name{display:none}
+#run #hint,#run #passed{font-size:14px;line-height:1.45;padding:7px 12px;top:185px}
+#run .odo.aligned .drums{box-shadow:0 0 5px #ffcd6e88}
+#run .odo.faster .drums{box-shadow:0 0 10px 2px var(--tone)}
+.neckMap{display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:center;margin:12px auto 4px}
+.neckMap div{display:flex;width:80%;justify-content:space-evenly;max-width:230px;border-block:2px solid #69bebd}
+.neckMap i{height:36px;width:9px;background:#78b4ba40;border-inline:1px solid #a0dbda}
+.neckMap span{font-size:13px;padding-inline:8px;border-radius:10px}
+.neckMap .active{color:#ffda90;background:#efb34d38}
+@media(max-width:899px) and (min-height:521px),(max-width:559px){
+ main[data-view=out] #run #experiment{top:194px}
+ main[data-view=out] #run #passed{top:245px!important}
+}
+@media(min-width:900px){
+ #run #experiment{left:22px;top:108px}
+ #run #hint,#run #passed{top:80px;max-width:45%}
+}
+@media(min-width:560px) and (max-width:899px) and (max-height:520px){
+ #run #experiment{left:12px;top:130px}
+ #run #hint,#run #passed{top:86px;max-width:46%}
+}
