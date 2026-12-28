@@ -1,4 +1,4 @@
-import {ball,boy,bottle,ring,lap,PACE,RUNG} from '../model.js';
+import {splitAngle,separationMeters,ball,boy,bottle,ring,lap,PACE,RUNG} from '../model.js';
 
 const $=id=>document.getElementById(id),art=$('art'),panel=$('controls');
 const {sin,cos,asin,acos,atan2,abs,sqrt,hypot,min,max,PI,round,exp}=Math,TAU=2*PI;
@@ -4000,7 +4000,7 @@ const surfaceAtlas=(()=>{
  hills:['ひだを伸ばしても、道のりは変わらない',
   'うねる深いひだを、斜めに越えて走る宇宙。少し向きの違う二台は、平らな地面よりずっと速く離れていく。「ひだを伸ばす」を押すと、ひだは平らにのびる。それでも、走った長さも、二台の離れ方も変わらない。紙を曲げても、紙に描いた線の長さが変わらないのと同じ。',
   '<h3 class="where">遠くへ行くほど、広くなる</h3><p>この地面は、どこを取っても馬の鞍のように反っている。レタスの葉の縁がひだになるのは、外へ行くほど面が余るから。ここでも、遠くへ行くほど場所が広くなり、二台の間はどんどん開く。</p><p>車はひだを斜めに越えていく。登っても下っても、はしごの横木はそろったまま。金色の線は山の折り目、青い線は谷の折り目で、折り目に沿う線はどれも空間の中でまっすぐ。ひだはゆっくりうねりながら車についてくる。曲げ方が変わるだけなので、走った長さや曲がり方は変わらない。</p>',
-  '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 340 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。角度がわずかに α 違う二台の間隔は、およそ αL sinh(d/L)。ひだが車についてくるときは、距離を保つ変換で、車と轍を一緒に移している。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
+  '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 340 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。距離 d ずつ走った二台の最短距離は 2L asinh(sin(α/2) sinh(d/L))。α は出発方向の差で 0.105 ラジアン。ひだが車についてくるときは、距離を保つ変換で、車と轍を一緒に移している。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
  rp:['半周で帰ると、左右が入れ替わる',
   '星を半周しただけで、出発した場所に戻ってくる宇宙。しかも、左右が入れ替わっている。出発のときに左の車輪がつけた模様を、今度は右の車輪が踏む。「出発」の門も、裏返しの文字で待っている。車は一度も曲がっていない。球では半周、この宇宙では、これで一周になる。',
   '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p><h3 class="where">レールは交わらず、影は交わる</h3><p>ジェットコースターのレールは、どこでも自分とぶつからない。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>ボーイ曲面の突き抜けも、これとよく似ている。もっと向きの多い空間に置けば、面は自分とぶつからない。それを三次元に落とした影が、この形になる。クラインの壺は、四次元からの影。ボーイ曲面は、五次元からの影になる。貼り合わせた宇宙そのものは四次元に収まるのに、そこからの影は、この形にはならない。</p>',
@@ -4133,7 +4133,7 @@ const surfaceAtlas=(()=>{
  const dir=(a,b,t)=>[a[0]*cos(t)+b[0]*sin(t),a[1]*cos(t)+b[1]*sin(t),a[2]*cos(t)+b[2]*sin(t)];
  const tor=(u,v,r)=>ring(u,v,big,r);
  function create(i){
-  const angle=i?(key==='klein'?PI/2:key==='sphere'?.33:.105):0;
+  const angle=i?(key==='klein'?PI/2:splitAngle):0;
   let q={b:0,u:0,v:key==='klein'||key==='torus'?PI:0,h:angle,sign:1};
   if(key==='klein'&&alternate)q.h=PI/2-angle;
   if(key==='torus')q.h=i?PI/2:(duet?0:.22);
@@ -4160,6 +4160,7 @@ const surfaceAtlas=(()=>{
  }
  const plains=new Map();
  function plainWell(i,j){
+  if(duet||D?.solo)return null;
   const id=(i+32768)*65536+j;let m=plains.get(id);if(m!==undefined)return m;
   const a=noise(i,j,3),e=noise(j,i,5),z=noise(i+9,j-4,7);
   m=i===0&&j===0||a<.2?null:{b:0,c:[(i+.26*(e-.5))*CELL,(j+.26*(z-.5))*CELL,0],R:1.6+.4*z,A:.75+.55*a,k:floor(e*5),r:.17+.1*a};
@@ -4213,7 +4214,7 @@ const surfaceAtlas=(()=>{
  }
  // 星の置き場所。喉と、出発する道の上は避ける。
  function setWells(){
-  D.wells=[];if(key==='flat'||key==='hills')return;
+  D.wells=[];if(duet&&key==='sphere'||key==='flat'||key==='hills')return;
   const paths=[],keep={duet,alternate};
   for(const [two,alt] of [[true,false],[true,true]]){
    duet=two;alternate=alt;
@@ -4404,6 +4405,10 @@ const surfaceAtlas=(()=>{
   D.clock+=dt;if(key==="hills")D.fold=mix(D.fold,D.goal,1-exp(-dt*3.4));
   const [l,r]=speeds,ds=dt*(l+r)*PACE/200,k=(l+r)?(r-l)/(l+r)/w:0;
   if(!ds)return;
+  // 比較中も操舵は自由。操舵後は等角出発の公式を使わない。
+  if(k&&duet&&compareWorld()){
+   s.cars.length=1;duet=false;delete land.dataset.travel;D.solo=true;arrive('自由走行へ。二台で出発すると、もう一度比べられます')
+  }
   const n=ceil(ds/.022),d=ds/n;
   for(let z=0;z<n;z++){
    s.dist+=d;
@@ -4426,6 +4431,8 @@ const surfaceAtlas=(()=>{
   s.l+=l*dt*PACE/100;s.r+=r*dt*PACE/100;
   if(key==='hills'){
    if(abs(D.fold-D.goal)<.002)D.fold=D.goal;
+   // 画角・轍の範囲を出た二台目は再投影しない。等速直進では間隔は単調増加。
+   if(duet&&s.cars.length===2&&separationMeters('hills',s.dist*100)>3400)s.cars.length=1;
    follow(ds,!!k)
   }
  }
@@ -5450,7 +5457,7 @@ const surfaceAtlas=(()=>{
   big=girth();W.mode=quotient()?4:paired()?2:0;W.view=null;announce('');
   D={ww:0,hh:0,clock:0,mouths:[],wells:[],flow:0,lean:0,glue:0,outer:0,inner:0,within:false,sat:true,bent:false,fold:1,goal:1,crossed:0,lap:null,diverted:false,origin:null,stars:[]};
   s.spin=s.fling=null;s.orbit=s.pitch=s.from=s.dist=s.l=s.r=0;s.double=s.atEdge=s.zoomed=false;s.zoom=0;layoutDirty=true;
-  setupGates();setWells();
+  delete land.dataset.travel;setupGates();setWells();
   s.cars=[car(0)];if(duet)s.cars.push(car(1));D.origin=s.cars[0].now;
   D.sign=null;if(circ()){const q=create(0);q.probe=true;if(key==='torus'&&!D.diverted)q.h=duet?0:q.h;D.sign=sample(stride(q,1.05),1.05)}
   for(const m of D.wells){
@@ -5465,6 +5472,7 @@ const surfaceAtlas=(()=>{
   $('toBrane').onclick=action;diveLabel()
  }
  const activeLabel=()=>D.link?'口を閉じる':key==='hills'?(D.goal?'ひだを伸ばす':'ひだを寄せる'):paired()?'口を結ぶ':key==='flat'?(duet?'一台に戻す':'二台で出発'):'轍を見る';
+ const compareWorld=()=>['sphere','flat','hills'].includes(key);
  function status(){
   const car=s.cars[0],q=car.q,even=speeds[0]===speeds[1]&&helm.v>1;
   $('straight').toggleAttribute('data-on',even&&play);
@@ -5472,11 +5480,11 @@ const surfaceAtlas=(()=>{
   let at='';
   if(D.link)at=D.inLink?'筒の中':'ワームホール';
   else if(paired())at=q.pipe?'筒の中':(q.b?'内側':'外側')+(key==='shell'&&inverted?' ・ 反転':'');
-  else if(duet&&key==='hills'){
-   const b=s.cars[1].q;
-   const length=L*acosh(max(1,cosh(q.v-b.v)+2*cosh(q.v)*cosh(b.v)*sinh((q.u-b.u)/2)**2));
-   at='間隔 '+round(length*100)+' m'
-  }else if(duet&&key==='flat')at='間隔 '+round(gap(car.now.p,s.cars[1].now.p)*100)+' m';
+  else if(duet&&compareWorld()){
+   const meters=s.dist*100;
+   at='間隔 '+round(separationMeters(key,meters))+' m';
+   land.dataset.travel=meters.toFixed(3)
+  }
   else if(car.returns)at=car.returns+' 周';
   else if(key==='hills')at=D.goal?'深いひだ':'ひだを伸ばした形';
   else if(!D.diverted&&circ())at='一周 '+round(circ()*100)+' m';
@@ -5534,7 +5542,7 @@ const surfaceAtlas=(()=>{
   if(!paired()&&key!=='flat')row+=button('pair',duet?'一台で出発':'二台で出発',duet);
   if(key==='klein')row+=button('route',alternate?'穴の縁から出発':'管を回って出発');
   if(!paired()&&!D.link)row+=button('bridge','弦を飛ばす');
-  show(info()[1],'reading','<p class="atLead">'+watchFor[key]+'</p><p>足元のはしごは、横木が 15 m ごとに一本。<b>左右の間隔がそろっていれば、車はまっすぐ進んでいます。</b></p>'+
+  show(info()[1],'reading','<p class="atLead">'+(duet&&compareWorld()?'星のくぼみを除き、三つの宇宙で同じ角度から出発。二台の間を地面に沿って測ります。':watchFor[key])+'</p><p>足元のはしごは、横木が 15 m ごとに一本。<b>左右の間隔がそろっていれば、車はまっすぐ進んでいます。</b></p>'+
    (row?'<div class="buttons">'+row+'</div>':'')+(!paired()&&!D.link?'<p id="linkNote">弦を飛ばすと、行く手に光の輪が開きます。くぐると、離れた場所へ抜けます。</p>':'')+
    '<div id="atNotes"></div>');$('atNotes').append(guide,$('cosmo'));
   const head=document.createElement('div'),h2=$('atTitle');h2.before(head);head.append($('sheet').querySelector('.name').cloneNode(true),h2);
