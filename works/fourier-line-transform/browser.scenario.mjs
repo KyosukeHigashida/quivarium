@@ -9,6 +9,22 @@ async function drag(page,control,dx,dy) {
 
 export default async function ({page,work,assert}) {
   const e=s=>work.locator(s),h=id=>e(`[data-handle="${id}"]`);
+  // Release, find the same control again and reverse the gesture at both widths.
+  const period=h('period');
+  await drag(page,period,75,0);
+  assert(Number(await work.getAttribute('data-period'))>12);
+  assert(await period.evaluate(node=>{
+    const rect=node.getBoundingClientRect(), canvas=node.ownerSVGElement.getBoundingClientRect();
+    return rect.left>=canvas.left && rect.right<=canvas.right &&
+      document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===node;
+  }));
+  await drag(page,period,-75,0);
+  assert(Math.abs(Number(await work.getAttribute('data-period'))-12)<.1);
+  await e('[data-reset]').click();
+  await drag(page,period,104,0);
+  const red=await period.boundingBox(), blue=await h('modulation').boundingBox();
+  assert(Math.hypot(red.x-blue.x,red.y-blue.y)>=22);
+  await e('[data-reset]').click();
   await e('.f-secondary summary').click();
   const w=await work.getAttribute('data-width'),s=await work.getAttribute('data-spectrum-scale');
   const value=()=>e('[data-frequency][data-k="2"]').getAttribute('data-re').then(Number);
