@@ -61,7 +61,9 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 
 #lead{max-width:800px;margin:0 auto;padding:4px var(--pad) 16px;text-align:center;min-height:6.2em}
 #ask{margin:0;font:500 21px/1.5 var(--ser);color:#ffe1a7;text-wrap:balance}
-#try{margin:4px 0 0;font-size:15px;line-height:1.7;color:#e6dccb;text-wrap:balance}
+#guide{display:grid}
+#reserve{visibility:hidden}
+#reserve,#try{grid-area:1/1;margin:4px 0 0;font-size:15px;line-height:1.7;color:#e6dccb;text-wrap:balance}
 #lead span{display:inline-block}
 #sweep button{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--hair)}
 #play svg{fill:currentColor;stroke:none;width:22px;height:22px}

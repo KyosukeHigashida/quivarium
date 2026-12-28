@@ -45,8 +45,17 @@ export default async function ({page,work,assert,perform,width}) {
   await page.keyboard.press('Escape');
   await perform(()=>dragWire(page,work,'h/given0','n1:0',{offset:13,onSnap:async port=>assert.equal(await port.getAttribute('data-snap'),'yes')}));
   await perform(()=>dragWire(page,work,'n1:1','h/given1'));
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await link('n1>','goal');
   await done(true);
+  // The pieces move along the wires, never at the size of the entire SVG board.
+  const sizes=await board.locator('[data-playback] > .sd-art').evaluateAll(icons=>icons.map(icon=>{
+    const {width,height}=getComputedStyle(icon);
+    return [parseFloat(width),parseFloat(height)];
+  }));
+  assert(sizes.length>0 && sizes.every(([w,h])=>w>0 && h>0 && w<=46.01 && h<=38.01),
+    'proof playback must retain the small piece dimensions: '+JSON.stringify(sizes));
+  await page.emulateMedia({reducedMotion:'reduce'});
   const positions=()=>board.locator('[data-terminal]').evaluateAll(items=>items.map(el=>[el.dataset.terminal,el.style.left,el.style.top]));
   const fixed=await positions();
   for(const [key,value] of [['art','orbit'],['view','logic'],['art','arc'],['view','puzzle']]){
