@@ -5311,13 +5311,19 @@ const surfaceAtlas=(()=>{
  const shrink=()=>key==='rp'?.375:.25;
  function warp(p,t=D.glue){
   if(!t)return mul(p,shrink());
+  const q=p.fold??=folded(p);
+  if(t===1)return q;
+  const k=(1-t)*shrink();return [p[0]*k+q[0]*t,p[1]*k+q[1]*t,p[2]*k+q[2]*t]
+ }
+ // 点の、折りたたんだ先の位置。点ごとに決まっているので、一度求めたら点に添えておく。
+ function folded(p){
   let n,e1,e2,r;
   if(key==='rp'){n=unit(p);r=norm(p);e1=unit(cross(abs(n[2])<.8?Z3:X3,n));e2=cross(n,e1)}
   else{const u=atan2(p[1],p[0]),v=atan2(p[2],hypot(p[0],p[1])-big);n=ball(u,v);r=hypot(hypot(p[0],p[1])-big,p[2]);e1=[-sin(u),cos(u),0];e2=[-cos(u)*sin(v),-sin(u)*sin(v),cos(v)]}
   const mid=V(p,n,-r),x=V(mid,n,radius(0)),o=immersion(x),lift=r-radius(0)+sink(x,0);
   let q=o;
   if(abs(lift)>1e-4){const a=minus(immersion(V(x,e1,.002)),o),b=minus(immersion(V(x,e2,.002)),o),m=cross(a,b),k=norm(m);q=V(o,m,lift*min(1,sqrt(k)/.002)/max(k,1e-12))}
-  return t===1?q:V(mul(p,(1-t)*shrink()),q,t)
+  return q
  }
  const curved=()=>quotient()&&!D.inLink&&(seated?D.inner>0:W.mode>=2);
  function bendFrame(f){
@@ -5523,23 +5529,69 @@ const surfaceAtlas=(()=>{
  }
  let shell=null;
  // 重なりを奥から順に塗る半透明の面。貼り合わせの途中は表裏の二枚を描き、重なったら一枚にする。
+// 立体模型の点を用意する。一列ごとに手を止められるので、走りながら少しずつ進められる。
+ function* mould(){
+  const rp=key==='rp',nu=seated?rp?88:96:rp?52:60,nv=seated?rp?32:36:rp?18:22,r=radius(0),n=(nu+1)*(nv+1),low=new Float64Array(3*n),done=new Float64Array(3*n),K=shrink(),made={scene:D,seated};
+  for(let i=0;i<=nu;i++){
+   for(let j=0;j<=nv;j++){
+    const p=rp?mul(ball(TAU*i/nu,PI/2*j/nv),r):tor(PI*i/nu,TAU*j/nv,r),o=3*(i*(nv+1)+j);
+    low.set(mul(raise(p,0),K),o);done.set(immersion(p),o)
+   }
+   yield
+  }
+  // at: 今の位置、eyes: 目から見た [横, 縦, 奥行き]、flat: 画面の位置。毎コマ使い回す。
+  shell=Object.assign(made,{nu,nv,low,done,at:new Float64Array(3*n),eyes:new Float64Array(3*n),flat:new Float64Array(2*n),
+   // 面は奥行きで薄い層に分け、同じ層の同じ色をまとめて塗る。
+   layers:Array.from({length:LAYERS},()=>({fills:new Map(),lines:[[],[],[],[],[],[],[],[]]}))})
+ }
+ // 折りたたみに使う点を、始まる前に一コマ一ミリ秒ずつ求めておき、始まりの引っかかりをなくす。
+ let early=null;
+ function prepare(){
+  if(!quotient()||D.glue)return;
+  if(early?.scene!==D||early.seated!==seated)early={scene:D,seated,steps:(function*(){
+   if(shell?.scene!==D||shell.seated!==seated)yield* mould();
+   for(const m of terrain){for(const p of m.row)if(p)p.fold??=folded(p);yield}
+  })(),over:false};
+  for(const end=performance.now()+1;!early.over&&performance.now()<end;)early.over=early.steps.next().done
+ }
+ // 折りたたむ途中は、もとの面の線がこのあいだに消え、模型の面がこのあいだに現れる。途中で面が薄れないよう、入れ替わりの真ん中をそろえる。
+ const FADE=.36,RISE=.02,FULL=.28;
+ const LAYERS=36;
  function solid(orbs){
   const t=D.glue;
-  if(shell?.scene!==D||shell.seated!==seated){
-   const rp=key==='rp',nu=seated?rp?88:96:rp?52:60,nv=seated?rp?32:36:rp?18:22,r=radius(0),P=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>rp?mul(ball(TAU*i/nu,PI/2*j/nv),r):tor(PI*i/nu,TAU*j/nv,r))),low=P.map(a=>a.map(x=>raise(x,0)));
-   shell={scene:D,seated,nu,nv,P,low,done:P.map(a=>a.map(immersion))}
-  }
-  const {nu,nv,P,low,done}=shell,list=[],near=seated?.03:.028,depth=p=>dot(minus(p,eye.p),eye.Z),set=seated?p=>mul(minus(p,D.seatAt),1/D.seatGrow):p=>p,here=seated?3.2:0;
-  const show=smooth(clamp(t/.45)),extra=1-smooth(clamp((t-.8)/.2)),K=shrink();
-  for(let side=0;side<(extra>0?2:1);side++){
-   const g=side?-1:1,at=P.map((a,i)=>a.map((_,j)=>set(t===1?done[i][j]:V(mul(low[i][j],g*K*(1-t)),done[i][j],t)))),Q=at.map(a=>a.map(cast)),op=side?extra:1;
-   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
-    const q=[Q[i][j],Q[i+1][j],Q[i+1][j+1],Q[i][j+1]];
-    if(q[0][2]<near&&q[1][2]<near&&q[2][2]<near&&q[3][2]<near)continue;
-    if(q[0][2]>near&&q[1][2]>near&&q[2][2]>near&&q[3][2]>near){const x=q.map(a=>a[0]),y=q.map(a=>a[1]);if(max(...x)<lo-5||min(...x)>hi+5||max(...y)<-60||min(...y)>500)continue}
-    const a=at[i][j],b=at[i+1][j],d=at[i+1][j+1],e=at[i][j+1],n=unit(cross(minus(d,a),minus(e,b))),m=[0,1,2].map(k=>(a[k]+b[k]+d[k]+e[k])/4);
-    list.push({z:depth(m),q,m,n,t:key==='rp'?j/nv:i/nu,line:[j%2===0,i%2===0],op})
+  if(shell?.scene!==D||shell.seated!==seated)for(const _ of mould());
+  const {nu,nv,low,done,at,eyes,flat,layers}=shell,list=[],near=seated?.03:.028,here=seated?3.2:0,W1=nv+1;
+  const show=smooth(clamp((t-RISE)/(FULL-RISE))),extra=1-smooth(clamp((t-.8)/.2));
+  const [R,U,Z,E]=[eye.R,eye.U,eye.Z,eye.p];
+  const o0=seated?D.seatAt:[0,0,0],grow=seated?1/D.seatGrow:1;let shown=0,zlo=1e9,zhi=0;
+  const quads=shell.quads??=[];
+  if(show>0)for(let side=0;side<(extra>0?2:1);side++){
+   const g=(side?-1:1)*(1-t),op=side?extra:1;if(op*show<.03)continue;
+   for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
+    const n=i*W1+j,a=3*n;let x=(low[a]*g+done[a]*t-o0[0])*grow,y=(low[a+1]*g+done[a+1]*t-o0[1])*grow,z=(low[a+2]*g+done[a+2]*t-o0[2])*grow;
+    at[a]=x;at[a+1]=y;at[a+2]=z;x-=E[0];y-=E[1];z-=E[2];
+    const u=eye.f*(x*R[0]+y*R[1]+z*R[2]),v=-eye.f*(x*U[0]+y*U[1]+z*U[2]),d=x*Z[0]+y*Z[1]+z*Z[2];
+    eyes[a]=u;eyes[a+1]=v;eyes[a+2]=d;const k=1/max(d,.01);flat[2*n]=300+u*k;flat[2*n+1]=222+v*k
    }
+   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+    const a=i*W1+j,b=a+W1,d=b+1,e=a+1,za=eyes[3*a+2],zb=eyes[3*b+2],zd=eyes[3*d+2],ze=eyes[3*e+2],front=max(za,zb,zd,ze);
+    if(front<near)continue;
+    const cut=min(za,zb,zd,ze)<near;
+    if(!cut){
+     const xa=flat[2*a],xb=flat[2*b],xd=flat[2*d],xe=flat[2*e],ya=flat[2*a+1],yb=flat[2*b+1],yd=flat[2*d+1],ye=flat[2*e+1];
+     if(max(xa,xb,xd,xe)<lo-5||min(xa,xb,xd,xe)>hi+5||max(ya,yb,yd,ye)<-60||min(ya,yb,yd,ye)>500)continue
+    }
+    const A=3*a,B=3*b,C1=3*d,F1=3*e;
+    const px=at[C1]-at[A],py=at[C1+1]-at[A+1],pz=at[C1+2]-at[A+2],qx=at[F1]-at[B],qy=at[F1+1]-at[B+1],qz=at[F1+2]-at[B+2];
+    let nx=py*qz-pz*qy,ny=pz*qx-px*qz,nz=px*qy-py*qx;const nl=1/max(1e-12,sqrt(nx*nx+ny*ny+nz*nz));nx*=nl;ny*=nl;nz*=nl;
+    const mx=E[0]-(at[A]+at[B]+at[C1]+at[F1])/4,my=E[1]-(at[A+1]+at[B+1]+at[C1+1]+at[F1+1])/4,mz=E[2]-(at[A+2]+at[B+2]+at[C1+2]+at[F1+2])/4;
+    const face=abs(nx*mx+ny*my+nz*mz)/max(1e-9,sqrt(mx*mx+my*my+mz*mz)),lit=.25+.75*abs(.36*nx-.48*ny+.8*nz),z=(za+zb+zd+ze)/4;
+    const q=quads[shown]??={};shown++;q.a=a;q.b=b;q.d=d;q.e=e;q.z=z;q.cut=cut;q.face=face;q.lit=lit;q.hue=.5+.5*cos(TAU*(key==='rp'?j/nv:i/nu));q.op=op;q.major=(j%2===0?1:0)+(i%2===0?2:0);
+    zlo=min(zlo,max(z,near));zhi=max(zhi,z);
+    if(cut||side)q.pts=[a,b,d,e].map(n=>[flat[2*n],flat[2*n+1],eyes[3*n+2],eyes[3*n],eyes[3*n+1]]);else q.pts=null
+   }
+   // 二枚目を求めると画面の位置が上書きされるので、一枚目の分は先に写しておく。
+   if(!side&&extra>0)for(let i=0;i<shown;i++){const q=quads[i];q.pts??=[q.a,q.b,q.d,q.e].map(n=>[flat[2*n],flat[2*n+1]])}
   }
   const edge=(a,b,col,wide,op,lift)=>{const x=project(a),y=project(b);if(max(x[2],y[2])>near)list.push({z:(x[2]+y[2])/2-lift,l:[x,y],c:col,w:wide,op})};
   const kind=tread();
@@ -5562,28 +5614,67 @@ const surfaceAtlas=(()=>{
   };
   s.cars.forEach((car,j)=>{
    const row=car.tail.concat(car.now).filter(f=>!f.pipe&&(!circ()||D.link||f.d>=s.dist-circ()-.03));lane(row,j,seated?.3:.05,2);
-   if(extra>0)lane(row.map(twinFrame),j,.05,2)
+   if(extra>0)lane(row.map(f=>f.twin??=twinFrame(f)),j,.05,2)
   });
   if(seated)lane(ride.ahead,0,.36,1,.38);
   for(const q of orbs||[])list.push({z:q.z-(seated?.12:.06),orb:q});
   list.sort((a,b)=>b.z-a.z);
-  for(const o of list){
-   if(o.cell){o.cell();continue}
-   if(o.orb){const q=o.orb;body(q.a,q.k,q.kind,q.al);continue}
-   if(o.l){c.beginPath();segment(o.l[0],o.l[1]);stroke(o.c,o.w,o.op*show);continue}
-   const {q,n,t:v,m,line}=o,to=unit(minus(eye.p,m)),face=abs(dot(n,to)),k=.25+.75*abs(dot(n,[.36,-.48,.8])),fog=here?clamp(1.25-o.z/here/2.4,.28,1):1;
-   const cutOff=q.some(p=>p[2]<near),pts=[];
-   if(cutOff){for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];if(a[2]>=near)pts.push(a);if((a[2]<near)!==(b[2]<near)){const x=(near-a[2])/(b[2]-a[2]);pts.push([300+mix(a[3],b[3],x)/near,222+mix(a[4],b[4],x)/near])}}}
-   else pts.push(...q);
-   c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();
-   const x=.5+.5*cos(TAU*v),close=seated?clamp((o.z-.05)/.35,.12,1):1;
-   c.fillStyle='rgb('+round((22+62*x)*k)+','+round((92-26*x)*k)+','+round((112+38*x)*k)+')';c.globalAlpha=(seated?.62+.3*(1-face)**2:.4+.45*(1-face)**2)*show*o.op*close;c.fill();
-   if(line[0]||line[1]){c.beginPath();if(line[0])segment(q[0],q[1]);if(line[1])segment(q[0],q[3]);stroke(x>.5?'#b2aaf4':'#7fdcd3',seated?.9:.6,(.3+.4*(1-face))*show*o.op*fog*(seated?1.35:1))}
+  // 近いほど細かい層に分ける。色と濃さは段にそろえ、同じ段の面を一度に塗る。
+  const scale=LAYERS/max(1e-6,Math.log(zhi*1.001/zlo)),layerOf=z=>clamp(floor(Math.log(max(z,zlo)/zlo)*scale),0,LAYERS-1);
+  for(let i=0;i<shown;i++){
+   const q=quads[i],fade=show*q.op,layer=layers[layerOf(q.z)],rim=(1-q.face)**2,close=seated?clamp((q.z-.05)/.35,.12,1):1;
+   const hue=round(q.hue*4),lit=round(q.lit*6),deep=round(clamp((seated?.62+.3*rim:.4+.45*rim)*fade*close)*10);
+   if(deep){const id=hue*1000+lit*50+deep;let bin=layer.fills.get(id);if(!bin)layer.fills.set(id,bin={hue:hue/4,lit:lit/6,op:deep/10,quads:[]});bin.quads.push(q)}
+   const fog=here?clamp(1.25-q.z/here/2.4,.28,1):1,ink=clamp(round((.3+.4*(1-q.face))*fade*fog*(seated?1.35:1)*4),0,4);
+   if(ink&&q.major)layer.lines[(q.hue>.5?4:0)+ink-1].push(q)
   }
+  let next=0;
+  const extras=z=>{
+   for(;next<list.length&&list[next].z>=z;next++){
+    const o=list[next];
+    if(o.cell)o.cell();
+    else if(o.orb){const q=o.orb;body(q.a,q.k,q.kind,q.al)}
+    else{c.beginPath();segment(o.l[0],o.l[1]);stroke(o.c,o.w,o.op*show)}
+   }
+  };
+  const X=(q,k)=>q.pts?q.pts[k][0]:flat[2*(k?k===1?q.b:k===2?q.d:q.e:q.a)],Y=(q,k)=>q.pts?q.pts[k][1]:flat[2*(k?k===1?q.b:k===2?q.d:q.e:q.a)+1];
+  for(let l=LAYERS-1;l>=0;l--){
+   const {fills,lines}=layers[l];
+   if(fills.size){
+    extras(zlo*exp((l+1)/scale));
+    for(const {hue,lit,op,quads:set} of fills.values()){
+     c.beginPath();
+     for(const q of set){
+      if(q.cut){
+       let on=false;
+       for(let i=0;i<4;i++){const a=q.pts[i],b=q.pts[(i+1)%4];if(a[2]>=near){on?c.lineTo(a[0],a[1]):c.moveTo(a[0],a[1]);on=true}if((a[2]<near)!==(b[2]<near)){const x=(near-a[2])/(b[2]-a[2]),u=300+mix(a[3],b[3],x)/near,v=222+mix(a[4],b[4],x)/near;on?c.lineTo(u,v):c.moveTo(u,v);on=true}}
+       c.closePath();continue
+      }
+      const xa=X(q,0),ya=Y(q,0),xb=X(q,1),yb=Y(q,1),xd=X(q,2),yd=Y(q,2),xe=X(q,3),ye=Y(q,3);
+      // 向きをそろえ、重なった所が抜けないようにする。
+      c.moveTo(xa,ya);if((xd-xa)*(ye-yb)-(yd-ya)*(xe-xb)>0){c.lineTo(xb,yb);c.lineTo(xd,yd);c.lineTo(xe,ye)}else{c.lineTo(xe,ye);c.lineTo(xd,yd);c.lineTo(xb,yb)}
+      c.closePath()
+     }
+     c.fillStyle='rgb('+round((22+62*hue)*lit)+','+round((92-26*hue)*lit)+','+round((112+38*hue)*lit)+')';c.globalAlpha=op;c.fill()
+    }
+    fills.clear()
+   }
+   for(let i=0;i<8;i++){
+    const set=lines[i];if(!set.length)continue;
+    c.beginPath();
+    for(const q of set){
+     if(q.cut){if(q.major&1)segment(q.pts[0],q.pts[1]);if(q.major&2)segment(q.pts[0],q.pts[3]);continue}
+     const x=X(q,0),y=Y(q,0);
+     if(q.major&1){c.moveTo(x,y);c.lineTo(X(q,1),Y(q,1))}if(q.major&2){c.moveTo(x,y);c.lineTo(X(q,3),Y(q,3))}
+    }
+    stroke(i>3?'#b2aaf4':'#7fdcd3',seated?.9:.6,(i%4+1)/4);set.length=0
+   }
+  }
+  extras(-1e9);c.globalAlpha=1
  }
  function mesh(orbs){
-  if(D.bent&&D.glue>.55){solid(orbs);return}
-  const veil=D.bent?1-smooth(clamp(D.glue/.55)):1,outside=!seated&&W.mode>=2,mini=false;
+  if(D.bent&&D.glue>=FADE){solid(orbs);return}
+  const veil=D.bent?1-smooth(clamp(D.glue/FADE)):1,outside=!seated&&W.mode>=2,mini=false;
   const hues=key==='hills'?['#79dfef','#b6a2ff','#ffe2a8','#8d91fe']:['#6ac9c4','#b2aaf4','#ffe4ab','#53b6c4'];
   const groups=Array.from({length:32},()=>[]);
   const line=(row,color,opacity,mask=null,back=false)=>{
@@ -5989,7 +6080,7 @@ const surfaceAtlas=(()=>{
    drawCar(center);
    if(W.mode<2&&!D.bent){const f=center;glintDraw(c,(x,y,h)=>project(V(V(V(f.p,f.T,x*w),f.side,y*w),f.N,h*w)),q=>eye.f*w/max(q[2],.03))}
   }
-  c.restore();status()
+  c.restore();prepare();status()
  }
 
 
