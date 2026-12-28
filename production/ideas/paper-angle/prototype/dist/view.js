@@ -5,6 +5,8 @@ const cv=$('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true}),buffer=do
 let tipPhase=0,pickRadius,pickU,pin,space,chart,slide=0,bearing=.12,inkCurve,hingeTip;
 let W,H,S,D,ox,oy,buf,Z,rgba,grain,clipW,clipH,originX,originY;
 let ch=0,m=2,p=0,deg=75,r=.42,yaw=.48,elev=.86,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
+let dwell=0,passedHinge=false;
+const snap=Paper.tick;
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pen,center,rim,patch,project,manual=false,shownAz=.48,shownEl=.86;
 const duration=()=>[m?7400:3500,4600,5700][ch];
@@ -113,7 +115,7 @@ function cylinder(f){
  }
 }
 function glass(z){
- let pts=[[-1.06,-1.06],[1.06,-1.06],[1.06,1.06],[-1.06,1.06]].map(([x,y])=>[ox+x*S,oy+S*(y*sn(elev)-z*cs(elev))]);
+ let pts=[[-1.06,-1.06],[1.06,-1.06],[1.06,1.06],[-1.06,1.06]].map(([x,y])=>[ox+x*S,oy+S*(y*sn(shownEl)-z*cs(shownEl))]);
  const g=ctx.createLinearGradient(pts[0][0],pts[0][1],pts[2][0],pts[2][1]);
  g.addColorStop(0,'#ebfffe38');g.addColorStop(.35,'#d3ffff09');g.addColorStop(.67,'#d3ffff0a');g.addColorStop(1,'#ebfffe39');
  line(pts,'#cef9ee92',1,true,g);line(pts.slice(2).map(([x,y])=>[x,y+3*D]),'#8dc7c998',1.7)
@@ -195,14 +197,14 @@ function onPaper(x,y,kind){
  if(!space||!z)return;
  if(kind==='pin'){
   tipPhase=0;let [v,u]=z;
-  slide=Math.min(.86,v);
+  slide=snap(Math.min(.86,v));
   if(slide<.045)slide=0;
   else bearing=((u-space.lo)/space.T+1)%1;
-  r=Math.min(r,1-slide)
+  r=snap(Math.min(r,1-slide))
  }else{
   let delta=abs(z[1]-space.u0);
   delta=Math.min(delta,space.T-delta,Math.PI);
-  r=clamp(Math.sqrt(Math.max(0,z[0]**2+slide**2-2*slide*z[0]*cs(delta))),.09,1-slide);
+  r=snap(clamp(Math.sqrt(Math.max(0,z[0]**2+slide**2-2*slide*z[0]*cs(delta))),.09,1-slide));
   let angle=z[1]-space.u0;
   angle-=space.T*Math.round(angle/space.T);
   const arc=Paper.disk(m,d,r,slide);
@@ -212,6 +214,18 @@ function onPaper(x,y,kind){
   else tipPhase=(1+dist/arc.length)%1
  }
  p=1;controls();invalidate()
+}
+// A short leader stays attached to the free corner until the visitor presses it.
+function pressCue(){
+ const [x,y]=hingeTip;
+ const side=x>W*.69?-1:1,dx=side*34*D;
+ const tx=clamp(x+dx,34*D,W-34*D),ty=clamp(y-39*D,19*D,H-18*D);
+ ctx.save();ctx.globalAlpha=smooth(p,.254,.28)*(1-smooth(p,.36,.53));
+ line([[x,y-9*D],[x,y-18*D],[tx,ty]],'#ffdb98',1);
+ dot(hingeTip,11,'#f6bd401c','#ffda94',1);
+ ctx.font='500 '+13*D+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#113b3d';ctx.beginPath();ctx.roundRect(tx-31*D,ty-12*D,62*D,24*D,12*D);ctx.fill();
+ ctx.fillStyle='#ffe3ae';ctx.fillText('↓ 押す',tx,ty);ctx.restore()
 }
 function render(){
  if(ch!==2)thread.setAttribute('d','');
@@ -301,6 +315,7 @@ function render(){
     ctx.globalAlpha=a
    }
   }
+  if(add&&p>.254&&p<.53)pressCue();
   for(let u of (add&&stageP>.30&&stageP<.97?[lo]:[lo,hi])){let pt=get(.985,u);dot(pt,4.3,'#b04a2e','#fff4d9',1.5)}
   ctx.restore();
  }
@@ -319,13 +334,17 @@ for(let i=0;i<3;i++)$('#compare').insertAdjacentHTML('beforeend','<div class="ro
 const rows=all('#compare .row').slice(1);
 function update(){
  const flat=m===0,cut=m===1,done=p>=.999;
- let msg=ch===0?flat?(done?'丸めても、紙の量はそのまま。':'一枚の紙を、そっと丸める。'):cut?
- p<.33?'朱色の扇形を、一枚抜き取る。':p<.79?'切り口を寄せると、中心が立ち上がる。':'二つの切り口が、ぴたりと合った。':
- p<.27?'扇形の片側を、切れ目に貼る。':p<.37?'もう片方は、紙の上に余る。':p<.79?'余った一辺を押すと、紙が波打つ。':'一枚多い紙が、波をつくった。':
- ch===1?p<.14?flat?'机の上に、広げてみよう。':'縫い目をほどいて、広げてみよう。':p<.93?'一枚の円に戻るだろうか。':
- ['そのまま、平らに戻った。','抜き取った分だけ、隙間が残る。','継ぎ足した分だけ、紙が重なる。'][m]:
- p<.78?'紙に沿って、同じ距離を一周。':!m?'丸めても、一周の長さは同じ。':slide>=r?'頂点を囲まないと、平面と同じ。':cut?'頂点を囲むと、一周が短くなる。':'頂点を囲むと、一周が長くなる。';
- change($('#caption'),msg);change($('#hint'),ch===2?'朱の針で中心を、紺の点で半径を変える':ch===1?'下にドラッグして広げる　·　左右で回転':m===2?(p<.26?'朱色の紙を左へ　·　左右に回して観察':p>.8?'上に引いてほどく　·　左右で回転':'金の点を下に押す　·　左右で回転'):m?'上下で変形　·　左右で回転　·　朱色は抜き差し':'上下にドラッグして丸める　·　左右で回転');
+ const edge=Paper.relation(r,slide);
+ const msg=ch===0?flat?(done?'丸めた紙は、元に戻る？':'丸い紙を、くるっと曲げよう。'):cut?
+ p<.32?'ひと切れ抜いたら、どうなる？':p<.79?'切り口を寄せると、真ん中が立つ。':'紙が足りず、帽子の形に。':
+ p<.254?'丸い紙に、ひと切れ足したら？':p<.35?'一辺を貼ると、もう一辺が浮く。':p<.79?'押し込むと、余った紙が波打つ。':'紙が余って、波ができた。':
+ ch===1?p<.16?flat?'机にぴたりと広がるかな？':'つなぎ目を開いてみよう。':p<.92?'元の丸い紙に戻るかな？':
+ ['曲げただけなら、元どおり。','抜いた分だけ、隙間が残った。','足した分だけ、紙が重なった。'][m]:
+ p<.78?'同じ半径なら、一周も同じ？':flat?'曲げても、一周は平面と同じ。':edge===0?'頂点に触れた。平面と同じ長さ。':edge<0?'頂点を外すと、平面と同じ長さ。':cut?'頂点を囲むと、一周が短くなる。':'頂点を囲むと、一周が長くなる。';
+ const hint=ch===2?'赤い針を動かそう':ch===1?(p>.92?'上に戻して見比べよう':'下に引いて広げよう'):
+ flat?'上下に動かして曲げよう':cut?(p>.8?'下に引いて開こう':'上に引いて貼ろう'):
+ p<.254?'朱色の紙を左へ':p<.79?'金色の点を下へ':'上に引いてもう一度';
+ change($('#caption'),msg);change($('#hint'),hint);
  let title=ch===2?'半径 '+r.toFixed(2):m===0?'角度の合計 360°':(cut?'− ':'＋ ')+deg+'°';
  let sub=ch===2?'針の移動 '+slide.toFixed(2):m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
  const info=$('#info');if(info.dataset.label!==title+sub){info.dataset.label=title+sub;info.innerHTML=title+'<small>'+sub+'</small>'}
@@ -351,6 +370,9 @@ function controls(){
  nav.forEach((e,i)=>e.setAttribute('aria-pressed',ch===i));modes.forEach((e,i)=>e.setAttribute('aria-pressed',m===i));
  $('#compare').hidden=ch!==2;
  $('#extra').hidden=ch!==2;
+ $('#advance').hidden=ch===2;$('#smoothOpen').hidden=ch!==2;
+ change($('#advance'),ch===0?'平らにすると？':'一周を測る');
+ change($('#smoothOpen'),m?'尖りと丸みを比べる':'平らな紙と比べる');
  $('#recenter').disabled=slide===0;
  cv.setAttribute('aria-label',ch===2?'紙をタップして針を移す。W A S D で中心を移動、上下キーで半径を調節':'紙を上下にドラッグして変形。左右にドラッグして回転。矢印キーでも操作できます。');
  const measureMode=ch===2;
@@ -360,11 +382,21 @@ function controls(){
  change($('output'),measureMode?r.toFixed(2):m?deg+'°':'360°');
  for(let b of [$('#less'),$('#more')])b.style.visibility=m||measureMode?'visible':'hidden';
 }
+$('#advance').onclick=()=>select(Math.min(2,ch+1),m);
 function invalidate(){if(!requested&&active){requested=true;requestAnimationFrame(frame)}}
 function frame(now){
  requested=false;if(!active)return;
  if(playing){
-   if(last)p=clamp(p+Math.min(80,now-last)/duration());
+   if(last){
+    const dt=Math.min(80,now-last);
+    if(dwell>0)dwell-=dt;
+    else{
+     const prev=p;p=clamp(p+dt/duration());
+     if(!passedHinge&&ch===0&&m===2&&prev<.296&&p>=.296){
+      p=.296;dwell=1600;passedHinge=true
+     }
+    }
+   }
    if(p>=1)playing=false;
    last=now;
  }
@@ -372,18 +404,18 @@ function frame(now){
  if(playing)invalidate();
 }
 function run(fromStart=true){
- if(fromStart)p=reduced?1:0;
+ if(fromStart){p=reduced?1:0;passedHinge=false;dwell=0}
  playing=!reduced||!fromStart;last=0;controls();invalidate()
 }
-function pause(){playing=false;last=0}
+function pause(){playing=false;last=0;dwell=0}
 function seek(v){pause();p=clamp(v);invalidate()}
 function select(i,j){tipPhase=0;ch=i;m=j;drag=null;run()}
 nav.forEach((b,i)=>b.onclick=()=>select(i,m));
 modes.forEach((b,j)=>b.onclick=()=>select(ch,j));
-play.onclick=()=>{if(playing)seek(p);else{if(p>=.999)p=0;run(false)}};
+play.onclick=()=>{if(playing)seek(p);else{if(p>=.999){p=0;passedHinge=false}run(false)}};
 progress.oninput=()=>seek(progress.value/1000);
 function amount(dir){
- if(ch===2){tipPhase=0;r=clamp(r+dir*.05,.09,1-slide);seek(1)}
+ if(ch===2){tipPhase=0;r=snap(clamp(r+dir*.05,.09,1-slide));seek(1)}
  else{deg=clamp(deg+dir*15,15,105);if(p<.05&&!playing)seek(1)}
  controls();invalidate()
 }
@@ -407,7 +439,7 @@ cv.onpointermove=e=>{
  const [x,y]=position(e),dx=x-drag.x,dy=y-drag.y;
  if(!drag.kind&&Math.hypot(dx,dy)>D*3)drag.kind=abs(dx)>abs(dy)||ch===2?'rotate':'fold';
  if(drag.kind==='press'){
-  let k=drag.p<.26?(-dx+.86*dy):dy-.12*dx;
+  let k=drag.p<.255?(-dx+.86*dy):dy-.12*dx;
   p=clamp(drag.p+k/(drag.scale*.96));
  }
  if(drag.kind==='rotate'){manual=true;yaw=drag.yaw+dx/drag.scale*1.65;elev=clamp(drag.elev-dy/drag.scale*.57,.19,1.53)}
@@ -433,7 +465,7 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=release;
 cv.onkeydown=e=>{
  if(ch===2&&['w','s','a','d'].includes(e.key)){
   e.preventDefault();
-  tipPhase=0;if(e.key==='w'||e.key==='s')slide=clamp(slide+(e.key==='w'?.04:-.04),0,.86);
+  tipPhase=0;if(e.key==='w'||e.key==='s')slide=snap(clamp(slide+(e.key==='w'?.04:-.04),0,.86));
   else bearing=(bearing+(e.key==='a'?-.025:.025)+1)%1;
   r=Math.min(r,1-slide);seek(1);controls();return
  }

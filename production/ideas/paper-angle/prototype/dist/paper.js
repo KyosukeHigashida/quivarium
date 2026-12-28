@@ -67,9 +67,13 @@ function insert(fn,d,p){
 // A disk of radius r centred at distance s from the cone point.
 // In a developed chart the two rays of the cut locus have angles ±T/2.
 // On a surplus cone a sector behind the apex is reached through it.
+// The measuring instrument reads hundredths. Use the same scale in both views.
+const tick=x=>Math.round((x+1e-12)*100)/100;
+function relation(r,s){return Math.abs(r-s)<1e-10?0:r>s?1:-1}
 function disk(mode,d,r,s=0){
  const T=tau+[0,-d,d][mode],h=Math.min(Math.PI,T/2);
- const beyond=r>s;
+ const beyond=relation(r,s)>0;
+ if(!relation(r,s))s=r;
  const phi=beyond&&mode===1?h+Math.asin(clamp(s/r*sin(h),-1,1)):Math.PI;
  const extension=beyond&&mode===2?d*(r-s):0;
  const length=2*phi*r+extension;
@@ -87,6 +91,6 @@ function disk(mode,d,r,s=0){
 
 }
 function measure(m,d,r){let a=tau+[0,-d,d][m];return [a*r,a*r*r/2]}
-return {shape,roll,measure,phases,tau,smooth,clamp,insert,disk};
+return {relation,tick,shape,roll,measure,phases,tau,smooth,clamp,insert,disk};
 })();
 if(typeof module!=='undefined')module.exports=Paper;

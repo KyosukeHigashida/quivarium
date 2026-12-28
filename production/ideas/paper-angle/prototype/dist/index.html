@@ -151,6 +151,38 @@ dialog small{font-size:14px}
 #study details{margin-top:10px}
 @media(min-width:660px) and (max-height:850px){#study{padding:14px 24px}#study .pair{max-width:64svh}#study h2{margin-bottom:2px}#study #guide{margin-top:5px}#study strong{font-size:25px}}
 @media(max-width:480px){#study .pair{gap:2px;margin:9px -8px 4px;max-width:none}#study .position{gap:10px;font-size:13px}#study .track{margin:3px auto}}
+#route{display:flex;justify-content:center;align-items:center;gap:18px;height:46px}
+#route button{padding:0 5px;font-size:14px;color:var(--brass);gap:6px}
+#route button:after{content:'→';font:19px Georgia}
+#route button:hover{background:none;color:#ffdcab}
+#hint{line-height:1.4;margin:0;letter-spacing:0}
+#panel .track{margin-top:0}
+#caption{letter-spacing:.04em}
+#study #guide span{font:18px/1.65 var(--serif);color:var(--cream)}
+#study .choose{gap:14px}
+#study .pair{max-width:min(100%,74svh)}
+#study #verdict{min-height:3.2em;margin:9px auto 4px}
+#study #verdict span:first-child{color:var(--brass)}
+#study .atVertex strong{color:#ffe2a4;text-shadow:0 0 16px #f3b55899}
+#study .track span{width:4.5em}
+#study .position button{padding:0 12px;color:var(--brass);min-width:122px}
+#study .position span{font-variant-numeric:tabular-nums}
+#study .track output{font-variant-numeric:tabular-nums}
+#study details{max-width:580px;margin:12px auto 0}
+#study .track input{margin:0}
+#study .choose button{padding:0 12px}
+#study h2{margin:4px 40px 6px}
+@media(max-height:850px) and (min-width:660px){#study .pair{max-width:65svh}}
+@media(max-width:770px){
+ #route{gap:10px}#route button{font-size:13px;letter-spacing:0;padding:0}
+ #hint{font-size:13px}#caption{font-size:clamp(15px,4.4vw,20px);letter-spacing:.02em}
+ #study #guide span{font-size:16px}
+ #study .choose{gap:5px}#study .choose button{padding:0 9px;font-size:14px}
+ #study .pair{max-width:none}
+ #study #verdict{font-size:clamp(13px,3.7vw,16px);letter-spacing:0}
+}
+@media(max-width:365px){#hint,#route button{font-size:12px}#route{gap:6px}#study .position button{min-width:92px;padding:0 6px}#study .position{font-size:12px}}
+@media(orientation:landscape) and (max-height:610px){#route{height:42px;gap:8px}#route button,#hint{font-size:12px}#study .pair{width:min(68%,350px)}#panel .track{margin:0}#compare{margin:1px 0}.under{gap:2px}#caption{font-size:15px}}
 </style>
 <main>
 <header>
@@ -161,9 +193,10 @@ dialog small{font-size:14px}
 <section id="stage">
 <canvas tabindex="0" aria-label="紙を上下にドラッグして変形。左右にドラッグして回転。矢印キーでも操作できます。"></canvas>
 <div id="info"></div>
-<div id="extra" hidden><button id="recenter" aria-label="針を中央に戻す" title="針を中央に戻す"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="1"/></svg>中央に戻す</button><button id="smoothOpen">尖りと丸みを比べる</button></div></section>
+<div id="extra" hidden><button id="recenter" aria-label="針を中央に戻す" title="針を中央に戻す"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="1"/></svg>中央に戻す</button></div></section>
 <section id="panel">
-<p id="caption" aria-live="polite"></p><p id="hint"></p>
+<p id="caption" aria-live="polite"></p>
+<div id="route"><span id="hint"></span><button id="advance"></button><button id="smoothOpen" hidden>尖りと丸みを比べる</button></div>
 <div class="track"><button id="play"></button><span id="start"></span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="進み具合"><span id="end"></span></div>
 <div id="compare" hidden><div class="row"><span></span><span>一周の長さ</span><span>円周</span><span>面積</span></div></div>
 <div class="under">
@@ -178,10 +211,11 @@ dialog small{font-size:14px}
 <svg aria-hidden="true" style="width:100%;height:100%;position:fixed;inset:0;pointer-events:none;color:#efbf61;stroke-width:3"><path id="thread"/></svg>
 <dialog id="reading">
 <button class="close" aria-label="閉じる">×</button>
-<h2>帽子を広げると？</h2>
-<p class="lead">丸い紙が二枚。片方はくるっと丸めて筒に、もう片方はとんがり帽子にします。机の上で元の丸に戻るのはどちらでしょう。</p>
-<p>筒は、手を離して広げれば元どおり。帽子を作るには、ケーキを一切れ取るように紙を抜き、切り口を貼り合わせます。ほどいて広げると、一切れぶんの隙間が残ります。</p>
-<p>では、一切れ足したら？　片側を貼ったところで、紙が重なります。もう一方の縁もぴったり合わせようとすると、余った紙が上下に逃げて波を打ちます。</p>
+<h2>紙を曲げると、円はどうなる？</h2>
+<p class="lead">丸い紙に切れ目を入れて、扇形の紙を一枚足します。余った紙は、どこへ行くでしょう。</p>
+<p><b>1　押してみる</b><br>朱色の紙の一辺を貼ると、もう一辺が浮きます。金色の点を下へ押すと、余った紙が上下に波打ちます。逆に一切れ抜いて貼ると、とんがり帽子になります。</p>
+<p><b>2　広げてみる</b><br>くるっと曲げただけの紙は、机にぴたりと広がります。切ったり足したりした紙はどうでしょう。つなぎ目を開いて、重なりや隙間を探しましょう。</p>
+<p><b>3　一周を比べる</b><br>紙の上で、同じ長さの糸をぴんと張って円を描きます。糸の長さが半径です。どの紙で一周の道のりがいちばん長くなるでしょう。</p>
 <details><summary>紙の上のアリにもわかる？</summary>
 <p>紙の上を歩く小さなアリを想像してください。遠くから全体の形を眺めることはできません。でも、糸を張って円を描き、一周の長さを測ることはできます。</p>
 <p>「円を測る」で、朱色の針を紙の真ん中に置きます。帽子では、抜いた一切れのぶんだけ一周が短くなります。継ぎ足した紙では、そのぶん長くなります。</p>
@@ -195,17 +229,17 @@ dialog small{font-size:14px}
 <p><small>元の紙の半径は 1。針を縁に近づけると、円が紙に収まるよう半径を制限します。波の形は、紙の長さを保つように選んだ一例です。押す力や摩擦は計算していません。</small></p></details>
 </dialog>
 <dialog id="study"><button class="close" aria-label="比較を閉じる">×</button><h2>尖りと丸み</h2>
-<div class="choose"><button>切り取る</button><button>継ぎ足す</button></div>
-<p id="guide">どちらの面でも、<b>赤い針</b>を動かしてみよう。<br>同じ半径の円が、左右で一緒に動きます。</p>
+<div class="choose"><button>曲げる</button><button>切り取る</button><button>継ぎ足す</button></div>
+<p id="guide"><span></span><br><b>赤い針</b>を動かすと、両方の円が動きます。</p>
 <div class="pair"><figure><canvas width="600" height="510" tabindex="0" aria-describedby="guide"></canvas><figcaption></figcaption><strong></strong></figure><figure><canvas width="600" height="510" tabindex="0" aria-describedby="guide"></canvas><figcaption></figcaption><strong></strong></figure></div>
 <small>平面の円周を 100% とした長さ</small>
 <div class="track"><span>半径</span><input aria-label="比べる円の半径" id="distance" min="5" max="100" value="26" type="range"><output></output></div>
 <div class="position"><span id="offset"></span><button id="shift">中央に戻す</button></div>
-<p id="verdict"><span></span><span></span></p>
-<details><summary>何をそろえて比べたの？</summary>
-<p>どちらの面も、中心から面に沿って距離 1 のところが縁です。左の紙に合わせて、右の面の縁も同じ長さになるように丸みを調整しました。左右の針は、それぞれの中央から同じ方角に出発し、面の上をまっすぐ同じ距離だけ進んだところにあります。二つは別の面です。紙を伸ばさずに片方からもう片方を作ることはできません。</p>
-<p>左の紙では、曲率が頂点の一点に集まっています。針を頂点に置くと、円をどれだけ小さくしても、平面との円周の比は変わりません。針を動かし、頂点までの距離が半径以上になると、円周は平面と同じになります。</p>
-<p>右はどの点にも曲率があります。それでも、円を小さくするほど、平面との円周の比は 1 に近づきます。針の位置でのガウス曲率を K とすると、小さな円の円周と平面の円周の比は、およそ 1 − Kr²/6 です。</p>
+<p id="verdict" aria-live="polite"><span></span><span></span></p>
+<details><summary>どうして長さが変わるの？</summary>
+<p id="why"></p>
+<p>どの面も、中央から面に沿って距離 1 のところが縁です。左右で縁を一周する長さもそろえました。針は真上から見た出発方向をそろえ、中央からそれぞれの面に沿って同じ距離だけまっすぐ進んだところに置いています。</p>
+<p>滑らかな面では、円を小さくするほど、平面の円との円周の比は 1 に近づきます。針の位置でのガウス曲率を K とすると、小さな半径 r でこの比はおよそ 1 − Kr²/6 です。</p>
 <p id="surfaceNote"></p><p><small>面をタップして針を置くか、矢印キーで位置を調整できます。図の余白を左右にドラッグすると両方が回転します。縁に近づくと、円が収まるよう半径を一時的に小さくします。内側へ戻すと元の半径に戻ります。</small></p></details></dialog>
 <noscript>この作品には JavaScript が必要です。</noscript>
 <script>function failed(){document.getElementById('caption').innerHTML='<a href="" style="color:inherit">紙を読み込めませんでした。再読み込み</a>'}</script>
