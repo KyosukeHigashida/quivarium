@@ -87,3 +87,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 証明の工房・消えた証明（2026-12-28）
 
 [比較版 v1.0 と試験](production/ideas/logic-proof-studio/prototype/)。配信ディレクトリは [dist/](production/ideas/logic-proof-studio/prototype/dist/)。金のつまみを下の輪へ運び、別タブで「自由制作」を開く。旧版と修正版で再読込後の3本の紐を比較。元版 `117bec4`、本体の保存修正は [#237](https://github.com/KyosukeHigashida/quivarium/pull/237)（`dd03351`）。比較版は独立した試作で本番対象外。
+
+## 不変量パズル（2026-12-28）
+
+[輪と空きマス v1](production/ideas/invariant-puzzle/prototype/)。dist/index.html を直接開く。2×2 と 3×3 の全配置の照合は試作ディレクトリで node test.cjs。既存作 sliding-puzzle-invariant とは独立。
