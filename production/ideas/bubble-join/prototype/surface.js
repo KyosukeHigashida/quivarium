@@ -63,7 +63,7 @@ export class Surface {
   }
   flip() {
     const tag = this.tag, F = this.F, X = this.X, ang = (o, a, b) => { let c = 0, p = 0, q = 0; for (let d = 0; d < 3; d++) { const u = X[a * 3 + d] - X[o * 3 + d], v = X[b * 3 + d] - X[o * 3 + d]; c += u * v; p += u * u; q += v * v; } return Math.acos(Math.max(-1, Math.min(1, c / Math.sqrt(p * q + 1e-30)))); };
-    for (let go = 0; go < 4; go++) { const used = new Set(), made = new Set(); let any = false; for (const [e, [t, u]] of this.E) { if (u < 0) continue; const a = Math.floor(e / 65536), b = e % 65536; if (used.has(t) || used.has(u) || (tag[a] === 2 && tag[b] === 2)) continue; const f = s => [0, 1, 2].map(k => F[s + k]).find(x => x !== a && x !== b), c = f(t), d = f(u); if (c === d || this.E.has(Surface.key(c, d)) || made.has(Surface.key(c, d)) || ang(c, a, b) + ang(d, a, b) < Math.PI + .05) continue; F.splice(t, 3, c, d, a); F.splice(u, 3, d, c, b); used.add(t); used.add(u); made.add(Surface.key(c, d)); any = true; } if (!any) break; this.edges(); }
+    for (let go = 0; go < 4; go++) { const used = new Set(), made = new Set(); let any = false; for (const [e, [t, u]] of this.E) { if (u < 0) continue; const a = Math.floor(e / 65536), b = e % 65536; if (used.has(t) || used.has(u) || (tag[a] === 2 && tag[b] === 2)) continue; const f = s => [0, 1, 2].map(k => F[s + k]).find(x => x !== a && x !== b), c = f(t), d = f(u); if (c === d || (tag[c] === 2 && tag[d] === 2) || this.E.has(Surface.key(c, d)) || made.has(Surface.key(c, d)) || ang(c, a, b) + ang(d, a, b) < Math.PI + .05) continue; F.splice(t, 3, c, d, a); F.splice(u, 3, d, c, b); used.add(t); used.add(u); made.add(Surface.key(c, d)); any = true; } if (!any) break; this.edges(); }
   }
 }
 // 落ちつくまでの一こまずつ。A から B へ動く間、網の結び方 F は変わらない。
@@ -73,13 +73,19 @@ export function* settle(Surface, d) {
   if (core) { for (let t = 0; t < d.F.length; t += 3) if ([0, 1, 2].some(k => d.tag[d.F[t + k]] !== 2)) for (let k = 0; k < 3; k++) near[d.F[t + k]] = 1; } else near.fill(1);
   for (let t = 0; t < d.F.length; t += 3) { const f = [d.F[t], d.F[t + 1], d.F[t + 2]]; if (f.some(i => near[i])) { keep.push(...f); f.forEach(i => { use[i] = 1; }); } else rest.push(...f); }
   const id = new Int32Array(n), out = [], X = []; let c = 0; const tag = []; for (let i = 0; i < n; i++) if (use[i]) { id[i] = c++; tag.push(d.tag[i]); if (d.tag[i] === 2) inner.push(i); X.push(d.X[i * 3], d.X[i * 3 + 1], d.X[i * 3 + 2]); } else { id[i] = -1 - out.length / 3; outer.push(i); out.push(d.X[i * 3], d.X[i * 3 + 1], d.X[i * 3 + 2]); }
-  const s = new Surface(Float64Array.from(X), keep.map(i => id[i]), tag); s.R = Math.sqrt(d.area / 12.57); const vol = !core && s.two ? s.volume() : null, log = [];
+  // 芯のあいだをつなぐ首は、縮めずにふくらみをならす。縮むと、くびれが残る
+  const nb = new Map(), free = new Set(); for (let t = 0; t < keep.length; t += 3) for (let k = 0; k < 3; k++) { const a = keep[t + k], b = keep[t + (k + 1) % 3]; if (d.tag[a] !== 2) free.add(a); for (const [p, q] of [[a, b], [b, a]]) { if (!nb.has(p)) nb.set(p, new Set()); nb.get(p).add(q); } }
+  if (core) while (free.size) { const l = [free.values().next().value], all = new Set(l); for (let q = 0; q < l.length; q++) { free.delete(l[q]); for (const j of nb.get(l[q])) if (!all.has(j)) { all.add(j); if (d.tag[j] !== 2) l.push(j); } } let f = 0; const e = new Set(); for (let t = 0; t < keep.length; t += 3) { const v = [keep[t], keep[t + 1], keep[t + 2]]; if (v.every(i => all.has(i)) && v.some(i => d.tag[i] !== 2)) { f++; for (let k = 0; k < 3; k++) e.add(Surface.key(v[k], v[(k + 1) % 3])); } } if (all.size - e.size + f !== 1) for (const i of l) tag[id[i]] = 1; }
+  const s = new Surface(Float64Array.from(X), keep.map(i => id[i]), tag); let size = d.area, h = d.h;
+  // 大きな芯に小さなうきわが付いたときは、うきわの大きさで歩幅と網の目を決める。全体の大きさで決めると、細い管が痩せてでこぼこになる
+  if (core && tag.includes(1)) { const own = keep.filter((_, i) => { const t = i - i % 3; return [0, 1, 2].some(k => d.tag[keep[t + k]] !== 2); }).map(i => id[i]); size = new Surface(Float64Array.from(X), own).area(); h = Math.min(h, Math.max(.1, Math.sqrt(size / 1100))); }
+  s.R = Math.sqrt(size / 12.57); const vol = !core && s.two ? s.volume() : null, log = [];
   const all = x => { const y = new Float32Array(x.length + out.length); y.set(x); y.set(out, x.length); return y; };
-  s.remesh(d.h); let F = null, T = null, from = null;
-  for (let k = 0, most = !core ? 240 : d.tag.includes(1) ? 28 : 150; k < most; k++) {
+  s.remesh(h); let F = null, T = null, from = null;
+  for (let k = 0, most = !core ? 240 : tag.includes(1) ? 45 : 150; k < most; k++) {
     if (!F) { const m = s.n; F = Uint32Array.from([...s.F, ...rest.map(i => id[i] < 0 ? m - 1 - id[i] : id[i])]); T = Uint8Array.from([...s.tag, ...new Array(out.length / 3).fill(2)]); from = Int32Array.from([...inner, ...new Array(m - inner.length).fill(-1), ...outer]); }
     const A = all(s.X); s.step(d.move, vol); yield { F, tag: T, from, A, B: all(s.X) }; log.push(s.W);
     if (k > 60 && log[k] > log[k - 30] * .997) return;
-    if (k % 4 === 3) { s.remesh(d.h); F = null; }
+    if (k % 4 === 3) { s.remesh(h); F = null; }
   }
 }

@@ -1,8 +1,8 @@
-import { BURST, FORM, STILL, add, sub, mul, dot, cross, len, turn, qmul, spin, slerp, between, alone, reach, tall, gap, plan, meet, halves, unite, link, task, brew, pour, become } from "./model.js"; import { Surface, settle } from "./surface.js"; import { film, load } from "./film.js";
+import { BURST, FORM, STILL, add, sub, mul, dot, cross, len, turn, qmul, spin, slerp, between, alone, reach, tall, gap, plan, meet, halves, unite, link, task, brew, pour, become, round } from "./model.js"; import { Surface, settle } from "./surface.js"; import { film, load } from "./film.js";
 const $ = id => document.getElementById(id), canvas = $("stage"), paint = film(canvas), calm = matchMedia("(prefers-reduced-motion: reduce)"), now = () => performance.now() / 1000;
 const NAMES = { sphere: "まる", ring: "うきわ", flip: "裏返る泡" }, LENS = .30, MAX = 7, NEAR = .34, SPACE = .5;
 const LOOK = { sphere: [0, 0, 0, 1], ring: qmul(spin([1, 0, 0], -.75), spin([0, 0, 1], .2)), flip: qmul(spin([0, 1, 0], .5), spin([1, 0, 0], .35)) };
-let groups = [], joining = null, high = 2.6, last = now(), held = null, whirl = 0;
+let groups = [], joining = null, high = 2.6, last = now(), held = null, whirl = 0, tilt = 0;
 $("nogl").hidden = !!paint;
 const total = () => groups.reduce((s, g) => s + g.kinds.length, 0), aspect = () => canvas.clientWidth / (canvas.clientHeight || 1), busy = g => joining && !joining.g && (g === joining.a || g === joining.b);
 function goal() { const a = aspect(), wide = Math.max(...groups.map(g => g.R)), up = Math.max(...groups.map(g => g.tall)); return Math.max(1.9, 1.7 / a, up * 1.08, wide * 1.06 / a, Math.sqrt(groups.reduce((s, g) => s + (g.R + .2) * (g.tall + .2), 0) * 1.65 / a)); }
@@ -28,11 +28,11 @@ let source; function flow(g) {
 const PACE = 26;
 function calmDown(g, dt) {
   if (g.brew) return change(g, dt);
-  const f = g.flow; if (g.wait > 0) { g.wait -= dt; return; } f.more(); if (g.pair) { const m = f.frames[0]; if (m) { g.brew = { ...m, t: 0, home: g.p }; become(g, m); f.stop(); } return; } const left = f.frames.length - f.at; f.rate = Math.min(f.rate + PACE / 1.6 * dt, PACE, f.done ? 1.5 + left * 1.1 : Math.max(0, left * 3)); f.at = Math.min(f.at + (calm.matches ? 400 : f.rate) * dt, f.frames.length);
+  const f = g.flow; if (g.wait > 0) { g.wait -= dt; return; } if (g.star) { const m = g.star(); g.star = null; if (m) { f.stop(); g.flow = null; g.brew = { star: m, t: 0 }; return change(g, dt); } } f.more(); if (g.pair) { const m = f.frames[0]; if (m) { g.brew = { ...m, t: 0, home: g.p }; become(g, m); f.stop(); } return; } const left = f.frames.length - f.at; f.rate = Math.min(f.rate + PACE / 1.6 * dt, PACE, f.done ? 1.5 + left * 1.1 : Math.max(0, left * 3)); f.at = Math.min(f.at + (calm.matches ? 400 : f.rate) * dt, f.frames.length);
   const i = Math.min(Math.floor(f.at), f.frames.length - 1), k = f.frames[i]; if (!k) { if (f.done) g.flow = null; return; } const u = Math.min(1, f.at - i), X = k.A.map((a, n) => a + (k.B[n] - a) * u); if (i > 0) f.frames[i - 1] = null;
   const end = f.done && f.at >= f.frames.length; if (k.from !== f.from) { g.par = f.par && Array.from(k.from, n => n < 0 ? null : f.par[n]); f.from = k.from; } g.s = { X, F: k.F, tag: k.tag, n: X.length / 3 };
   if (end && k.tag.includes(2)) freeze(g);
-  if (end) { const c = [0, 0, 0]; for (let n = 0; n < X.length; n++) c[n % 3] += X[n] / g.s.n; for (let n = 0; n < X.length; n++) X[n] -= c[n % 3]; g.p = add(g.p, turn(g.q, c)); if (held?.g === g) held.off = add(held.off, turn(g.q, c)); for (const l of g.lobes) l.q = sub(l.q, c); f.stop(); g.flow = null; }
+  if (end) { const c = [0, 0, 0]; for (let n = 0; n < X.length; n++) c[n % 3] += X[n] / g.s.n; for (let n = 0; n < X.length; n++) X[n] -= c[n % 3]; g.p = add(g.p, turn(g.q, c)); if (held?.g === g) held.off = add(held.off, turn(g.q, c)); for (const l of g.lobes) l.q = sub(l.q, c); f.stop(); g.flow = null; const o = k.tag.includes(2) ? null : round(g); if (o) { g.q = qmul(g.q, o.q); g.brew = { ...o, t: 0, time: 2.2 }; } }
   g.R = reach(X); load(g.mesh, X, k.F);
 }
 // 落ちついた部分は、そのまま形を保つ。くっつける場所にはできる
@@ -40,9 +40,18 @@ const freeze = g => { const old = g.par || []; g.par = Array.from(g.s.tag, (t, i
 // 二つの裏返る泡が、つながったまま、ゆっくりクラインの壺になる
 const BREW = 6.5;
 function change(g, dt) {
-  const m = g.brew; m.t = Math.min(1, m.t + dt / (calm.matches ? .6 : BREW)); const u = m.t, k = u * u * u * (10 + u * (6 * u - 15)), X = new Float32Array(m.A.length); for (let i = 0; i < X.length; i++) X[i] = m.A[i] + (m.B[i] - m.A[i]) * k; smooth(m, X, Math.min(1, u * 5, (1 - u) * 5));
-  g.s = { X, F: m.F, tag: m.tag, n: X.length / 3 }; g.R = reach(X); load(g.mesh, X, m.F); g.q = slerp(g.q, front(m), 1 - Math.exp(-dt * 1.1 * Math.min(1, u * 4)));
-  if (u >= 1) { g.brew = null; g.flow = null; if (m.tag.some(t => t !== 2)) { solid(g); g.flow = flow(g); g.wait = .3; } }
+  const m = g.brew; if (m.star) return walk(g, m, dt); m.t = Math.min(1, m.t + dt / (calm.matches ? .6 : m.time || BREW)); const u = m.t, k = u * u * u * (10 + u * (6 * u - 15)), X = new Float32Array(m.A.length); for (let i = 0; i < X.length; i++) X[i] = m.A[i] + (m.B[i] - m.A[i]) * k; if (!m.time) smooth(m, X, Math.min(1, u * 5, (1 - u) * 5));
+  g.s = { X, F: m.F, tag: m.tag, n: X.length / 3 }; g.R = reach(X); load(g.mesh, X, m.F); if (!m.time) g.q = slerp(g.q, front(m), 1 - Math.exp(-dt * 1.1 * Math.min(1, u * 4)));
+  if (u >= 1) { g.brew = null; g.flow = null; if (m.hoop) { g.hoop = m.hoop; g.lobes = []; g.par = null; return; } if (m.tag.some(t => t !== 2)) { solid(g); g.flow = flow(g); g.wait = .3; } }
+}
+// うきわが管になり、片方の足が裏返る泡を一周して裏へ回り、壺にふくらむ
+const TOUR = [2.4, 7, 4.5];
+function walk(g, w, dt) {
+  const m = w.star, still = calm.matches; w.t += still ? dt * 12 : dt; let t = w.t, i = 0; while (i < 3 && t > TOUR[i]) t -= TOUR[i++]; const last = i > 2, u = last ? 1 : t / TOUR[i], k = u * u * (3 - 2 * u); let X, F, tag = null;
+  if (i === 1) { const o = m.tour(k); X = o.X; F = o.F; } else { const a = i ? m.two : m.start, b = i ? m.end : m.one, part = m[i ? "late" : "early"] ??= { F: i ? m.F2 : m.F1 }; F = part.F; X = new Float32Array(a.length); for (let n = 0; n < X.length; n++) X[n] = a[n] + (b[n] - a[n]) * k; smooth(part, X, .6 * Math.min(1, u * 6, (1 - u) * 6)); }
+  g.s = { X, F, tag: new Uint8Array(X.length / 3).fill(2), n: X.length / 3 }; g.R += (reach(X) - g.R) * (last ? 1 : 1 - Math.exp(-4 * dt)); if (i > 1 && !last) g.q = slerp(g.q, front(m), 1 - Math.exp(-dt * 1.3 * Math.min(1, u * 4)));
+  if (last) { g.brew = null; g.par = Array.from(g.s.tag, (_, n) => m.par[n] ?? null); g.lobes.push(...m.spots); const c = [0, 0, 0]; for (let n = 0; n < X.length; n++) c[n % 3] += X[n] / g.s.n; for (let n = 0; n < X.length; n++) X[n] -= c[n % 3]; g.p = add(g.p, turn(g.q, c)); for (const l of g.lobes) l.q = sub(l.q, c); g.R = reach(X); }
+  load(g.mesh, X, F);
 }
 // 途中のしわをならす。はじめと終わりの形は変えない
 function smooth(m, X, w) {
@@ -52,7 +61,7 @@ function smooth(m, X, w) {
 // 壺の輪が見える向き
 const front = m => { const q = between(m.ex, [1, 0, 0]), v = turn(q, m.ey); return [spin([1, 0, 0], -Math.atan2(v[2], v[1])), spin([0, 1, 0], -.35), spin([1, 0, 0], .16)].reduce((a, b) => qmul(b, a), q); };
 // 壺に変わっている途中の泡には、変わり終わってからくっつく
-const changing = g => g.brew || g.pair; let later = null;
+const changing = g => g.brew || g.pair || g.star; let later = null;
 const solid = g => { g.flow?.stop(); g.flow = null; if (!(g.s instanceof Surface)) g.s = new Surface(Float64Array.from(g.s.X), [...g.s.F], g.s.tag); };
 // a を b にくっつける
 function join(a, b) { if (joining) return; later = null; if (changing(a) || changing(b)) { later = { a, b }; return; } solid(a); solid(b); const j = plan(a, b); if (!j) return; joining = Object.assign(j, { parts: [{}, {}, {}, {}] }); if (held?.g === a || held?.g === b) { held = null; canvas.classList.remove("hold"); } }
@@ -67,9 +76,9 @@ function bond(dt) {
 function step(dt, t) {
   if (joining) bond(dt); else if (later && !changing(later.a) && !changing(later.b)) { const { a, b } = later; later = null; if (groups.includes(a) && groups.includes(b) && held?.g !== a && held?.g !== b && gap(a, b) < 1.6) join(a, b); }
   for (const g of groups) if (g.flow || g.brew) calmDown(g, dt);
-  const a = aspect(); for (const g of groups) g.tall = tall(g); const h = goal(); high += (h - high) * (1 - Math.exp(-2.2 * dt)); whirl *= Math.exp(-3 * dt);
+  const a = aspect(); for (const g of groups) g.tall = tall(g); const h = goal(); high += (h - high) * (1 - Math.exp(-2.2 * dt)); whirl *= Math.exp(-2.4 * dt); tilt *= Math.exp(-2.4 * dt);
   for (const g of groups) {
-    if (busy(g)) continue; const mine = held?.g === g, forming = joining?.g === g && joining.T < BURST; if (!forming && !g.brew) { g.ease = Math.min(1, (g.ease ?? (joining?.g === g ? 0 : 1)) + dt * .5); g.q = qmul(spin([0, 1, 0], (whirl + (calm.matches ? 0 : .13)) * g.ease * dt), g.q); }
+    if (busy(g)) continue; const mine = held?.g === g, forming = joining?.g === g && joining.T < BURST; if (!forming && (!g.brew || g.brew.star)) { g.ease = Math.min(1, (g.ease ?? (joining?.g === g ? 0 : 1)) + dt * .5); g.q = qmul(spin([0, 1, 0], (whirl + (calm.matches ? 0 : .13)) * g.ease * dt), g.q); if (Math.abs(tilt) > .001) g.q = qmul(spin([1, 0, 0], tilt * dt), g.q); }
     if (mine) { g.p = add(g.p, mul(sub(held.to, g.p), 1 - Math.exp(-18 * dt))); g.v = [0, 0, 0]; continue; }
     if (forming) continue;
     let f = mul(g.p, groups.length === 1 ? -3 : -.12); f[2] = -2 * g.p[2]; const wx = Math.max(0, high * a - g.R * 1.02), wy = Math.max(0, high - g.tall * 1.02); for (const [i, w] of [[0, wx], [1, wy]]) if (Math.abs(g.p[i]) > w) f[i] -= (g.p[i] - Math.sign(g.p[i]) * w) * 9;
@@ -83,11 +92,17 @@ function camera() { const f = far(), a = aspect(), n = 1, z = 60, M = new Float3
 const spot = e => { const b = canvas.getBoundingClientRect(); return [((e.clientX - b.left) / b.width * 2 - 1) * high * aspect(), (1 - (e.clientY - b.top) / b.height * 2) * high, 0]; };
 // 網の点が指の近くにある泡のうち、中心がいちばん近いもの
 function under(p) { let best = null; for (const g of groups) { const d = Math.hypot(g.p[0] - p[0], g.p[1] - p[1]); if (busy(g) || d > g.R + .25 || (best && d > best.d)) continue; const u = turn([-g.q[0], -g.q[1], -g.q[2], g.q[3]], [1, 0, 0]), v = turn([-g.q[0], -g.q[1], -g.q[2], g.q[3]], [0, 1, 0]), X = g.s.X; for (let i = 0; i < X.length; i += 3) if (Math.hypot(X[i] * u[0] + X[i + 1] * u[1] + X[i + 2] * u[2] + g.p[0] - p[0], X[i] * v[0] + X[i + 1] * v[1] + X[i + 2] * v[2] + g.p[1] - p[1]) < .22) { best = { d, g }; break; } } return best?.g; }
-canvas.addEventListener("touchstart", e => { if (under(spot(e.touches[0]))) e.preventDefault(); }, { passive: false });
-canvas.addEventListener("pointerdown", e => { if (held) return; const p = spot(e), g = under(p); held = { id: e.pointerId, g, off: g ? sub(g.p, p) : null, to: g?.p, x: e.clientX, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.classList.add("hold"); });
-canvas.addEventListener("pointermove", e => { if (held?.id !== e.pointerId) { if (!held) canvas.style.cursor = under(spot(e)) ? "grab" : "ew-resize"; return; } const dx = e.clientX - held.x; held.x = e.clientX; held.moved += Math.abs(dx) + Math.abs(e.movementY || 0); if (held.g) { held.to = add(spot(e), held.off); held.to[2] = 0; } else if (!held.off) { groups.forEach(g => { if (!busy(g)) g.q = qmul(spin([0, 1, 0], dx * .009), g.q); }); whirl = dx * .25; } });
+// 泡をつまめば動かす。泡のないところと、泡が一つだけのときは回す。泡のないところを縦になぞったときは、ページの上下送りに譲る
+const lone = () => groups.length === 1, wild = { x: 0, y: 0, on: false };
+canvas.addEventListener("touchstart", e => { const t = e.touches[0]; wild.on = !!under(spot(t)); wild.x = t.clientX; wild.y = t.clientY; if (wild.on) e.preventDefault(); }, { passive: false });
+canvas.addEventListener("touchmove", e => { const t = e.touches[0]; if (wild.on || Math.abs(t.clientX - wild.x) > .5 * Math.abs(t.clientY - wild.y)) { wild.on = true; if (e.cancelable) e.preventDefault(); } }, { passive: false });
+canvas.addEventListener("pointerdown", e => { if (held) return; const p = spot(e), over = under(p), g = lone() ? null : over; held = { id: e.pointerId, g, off: g ? sub(g.p, p) : null, to: g?.p, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: 0 }; if (!g) whirl = tilt = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add("hold"); });
+canvas.addEventListener("pointermove", e => {
+  if (held?.id !== e.pointerId) { if (!held) canvas.style.cursor = under(spot(e)) ? "grab" : "move"; return; } const dx = e.clientX - held.x, dy = e.clientY - held.y, dt = Math.max(8, e.timeStamp - held.at) / 1000; held.x = e.clientX; held.y = e.clientY; held.at = e.timeStamp; held.moved += Math.abs(dx) + Math.abs(dy);
+  if (held.g) { held.to = add(spot(e), held.off); held.to[2] = 0; } else if (!held.off && (e.pointerType !== "touch" || wild.on)) { const k = 3.4 / Math.min(canvas.clientWidth, canvas.clientHeight), q = qmul(spin([1, 0, 0], dy * k), spin([0, 1, 0], dx * k)), cap = v => Math.max(-2.6, Math.min(2.6, v)); groups.forEach(g => { if (!busy(g)) g.q = qmul(q, g.q); }); whirl += (cap(dx * k / dt) - whirl) * .4; tilt += (cap(dy * k / dt) - tilt) * .4; }
+});
 // 離したとき、となりの泡に近ければくっつく
-const drop = touch => e => { if (held?.id !== e.pointerId) return; const { g, to, moved } = held; held = null; canvas.classList.remove("hold"); if (!touch || !g || moved < 12 || joining || !groups.includes(g)) return; g.p = to; const n = near(g); if (n && n.d < NEAR) join(g, n.b); };
+const drop = touch => e => { if (held?.id !== e.pointerId) return; const { g, to, moved, off, at } = held; held = null; if (!g && !off && (!touch || e.timeStamp - at > 90)) whirl = tilt = 0; canvas.classList.remove("hold"); if (!touch || !g || moved < 12 || joining || !groups.includes(g)) return; g.p = to; const n = near(g); if (n && n.d < NEAR) join(g, n.b); };
 canvas.addEventListener("pointerup", drop(true)); canvas.addEventListener("pointercancel", drop(false));
 canvas.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { whirl = e.key === "ArrowLeft" ? -2.4 : 2.4; e.preventDefault(); } else if (e.key === "Enter" && !joining && groups.length > 1) { let best = null; for (const g of groups) { const n = near(g); if (!best || n.d < best.d) best = { ...n, g }; } join(best.g, best.b); } });
 const mat = q => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].flatMap(v => turn(q, v));
