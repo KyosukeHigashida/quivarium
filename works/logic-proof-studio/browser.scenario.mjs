@@ -5,17 +5,40 @@ import {orbitFixture} from './review/geometry-refactor/orbit.fixture.mjs';
 
 const terminal = id => '[data-terminal="'+id+'"]';
 
+// These ports and rule buttons are stationary with reduced motion. Use
+// real mouse input at the hit-tested center. Defer to Playwright's normal
+// scrolling and actionability checks for obscured or offscreen targets.
+async function hitCenter(page, locator) {
+  const point = await locator.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    if (el.matches(':disabled') || !el.contains(document.elementFromPoint(x, y))) return null;
+    return {x,y};
+  });
+  if (!point) return locator.click();
+  await page.mouse.click(point.x, point.y);
+}
+
+async function ensureVisible(locator) {
+  const visible = await locator.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
+      && el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+  });
+  if (!visible) await locator.scrollIntoViewIfNeeded();
+}
+
 export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLift } = {}) {
   const source = work.locator(terminal(from));
   const target = work.locator(terminal(to));
-  await source.scrollIntoViewIfNeeded();
+  await ensureVisible(source);
   const a = await source.boundingBox();
   const x = a.x+a.width*.56, y = a.y+a.height*.56;
   await page.mouse.move(x,y);
   await page.mouse.down();
   await page.mouse.move(x+11,y+2,{steps:2});
   if (onLift) await onLift();
-  await target.scrollIntoViewIfNeeded();
+  await ensureVisible(target);
   const b = await target.boundingBox();
   await page.mouse.move(b.x+b.width/2+offset,b.y+b.height/2,{steps:5});
   if (onSnap) await onSnap(target);
@@ -24,13 +47,13 @@ export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLif
 
 export default async function ({page,work,assert,perform,width}) {
   const board=work.locator('.sd-board');
-  const click=id=>work.locator(terminal(id)).click();
+  const click=id=>hitCenter(page,work.locator(terminal(id)));
   const started=Date.now();
   const choose=value=>{
     if(['4','6','free'].includes(value)) console.log(`logic-proof-studio ${width}px before ${value}: ${Date.now()-started}ms`);
     return perform(()=>work.locator('select').selectOption(value));
   };
-  const rule=(name,index='')=>perform(()=>work.locator('[data-add="'+name+'"][data-index="'+index+'"]').click());
+  const rule=(name,index='')=>perform(()=>hitCenter(page,work.locator('[data-add="'+name+'"][data-index="'+index+'"]')));
   const extend=async(id,name,index='')=>{await click(id);await rule(name,index);};
   const link=async(a,b)=>{await click(a);await perform(()=>work.locator(terminal(b)).press('Enter'));};
   const drag=(a,b)=>perform(()=>dragWire(page,work,a,b));
