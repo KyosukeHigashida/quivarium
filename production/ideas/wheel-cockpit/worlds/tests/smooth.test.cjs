@@ -10,6 +10,14 @@ const probe=String.raw`window.smoothness=(k,sec,off)=>{change(k);duet=k==='hills
 window.gluing=k=>{change(k);restart(true);let same=0,open=0;for(let i=0;i<400;i++){const u=i*2.4,v=k==='rp'?asin(2*(i+.5)/400-1):i*1.7,x=raise(k==='rp'?mul(ball(u,v),radius(0)):tor(u,v,radius(0)),0);same=max(same,gap(warp(x,1),warp(twinPoint(x),1)));open=max(open,gap(warp(x,0),mul(x,shrink())),gap(warp(x,1e-6),warp(x,0)))}return {same,open}};
 window.folds=()=>{change('hills');duet=true;restart(true);let e=0;for(let i=0;i<300;i++){advance(1/60)}const a=s.cars[0].q,b=s.cars[1].q,d=sep(a,b);moveFolds({u:a.u,v:.3,h:.2});return abs(sep(a,b)-d)};
 window.glueNow=()=>D.glue;
+// 轍が天体に重ならないか。轍を描いた絵と描かない絵で、天体の内側の色を比べる。
+window.under=k=>{change(k);restart(true);play=false;go(32);const real=rails;let seen=0,worst=0;
+ for(let i=0;i<1500&&seen<6;i++){advance(1/30);s.age+=1/30;seatCamera(1/30);ready=true;if(i%5)continue;if(!seated)continue;fit();span=seat.wide;lo=300-span/2;hi=300+span/2;
+  render();const list=planets(center).filter(q=>q.k>7&&q.al>.99&&(key==='hills'?overFold(q):clearView(q.p,q.b))>.99&&q.a[0]>lo+q.k&&q.a[0]<hi-q.k&&q.a[1]>q.k&&q.a[1]<300);if(!list.length)continue;
+  const K=glass.height/444,shot=()=>list.map(q=>{const n=Math.max(2,Math.round(q.k*K));return gx.getImageData(Math.round((q.a[0]-lo)*K-n/2),Math.round(q.a[1]*K-n/2),n,n).data});
+  const keep=onboardCar;onboardCar=()=>{};ready=true;render();const a=shot();rails=()=>{};ready=true;render();const b=shot();rails=real;onboardCar=keep;
+  a.forEach((x,j)=>{for(let z=0;z<x.length;z++)worst=max(worst,abs(x[z]-b[j][z]))});seen+=list.length}
+ return {seen,worst}};
 // 車が画面の中に残るか。急な旋回と、筒の出入りで、車の中心の位置を測る。
 window.framing=(k,sec,turnBy,gas)=>{change(k);restart(true);play=true;if(gas)go(gas);steer(turnBy);let x=0,low=-1e9,high=1e9,over=0;
  for(let i=0;i<sec*60;i++){gear?.();advance(1/60);s.age+=1/60;seatCamera(1/60);W.view=W.seat;c=gx;onboardCar(gx,ride);x=max(x,abs(seat.carX));low=max(low,seat.carY);high=min(high,seat.carY)}
@@ -26,6 +34,7 @@ window.framing=(k,sec,turnBy,gas)=>{change(k);restart(true);play=true;if(gas)go(
   const r=await p.evaluate(([k,t])=>framing(k,16,t,60),[k,t]);console.log('車の位置',k,t,r);
   assert.ok(r.x<.33,'横に切れない');assert.ok(r.low<r.foot+.01&&r.high>.2,'縦に切れない')
  }
+ for(const k of ['flat','torus','shell','hills']){const r=await p.evaluate(k=>under(k),k);console.log('天体と轍',k,r);assert.ok(r.seen>0&&r.worst<=2,'轍は天体の下をくぐる')}
  const f=await p.evaluate(()=>smoothness('hills',30));console.log('hills',f);assert.ok(f.turn<3&&f.view<2);
  assert.ok(await p.evaluate(()=>folds())<1e-6,'ひだを移しても間隔は同じ');
  for(const k of ['rp','klein']){const r=await p.evaluate(k=>gluing(k),k);console.log(k,r);assert.ok(r.same<1e-6&&r.open<1e-4)}
