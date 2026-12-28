@@ -17,13 +17,14 @@ export function cut(s, q, n, x, y, inner, reach, K, deep = .62) {
   // 番号を詰めて、輪 0..K-1 を先頭に置く
   const id = new Map(), Y = []; for (let k = 0; k < K; k++) Y.push(...put(inner, k)); let c = K; for (let i = 0; i < s.n; i++) if (!gone.has(i)) { id.set(i, c++); Y.push(...at(X, i)); } const G = keep.flatMap(f => f.map(i => id.get(i)));
   let lp = loop.map(i => ({ i: id.get(i), a: (Math.atan2(L(i)[1], L(i)[0]) / (2 * Math.PI) + 1) % 1 })); const turn = lp.reduce((t, p, k) => { let d = lp[(k + 1) % lp.length].a - p.a; d -= Math.round(d); return t + d; }, 0); if (turn < 0) lp.reverse(); const o = lp.reduce((b, p, k) => p.a < lp[b].a ? k : b, 0); lp = [...lp.slice(o), ...lp.slice(0, o)];
-  let i = 0, j = 0; const M = lp.length, ai = k => lp[k % M].a + Math.floor(k / M), aj = k => k / K; while (i < M || j < K) { const a = lp[i % M].i, b = j % K; if (j >= K || (i < M && ai(i + 1) - aj(j) < aj(j + 1) - ai(i))) { G.push(a, lp[(i + 1) % M].i, b); i++; } else { G.push(a, (j + 1) % K, b); j++; } }
+  let i = 0, j = 0; for (let k = 1; k < lp.length; k++) lp[k].a -= Math.round(lp[k].a - lp[k - 1].a); const M = lp.length, ai = k => lp[k % M].a + Math.floor(k / M), aj = k => k / K; while (i < M || j < K) { const a = lp[i % M].i, b = j % K; if (j >= K || (i < M && ai(i + 1) - aj(j) < aj(j + 1) - ai(i))) { G.push(a, lp[(i + 1) % M].i, b); i++; } else { G.push(a, (j + 1) % K, b); j++; } }
   const near = flood(reach); for (const i of near) if (L(i)[2] < -deep * reach) return null;
   // 窓そのもの
   const cap = [], C = [], rings = 4; for (let r = 0; r <= rings; r++) for (let k = 0; k < K; k++) cap.push(...put(inner * (1 - r / rings) + 1e-4, k)); for (let r = 0; r < rings; r++) for (let k = 0; k < K; k++) { const a = r * K + k, b = r * K + (k + 1) % K; C.push(a, b, a + K, b, b + K, a + K); }
   const soft = [...Array(K).keys(), ...[...near].filter(v => id.has(v)).map(v => id.get(v))];
   const tag = new Array(Y.length / 3).fill(0); for (const [i, j] of id) tag[j] = s.tag[i]; for (const j of soft) if (tag[j] === 2) tag[j] = 0; if (near.size && [...near].some(i => s.tag[i] === 1)) for (let k = 0; k < K; k++) tag[k] = 1;
-  return { X: Float64Array.from(Y), F: G, tag, cap: Float64Array.from(cap), C, soft, q, n, inner, reach, K };
+  const from = new Array(Y.length / 3).fill(-1); for (const [i, j] of id) from[j] = i;
+  return { from, X: Float64Array.from(Y), F: G, tag, cap: Float64Array.from(cap), C, soft, q, n, inner, reach, K };
 }
 // つなぎ目の形 l に合わせて、窓のまわりを曲げる
 export function bend(c, X, l, list) {

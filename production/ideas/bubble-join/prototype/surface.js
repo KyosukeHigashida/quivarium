@@ -69,16 +69,16 @@ export class Surface {
 // 落ちつくまでの一こまずつ。A から B へ動く間、網の結び方 F は変わらない。
 // d の点は、芯（tag 2）が先に並んでいること。芯のまわりは動かないので、計算からはずす。別の Worker へ文字のまま渡すので、外の名前は使わない
 export function* settle(Surface, d) {
-  const n = d.tag.length, core = d.tag.indexOf(2) >= 0, near = new Uint8Array(n), use = new Uint8Array(n), keep = [], rest = [];
+  const n = d.tag.length, inner = [], outer = [], core = d.tag.indexOf(2) >= 0, near = new Uint8Array(n), use = new Uint8Array(n), keep = [], rest = [];
   if (core) { for (let t = 0; t < d.F.length; t += 3) if ([0, 1, 2].some(k => d.tag[d.F[t + k]] !== 2)) for (let k = 0; k < 3; k++) near[d.F[t + k]] = 1; } else near.fill(1);
   for (let t = 0; t < d.F.length; t += 3) { const f = [d.F[t], d.F[t + 1], d.F[t + 2]]; if (f.some(i => near[i])) { keep.push(...f); f.forEach(i => { use[i] = 1; }); } else rest.push(...f); }
-  const id = new Int32Array(n), out = [], X = []; let c = 0; const tag = []; for (let i = 0; i < n; i++) if (use[i]) { id[i] = c++; tag.push(d.tag[i]); X.push(d.X[i * 3], d.X[i * 3 + 1], d.X[i * 3 + 2]); } else { id[i] = -1 - out.length / 3; out.push(d.X[i * 3], d.X[i * 3 + 1], d.X[i * 3 + 2]); }
+  const id = new Int32Array(n), out = [], X = []; let c = 0; const tag = []; for (let i = 0; i < n; i++) if (use[i]) { id[i] = c++; tag.push(d.tag[i]); if (d.tag[i] === 2) inner.push(i); X.push(d.X[i * 3], d.X[i * 3 + 1], d.X[i * 3 + 2]); } else { id[i] = -1 - out.length / 3; outer.push(i); out.push(d.X[i * 3], d.X[i * 3 + 1], d.X[i * 3 + 2]); }
   const s = new Surface(Float64Array.from(X), keep.map(i => id[i]), tag); s.R = Math.sqrt(d.area / 12.57); const vol = !core && s.two ? s.volume() : null, log = [];
   const all = x => { const y = new Float32Array(x.length + out.length); y.set(x); y.set(out, x.length); return y; };
-  s.remesh(d.h); let F = null, T = null;
-  for (let k = 0; k < 240; k++) {
-    if (!F) { const m = s.n; F = Uint32Array.from([...s.F, ...rest.map(i => id[i] < 0 ? m - 1 - id[i] : id[i])]); T = Uint8Array.from([...s.tag, ...new Array(out.length / 3).fill(2)]); }
-    const A = all(s.X); s.step(d.move, vol); yield { F, tag: T, A, B: all(s.X) }; log.push(s.W);
+  s.remesh(d.h); let F = null, T = null, from = null;
+  for (let k = 0, most = !core ? 240 : d.tag.includes(1) ? 28 : 150; k < most; k++) {
+    if (!F) { const m = s.n; F = Uint32Array.from([...s.F, ...rest.map(i => id[i] < 0 ? m - 1 - id[i] : id[i])]); T = Uint8Array.from([...s.tag, ...new Array(out.length / 3).fill(2)]); from = Int32Array.from([...inner, ...new Array(m - inner.length).fill(-1), ...outer]); }
+    const A = all(s.X); s.step(d.move, vol); yield { F, tag: T, from, A, B: all(s.X) }; log.push(s.W);
     if (k > 60 && log[k] > log[k - 30] * .997) return;
     if (k % 4 === 3) { s.remesh(d.h); F = null; }
   }

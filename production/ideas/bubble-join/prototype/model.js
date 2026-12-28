@@ -1,5 +1,5 @@
 // 泡の向きと場所、くっつく相手への向き合い方、くっつく動き。画面には触らない。
-import { Surface } from "./surface.js"; import { make, LOBES } from "./shapes.js"; import { at, frame, cut, bend, sew } from "./join.js";
+import { Surface } from "./surface.js"; import { make, LOBES } from "./shapes.js"; import { pour } from "./klein.js"; import { at, frame, cut, bend, sew } from "./join.js";
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a), unit = a => mul(a, 1 / (len(a) || 1)), mix = (a, b, t) => add(mul(a, 1 - t), mul(b, t));
 // 回転は四元数 [x, y, z, w]
 export const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], qinv = q => [-q[0], -q[1], -q[2], q[3]], turn = (q, v) => { const u = [q[0], q[1], q[2]], t = mul(cross(u, v), 2); return add(add(v, mul(t, q[3])), cross(u, t)); }, spin = (n, a) => [...mul(unit(n), Math.sin(a / 2)), Math.cos(a / 2)];
@@ -9,7 +9,7 @@ export const between = (a, b) => { const d = dot(a, b); if (d < -.9999) return s
 
 // 群れ: s は網（中心が原点）、q と p は向きと場所、lobes は裏返る泡のまだ使っていないふくらみ、kinds はもとの泡
 const first = {}; const shape = kind => { const s = first[kind] ??= make(kind, .14); return new Surface(s.X.slice(), [...s.F], s.tag); };
-export function alone(kind, p, q = [0, 0, 0, 1]) { const g = { p, q, kinds: [kind], lobes: kind === "flip" ? LOBES.map(l => ({ ...l })) : [], s: shape(kind) }; g.R = reach(g.s.X); return g; }
+export function alone(kind, p, q = [0, 0, 0, 1]) { const g = { p, q, kinds: [kind], lobes: [], par: null, s: shape(kind) }; if (kind === "flip") { const k = {}; g.lobes = LOBES.map(l => ({ ...l, k })); g.par = first.flip.from.map(p => ({ k, p })); } g.R = reach(g.s.X); return g; }
 export const reach = X => { let r = 0; for (let i = 0; i < X.length; i += 3) r = Math.max(r, X[i] ** 2 + X[i + 1] ** 2 + X[i + 2] ** 2); return Math.sqrt(r); };
 // 縦の広がり。泡は縦の軸で回るので、横は R のまま
 export function tall(g) { const u = turn(qinv(g.q), [0, 1, 0]), X = g.s.X; let r = 0; for (let i = 0; i < X.length; i += 15) r = Math.max(r, Math.abs(X[i] * u[0] + X[i + 1] * u[1] + X[i + 2] * u[2])); return r; }
@@ -20,15 +20,15 @@ const around = Array.from({ length: 60 }, (_, i) => { const y = 1 - (i + .5) / 3
 // 向き to（世界）の側で、くっつけられる場所を、向きを変えずにすむ順に並べる。n の向きにいちばん出っぱった点だけを使うので、くっついた相手と重ならない
 export function faces(g, to) {
   const X = g.s.X, d = turn(qinv(g.q), to), far = n => { let b = 0, m = -1e9; for (let i = 0; i < g.s.n; i++) { const h = X[i * 3] * n[0] + X[i * 3 + 1] * n[1] + X[i * 3 + 2] * n[2]; if (h > m) { m = h; b = i; } } return [b, m]; }, list = [];
-  for (const l of g.lobes) list.push({ ...l, lobe: l, cost: Math.acos(Math.max(-1, Math.min(1, dot(l.n, d)))) + Math.max(0, far(l.n)[1] - dot(l.q, l.n) - .03) * 20 });
-  for (const n of [d, ...around]) { const [i] = far(n); if (g.s.tag[i] !== 2) list.push({ q: at(X, i), n, cost: Math.acos(Math.max(-1, Math.min(1, dot(n, d)))) }); }
+  for (const l of g.lobes) { if (l.worn) { let m = -1e9; for (let i = 0; i < g.s.n; i++) { const v = sub(at(X, i), l.q), h = dot(v, l.n); if (h > m && len(sub(v, mul(l.n, h))) < .3) { m = h; l.q = at(X, i); } } } list.push({ ...l, lobe: l, cost: Math.acos(Math.max(-1, Math.min(1, dot(l.n, d)))) + Math.max(0, far(l.n)[1] - dot(l.q, l.n) - .03) * 20 }); }
+  for (const n of [d, ...around]) { const [i] = far(n); if (g.s.tag[i] !== 2 || g.par?.[i]?.rest) list.push({ q: at(X, i), n, cost: Math.acos(Math.max(-1, Math.min(1, dot(n, d)))) }); }
   return list.sort((a, b) => a.cost - b.cost);
 }
 // くっつく準備。a と b の両方に窓を切る
 export function plan(a, b) {
-  let d = sub(b.p, a.p); d[2] *= .4; d = len(d) < .05 ? [1, 0, 0] : unit(d); const [x, y] = frame(d), fa = faces(a, d).slice(0, 12), fb = faces(b, mul(d, -1)).slice(0, 12);
+  let d = sub(b.p, a.p); d[2] *= .4; d = len(d) < .05 ? [1, 0, 0] : unit(d); const [x, y] = frame(d), half = g => g.lobes.some(l => l.k), both = half(a) && half(b), best = l => (both ? [...l.filter(f => f.k), ...l.filter(f => !f.k)] : l).slice(0, 12), fa = best(faces(a, d)), fb = best(faces(b, mul(d, -1)));
   for (const neck of [.46, .38, .31, .25, .19]) {
-    const one = (g, list, w) => { for (const f of list.slice(0, neck > .3 ? 3 : 12)) { const q = qmul(between(turn(g.q, f.n), w), g.q), i = qinv(q), c = cut(g.s, f.q, f.n, turn(i, x), turn(i, y), neck * .88, neck * 1.52, 16, f.lobe ? .97 : .62); if (c) return { f, q, c }; } return null; };
+    const one = (g, list, w) => { for (const f of list.slice(0, neck > .3 ? 3 : 12)) { const q = qmul(between(turn(g.q, f.n), w), g.q), i = qinv(q), c = cut(g.s, f.q, f.n, turn(i, x), turn(i, y), neck * .88, neck * 1.52, 16, f.lobe && !f.lobe.firm ? .97 : .62); if (c) return { f, q, c }; } return null; };
     const A = one(a, fa, d), B = A && one(b, fb, mul(d, -1)); if (B) return { a, b, d, x, y, neck, A, B, q0: [a.q, b.q], p0: [a.p, b.p], t: 0 };
   }
   return null;
@@ -53,11 +53,22 @@ export function unite(j) {
   const hub = [0, 0, 0]; for (let i = 0; i < s.X.length; i++) hub[i % 3] += s.X[i] / s.n;
   const order = [...s.tag.keys()].sort((x, y) => (s.tag[y] === 2) - (s.tag[x] === 2) || x - y), id = []; order.forEach((o, i) => { id[o] = i; });
   const pack = X => { const o = new Float64Array(X.length); order.forEach((v, i) => { for (let k = 0; k < 3; k++) o[i * 3 + k] = X[v * 3 + k] - hub[k]; }); return o; };
-  const lobes = [[j.a, j.A, m.pa], [j.b, j.B, m.pb]].flatMap(([g, h, p]) => g.lobes.filter(o => o !== h.f.lobe).map(o => ({ q: sub(add(p, turn(h.q, o.q)), hub), n: turn(h.q, o.n) })));
-  const g = { p: hub, q: [0, 0, 0, 1], v: [0, 0, 0], kinds: [...j.a.kinds, ...j.b.kinds], lobes, s: new Surface(pack(s.X), s.F.map(i => id[i]), order.map(i => s.tag[i])) }; g.R = reach(g.s.X);
+  const plain = g => g.kinds.every(k => k === "sphere"), lobes = [[j.a, j.A, m.pa, j.b], [j.b, j.B, m.pb, j.a]].flatMap(([g, h, p, other]) => g.lobes.filter(o => o !== h.f.lobe || plain(other)).map(o => ({ k: o.k, firm: o.firm, worn: o.worn || o === h.f.lobe, q: sub(add(p, turn(h.q, o.q)), hub), n: turn(h.q, o.n) })));
+  // 裏返る泡の点は、もとの球面のどこから来たかを覚えておく（向きは世界にそろえる）
+  const old = [[j.a, j.A], [j.b, j.B]].map(([g, h]) => h.c.from.map((i, n) => { const o = i < 0 ? null : g.par?.[i]; if (!o || o.rest) return o || null; const v = turn(h.q, sub(at(h.c.X, n), h.f.q)); return { k: o.k, p: turn(h.q, o.p), lat: Math.atan2(dot(v, j.y), dot(v, j.x)) }; })), par = [...old[0], ...old[1].slice(j.A.c.K)];
+  const ka = j.A.f.lobe?.k, kb = j.B.f.lobe?.k;
+  const g = { par: order.map(i => par[i]), pair: ka && kb ? { a: ka, b: kb, d: j.d, x: j.x, y: j.y, ring: id.slice(0, j.A.c.K) } : null, p: hub, q: [0, 0, 0, 1], v: [0, 0, 0], kinds: [...j.a.kinds, ...j.b.kinds], lobes, s: new Surface(pack(s.X), s.F.map(i => id[i]), order.map(i => s.tag[i])) }; g.R = reach(g.s.X);
   // ふるえている途中の形
   const nA = j.A.c.X.length, K = j.A.c.K * 3; g.shake = (t, calm) => { const l = link(j.neck, t, calm), m = meet(j, l.z, 1), P = place(bend(j.A.c, j.A.c.X, l, j.A.c.soft), j.A.q, m.pa), Q = place(bend(j.B.c, j.B.c.X, l, j.B.c.soft), j.B.q, m.pb), X = new Float64Array(nA + Q.length - K); X.set(P); X.set(Q.subarray(K), nA); return pack(X); };
   return g;
 }
 // 落ちつく計算に渡すもの。大きな泡ほど網を粗くして、点の数をおさえる
 export const task = s => { const area = s.area(); return { X: s.X, F: s.F, tag: s.tag, area, move: .03, h: Math.max(.14, Math.sqrt(area / 2100)) }; };
+// 裏返る泡どうしがつながった群れを、クラインの壺へ移す道のり
+export const brew = g => ({ X: g.s.X, F: [...g.s.F], tag: g.s.tag, par: g.par, pair: g.pair });
+export { pour };
+export function become(g, m) {
+  const { a, b } = g.pair, put = (c, v) => { const d = sub(v, c.from[0]); return c.from.slice(1).reduce((s, f, i) => add(s, mul(c.to[i + 1], dot(d, f))), c.to[0]); }, rot = (c, v) => sub(put(c, add(c.from[0], v)), c.to[0]), X = g.s.X;
+  g.lobes = [...g.lobes.filter(l => l.k !== a && l.k !== b).flatMap(l => { let b = 1e9, i = -1; for (let k = 0; k < m.part.length; k++) { const e = len(sub(at(X, k), l.q)); if (e < b) { b = e; i = k; } } const c = m.carry[m.part[i]]; return c ? [{ ...l, q: sub(put(c, l.q), m.cb), n: rot(c, l.n) }] : []; }), ...m.spots.map(l => ({ ...l, q: sub(l.q, m.cb) }))];
+  g.par = Array.from(m.tag, (_, i) => { const o = g.par[i], c = m.carry[m.part[i]]; return o?.rest ? o : o && c && o.k !== a && o.k !== b ? { k: o.k, p: rot(c, o.p) } : null; }); g.pair = null; return g;
+}

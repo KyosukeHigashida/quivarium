@@ -7,7 +7,7 @@ const roman = p => [p[1] * p[2], p[2] * p[0], p[0] * p[1]].map(x => x * 2.15);
 export const LOBES = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(unit).map(n => ({ n, q: n.map(x => x * 2.15 / Math.sqrt(3)) }));
 export function make(kind, h) {
   let s; if (kind === "ring") { const R = .93, r = .60, A = 56, B = 26, X = [], F = [], v = (i, j) => (i % A) * B + j % B; for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const u = i / A * TAU, w = j / B * TAU, k = R + r * Math.cos(w); X.push(k * Math.cos(u), k * Math.sin(u), r * Math.sin(w)); F.push(v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j), v(i + 1, j + 1), v(i, j + 1)); } s = new Surface(Float64Array.from(X), F, X.slice(0, A * B).fill(1)); return s; }
-  else { const { V, F } = ball(kind === "flip" ? 4 : 3, kind === "flip"); s = new Surface(Float64Array.from(V.flatMap(p => kind === "flip" ? roman(p) : p)), F.flat(), V.map(() => kind === "flip" ? 2 : 0)); if (kind === "flip") return s; }
+  else { const { V, F } = ball(kind === "flip" ? 4 : 3, kind === "flip"); s = new Surface(Float64Array.from(V.flatMap(p => kind === "flip" ? roman(p) : p)), F.flat(), V.map(() => kind === "flip" ? 2 : 0)); s.from = V; if (kind === "flip") return s; }
   const c = [0, 0, 0]; for (let i = 0; i < s.X.length; i++) c[i % 3] += s.X[i] / s.n; for (let i = 0; i < s.X.length; i++) s.X[i] -= c[i % 3];
   for (let i = 0; i < 4; i++) s.remesh(h); return s;
 }

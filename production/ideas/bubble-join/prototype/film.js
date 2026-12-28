@@ -44,12 +44,13 @@ export function film(canvas) {
 }
 // 三角形ごとの頂点と、なめらかな法線。輪郭がかくばらないよう、辺の真ん中を法線に合わせてふくらませ、四つに分ける。表裏の決まらない膜もあるので、向きは面ごとにそろえる
 export function load(mesh, X, F) {
-  const n = X.length, N = new Float32Array(n), m = F.length, T = new Float32Array(m), o = new Float32Array(m * 24);
+  const n = X.length, N = new Float32Array(n), m = F.length, T = new Float32Array(m), fine = m < 21000, o = new Float32Array(m * (fine ? 24 : 6));
   for (let t = 0; t < m; t += 3) { const a = F[t] * 3, b = F[t + 1] * 3, c = F[t + 2] * 3, x = X[b] - X[a], y = X[b + 1] - X[a + 1], z = X[b + 2] - X[a + 2], u = X[c] - X[a], v = X[c + 1] - X[a + 1], w = X[c + 2] - X[a + 2], p = y * w - z * v, q = z * u - x * w, r = x * v - y * u; T[t] = p; T[t + 1] = q; T[t + 2] = r; for (const i of [a, b, c]) { const s = N[i] * p + N[i + 1] * q + N[i + 2] * r < 0 ? -1 : 1; N[i] += s * p; N[i + 1] += s * q; N[i + 2] += s * r; } }
   for (let i = 0; i < n; i += 3) { const l = Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
   const c = new Float32Array(36); let k = 0;
   for (let t = 0; t < m; t += 3) {
     for (let e = 0; e < 3; e++) { const i = F[t + e] * 3, s = N[i] * T[t] + N[i + 1] * T[t + 1] + N[i + 2] * T[t + 2] < 0 ? -1 : 1; for (let d = 0; d < 3; d++) { c[e * 6 + d] = X[i + d]; c[e * 6 + 3 + d] = N[i + d] * s; } }
+    if (!fine) { for (let d = 0; d < 18; d++) o[k++] = c[d]; continue; }
     for (let e = 0; e < 3; e++) { const a = e * 6, b = (e + 1) % 3 * 6, q = 18 + a, x = c[b] - c[a], y = c[b + 1] - c[a + 1], z = c[b + 2] - c[a + 2], u = (x * c[a + 3] + y * c[a + 4] + z * c[a + 5]) / 8, v = (x * c[b + 3] + y * c[b + 4] + z * c[b + 5]) / 8, w = c[a + 3] * c[b + 3] + c[a + 4] * c[b + 4] + c[a + 5] * c[b + 5] > .5 ? 1 : 0; for (let d = 0; d < 3; d++) { c[q + d] = (c[a + d] + c[b + d]) / 2 + w * (v * c[b + 3 + d] - u * c[a + 3 + d]); c[q + 3 + d] = c[a + 3 + d] + c[b + 3 + d]; } }
     for (const j of FOUR) for (let d = 0; d < 6; d++) o[k++] = c[j + d];
   }

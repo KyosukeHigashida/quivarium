@@ -1,4 +1,4 @@
-import { BURST, FORM, STILL, add, sub, mul, dot, cross, len, turn, qmul, spin, slerp, alone, reach, tall, gap, plan, meet, halves, unite, link, task } from "./model.js"; import { Surface, settle } from "./surface.js"; import { film, load } from "./film.js";
+import { BURST, FORM, STILL, add, sub, mul, dot, cross, len, turn, qmul, spin, slerp, between, alone, reach, tall, gap, plan, meet, halves, unite, link, task, brew, pour, become } from "./model.js"; import { Surface, settle } from "./surface.js"; import { film, load } from "./film.js";
 const $ = id => document.getElementById(id), canvas = $("stage"), paint = film(canvas), calm = matchMedia("(prefers-reduced-motion: reduce)"), now = () => performance.now() / 1000;
 const NAMES = { sphere: "まる", ring: "うきわ", flip: "裏返る泡" }, LENS = .30, MAX = 7, NEAR = .34, SPACE = .5;
 const LOOK = { sphere: [0, 0, 0, 1], ring: qmul(spin([1, 0, 0], -.75), spin([0, 0, 1], .2)), flip: qmul(spin([0, 1, 0], .5), spin([1, 0, 0], .35)) };
@@ -9,7 +9,7 @@ function goal() { const a = aspect(), wide = Math.max(...groups.map(g => g.R)), 
 function enter(g) { g.v = [0, 0, 0]; g.age = now(); g.tall = tall(g); g.mesh = load({}, g.s.X, g.s.F); groups.push(g); return g; }
 const born = (kind, p) => enter(alone(kind, p, LOOK[kind]));
 function leave(g) { g.flow?.stop(); g.flow = null; paint?.free(g.mesh); groups = groups.filter(x => x !== g); }
-function start() { joining?.parts?.forEach(m => paint?.free(m)); [...groups].forEach(leave); joining = held = null; const wide = aspect() > 1.15; born("ring", wide ? [-2.9, .1, 0] : [-.7, 1.7, 0]); born("sphere", wide ? [.1, .15, 0] : [.9, -.1, 0]); born("flip", wide ? [2.8, -.05, 0] : [-.6, -1.9, 0]); high = goal(); say(); }
+function start() { joining?.parts?.forEach(m => paint?.free(m)); [...groups].forEach(leave); joining = held = later = null; const wide = aspect() > 1.15; born("ring", wide ? [-2.9, .1, 0] : [-.7, 1.7, 0]); born("sphere", wide ? [.1, .15, 0] : [.9, -.1, 0]); born("flip", wide ? [2.8, -.05, 0] : [-.6, -1.9, 0]); high = goal(); say(); }
 function say() {
   document.querySelectorAll("[data-kind]").forEach(b => { b.disabled = total() >= MAX; });
   const what = g => Object.keys(NAMES).map(k => [k, g.kinds.filter(b => b === k).length]).filter(x => x[1]).map(([k, n]) => NAMES[k] + (n > 1 ? n + "つ" : "")).join("と") + (g.kinds.length > 1 ? "がつながった泡" : "");
@@ -19,37 +19,57 @@ $("add").onclick = e => { const k = e.target.closest("[data-kind]")?.dataset.kin
 $("again").onclick = start;
 $("why").onclick = () => { const p = $("guide"), open = p.hidden; p.hidden = !open; $("why").setAttribute("aria-expanded", open); if (open && innerWidth < 900) p.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "nearest" }); };
 // 落ちつく計算は別の Worker で先に進めておき、こまを貯める。使えない端末では、足りない分だけその場で計算する
-let source; function flow(s) {
-  const frames = [], job = task(s); let done = false, w = null, it = null; const local = () => { it = settle(Surface, job); };
-  try { source ??= URL.createObjectURL(new Blob([`const S=(${Surface});const go=(${settle});onmessage=e=>{for(const f of go(S,e.data))postMessage(f);postMessage(null)}`], { type: "text/javascript" })); w = new Worker(source); w.onmessage = e => { if (e.data) frames.push(e.data); else { done = true; w.terminate(); } }; w.onerror = e => { e.preventDefault(); w.terminate(); w = null; if (!frames.length) local(); else done = true; }; w.postMessage(job); } catch { w = null; local(); }
-  return { frames, at: 0, rate: 0, stop: () => w?.terminate(), get done() { return done; }, more() { if (it && !done && frames.length < this.at + 2) { const r = it.next(); if (r.done) done = true; else frames.push(r.value); } } };
+let source; function flow(g) {
+  const frames = [], job = g.pair ? brew(g) : task(g.s); let done = false, w = null, it = null; const local = () => { it = job.pair ? (function* () { yield pour(Surface, job); })() : settle(Surface, job); };
+  try { source ??= URL.createObjectURL(new Blob([`const S=(${Surface});const go=(${settle});const pour=(${pour});onmessage=e=>{if(e.data.pair)postMessage(pour(S,e.data));else for(const f of go(S,e.data))postMessage(f);postMessage(null)}`], { type: "text/javascript" })); w = new Worker(source); w.onmessage = e => { if (e.data) frames.push(e.data); else { done = true; w.terminate(); } }; w.onerror = e => { e.preventDefault(); w.terminate(); w = null; if (!frames.length) local(); else done = true; }; w.postMessage(job); } catch { w = null; local(); }
+  return { frames, par: g.par, at: 0, rate: 0, stop: () => w?.terminate(), get done() { return done; }, more() { if (it && !done && frames.length < this.at + 2) { const r = it.next(); if (r.done) done = true; else frames.push(r.value); } } };
 }
 // ゆっくり動きはじめ、だんだん速くなり、最後はまたゆっくり止まる
 const PACE = 26;
 function calmDown(g, dt) {
-  const f = g.flow; if (g.wait > 0) { g.wait -= dt; return; } f.more(); const left = f.frames.length - f.at; f.rate = Math.min(f.rate + PACE / 1.6 * dt, PACE, f.done ? 1.5 + left * 1.1 : Math.max(0, left * 3)); f.at = Math.min(f.at + (calm.matches ? 400 : f.rate) * dt, f.frames.length);
+  if (g.brew) return change(g, dt);
+  const f = g.flow; if (g.wait > 0) { g.wait -= dt; return; } f.more(); if (g.pair) { const m = f.frames[0]; if (m) { g.brew = { ...m, t: 0, home: g.p }; become(g, m); f.stop(); } return; } const left = f.frames.length - f.at; f.rate = Math.min(f.rate + PACE / 1.6 * dt, PACE, f.done ? 1.5 + left * 1.1 : Math.max(0, left * 3)); f.at = Math.min(f.at + (calm.matches ? 400 : f.rate) * dt, f.frames.length);
   const i = Math.min(Math.floor(f.at), f.frames.length - 1), k = f.frames[i]; if (!k) { if (f.done) g.flow = null; return; } const u = Math.min(1, f.at - i), X = k.A.map((a, n) => a + (k.B[n] - a) * u); if (i > 0) f.frames[i - 1] = null;
-  const end = f.done && f.at >= f.frames.length; g.s = { X, F: k.F, tag: k.tag, n: X.length / 3 };
+  const end = f.done && f.at >= f.frames.length; if (k.from !== f.from) { g.par = f.par && Array.from(k.from, n => n < 0 ? null : f.par[n]); f.from = k.from; } g.s = { X, F: k.F, tag: k.tag, n: X.length / 3 };
+  if (end && k.tag.includes(2)) freeze(g);
   if (end) { const c = [0, 0, 0]; for (let n = 0; n < X.length; n++) c[n % 3] += X[n] / g.s.n; for (let n = 0; n < X.length; n++) X[n] -= c[n % 3]; g.p = add(g.p, turn(g.q, c)); if (held?.g === g) held.off = add(held.off, turn(g.q, c)); for (const l of g.lobes) l.q = sub(l.q, c); f.stop(); g.flow = null; }
   g.R = reach(X); load(g.mesh, X, k.F);
 }
+// 落ちついた部分は、そのまま形を保つ。くっつける場所にはできる
+const freeze = g => { const old = g.par || []; g.par = Array.from(g.s.tag, (t, i) => t === 2 ? old[i] ?? null : { rest: true }); g.s.tag = Array.from(g.s.tag, () => 2); };
+// 二つの裏返る泡が、つながったまま、ゆっくりクラインの壺になる
+const BREW = 6.5;
+function change(g, dt) {
+  const m = g.brew; m.t = Math.min(1, m.t + dt / (calm.matches ? .6 : BREW)); const u = m.t, k = u * u * u * (10 + u * (6 * u - 15)), X = new Float32Array(m.A.length); for (let i = 0; i < X.length; i++) X[i] = m.A[i] + (m.B[i] - m.A[i]) * k; smooth(m, X, Math.min(1, u * 5, (1 - u) * 5));
+  g.s = { X, F: m.F, tag: m.tag, n: X.length / 3 }; g.R = reach(X); load(g.mesh, X, m.F); g.q = slerp(g.q, front(m), 1 - Math.exp(-dt * 1.1 * Math.min(1, u * 4)));
+  if (u >= 1) { g.brew = null; g.flow = null; if (m.tag.some(t => t !== 2)) { solid(g); g.flow = flow(g); g.wait = .3; } }
+}
+// 途中のしわをならす。はじめと終わりの形は変えない
+function smooth(m, X, w) {
+  if (w <= 0) return; if (!m.row) { const n = X.length / 3, row = m.row = new Int32Array(n + 1), F = m.F; for (const i of F) row[i + 1] += 2; for (let i = 0; i < n; i++) row[i + 1] += row[i]; const at = row.slice(), J = m.J = new Int32Array(row[n]); for (let t = 0; t < F.length; t += 3) for (let e = 0; e < 3; e++) { const i = F[t + e]; J[at[i]++] = F[t + (e + 1) % 3]; J[at[i]++] = F[t + (e + 2) % 3]; } }
+  const { row, J } = m, Y = new Float32Array(X.length); for (let q = 0; q < 8; q++) { for (let i = 0; i < row.length - 1; i++) { let x = 0, y = 0, z = 0; for (let k = row[i]; k < row[i + 1]; k++) { const j = J[k] * 3; x += X[j]; y += X[j + 1]; z += X[j + 2]; } const c = row[i + 1] - row[i], o = i * 3; Y[o] = X[o] + w * .6 * (x / c - X[o]); Y[o + 1] = X[o + 1] + w * .6 * (y / c - X[o + 1]); Y[o + 2] = X[o + 2] + w * .6 * (z / c - X[o + 2]); } X.set(Y); }
+}
+// 壺の輪が見える向き
+const front = m => { const q = between(m.ex, [1, 0, 0]), v = turn(q, m.ey); return [spin([1, 0, 0], -Math.atan2(v[2], v[1])), spin([0, 1, 0], -.35), spin([1, 0, 0], .16)].reduce((a, b) => qmul(b, a), q); };
+// 壺に変わっている途中の泡には、変わり終わってからくっつく
+const changing = g => g.brew || g.pair; let later = null;
 const solid = g => { g.flow?.stop(); g.flow = null; if (!(g.s instanceof Surface)) g.s = new Surface(Float64Array.from(g.s.X), [...g.s.F], g.s.tag); };
 // a を b にくっつける
-function join(a, b) { if (joining) return; solid(a); solid(b); const j = plan(a, b); if (!j) return; joining = Object.assign(j, { parts: [{}, {}, {}, {}] }); if (held?.g === a || held?.g === b) { held = null; canvas.classList.remove("hold"); } }
+function join(a, b) { if (joining) return; later = null; if (changing(a) || changing(b)) { later = { a, b }; return; } solid(a); solid(b); const j = plan(a, b); if (!j) return; joining = Object.assign(j, { parts: [{}, {}, {}, {}] }); if (held?.g === a || held?.g === b) { held = null; canvas.classList.remove("hold"); } }
 const APPROACH = .55, HOLD = .5;
 const near = a => groups.filter(b => b !== a).map(b => ({ b, d: gap(a, b) })).sort((x, y) => x.d - y.d)[0];
 function bond(dt) {
   const j = joining; j.t += dt; const s = Math.min(1, j.t / APPROACH), k = s * s * (3 - 2 * s), T = j.T = Math.max(0, j.t - APPROACH);
   if (T < FORM) { const m = meet(j, link(j.neck, T, calm.matches).z, k); j.a.p = m.pa; j.b.p = m.pb; j.a.q = slerp(j.q0[0], j.A.q, k); j.b.q = slerp(j.q0[1], j.B.q, k); j.a.v = j.b.v = [0, 0, 0]; j.c = m.c; j.l = link(j.neck, T, calm.matches); return; }
-  if (!j.g) { const g = j.g = unite(j); j.home = g.p; j.parts.forEach(m => paint?.free(m)); leave(j.a); leave(j.b); enter(g); g.age = -9; g.flow = flow(g.s); g.wait = STILL - T + HOLD; say(); }
+  if (!j.g) { const g = j.g = unite(j); j.home = g.p; j.parts.forEach(m => paint?.free(m)); leave(j.a); leave(j.b); enter(g); g.age = -9; g.flow = flow(g); g.wait = STILL - T + HOLD; say(); }
   j.l = link(j.neck, T, calm.matches); if (T < STILL) { const X = j.g.shake(T, calm.matches); load(j.g.mesh, X, j.g.s.F); } else { load(j.g.mesh, j.g.s.X, j.g.s.F); joining = null; }
 }
 function step(dt, t) {
-  if (joining) bond(dt);
-  for (const g of groups) if (g.flow) calmDown(g, dt);
+  if (joining) bond(dt); else if (later && !changing(later.a) && !changing(later.b)) { const { a, b } = later; later = null; if (groups.includes(a) && groups.includes(b) && held?.g !== a && held?.g !== b && gap(a, b) < 1.6) join(a, b); }
+  for (const g of groups) if (g.flow || g.brew) calmDown(g, dt);
   const a = aspect(); for (const g of groups) g.tall = tall(g); const h = goal(); high += (h - high) * (1 - Math.exp(-2.2 * dt)); whirl *= Math.exp(-3 * dt);
   for (const g of groups) {
-    if (busy(g)) continue; const mine = held?.g === g, forming = joining?.g === g && joining.T < BURST; if (!forming) { g.ease = Math.min(1, (g.ease ?? (joining?.g === g ? 0 : 1)) + dt * .5); g.q = qmul(spin([0, 1, 0], (whirl + (calm.matches ? 0 : .13)) * g.ease * dt), g.q); }
+    if (busy(g)) continue; const mine = held?.g === g, forming = joining?.g === g && joining.T < BURST; if (!forming && !g.brew) { g.ease = Math.min(1, (g.ease ?? (joining?.g === g ? 0 : 1)) + dt * .5); g.q = qmul(spin([0, 1, 0], (whirl + (calm.matches ? 0 : .13)) * g.ease * dt), g.q); }
     if (mine) { g.p = add(g.p, mul(sub(held.to, g.p), 1 - Math.exp(-18 * dt))); g.v = [0, 0, 0]; continue; }
     if (forming) continue;
     let f = mul(g.p, groups.length === 1 ? -3 : -.12); f[2] = -2 * g.p[2]; const wx = Math.max(0, high * a - g.R * 1.02), wy = Math.max(0, high - g.tall * 1.02); for (const [i, w] of [[0, wx], [1, wy]]) if (Math.abs(g.p[i]) > w) f[i] -= (g.p[i] - Math.sign(g.p[i]) * w) * 9;
