@@ -427,18 +427,20 @@ export default async function ({page,work,assert,perform,width}) {
     }
   }
 
-  if(width===1360) {
+  // Keep the 1360px geometry suite and this reload suite in separate timing budgets.
+  if(width===390) {
     const url=page.url();
     const browser=page.context().browser();
     const viewport=page.viewportSize();
     // Two real pages with shared storage. Leave the second editor stale.
     const context=await browser.newContext({viewport,reducedMotion:'reduce'});
     try {
-      const a=await context.newPage(), b=await context.newPage();
-      for(const tab of [a,b]) {
+      const [a,b]=await Promise.all([0,1].map(async()=>{
+        const tab=await context.newPage();
         await tab.goto(url);
         await tab.locator(terminal('n1>')).waitFor();
-      }
+        return tab;
+      }));
       await a.bringToFront();
       for(const id of ['h/given0','n1:0','h/given1','n1:1','n1>','goal']) {
         await a.locator(terminal(id)).press('Enter');
@@ -458,6 +460,12 @@ export default async function ({page,work,assert,perform,width}) {
     } finally {
       await context.close();
     }
+  }
+
+  if(width===1360) {
+    const url=page.url();
+    const browser=page.context().browser();
+    const viewport=page.viewportSize();
     // Restore a pre-rename draft and prefer subsequent edits under the new name.
     const migration=await browser.newPage({viewport,reducedMotion:'reduce'});
     try {
