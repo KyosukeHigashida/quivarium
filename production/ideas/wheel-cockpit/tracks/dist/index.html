@@ -76,6 +76,8 @@ const objects=[
  ['太陽の門','ふたつの壁','向かい合う赤土の壁を切り欠き、中央に小さな太陽が通る隙間を残した。','#562c2b','#bd5031','#f5c267',.162],
  ['逆さの遺跡','浮かぶ積層','宙に浮いた石の層が少しずつ逆向きにずれる。金の隙間が開いては閉じる。','#1c3037','#54666a','#c3903f',.14]
 ];
+// 夜の地面で、暗い色の細い線だけを少し明るくする。場面によっては変えない。
+const dusk=[,,,'#23645f','#3b5a80','#3a608f','#23655f','#87463f','#4f7480'];
 const names=['一筆の結び目','星を測る環','雨乞いの祭壇'],codes=['05','01','02'];
 let model=0;
 const tireR=.88,RC=TAU*WIDTH*tireR;
@@ -86,16 +88,22 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
  const k=which,[,,,dark,base,light,thick]=objects[k],milk='#fffbee',gold='#e9b34b',coal='#181f23',body=team||base;
  const lean=L[2]<0?-1:1,phase=(dist[0]+dist[1])*PI/RC;
  const at=lens?lens.at:(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
- // 開いた輪と細い糸は外観と同じ夜色。結び目は白い縁と内側の墨を区別する。
+ // 車の色は、運転席・外・車庫のどこでも同じ。細い線だけでできた車は、夜の地面で見えるよう明るい線にする。
+ // 小さく描くときは、線の太さの下限も下げて形をつぶさない。
+ const slim=clamp(g/24,.5,1);
+ // 目のある向き。車体の座標(前・左・上)で、c から見て目に近い側を正とする。
+ const toEye=c=>lens?unit(V(lens.eye,c,-1)):[T[2],L[2],N[2]];
+ const above=lens?lens.eye[2]>1.5:N[2]>=0;
  let knotInk=false;
  const paint=(pts,color,width=0,opacity=1)=>{
   if(svg){out+=path(pts,width?color:'none',width,opacity,'',width?'none':color);return}
-  if((!lens||k===1||k===2||k===0&&!knotInk)&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
-   if(color===dark||color==='#131f24'||color==='#181f23')color=k<=2?'#f2fcf4':'#23616a';
+  if((k===1||k===2||k===0&&!knotInk)&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
+   if(color===dark)color='#f2fcf4';
    else if(color==='#cf482d'||color==='#d64729')color='#ff936b';
    else if(color==='#0e7691')color='#76f4de';
-   if(width)width=max(width,1.18)
-  }else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
+   if(width)width=max(width,1.18*slim)
+  }else if(k>2&&width&&color===dark&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden)color=dusk[k];
+  else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
    width=max(width,1.38)
   }
   if(lens){
@@ -107,12 +115,27 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
   else{pen.fillStyle=color;pen.closePath();pen.fill()}
  };
  if(!svg){pen.save();pen.setLineDash([]);pen.lineJoin='round';pen.lineCap='round'}
- const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68,g*w),a);
+ const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68*slim,g*w),a);
  const ring=(f,n=g>26?80:28)=>samples(n,t=>f(TAU*t));
  const bead=(o,r,col,a=1)=>lens?lens.bead(o,r,col,a,paint):paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.1?64:24),col,0,a);
  const map3=pts=>pts.map(([x,y,z])=>at(x,y,z));
  const wire=(pts,c,w,a)=>linework(map3(pts),c,w,a),face=(pts,c,a)=>paint(map3(pts),c,0,a);
  const orbit=(f,c,w,a)=>linework(ring(f),c,w,a);
+ // 輪や線を、中心の球より奥の部分と手前の部分に分ける。front(点) が正なら手前。
+ const run=(f,n=g>26?72:36)=>samples(n,t=>f(t));
+ const part=(pts,front,near,styles)=>{
+  const runs=[];let now=null,last=null;
+  for(const q of pts){
+   const d=front(q),on=near?d>=0:d<0;
+   if(last){
+    const was=near?last.d>=0:last.d<0;
+    if(on!==was){const m=V(mul(last.q,d),q,-last.d).map(x=>x/(d-last.d));if(on)runs.push(now=[m]);else{now.push(m);now=null}}
+   }else if(on)runs.push(now=[]);
+   if(on)now.push(q);last={q,d}
+  }
+  for(const [c,w] of styles)for(const r of runs)if(r.length>1)wire(r,c,w)
+ };
+ const facing3=c=>{const e=toEye(c);return q=>dot(V(q,c,-1),e)};
  const sides=[1,-1],sole=i=>feet?feet[i]:at(0,sides[i],0);
  const shade=(o,a,b,v)=>paint(ring(t=>at(a*sin(t),b*cos(t),0,o),24),dark,0,v);
  shade(p,1.29,.56,k<=2?.025:.084);
@@ -140,7 +163,7 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
    strip(-y*.31,y*.54,team||(k===7?'#9e422f':k===6?'#27675b':base));
    for(let j=0;j<8;j++){
     const t=a+j*PI/4;
-    if(cos(t-view)>0)linework([q(t,.88,-y),q(t,.88,y)],j?dark:milk,j?.027:.082)
+    if(cos(t-view)>0){const e=j?y:y*max(.3,1-.041/thick);linework([q(t,.88,-e),q(t,.88,e)],j?dark:milk,j?.027:.082)}
    }
   }
   switch(k){
@@ -220,26 +243,32 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
    }
   }
   if(k>=3){if(team)hoop(.802,team,.104);arc(a-.14,a+.135,.85,milk,.052)}
-  if(k!==2&&k!==1){disk(k===0?.058:.086,link?brass:milk);disk(.032,dark)}
+  if(k!==2&&k!==1){disk(k===0?.058:.086,brass);disk(.032,dark)}
  }
  wheel(1-front);if(lens)wheel(front);
- if(k!==1&&k!==2)for(let j=0;j<2;j++){
-  const bar=[at(0,0,.88),at(0,0,.88,sole(j))];
-  linework(bar,dark,k===0?.05:.14);linework(bar,link?brass:milk,k===0?.022:.058)
- }
+ // 車軸は車輪の内側の面まで。手前の半分は台座の横から出るので、台座のあとに描く。
+ const axle=(j,from=0)=>{
+  const bar=[at(0,sides[j]*from,.88),at(0,-sides[j]*thick,.88,sole(j))];
+  linework(bar,dark,k===0?.05:.14);linework(bar,brass,k===0?.022:.058)
+ };
+ if(k!==1&&k!==2){axle(1-front);if(lens||k===0)axle(front)}
+ const nearAxle=b=>{if(!lens)axle(front,b)};
 
  function slab(x,y,z,a,b,h,top,c,d,t=0){
-  const u=T[2]*cos(t)+L[2]*sin(t),v=L[2]*cos(t)-T[2]*sin(t);
-  const X=u>0?a:-a,Y=v>0?b:-b,Z=N[2]>0?h:0;
+  const [ex,ey,ez]=lens?V(lens.eye,[x,y,z],-1):[T[2],L[2],N[2]],u=ex*cos(t)+ey*sin(t),v=ey*cos(t)-ex*sin(t);
+  const X=u>0?a:-a,Y=v>0?b:-b,Z=ez>0?h:0;
   function side(points,shade){
    const f=points.map(([i,j,l])=>at(x+i*cos(t)-j*sin(t),y+j*cos(t)+i*sin(t),z+l));
    paint(f,shade);linework([...f,f[0]],shade,.008)
   }
-  side([[X,-b,0],[X,b,0],[X,b,h],[X,-b,h]],d);
-  side([[-a,Y,0],[a,Y,0],[a,Y,h],[-a,Y,h]],c);
-  side([[-a,-b,Z],[a,-b,Z],[a,b,Z],[-a,b,Z]],top)
+  if(!lens||abs(u)>a)side([[X,-b,0],[X,b,0],[X,b,h],[X,-b,h]],d);
+  if(!lens||abs(v)>b)side([[-a,Y,0],[a,Y,0],[a,Y,h],[-a,Y,h]],c);
+  if(!lens||ez>h||ez<0)side([[-a,-b,Z],[a,-b,Z],[a,b,Z],[-a,b,Z]],top)
  }
  const axial=(a,b,c,w)=>wire([a,b],c,w);
+ // 積み重ねは、上から見るときは下から、下から見るときは上から描く。
+ const pile=list=>{for(const f of above?list:list.slice().reverse())f()};
+ let after=null;
  const along=(f,c,w)=>linework(samples(g>28?64:28,f),c,w);
  const pi=PI;
  switch(k){
@@ -257,7 +286,7 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
   for(let r of ribbons)linework(r.line,team||dark,r.w);
   // Overpass masks are restricted to actual crossings of non-neighbouring arcs.
   const det=(u,v)=>u[0]*v[1]-u[1]*v[0];
-  if(g>19){
+  if(g>6){
    const nodes=samples(pieces,t=>project(t*TAU));
    const pathZ=t=>{let [x,y,z]=knot(t);return x*T[2]+y*L[2]+z*N[2]};
    for(let i=0;i<pieces;i++)for(let j=i+4;j<pieces&&j-i<pieces-3;j++){
@@ -275,7 +304,12 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
   }
   for(let i=0;i<3;i++){
    const t=phase*.301+TAU*i/3;
-   bead(project(t),i?.067:.127,i?body:red)
+   const r=i?.067:.127,o=project(t),e=toEye(knot(t));
+   bead(o,r,i?body:red);
+   // 玉より手前を通る所は、結び目を上から描き直す。
+   const over=samples(pieces-1,(_,j)=>TAU*(j+.5)/pieces).filter(u=>abs(atan2(sin(u-t),cos(u-t)))>.3&&dot(V(knot(u),knot(t),-1),e)>0&&hypot(project(u)[0]-o[0],project(u)[1]-o[1])<(lens?lens.scale(o):g)*(r+.12));
+   const strand=(u,c,pad)=>linework(samples(5,x=>project(u+(x-.5)*TAU/pieces)),c,.06+.029*cos(3*u+.25)+pad);
+   for(const u of over)strand(u,milk,.058);for(const u of over)strand(u,team||dark,0)
   }
   knotInk=false;
   break
@@ -289,8 +323,10 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
    const depth=t=>sin(t)*T[2]+cos(t)*N[2];
    return {j,a:end(0,t),b:end(1,t),z:depth(t+phi(0))+depth(t+phi(1)+twist)}
   }).sort((a,b)=>a.z-b.z);
-  for(let {a,b,j,z} of layer)linework([a,b],team||(j===0?red:j<n*.28?light:base),j===0?.041:.016,j===0?.98:.67+.13*z);
-  for(let j of [0,1])bead(end(j,0),.063,red);
+  // 端の玉も、糸と同じ奥行きの順に置く。
+  for(let j of [0,1]){const t=phi(j)+(j?twist:0);layer.push({ball:end(j,0),z:2*(sin(t)*T[2]+cos(t)*N[2])+.02})}
+  layer.sort((a,b)=>a.z-b.z);
+  for(let {a,b,j,z,ball} of layer)if(ball)bead(ball,.063,red);else linework([a,b],team||(j===0?red:j<n*.28?light:base),j===0?.041:.016,j===0?.98:.67+.13*z);
   break
  }
  case 2:{
@@ -302,99 +338,125 @@ function variation({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,wh
   break
  }
  case 3:{
-  slab(0,0,.74,.46,.284,.253,base,dark,'#7b5527');
+  slab(0,0,.67,.46,.284,.225,base,dark,'#7b5527');nearAxle(.284);
   const arm=.403;
   const pole=[sin(arm),0,cos(arm)],eq=[cos(arm),0,-sin(arm)];
-  const center=[0,0,1.916],point=(a,b,c)=>at(...V(V(V(center,eq,a),pole,b),[0,1,0],c));
-  const axis=(r,t)=>point(0,r,t);
-  const ring1=(r,b)=>point(r*cos(b),0,r*sin(b));
-  const mer=(r,b,t)=>point(r*sin(t)*cos(b),r*cos(t),r*sin(t)*sin(b));
-  linework([axis(-1.14,0),axis(1.16,0)],dark,.065);
-  const rot=phase*.206;
-  for(let [r,b,c,w] of [[1.004,.083,dark,.077],[.87,rot,base,.058],[.71,rot+1.57,dark,.034]]){
-   orbit(t=>mer(r,b,t),c,w);
-   if(r>.95)orbit(t=>mer(r-.018,b,t),light,.018)
-  }
-  bead(point(0,0,0),.227,body);bead(point(.043,.054,0),.115,light);
-  orbit(t=>ring1(1.159,t),dark,.052);
-  orbit(t=>ring1(1.038,t),base,.038);
-  for(let i=0;i<32;i++){
-   let t=i*PI/16;
-   linework([ring1(i%4?1.096:1.026,t),ring1(1.142,t)],dark,.018)
-  }
-  bead(ring1(1.159,rot),.089,red);bead(axis(1.16,0),.083,red);
+  const center=[0,0,1.916],point=(a,b,c)=>V(V(V(center,eq,a),pole,b),[0,1,0],c);
+  const axis=r=>point(0,r,0);
+  const level=(r,b)=>point(r*cos(b),0,r*sin(b));
+  const mer=(r,b)=>run(t=>point(r*sin(TAU*t)*cos(b),r*cos(TAU*t),r*sin(TAU*t)*sin(b)));
+  const rot=phase*.206,front=facing3(center),spot=level(1.159,rot);
+  // 奥の半分は外の環から、球をはさんで、手前の半分は内の環から描く。
+  const meridians=[[mer(1.004,.083),[[dark,.077]],mer(.986,.083)],[mer(.87,rot),[[base,.058]]],[mer(.71,rot+1.57),[[dark,.034]]]];
+  const outer=(near,keep=()=>true)=>{
+   const pick=q=>keep(q)?front(q):near?-1:1;
+   part(run(t=>level(1.159,TAU*t)),pick,near,[[dark,.052]]);part(run(t=>level(1.038,TAU*t)),pick,near,[[base,.038]]);
+   for(let i=0;i<32;i++){const t=i*PI/16,a=level(i%4?1.096:1.026,t);if(pick(a)>=0===near)wire([a,level(1.142,t)],dark,.018)}
+   if(pick(spot)>=0===near)bead(at(...spot),.089,red)
+  };
+  const rings=near=>{
+   for(const [pts,styles,edge] of near?meridians.slice().reverse():meridians){part(pts,front,near,styles);if(edge)part(edge,front,near,[[light,.018]])}
+   const s=front(axis(1))>=0===near?1:-1;
+   axial(axis(.2*s),axis(s>0?1.16:-1.14),dark,.065);if(s>0)bead(at(...axis(1.16)),.083,red)
+  };
+  outer(false);rings(false);
+  bead(at(...center),.227,body);bead(at(...point(.043,.054,0)),.115,light);
+  rings(true);outer(true);
+  // 車輪より高い所で張り出す環は、手前の車輪の上に重なる。
+  if(above)after=()=>outer(true,q=>q[1]*lean>1-thick);
   break
  }
  case 4:{
-  const a=phase*.264,z=1.987;
-  slab(0,0,.802,.172,.116,.704,base,dark,dark);
-  const r=.911;
-  orbit(t=>at(1.077*cos(t),.285*sin(t),z+1.077*sin(t)),body,.019);
-  dotat(0,0,z,r,body);dotat(0,0,z,r-.077,light);
-  dotat(.36*cos(a),0,z+.111*sin(2*a),.786,dark);
-  orbit(t=>at(1.35*cos(t),.55*sin(t),z-.49*cos(t)),dark,.023);
-  dotat(1.35*cos(a),.55*sin(a),z-.49*cos(a),.072,red);
+  // 前後を向いて立つ金の円盤を、二枚の黒い円盤がはさんで滑る。どちら側から見ても蝕になる。
+  const a=phase*.264,z=1.987,s=toEye([0,0,z])[0]>=0?1:-1;
+  slab(0,0,.802,.172,.116,.36,base,dark,dark);nearAxle(.116);
+  const coin=(x,y,h,r,face,rim,wide)=>{
+   for(let i=0;i<=4;i++){const o=ring(t=>at(x+s*wide*(i/4-.5),y+r*sin(t),h+r*cos(t)));paint(o,i<4?rim:face);if(i<4)linework(o,rim,wide/3)}
+  };
+  const hoop=run(t=>[1.077*cos(TAU*t),.285*sin(TAU*t),z+1.077*sin(TAU*t)]),path=t=>[1.22*cos(t),1.03*sin(t),z-.45*cos(t)],trail=run(t=>path(TAU*t)),moon=path(a);
+  const front=q=>q[0]*s,veil=[.175*cos(a),z+.12*sin(2*a)];
+  const round=(near,keep=()=>true)=>{
+   const pick=q=>keep(q)?front(q):near?-1:1;
+   part(trail,pick,near,[['#3d6286',.03]]);if(pick(moon)>=0===near)bead(at(...moon),.072,red)
+  };
+  round(false);part(hoop,front,false,[[body,.022]]);
+  coin(-s*.085,...veil,.735,dark,'#0d1724',.05);
+  coin(0,0,z,.905,light,base,.1);
+  // 面のふちに細い影を入れて、厚みを見せる。
+  linework(ring(t=>at(s*.05,.87*sin(t),z+.87*cos(t))),base,.02);
+  coin(s*.085,...veil,.735,dark,'#0d1724',.05);
+  part(hoop,front,true,[[body,.022]]);round(true);
+  if(above)after=()=>round(true,q=>q[1]*lean>1-thick);
   break
  }
  case 5:{
-  const z=1.5;
-  slab(0,0,.711,.28,.23,.314,light,dark,dark);
-  axial([0,0,.97],[0,0,2.918],dark,.052);
-  for(let [r,h,a,tilt] of [[1.46,1.48,.123*phase,.184],[1.12,2.25,1.09-.194*phase,-.33]]){
-   const pos=t=>[r*cos(t),r*.687*sin(t),h+tilt*cos(t)];
-   orbit(t=>at(...pos(t)),body,.026);
-   const left=pos(a),right=pos(a+PI);
-   axial(left,right,dark,.034);
-   dotat(...right,.121,body);dotat(...left,.19,h<2?blue:red);
-   axial(right,V(right,[0,0,-.318]),dark,.016);
-   dotat(...V(right,[0,0,-.318]),.065,dark)
-  }
-  dotat(0,0,1.9,.246,light);dotat(0,0,2.88,.113,dark);break
+  slab(0,0,.711,.28,.23,.314,light,dark,dark);nearAxle(.23);
+  // 腕と星は、柱より奥か手前かで二度に分ける。
+  const e=toEye([0,0,1.9]),front=q=>q[0]*e[0]+q[1]*e[1];
+  const arms=[[1.46,.47,1.48,.123*phase,.184,blue],[1.12,.687,2.25,1.09-.194*phase,-.33,red]];
+  const half=near=>{
+   for(const [r,flat,h,a,tilt,star] of above?arms:arms.slice().reverse()){
+    const pos=t=>[r*cos(t),r*flat*sin(t),h+tilt*cos(t)];
+    part(run(t=>pos(TAU*t)),front,near,[[body,.026]]);
+    const left=pos(a),right=pos(a+PI),mid=[0,0,h];
+    if(front(left)>=0===near){axial(mid,left,dark,.034);dotat(...left,.19,star)}
+    if(front(right)>=0===near){
+     const low=V(right,[0,0,-.318]);
+     axial(mid,right,dark,.034);axial(right,low,dark,.016);dotat(...low,.065,dark);dotat(...right,.121,body)
+    }
+   }
+  };
+  half(false);
+  axial([0,0,.97],[0,0,2.918],dark,.052);dotat(0,0,1.9,.246,light);dotat(0,0,2.88,.113,dark);
+  half(true);break
  }
  case 6:{
-  const edge='#b38649',shade='#175650',sun='#a83820';
+  const edge='#b38649',shade='#175650';
+  // 飾りは、その面が見えるときだけ描く。
+  const facade=lens?abs(lens.eye[1])>.7:abs(L[2])>.01,list=[];
   for(let i=0;i<5;i++){
-   let a=1.215-.188*i,b=.675-.075*i,z=.669+i*.245;
-   slab(0,0,z,a,b,.218,base,dark,shade);
-   slab(0,0,z+.213,a+.019,b+.011,.039,'#4b9b83',edge,light);
-   for(let j=-3+i;j<=3-i;j++)slab(j*.281,lean*b,z+.044,.043,.015,.096,edge,edge,dark)
+   const a=1.215-.188*i,b=.675-.075*i,z=.669+i*.245;
+   list.push(()=>slab(0,0,z,a,b,.218,base,dark,shade));
+   if(!i)list.push(()=>nearAxle(b));
+   list.push(()=>{if(facade)for(let j=-3+i;j<=3-i;j++)slab(j*.281,lean*b,z+.044,.043,.015,.096,edge,edge,dark)});
+   list.push(()=>slab(0,0,z+.213,a+.019,b+.011,.039,'#4b9b83',edge,light))
   }
-  for(let j=0;j<10;j++){
-   const x=1.372-.104*j;
-   for(let sign of [-1,1])if(T[2]*sign>0||abs(T[2])<.065)slab(sign*x,0,.632+j*.126,.062,.138,.125,light,dark,edge)
-  }
-  slab(0,0,1.924,.278,.224,.168,light,dark,edge);
-  dotat(0,0,2.435,.292,team||red);break
+  // 前後の階段は、その斜面がこちらを向いているときに見える。奥の側から描く。
+  const e=toEye([0,0,1.2]);
+  for(const s of e[0]>0?[-1,1]:[1,-1])if(s*e[0]*.126+e[2]*.097>0)list.push(()=>{
+   for(let j=0;j<10;j++)slab(s*(1.4-.0967*j),0,.632+j*.126,.062,.138,.125,light,dark,edge)
+  });
+  list.push(()=>slab(0,0,1.924,.278,.224,.168,light,dark,edge),()=>dotat(0,0,2.435,.292,team||red));
+  pile(list);break
  }
  case 7:{
-  const c=team||base,clay='#df7743',ochre='#943b26';
-  slab(0,0,.684,1.213,.424,.299,clay,dark,ochre);
-  for(let sign of (T[2]<0?[1,-1]:[-1,1])){
-   for(let [x,w,z,h] of [[.793,.357,.95,.30],[.869,.285,1.25,.29],[.935,.223,1.54,.39],[.869,.285,1.93,.29],[.793,.357,2.22,.29],[.671,.473,2.51,.248],[.567,.576,2.758,.167]]){
-    slab(x*sign,0,z,w,.247,h,clay,c,sign*T[2]<0?ochre:dark);
-    if(z===1.54)slab(x*sign,0,z+.072,w+.003,.26,.213,light,dark,ochre)
+  // 左右に立つ二枚の壁の間を、前後に日が通る。運転席からは門の向こうに太陽が見える。
+  const c=team||base,clay='#df7743',ochre='#943b26',near=toEye([0,0,1.78])[1]>=0?1:-1,W=.7;
+  const wall=(s,rows)=>()=>{
+   for(const [y,b,z,h] of above?rows:rows.slice().reverse()){
+    slab(0,s*y*W,z,.247,b*W,h,clay,c,ochre);
+    // 壁に埋めた金の帯は、横の面だけが見える。
+    if(z===1.54)slab(0,s*y*W,z+.13,.25,b*W+.003,.09,clay,light,light)
    }
-   slab(.982*sign,0,2.92,.162,.183,.099,light,dark,ochre)
-  }
-  axial([0,0,.962],[0,0,2.4],dark,.027);
-  dotat(0,0,1.78,.422,body);dotat(0,0,1.78,.341,light);
+  };
+  const low=[[.793,.357,.983,.267],[.869,.285,1.25,.29],[.935,.223,1.54,.39],[.869,.285,1.93,.29],[.793,.357,2.22,.29]],top=[[.671,.473,2.51,.248]];
+  pile([()=>{slab(0,0,.684,.66,.8,.299,clay,dark,ochre);nearAxle(.8)},wall(-near,low),()=>{
+   const rod=()=>axial([0,0,.962],[0,0,2.5],dark,.027),sun=()=>{dotat(0,0,1.78,.405,body);dotat(0,0,1.78,.33,light)};rod();sun()
+  },wall(near,low),wall(-near,top),wall(near,top),()=>slab(0,0,2.758,.247,1.143*W,.167,clay,c,ochre),()=>{for(const s of [-near,near])slab(0,s*.982*W,2.925,.183,.162*W,.099,light,dark,ochre)}]);
   break
  }
  case 8:{
-  const t=phase*.32;
-  slab(0,0,.812,.143,.225,.164,light,dark,light);
-  dotat(0,0,1.216,.138,team||blue);
-  for(let i of (N[2]>=0?[0,1,2,3,4]:[4,3,2,1,0])){
+  const t=phase*.32,list=[()=>{slab(0,0,.812,.143,.225,.164,light,dark,light);nearAxle(.225)},()=>dotat(0,0,1.216,.138,team||blue)];
+  for(let i=0;i<5;i++){
    const z=1.455+i*.259+.041*sin(t+i*.92),a=.257+.204*i,b=.174+.107*i,u=.208*sin(t+i*.85);
-   slab(0,0,z,a,b,.158,base,dark,'#2e474b',u);
-   slab(0,0,z+.154,a,b,.027,i===4?dark:light,'#a87530',light,u)
+   list.push(()=>slab(0,0,z,a,b,.158,base,dark,'#2e474b',u),()=>slab(0,0,z+.154,a,b,.027,i===4?dark:light,'#a87530',light,u))
   }
-  const u=.208*sin(t+3.4),h=2.682+.041*sin(t+3.68);
-  orbit(a=>at(.37*cos(a),.37*sin(a),h),light,.028);
-  dotat(0,0,h+.178,.152,team||blue);break
+  const h=2.682+.041*sin(t+3.68);
+  list.push(()=>orbit(a=>at(.37*cos(a),.37*sin(a),h),light,.028),()=>dotat(0,0,h+.178,.152,team||blue));
+  pile(list);break
  }
  }
- if(!lens)wheel(front);
+ if(!lens){wheel(front);after?.()}
  if(!svg)pen.restore();
  return out
 }
@@ -411,6 +473,7 @@ const archived=(()=>{const objects=[
  ['種の眠り','植物標本','二輪の花が転がって、中央の葉の間で小さな種が揺れる。','#164b40','#b33350','#ffae67',.063],
  ['光の礼拝堂','ステンドグラス','二つの薔薇窓が回り、尖ったアーチの奥から宝石色の光がのぞく。','#242440','#5b49a2','#f6af50',.108]
 ];
+const dusk=['#27705f','#8c4a3c'];
 let model=0;
 const tireR=.88,RC=TAU*WIDTH*tireR;
 // 車庫・外観・運転席で同じ造形を使う。運転席だけ各頂点を透視投影する。
@@ -419,14 +482,20 @@ function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=
  const k=which,[,,,dark,base,light,thick]=objects[k],milk='#fffbee',gold='#e9b34b',coal='#181f23',body=team||base;
  const lean=L[2]<0?-1:1,phase=(dist[0]+dist[1])*PI/RC;
  const at=lens?lens.at:(x,y,h,o=p)=>[o[0]+g*(T[0]*x+L[0]*y+N[0]*h),o[1]+g*(T[1]*x+L[1]*y+N[1]*h)];
+ // 小さく描くときは、線の太さの下限も下げて形をつぶさない。
+ const slim=clamp(g/24,.5,1);
+ // 目のある向き。車体の座標(前・左・上)で、c から見て目に近い側を正とする。
+ const toEye=c=>lens?unit(V(lens.eye,c,-1)):[T[2],L[2],N[2]];
+ const above=lens?lens.eye[2]>1.5:N[2]>=0;
  const paint=(pts,color,width=0,opacity=1)=>{
   if(svg){out+=path(pts,width?color:'none',width,opacity,'',width?'none':color);return}
-  if((!lens||k===4)&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
-   if(color===dark||color==='#131f24'||color==='#181f23')color=k<=2?'#f2fcf4':'#23616a';
+  if(k===4&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden){
+   if(color===dark)color='#5fb4b4';
    else if(color==='#cf482d'||color==='#d64729')color='#ff936b';
    else if(color==='#0e7691')color='#76f4de';
-   if(width)width=max(width,1.18)
-  }else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
+   if(width)width=max(width,1.18*slim)
+  }else if(k<2&&width&&color===dark&&ch===5&&(terrainKey===5||terrainKey===9)&&hall.hidden)color=dusk[k];
+  else if(!lens&&ch===5&&hall.hidden&&width&&k<=2&&color===(team||dark)){
    width=max(width,1.38)
   }
   if(lens){
@@ -438,12 +507,27 @@ function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=
   else{pen.fillStyle=color;pen.closePath();pen.fill()}
  };
  if(!svg){pen.save();pen.setLineDash([]);pen.lineJoin='round';pen.lineCap='round'}
- const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68,g*w),a);
+ const linework=(pts,c,w=.03,a=1)=>paint(pts,c,max(.68*slim,g*w),a);
  const ring=(f,n=g>26?80:28)=>samples(n,t=>f(TAU*t));
  const bead=(o,r,col,a=1)=>lens?lens.bead(o,r,col,a,paint):paint(ring(t=>[o[0]+g*r*cos(t),o[1]+g*r*sin(t)],r>.23?56:18),col,0,a);
  const map3=pts=>pts.map(([x,y,z])=>at(x,y,z));
  const wire=(pts,c,w,a)=>linework(map3(pts),c,w,a),face=(pts,c,a)=>paint(map3(pts),c,0,a);
  const orbit=(f,c,w,a)=>linework(ring(f),c,w,a);
+ // 輪や線を、中心の球より奥の部分と手前の部分に分ける。front(点) が正なら手前。
+ const run=(f,n=g>26?72:36)=>samples(n,t=>f(t));
+ const part=(pts,front,near,styles)=>{
+  const runs=[];let now=null,last=null;
+  for(const q of pts){
+   const d=front(q),on=near?d>=0:d<0;
+   if(last){
+    const was=near?last.d>=0:last.d<0;
+    if(on!==was){const m=V(mul(last.q,d),q,-last.d).map(x=>x/(d-last.d));if(on)runs.push(now=[m]);else{now.push(m);now=null}}
+   }else if(on)runs.push(now=[]);
+   if(on)now.push(q);last={q,d}
+  }
+  for(const [c,w] of styles)for(const r of runs)if(r.length>1)wire(r,c,w)
+ };
+ const facing3=c=>{const e=toEye(c);return q=>dot(V(q,c,-1),e)};
  const sides=[1,-1],sole=i=>feet?feet[i]:at(0,sides[i],0);
  const shade=(o,a,b,v)=>paint(ring(t=>at(a*sin(t),b*cos(t),0,o),24),dark,0,v);
  shade(p,1.29,.56,k===4?.04:.084);
@@ -559,62 +643,77 @@ function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=
     hoop(.245,light,.049);disk(.16,base);break
    }
   }
-  if(k!==4){disk(.102,link?gold:milk);disk(.046,dark)}
+  if(k!==4){disk(.102,gold);disk(.046,dark)}
   if(team)hoop(.811,team,.099);
   if(k!==4&&k!==8)arc(ang-.115,ang+.115,.852,milk,.061);
   if(k!==4&&k!==5)arc(ang+.19,ang+.62,.852,accent,.047)
  }
  const rear=L[2]>0?1:0;
  wheel(rear);if(lens)wheel(1-rear);
- for(let side of sides){
-  const bar=[at(0,0,.88),at(0,0,.88,sole(side>0?0:1))];
-  linework(bar,dark,k===4?.077:.17);linework(bar,link?gold:milk,k===4?.028:.058)
- }
+ // 車軸は車輪の内側の面まで。手前の半分は台座の横から出るので、台座のあとに描く。
+ const axle=(j,from=0)=>{
+  const bar=[at(0,sides[j]*from,.88),at(0,-sides[j]*thick,.88,sole(j))];
+  linework(bar,dark,k===4?.077:.17);linework(bar,gold,k===4?.028:.058)
+ };
+ axle(rear);if(lens||k===4)axle(1-rear);
+ const nearAxle=b=>{if(!lens)axle(1-rear,b)};
  const vertical=(x,z,r,c,y=0)=>paint(ring(t=>at(x+r*sin(t),y,z+r*cos(t))),c);
  const plane=(x,z,r,c)=>paint(ring(t=>at(x+r*sin(t),r*cos(t),z)),c);
  const block=(x,y,z,a,b,h,top,side,end)=>{
-  const X=x+(T[2]>0?a:-a),Y=y+(L[2]>0?b:-b),Z=N[2]>0?z+h:z;
-  face([[X,y-b,z],[X,y+b,z],[X,y+b,z+h],[X,y-b,z+h]],end);
-  face([[x-a,Y,z],[x+a,Y,z],[x+a,Y,z+h],[x-a,Y,z+h]],side);
-  face([[x-a,y-b,Z],[x+a,y-b,Z],[x+a,y+b,Z],[x-a,y+b,Z]],top)
+  const [ex,ey,ez]=lens?V(lens.eye,[x,y,z],-1):[T[2],L[2],N[2]],X=x+(ex>0?a:-a),Y=y+(ey>0?b:-b),Z=ez>0?z+h:z;
+  if(!lens||abs(ex)>a)face([[X,y-b,z],[X,y+b,z],[X,y+b,z+h],[X,y-b,z+h]],end);
+  if(!lens||abs(ey)>b)face([[x-a,Y,z],[x+a,Y,z],[x+a,Y,z+h],[x-a,Y,z+h]],side);
+  if(!lens||ez>h||ez<0)face([[x-a,y-b,Z],[x+a,y-b,Z],[x+a,y+b,Z],[x-a,y+b,Z]],top)
  };
  const disc=(x,y,z,r,c)=>bead(at(x,y,z),r,c);
+ const pile=list=>{for(const f of above?list:list.slice().reverse())f()};
  const along=(f,col,w,o=1)=>linework(samples(27,f),col,w,o);
  switch(k){
  case 0:{
-  const a=phase*.22;
-  block(0,0,.76,.68,.40,.24,body,dark,dark);
-  orbit(t=>at(.81*cos(t),.58*sin(t),1.23+.36*cos(t)),dark,.089);
-  orbit(t=>at(.81*cos(t),.58*sin(t),1.23+.36*cos(t)),light,.035);
-  orbit(t=>at(.90*cos(t),.08*cos(t),1.88+.9*sin(t)),dark,.123);
-  orbit(t=>at(.90*cos(t),.08*cos(t),1.88+.9*sin(t)),body,.077);
-  orbit(t=>at(.69*cos(t)*cos(a),.69*cos(t)*sin(a),1.88+.69*sin(t)),dark,.087);
-  orbit(t=>at(.69*cos(t)*cos(a),.69*cos(t)*sin(a),1.88+.69*sin(t)),light,.045);
-  wire([[-1.06,0,1.40],[1.06,0,2.36]],dark,.065);
-  disc(0,0,1.88,.273,body);disc(.03,0,1.94,.184,light);
-  orbit(t=>at(1.12*sin(t),.74*cos(t),1.89-.34*sin(t)),dark,.06);
-  orbit(t=>at(1.12*sin(t),.74*cos(t),1.89-.34*sin(t)),light,.031);
-  disc(1.12*sin(a),.74*cos(a),1.89-.34*sin(a),.137,dark);
-  disc(1.12*sin(a),.74*cos(a),1.89-.34*sin(a),.083,light);
-  disc(1.06,0,2.36,.087,'#b13d22');break
+  const a=phase*.22,C=[0,0,1.88],front=facing3(C);
+  block(0,0,.7,.68,.40,.17,body,dark,dark);nearAxle(.4);
+  const bow=t=>[1.12*sin(t),.74*cos(t),1.89-.34*sin(t)],star=bow(a);
+  const outer=near=>{
+   part(run(t=>bow(TAU*t)),front,near,[[dark,.06],[light,.031]]);
+   if(front(star)>=0===near){bead(at(...star),.137,dark);bead(at(...star),.083,light)}
+  };
+  const rings=[[run(t=>[.90*cos(TAU*t),.08*cos(TAU*t),1.88+.9*sin(TAU*t)]),[[dark,.123],[body,.077]]],[run(t=>[.69*cos(TAU*t)*cos(a),.69*cos(TAU*t)*sin(a),1.88+.69*sin(TAU*t)]),[[dark,.087],[light,.045]]]];
+  const inner=near=>{
+   for(const [pts,styles] of near?rings.slice().reverse():rings)part(pts,front,near,styles);
+   const e=[1.06,0,2.36],s=front(e)>=0===near?1:-1;
+   wire([V(C,V(e,C,-1),.23*s),V(C,V(e,C,-1),s)],dark,.065);if(s>0)bead(at(...e),.087,'#b13d22')
+  };
+  // 球を支える低い環は、球より下にある。
+  const cradle=()=>{for(const [c,w] of [[dark,.089],[light,.035]])orbit(t=>at(.81*cos(t),.58*sin(t),1.26+.33*cos(t)),c,w)};
+  if(above)cradle();
+  outer(false);inner(false);
+  disc(...C,.273,body);disc(.03,0,1.94,.184,light);
+  inner(true);outer(true);
+  if(!above)cradle();
+  break
  }
  case 1:{
-  const sun='#f1ae5a',green='#194f47';
+  const sun='#f1ae5a',green='#194f47',e=toEye([0,0,1.4]),list=[];
+  const facade=lens?abs(lens.eye[1])>.7:abs(L[2])>.01;
   for(let i=0;i<4;i++){
    const z=.67+.306*i,x=1.21-.225*i,b=.66-.084*i;
-   block(0,0,z,x,b,.27,body,dark,'#914332');
-   block(0,0,z+.205,x+.038,b+.012,.092,sun,body,'#c37544');
-   block(0,0,z+.298,x-.024,b-.034,.006,['#8f4130','#ae4b31','#bc5537','#95422f'][i],body,dark);
-   for(let j=-3+i;j<=3-i;j++)block(.28*j,lean*b,z+.045,.068,.025,.095,sun,light,green)
+   list.push(()=>block(0,0,z,x,b,.27,body,dark,'#914332'));
+   if(!i)list.push(()=>nearAxle(b));
+   list.push(()=>{if(facade)for(let j=-3+i;j<=3-i;j++)block(.28*j,lean*b,z+.045,.068,.025,.095,sun,light,green)},
+    ()=>block(0,0,z+.205,x+.038,b+.012,.092,sun,body,'#c37544'),
+    ()=>block(0,0,z+.298,x-.024,b-.034,.006,['#8f4130','#ae4b31','#bc5537','#95422f'][i],body,dark))
   }
-  for(let j=6;j>=0;j--){
-   const x=-(1.29-.132*j);
-   block(x,0,.68+j*.166,.091,.193,.16,'#ffcf78','#642e2c','#8b4332')
-  }
-  block(0,0,1.89,.312,.21,.17,sun,green,dark);
-  for(let j of sides)face([[0,j*.26,2.24],[.33,0,2.24],[0,0,2.71]],j>0?green:light);
-  for(let j of sides)face([[0,lean*.26,2.24],[j*.33,0,2.24],[0,0,2.71]],j>0?'#188877':light);
-  face([[-.33,0,2.24],[0,lean*.26,2.24],[.33,0,2.24],[0,0,1.99]],green);break
+  if(-e[0]*.166+e[2]*.122>0)list.push(()=>{for(let j=6;j>=0;j--)block(-(1.32-.122*j),0,.68+j*.166,.091,.193,.16,'#ffcf78','#642e2c','#8b4332')});
+  list.push(()=>block(0,0,1.89,.312,.21,.17,sun,green,dark));
+  // 翡翠は八つの面をもつ粒。こちらを向いた面だけを描く。
+  list.push(()=>{
+   const o=[0,0,2.3],v=lens?lens.eye:null;
+   for(const up of above?[-1,1]:[1,-1])for(const x of sides)for(const y of sides){
+    const a=[.33*x,0,2.24],b=[0,.26*y,2.24],c=[0,0,up>0?2.71:2.0];let n=cross(V(b,a,-1),V(c,a,-1));if(dot(n,V(a,o,-1))<0)n=mul(n,-1);
+    if(dot(n,lens?V(v,a,-1):e)>0)face([a,b,c],up>0?x*y>0?light:'#188877':x*y>0?green:'#123c38')
+   }
+  });
+  pile(list);break
  }
  case 2:{
   const rail=(u,h,y)=>at(3.34*u-1.67,y,1.06+h+.97*Math.pow(2*u-1,4));
@@ -639,12 +738,13 @@ function racer({p,T,L,N,g,feet,dist,team=null,link=true,svg=false,pen=ctx,which=
   disc(-.47,0,2.66,.114,dark);break
  }
  case 4:{
-  const knot=t=>at(1.57*cos(t),.58*sin(t*2),1.67+.911*sin(2*t+.44));
-  orbit(knot,team||dark,.062);
-  orbit(t=>at(.21*sin(t),.78*sin(2*t),1.67+1.05*cos(t)),body,.032);
+  // 二本の線・柱・二つの粒を細かく分け、奥から順に描く。
+  const knot=t=>[1.57*cos(t),.58*sin(t*2),1.67+.911*sin(2*t+.44)],tall=t=>[.21*sin(t),.78*sin(2*t),1.67+1.05*cos(t)],e=toEye([0,0,1.67]),n=g>26?64:36,list=[];
+  const put=(f,m,c,w)=>{for(let i=0;i<m;i++){const q=[0,1,2].map(j=>f((i+j/2)/m));list.push({z:dot(q[1],e),draw:()=>wire(q,c,w)})}};
+  put(t=>knot(TAU*t),n,team||dark,.062);put(t=>tall(TAU*t),n,body,.032);put(t=>[0,0,.88+1.82*t],12,dark,.03);
   const a=phase*.3;
-  bead(knot(a),.142,light);bead(knot(a+PI),.109,dark);
-  wire([[0,0,.88],[0,0,2.7]],dark,.03);break
+  for(const [t,r,c] of [[a,.142,light],[a+PI,.109,dark]])list.push({z:dot(knot(t),e)+.05,draw:()=>bead(at(...knot(t)),r,c)});
+  for(const q of list.sort((a,b)=>a.z-b.z))q.draw();break
  }
  case 5:{
   block(0,0,.83,.248,.208,.907,dark,dark,dark);
@@ -813,7 +913,7 @@ function onboardCar(c,a){
  const at=(x,y,h,o=p)=>project(o[3]+w*(x*t[0]+y*l[0]+h*n[0]),
    o[4]+w*(x*t[1]+y*l[1]+h*n[1]),o[2]+w*(x*t[2]+y*l[2]+h*n[2]));
  const scale=q=>camera.f*w/max(q[2],near);seat.carY=at(0,0,1)[1];seat.carX=at(0,0,1)[0]-300;
- const lens={at,scale,rim:atan2(dot(eye,f.T),dot(eye,f.N)-tireR*w),
+ const lens={at,scale,eye:[dot(eye,f.T)/w,dot(eye,f.side)/w,dot(eye,f.N)/w],rim:atan2(dot(eye,f.T),dot(eye,f.N)-tireR*w),
   bead(o,r,col,alpha,paint){
    if(o[2]<=near)return;
    const size=scale(o)*r;
