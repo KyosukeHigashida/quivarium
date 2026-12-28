@@ -35,7 +35,7 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   // No control leaves the stage, and none covers another.
   const controls = () => stage.evaluate(() => {
     const list = [...document.querySelectorAll('#run button')].filter(b => b.offsetParent && !b.closest('#sheet, #garage'))
-      .map(b => [b.id, b.getBoundingClientRect()]);
+      .map(b => [b.id || b.textContent.trim(), b.getBoundingClientRect()]);
     return {
       outside: list.filter(([, r]) => r.left < 0 || r.right > innerWidth + .5 || r.top < 0 || r.bottom > innerHeight + .5).map(([id]) => id),
       covering: list.flatMap(([a, r], i) => list.slice(i + 1).filter(([, q]) =>

@@ -640,3 +640,6 @@ main[data-surface] #run #passed{pointer-events:none}
  #run #experiment{left:12px;top:130px}
  #run #hint,#run #passed{top:86px;max-width:46%}
 }
+/* 隣のボタンに重ねず、境界線を一方だけで描く。 */
+#run #views button{margin-left:0}
+#run #views button+button{border-left:0}
