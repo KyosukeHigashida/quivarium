@@ -84,5 +84,11 @@
   "artDirection": {
     "concept": "playful",
     "rationale": "真鍮と象牙の計器を備えたおもちゃの二輪車で、星の浮かぶ夜の面を走る。色は左の轍の青緑、右の轍の朱、まっすぐを示す金に絞り、面の形と轍の間隔を最初に読めるようにする。"
+  },
+  "aiValidation": {
+    "status": "partial",
+    "date": "2026-12-28",
+    "revision": "07807efa71a2912dacfdbdaec02e91620305cc69",
+    "note": "数学7件、Chromium・Firefoxの幅390pxと1360pxで九つの宇宙の操作を確認。広い画面での場面切替を含む計測では100ms超のフレームあり。iPhone実機での速度と初見の来館者による評価は未確認。"
   }
 }
