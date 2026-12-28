@@ -90,6 +90,6 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 不変量パズル（2026-12-29）
 
-[四段階 v2](production/ideas/invariant-puzzle/prototype/)。dist/index.html を開く。#tiles で紐とタイルの連動から開始。node verify.cjs で2×2の全配置・全合法手と四段階を検査。v1 は dist/free.html に保存。
+[四段階 v3](production/ideas/invariant-puzzle/prototype/)。dist/index.html をブラウザで開く。①でつないだ紐を保って②へ。③で2・4・6手を比較、④で帰着の履歴を見る。node verify.cjs で12配置の全合法手・中間形・導入の連続性を検査。Sites v3（73d6f713c1e6）。v1 は dist/free.html に保存。
 
 [輪と空きマス v1](production/ideas/invariant-puzzle/prototype/)。dist/free.html を直接開く。2×2 と 3×3 の全配置の照合は試作ディレクトリで node test.cjs。既存作 sliding-puzzle-invariant とは独立。

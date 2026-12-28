@@ -1,178 +1,30 @@
-<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>不変量パズル ─ ほどいて、つなぐ</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>不変量パズル｜輪をつなぐ</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f7f4e9;color:#183c38;font:15px/1.65 system-ui,sans-serif}main{max-width:940px;margin:auto;padding:24px}header,nav,.bar,.time,footer,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding-bottom:14px}h1{font:600 22px serif;margin:0}small,a{color:#48645d;font-size:12px}a{text-underline-offset:4px}button,input{touch-action:manipulation;cursor:pointer;font:inherit;color:inherit}button{border:1px solid #b7c5b9;background:none;padding:8px 12px;border-radius:10px;min-height:43px}button:disabled{opacity:.45;cursor:default}nav{gap:0;border-block:1px solid #c6cfc3}nav button{border:0;border-radius:0;flex:1;font-weight:600;color:#60766c}nav button[aria-current=true]{color:#a33d22;box-shadow:inset 0 -3px}nav b{margin-right:9px;font:italic 18px Georgia}section{display:grid;grid-template-columns:1.22fr 1fr;align-items:center;gap:38px;margin:24px 0 16px}h2{font:600 clamp(22px,3vw,30px)/1.42 serif;margin:0 0 9px}p{margin:0 0 13px}figure{margin:0;min-width:0}#stage{position:relative;border-radius:22px;overflow:hidden;background:#123c38;box-shadow:0 6px 18px #173d3612}svg{display:block;width:100%}#targets{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}#targets button{border:0;border-radius:0}#targets button:focus-visible{outline:3px solid #eab358;outline-offset:-6px}#targets button:enabled:hover{background:#ffffff09}.time{margin:10px 0 0}.time button{padding:4px;width:72px;font-size:14px}input{min-width:0;flex:1;accent-color:#22675b;height:32px;touch-action:none}#phase{font-weight:bold;font-size:16px;text-align:center;padding:9px 3px 0;min-height:36px}#proof{margin:14px 0;border-block:1px solid #c4cdc0;padding:13px 0}.legend{justify-content:start;gap:15px;font-size:13px}.legend span{display:flex;align-items:center;gap:5px}.legend i{display:inline-block;width:15px;height:15px;border:3px solid #22675b;border-radius:50%}.legend i.bead{background:#d78828;border:0}#facts{font-size:16px;font-weight:bold}#read{font-size:14px;margin:5px 0 0}.primary{background:#164d46;color:#fff;border:none;font-weight:bold;flex:1}.bar{margin-top:12px}.bar button{font-size:14px}footer{border-top:1px solid #c6cfc3;padding-top:12px}footer button{flex:none;font-size:14px}#next{background:#e3eae0;border:0}#hint{font-size:13px;color:#48645d}#trace{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#trace i{width:17px;height:17px;border:1px solid #617971;background:#fffdf2;border-radius:3px}#trace .deep{background:#24564f}#trace span{font-size:12px}#trace i:last-child{outline:2px solid #bb592e;outline-offset:1px}mark{background:#ffe0a1;color:#793712;border-radius:5px;padding:2px 5px}table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td,th{padding:5px 2px;border-bottom:1px solid #ccd5ca}td:last-child{color:#963c21;font-weight:bold}#mini{display:grid;grid-template-columns:repeat(2,27px);width:54px;background:#d6e2d6;border-radius:5px;text-align:center}#mini span:nth-child(2),#mini span:nth-child(3){background:#b4cabe}#compare{display:flex;gap:13px;align-items:center;font-size:14px;margin:8px 0}
-@media(max-width:700px){main{padding:12px 14px;max-width:490px}header{padding-bottom:9px}h1{font-size:19px}nav b{margin-right:4px;font-size:15px}nav button{font-size:13px;min-height:38px;padding:5px 0}section{display:flex;flex-direction:column;gap:0;margin:12px 0;align-items:stretch}aside{display:contents}#intro{order:-1}h2{font-size:21px;margin-bottom:4px}p{font-size:14px;line-height:1.52;margin-bottom:9px}figure{width:100%;max-width:min(100%,45svh);align-self:center}#stage{border-radius:16px}#phase{font-size:15px;padding-top:6px;min-height:30px}.time{margin-top:3px}#proof{margin:8px 0;padding:7px 0}#read{line-height:1.5}#facts{font-size:15px}.bar{margin-top:6px}footer{padding-top:8px}#compare{margin:5px 0}.legend{font-size:12px}#hint{font-size:12px}}
+*{box-sizing:border-box}body{margin:0;background:#f7f4e9;color:#183a36;font:15px/1.6 system-ui,sans-serif}main{max-width:965px;margin:auto;padding:24px}header,nav,.row,.time,.guide,footer{display:flex;gap:10px;align-items:center;justify-content:space-between}header{margin-bottom:15px}h1,h2{font-family:serif;margin:0;line-height:1.35}h1{font-size:23px}a{font-size:13px;color:#43645b;text-underline-offset:4px}button,input{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}button{border:1px solid #b4c1b6;border-radius:9px;background:transparent;min-height:43px;padding:6px 14px}button:focus-visible{outline:3px solid #dd9042;outline-offset:2px}nav{border-block:1px solid #c7cec4;gap:0}nav button{flex:1;border:0;border-radius:0;color:#48675d;font-weight:bold}nav b{font:italic 17px Georgia;margin-right:7px}nav button[aria-current=true]{box-shadow:inset 0 -3px;color:#a33d22}
+section{display:grid;grid-template-columns:1.23fr 1fr;align-items:center;gap:36px;margin-top:23px}figure{margin:0;min-width:0;grid-row:1;grid-column:1}aside{grid-column:2}h2{font-size:28px}p{margin:6px 0 12px}#stage{position:relative;overflow:hidden;border-radius:22px;aspect-ratio:1;background:#123e39;box-shadow:0 6px 17px #10393314}svg{display:block;width:100%}#hit{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}#hit button{border:none;border-radius:0;padding:0}#hit button:disabled{cursor:default}#hit button:only-child{grid-area:1/1/3/3}#hit button:focus-visible{outline-offset:-5px}#hit button:hover:enabled{background:#ffffff08}
+.guide{font-size:14px;margin-bottom:7px;line-height:1.3}.guide button{min-height:36px;font-size:13px;padding:3px 10px}#phase{text-align:center;font-weight:650;min-height:32px;padding-top:7px}.time{gap:7px;margin-top:6px}.time button{font-size:14px;padding:5px 10px}input{min-width:0;flex:1;margin:0;accent-color:#1c6a5c;height:38px;touch-action:none}.row{margin-top:15px}.row button{flex:1}.primary{background:#174d44;color:white;border:none;font-weight:bold}#info{border-block:1px solid #bdc9bc;padding:13px 0;margin-top:14px}#stat{font-weight:700;font-size:17px}#note{font-size:14px;margin-top:5px;min-height:3.3em}#examples{display:flex;gap:7px;margin-top:8px}#examples:empty{display:none}#examples button{flex:1;font-size:14px;padding:5px}table{width:100%;border-spacing:3px;font-size:14px;table-layout:fixed;text-align:center}td,th{height:27px;border-radius:4px}th:first-child{width:52px;text-align:left}td{background:#e7ebe0}td.home{color:white;background:#24675c}td.dark{background:#375e54;color:white}td.light{background:#fdfbf4;box-shadow:inset 0 0 0 1px #ccd4c6}td.current{border-bottom:2px solid #b44526}#history{margin:5px 0}#history:empty{display:none}details{font-size:14px;margin-top:10px}summary{font-weight:bold;cursor:pointer}#intro p{font-size:15px}#intro{min-height:106px}#play{min-width:60px}button:hover{border-color:#79978a}button:disabled{cursor:default}#action:disabled{opacity:.6}.muted{font-size:13px;color:#516960}#reset{flex:0 0 auto}#next{white-space:nowrap}
+@media(max-width:735px){
+main{max-width:480px;padding:10px 14px}header{margin-bottom:7px}h1{font-size:19px}a{font-size:12px}nav button{min-height:39px;font-size:14px;padding:4px 0}nav b{margin-right:4px;font-size:14px}section{display:flex;flex-direction:column;gap:0;align-items:stretch;margin-top:10px}aside{display:contents}#intro{order:-1;min-height:0}h2{font-size:22px}#intro p{font-size:14px;margin:4px 0;line-height:1.45;min-height:2.9em}.guide{font-size:13px;margin-bottom:5px}.guide button{min-height:32px}figure{width:100%;margin:auto;max-width:min(100%,49svh)}#phase{font-size:14px;padding-top:5px;min-height:28px}.time{margin-top:2px}.time button{font-size:13px;min-height:40px}#info{padding:7px 0;margin-top:6px}#stat{font-size:15px}#note{font-size:13px;min-height:0;line-height:1.5}#examples button{padding:4px;min-height:37px}.row{margin:9px 0;font-size:14px}.row button{padding:6px 9px}table{font-size:12px}td,th{height:21px}#history{margin:2px 0}th:first-child{width:42px}}
+@media(max-height:700px) and (max-width:735px){#intro p{font-size:13px}h2{font-size:19px}main{padding:7px 10px}.row{margin:5px 0}#info{padding:4px 0}.guide{margin:1px 0 4px}section{margin-top:6px}}
+@media(max-width:360px){#intro p{font-size:12.5px}.guide{font-size:12px}.time button{padding:4px 7px;min-height:36px}#phase{padding-top:2px;min-height:24px}#note{font-size:12px}#stat{font-size:14px}.row button{font-size:13px;min-height:37px}.row{margin-top:4px}#info{margin-top:3px}#examples{margin-top:4px}#examples button{min-height:34px}table{border-spacing:2px}#title{font-size:19px}}
+.guide{gap:5px}.guide span{flex:1}.guide #action{background:#1b554b;color:#fff}button[hidden]{display:none}
+@media(max-width:360px){.guide{font-size:12px}.guide button{padding:3px 6px;font-size:12px}#note{line-height:1.4}.row{margin-top:4px}#intro p{margin-bottom:2px}.time{height:35px}#phase{min-height:22px}#info{padding:3px 0}}
 </style>
 <main><header><h1>不変量パズル</h1><a href="free.html">自由実験　2×2・3×3 ↗</a></header>
 <nav aria-label="四つの実験"></nav>
-<section><figure><div id="stage"><svg id="art" viewBox="0 0 420 420" aria-label="紐のつなぎ替え"></svg><div id="targets"></div></div>
-<div id="phase" aria-live="polite"></div><div class="time"><button id="play">停止</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="一手を巻き戻す・進める"><button id="again">もう一度</button></div></figure>
+<section><figure>
+<div class="guide"><span id="hint"></span><button id="reset">最初へ</button></div>
+<div id="stage"><svg viewBox="0 0 460 460" aria-hidden="true"><defs>
+<radialGradient id="felt"><stop stop-color="#24554b"/><stop offset="1" stop-color="#103b36"/></radialGradient>
+<linearGradient id="brass" x2="0.3" y2="1"><stop stop-color="#fff2bb"/><stop offset=".45" stop-color="#ebbb61"/><stop offset="1" stop-color="#b07932"/></linearGradient></defs>
+<rect width="460" height="460" fill="url(#felt)"/><g id="grid"></g><g id="threads"></g><g id="glow"></g><g id="hardware"></g><g id="tips"></g></svg><div id="hit"></div></div>
+<div id="phase" aria-live="polite"></div>
+<div class="time"><button id="play"></button><input type="range" id="seek" min="0" max="1000" aria-label="この一手を巻き戻す・進める"><button id="again">一手を再生</button></div>
+</figure>
 <aside><div id="intro"><h2 id="title"></h2><p id="lead"></p></div>
-<div id="proof"><div id="facts"></div><div id="read"></div></div>
-<div id="legend" class="legend"><span><i></i>盤に残る穴</span><span><i class="bead"></i>動く留め玉</span></div>
-<div class="bar"><button id="reset">最初へ</button><button id="action" class="primary"></button></div>
-</aside></section>
-<footer><span id="hint"></span><button id="next"></button></footer></main>
-<script>
-const $=id=>document.getElementById(id),names=['紐','タイル','足あと','証明'],ids=[0,1,2,3],labels=['1','2','3','空'],initial=[1,0,2,3],home=[0,1,2,3];
-const count=a=>{let seen=new Set(),n=0;for(let i of ids)if(!seen.has(i)){n++;while(!seen.has(i)){seen.add(i);i=a[i]}}return n};
-const adjacent=(i,j)=>(i^j)===1||(i^j)===2;
-const swap=(a,i,j)=>{let b=a.slice();[b[i],b[j]]=[b[j],b[i]];return b};
-const dark=i=>i===1||i===2;
-const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t,mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
-const copy=[
-['二つの輪を、一つに。','輪を一か所ずつ切るように、留め玉を外して隣の穴に差し込みます。もう一度つなぎ替えると、どうなる？','玉をタップして、合流と分裂を往復。'],
-['タイルが紐を運ぶ。','各タイルの紐は、自分の正しい場所につながっています。「空」にも一本。下の二枚に注目。','空きの隣をタップ。つまみで一手を往復。'],
-['空きが戻るのは、何手目？','今度は空きだけを追います。明るい右下から出発して、好きな道で戻ってみよう。','隣のタイルをタップして、遠回りも試せます。'],
-['あと二枚が、そろわない。','1 と 2 が逆の盤から出発。右下に空きを戻して、輪を四つにできるでしょうか。','空きの隣をタップして、二つの条件を比べよう。']
-];
-let s,from,to,idx,z,t,steps,historyPath,raf,run=false,auto=false,hold=0,last=0,route=[];
-const colors=['#efbada','#b7c7ff','#ff966b','#83e3d4'],cream='#fff6dc',gold='#ffca64',ink='#103b38';
-const pin=i=>[105+210*(i%2),s===0?185:110+210*(i>>1)];
-const circle=(p,r,fill,stroke='none',w=1)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
-const rect=(x,y,w,h,r,f,stroke='none',sw=1)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
-const txt=(x,y,v,size=16,c=cream)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+size+'" font-weight="600" text-anchor="middle">'+v+'</text>';
-const path=(d,c,w,extra='')=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>';
-// A cord begins at the movable fastener and ends at the fixed socket of the same label.
-function shape(i,v){
- let [x,y]=pin(i),[X,Y]=pin(v),side=i%2?1:-1;
- if(i===v){let k=s===0?1.85:1;return [[x,y],[x+side*102*k,y+94*k],[x-side*102*k,y+94*k],[x,y]]}
- let dx=X-x,dy=Y-y,h=s===0?126:72;
- if(!dy){
- let k=dx<0?h:-(s===0?h:36),f=dx<0?.26:.44;
- return [[x,y],[x+dx*f,y+k],[X-dx*f,Y+k],[X,Y]]
- }
- if(!dx)return [[x,y],[x+(dy>0?106:-106),y+dy*.08],[X+(dy>0?106:-106),Y-dy*.08],[X,Y]];
- return [[x,y],[x+dx*.15,y+dy*.49],[X-dx*.55,Y-dy*.08],[X,Y]]
-}
-function curve(q){return 'M'+q[0]+' C'+q[1]+' '+q[2]+' '+q[3]}
-function bez(q,t){let [a,b,c,d]=q;return mix(mix(mix(a,b,t),mix(b,c,t),t),mix(mix(b,c,t),mix(c,d,t),t),t)}
-function string(q,color,dim){
- const d=curve(q);let f='<g opacity="'+(dim?.38:1)+'">'+path(d,'#092e2b',11)+path(d,color,6.5)+path(d,'#fff9eb77',1.7,'stroke-dasharray="2 6"');
- const m=bez(q,.52),p=bez(q,.50),angle=Math.atan2(m[1]-p[1],m[0]-p[0])*180/Math.PI;
- return f+'<g transform="translate('+m+') rotate('+angle+')">'+path('M-5 -5L1 0L-5 5',ink,3)+'</g></g>'
-}
-function tag(p,v,active){
- let [x,y]=p,blank=v===3;
- return '<g transform="translate('+x+' '+y+')">'+(s===0?'':
- (blank?'<rect x="-31" y="-65" width="62" height="56" rx="14" fill="#123c38" stroke="#c7dfca" stroke-width="2" stroke-dasharray="5 4"/>':rect(-31,-62,62,56,14,'#072923')+rect(-31,-66,62,56,14,cream))+
- txt(0,-28,labels[v],blank?21:29,blank?cream:ink)+path('M0 -10V0',gold,5))+
- circle([0,0],active?10:7,gold,ink,2)+circle([-2,-2],2.5,'#fff4c4')+'</g>'
-}
-function scene(){
- let bg='',cords='',sockets='',tiles='',trail='',beads=[],visible=s===0?[2,3]:ids;
- let u=ease((t-.29)/.43),lift=ease((t-.10)/.17)-ease((t-.74)/.16),open=t>.105&&t<.9;
- let closed=t>=.9, curr=closed?to:from,n=count(curr)-(s===0?2:0),dest=curr.indexOf(3);
- if(s!==0)for(let i of ids){
- let x=i%2*210,y=(i>>1)*210;
- bg+=rect(x+2,y+2,206,206,12,s>=2?(dark(i)?'#13453f':'#437067'):'#1a4b45');
- if(s===1||s===3)bg+=txt(x+26,y+30,labels[i],16,'#c6e1cc');
- }
- if(s===0)bg+=txt(210,42,t===1&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'白い光を追ってみよう':'金色の玉をたどろう',17,'#cae0d3');
- if(s===2){
- let points=historyPath.slice(0,steps+1).map(i=>pin(i));points.push(mix(pin(z),pin(idx),u));
- trail+=path('M'+points.join(' L'),gold,5,'stroke-dasharray="2 10"');
- for(let i of new Set(historyPath.slice(0,steps+1)))trail+=circle(pin(i),6,gold);
- trail+=circle(pin(3),16,'none',gold,2)+txt(315,377,'出発点',15,gold)
- }
- for(let v of visible){
- let i=from.indexOf(v),j=to.indexOf(v),moving=i!==j,orig=shape(i,v),end=shape(j,v),q=orig.map((p,k)=>mix(p,end[k],u));
- let dx=pin(j)[0]-pin(i)[0],dy=pin(j)[1]-pin(i)[1],arc=Math.sin(Math.PI*u),p=q[0];
- if(moving&&s!==2){
- let ax=-dy/210*54*arc,ay=dx/210*(i<2?26:47)*arc;
- p=[p[0]+ax+(i%2?1:-1)*lift*(1-2*u)*22,p[1]+ay-(i<2?16:31)*lift];
- q[0]=p;q[1][0]+=ax;q[1][1]+=ay-15*lift; if(dx){q[1][1]+=Math.sign(dx)*arc*30;q[2][1]+=Math.sign(dx)*arc*30}
- }
- if(s!==2){
- cords+=string(q,colors[v],s===1&&!moving&&open);
- let socket=pin(v),cut=(v===idx||v===z)&&open;
- sockets+=circle(socket,cut?12:10,ink,cut?cream:'#b3cabe',cut?3:2);
- if(cut&&lift>.9&&u>.95)sockets+=circle(socket,17,'none','#ffce76',1.6);
- beads.push([p,v,moving&&open])
- }else{
- let x=p[0],y=p[1];
- if(v===3)tiles+=circle([x,y],26,gold,ink,3)+txt(x,y+7,'空',19,ink);
- else tiles+=txt(x+(i%2?1:-1)*lerp(42,(i%2===j%2?42:-42),u),y-33,labels[v],30,'#d0dfd4')
- }
- }
- for(let b of beads)tiles+=tag(...b);
- if(s!==2&&t===1){
- let touched=new Set();for(let start of [idx,z]){if(start===z&&touched.has(z))continue;let first=start,visited=new Set(),d='M'+pin(first);
- while(!visited.has(first)){visited.add(first);touched.add(first);let v=curr[first];d+=' C'+shape(first,v).slice(1).join(' ');first=v}
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)cords+='<circle r="6.2" fill="white" stroke="#143739" stroke-width="1.6"><animateMotion dur="2s" repeatCount="indefinite" path="'+d+'"/></circle>'}
- }
- if(s===0)bg+=txt(210,384,open?'つなぎ替え中':n===2?'二つの輪':'一つの輪',21,cream);
- $('art').innerHTML=bg+trail+cords+sockets+tiles;
- let phase=t<.105?'金色の玉を二つ外す':t<.29?'① 玉を外す。穴は盤に残る':t<.74?(s===0?'② 二つの玉が入れ替わる':'② タイルと一緒に、紐の端が動く'):t<.90?'③ 隣の穴に留める':count(to)<count(from)?'二つの輪が、一つになった':'一つの輪が、二つに分かれた';
- if(s===2)phase=t===0&&steps===0?'明るい右下から出発':t<1?'空きが隣の色へ移動する':dest===3?'右下に戻った！':dark(dest)?'濃いマスに着いた':'明るいマスに着いた';
- if(s===3&&t===0&&steps===0)phase='空きは右下、輪は三つ';
- if(s===3&&closed)phase=dest===3?'右下に戻った。輪は奇数個。':dark(dest)?'輪は偶数個。でも空きが違う。':'空きは左上。輪は奇数個。';
- if($('phase').textContent!==phase)$('phase').textContent=phase;
- $('scrub').value=Math.round(t*1000);
- let k=steps+(closed?1:0),line='',desc='';
- if(s<2){
- let x=count(from)-(s===0?2:0),y=count(to)-(s===0?2:0);
- line=open?'紐を開いている途中':closed?'輪の数　'+x+' → '+y:'輪の数　'+x;
- desc=s===0?'線が交差するだけではつながりません。玉と穴が重なるところで、紐の続きをたどれます。':'各マスの左上の印が、それぞれの帰る場所。玉を出た紐は同じ印の穴に戻ります。';
- if(s===1&&t===1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)desc='白い光が、つなぎ直した輪を一周します。<br>'+describe(curr);
- }else if(s===2){
- line=k+' 手目　'+(k%2?'奇数':'偶数')+' ・ '+(dark(dest)?'濃いマス':'明るいマス');
- desc='<div id="trace">'+(k>9?'<span>…</span>':'')+Array.from({length:Math.min(k+1,10)},(_,j)=>'<i class="'+((Math.max(0,k-9)+j)%2?'deep':'')+'"></i>').join('')+'</div>一手ごとに色が変わる。右下に戻れるのは偶数手だけ。';
- }else{
- line=open?'第 '+(steps+1)+' 手　つなぎ替え中':k+' 手（'+(k%2?'奇数':'偶数')+'）　'+(dest===3?'右下':'右下以外')+' ・ 輪 '+n+' 個';
- desc='<div id="compare"><div id="mini"><span>1</span><span>2</span><span>3</span><span>空</span></div>目標は、空きが右下で輪が四つ。</div><table><tr><th>そろえたい条件</th><th>必要な手数</th></tr><tr><td>空きが右下に戻る</td><td>偶数手</td></tr><tr><td>輪が 3 個から 4 個へ</td><td>奇数手</td></tr></table><div style="margin-top:7px">輪は一手で一つ増減します。空きが右下に戻るたびに輪は奇数個。四つにはなりません。</div>'
- }
- if(s===3&&!open)desc=desc.replace(k%2?'奇数手</td>':'偶数手</td>',k%2?'<mark>奇数手</mark></td>':'<mark>偶数手</mark></td>');
- if($('facts').textContent!==line)$('facts').textContent=line;
- if(desc!==lastDesc){$('read').innerHTML=desc;lastDesc=desc}
-}
-let lastDesc='';
-function describe(a){let seen=new Set(),out=[];for(let i of ids)if(!seen.has(i)){let l=[];while(!seen.has(i)){seen.add(i);l.push(labels[a[i]]);i=a[i]}out.push(l.join('→')+'→'+l[0])}return out.join(' ／ ')}
-function prepare(b,i,k,trail){
- from=b.slice();idx=i;z=s===0?3:b.indexOf(3);to=swap(b,i,z);steps=k;historyPath=trail.slice(0,k+1);historyPath.push(i);t=0
-}
-let ready=false;function targets(){ready=t>=.9;
- let a=t>=.9?to:from,blank=a.indexOf(3);
- for(let i of ids){let btn=$('targets').children[i];btn.disabled=s!==0&&!adjacent(i,blank);btn.setAttribute('aria-label',s===0?'玉を入れ替える':labels[a[i]]+(btn.disabled?'':' を動かす'))}
- $('action').textContent=s===0?(count(a)===4?'二つをつなぐ':'二つに分ける'):s===1?'次の一手':s===2?'ここから一周':'四手進める';
- $('play').textContent=run?'停止':t===1?'再生':'再開'
-}
-function halt(){cancelAnimationFrame(raf);run=false;auto=false;route=[];hold=0;targets()}
-function nextMove(i){
- if(t>=.9)prepare(to,i,steps+1,historyPath);else prepare(from,i,steps,historyPath);
- scene();targets()
-}
-function loopPath(p){let seq=[3,2,0,1],j=seq.indexOf(p);return [1,2,3,4].map(k=>seq[(j+k)%4])}
-function frame(now){
- if(!run)return;
- if(hold){if(now<hold){raf=requestAnimationFrame(frame);return}hold=0;
- if(route.length)nextMove(route.shift());else if(auto)nextMove(s===0?2:z);else{halt();return}last=now}
- let dur=s===0?3850:s===1?4300:s===2?840:1500;
- t=Math.min(1,t+Math.min(350,now-last)/dur);last=now;scene();if((t>=.9)!==ready){targets()}
- if(t===1){targets();if(auto||route.length)hold=now+(auto?2900:450);else{halt();return}}
- raf=requestAnimationFrame(frame)
-}
-function play(delay=0){cancelAnimationFrame(raf);run=true;last=performance.now()+delay;targets();raf=requestAnimationFrame(function start(now){if(now<last){raf=requestAnimationFrame(start);return}frame(now)})}
-function act(i){halt();if(s===0){if(t>=.9)nextMove(2);else t=0}else nextMove(i);play()}
-function enter(k,animate=true){
- cancelAnimationFrame(raf);s=k;hold=0;route=[];run=false;auto=false;
- document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-current',i===s));
- ['title','lead','hint'].forEach((id,j)=>$(id).textContent=copy[s][j]);
- $('legend').style.display=s<2?'flex':'none';
- $('next').textContent=s===3?'最初に戻る ↺':'次へ　'+names[s+1]+' →';
- $('art').setAttribute('aria-label',copy[s][0]);prepare(s===0?home:initial,2,0,[3]);
- scene();targets();
- if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- if(s<2)auto=true;else route=[0,1,3];play(900)}
-}
-for(let i of ids){
- let b=document.createElement('button');b.innerHTML='<b>0'+(i+1)+'</b>'+names[i];b.onclick=()=>enter(i);document.querySelector('nav').append(b);
- let q=document.createElement('button');q.onclick=()=>act(i);$('targets').append(q)
-}
-$('action').onclick=()=>{let p=(t>=.9?to:from).indexOf(3),r=loopPath(p);if(s===0)act(2);else{act(r[0]);if(s>=2)route=r.slice(1)}};
-$('play').onclick=()=>{if(run)halt();else{if(t===1)t=0;play()}};
-$('again').onclick=()=>{halt();t=0;scene();play()};
-$('scrub').oninput=e=>{halt();t=+e.target.value/1000;scene();targets()};
-$('reset').onclick=()=>enter(s,false);$('next').onclick=()=>enter((s+1)%4);
-enter(location.hash==='#tiles'?1:0)
-</script></html>
+<div id="info"><div id="stat"></div><div id="history"></div><div id="note"></div><div id="examples"></div></div>
+<div class="row"><button id="action"></button><button class="primary" id="next"></button></div>
+<details><summary id="summary"></summary><p id="more"></p></details>
+</aside></section></main>
+<script src="model.js"></script><script src="app.js"></script></html>
