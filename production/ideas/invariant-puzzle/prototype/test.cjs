@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict');
-const js=fs.readFileSync('dist/index.html','utf8').split('<script>')[1].split('function strip')[0];
+const js=fs.readFileSync('dist/free.html','utf8').split('<script>')[1].split('function strip')[0];
 eval(js+`
 for(n of [2,3]){
 let a=Array.from({length:n*n},(_,i)=>i),target=tally(a).odd,N=0,M=0;
