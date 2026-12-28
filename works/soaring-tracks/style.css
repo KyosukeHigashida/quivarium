@@ -1,0 +1,28 @@
+/* 盤は画面より少し低い。残した余白をなぞると、ページを上下に送れる。 */
+[data-example="soaring-tracks"] {
+  position: relative;
+  left: 50%;
+  width: min(1600px, 100vw - 64px);
+  margin-block: 1rem 2rem;
+  transform: translateX(-50%);
+}
+[data-example="soaring-tracks"] > iframe {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 64px);
+  height: calc(100svh - 64px);
+  min-height: 440px;
+  max-height: 1000px;
+  border: 0;
+  border-radius: clamp(10px, 1.4vw, 20px);
+  background: #07131f;
+}
+@media (max-width: 760px) {
+  [data-example="soaring-tracks"] { width: 100vw; }
+  [data-example="soaring-tracks"] > iframe { border-radius: 0; }
+}
+/* 横向きのスマホでは高さを使い切り、左右に余白を残す。 */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-example="soaring-tracks"] { width: calc(100vw - 88px); }
+  [data-example="soaring-tracks"] > iframe { height: 100vh; height: 100svh; min-height: 0; }
+}
