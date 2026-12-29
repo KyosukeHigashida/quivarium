@@ -27,8 +27,8 @@ function motion(a,i,j,t,reveal=1){
  })
 }
 // A single circular arc, including its full-circle limit when the two ends meet.
-function rope({home,end,angle,d},steps=70){
- const h=Math.max(16,Math.max(38,84-.38*d)-22*ease((d-216)/85)),r=h/2+d*d/(8*h),phi=2*Math.atan2(2*h,d)
+function rope({home,end,angle,d},steps=70,extra=0){
+ const h=extra+Math.max(16,Math.max(38,84-.38*d)-22*ease((d-216)/85)),r=h/2+d*d/(8*h),phi=2*Math.atan2(2*h,d)
  let cos=Math.cos(angle),sin=Math.sin(angle),pts=[home]
  for(let k=1;k<steps;k++){
   const f=(2*k/steps-1)*phi,x=d/2+r*Math.sin(f),y=h-r+r*Math.cos(f)
