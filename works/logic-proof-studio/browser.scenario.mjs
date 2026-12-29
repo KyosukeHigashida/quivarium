@@ -479,8 +479,16 @@ export default async function ({page,work,assert,perform,width}) {
       }
       const solved=a.locator('.sd-board[data-solved="true"]');
       await solved.waitFor();
+      // A malformed newer sibling must not hide the completed proof.
+      const prefix='quivarium:proof-studio:editor:v1:draft:intro/0:';
+      const saved=await a.evaluate(prefix=>{
+        localStorage.setItem(prefix+'z','{');
+        return Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().map(k=>[k,localStorage[k]]);
+      },prefix);
+      assert.equal(saved.length,2);
       await a.reload();
       await solved.waitFor();
+      assert(await a.locator('.sd-saves').isVisible());
       await b.bringToFront();
       await b.locator('.sd-head select').selectOption('free');
       await b.locator(terminal('n1>')).waitFor({state:'detached'});
@@ -489,6 +497,31 @@ export default async function ({page,work,assert,perform,width}) {
       await a.locator('[data-ready] .sd-head select').selectOption('intro');
       await solved.waitFor();
       assert.equal(await solved.locator('[data-edge]').count(),3);
+      // Quota failure in this disposable tab must not let navigation discard an edit.
+      await a.evaluate(prefix=>{
+        const set=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value) {
+          if(key.startsWith(prefix)) throw new DOMException('quota','QuotaExceededError');
+          return set.call(this,key,value);
+        };
+        window.restoreWrites=()=>{Storage.prototype.setItem=set;};
+      },prefix);
+      await a.locator('[data-command=reset]').press('Enter');
+      const retry=a.locator('[data-retry]');
+      await retry.waitFor();
+      const select=a.locator('.sd-head select');
+      await select.selectOption('free');
+      assert.equal(await select.inputValue(),'intro');
+      assert.deepEqual(await a.evaluate(saved=>saved.map(([k])=>[k,localStorage.getItem(k)]),saved),saved);
+      await a.evaluate(()=>window.restoreWrites());
+      await retry.press('Enter');
+      await retry.waitFor({state:'hidden'});
+      const result=await a.evaluate(prefix=>Object.keys(localStorage).filter(k=>k.startsWith(prefix))
+        .sort().map(k=>[k,localStorage[k]]),prefix);
+      assert.equal(result.length,2);
+      assert.notEqual(result[0][0],saved[0][0]);
+      assert.deepEqual(JSON.parse(result[0][1]).board.edges,{});
+      assert.deepEqual(result[1],saved[1]);
     } finally {
       await context.close();
     }

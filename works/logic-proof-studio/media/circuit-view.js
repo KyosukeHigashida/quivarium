@@ -58,7 +58,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   const drafts=circuitStorage(()=>localStorage,storageKey);
   let legacyStorage,revision;
-  let readError='';
+  let readError='', recovery='', unsaved=false, initializing=true;
   let expression = '';
   let formulaOpen = false;
 
@@ -97,7 +97,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label><input data-mode type="checkbox"> 古典</label>
     ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}${glyphButton('配線を保って整列','整列','arrange')}${glyphButton('全画面編集','⤢','fullscreen')}${glyphButton('完成回路の画像','⇩','image')}
   </div>
-  <div class="sd-saves" role="status" hidden><span></span> <button type="button" hidden>別の保存を開く</button></div>
+  <div class="sd-saves" role="status" hidden><span></span> <button type="button" hidden>別の保存を開く</button><button type="button" data-retry hidden>再度保存</button></div>
   <div class="sd-viewport" tabindex="0" aria-label="証明回路">
     <div class="sd-plane" aria-hidden="true"></div><div class="sd-board" tabindex="0" aria-label="作業面。空白を選ぶと規則を追加できます。"></div>
     <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}${glyphButton('100%表示','1∶1','actual')}</div>
@@ -177,20 +177,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return value.meta?undefined:value;
   }));
 
-  function reset(example, classical, opening=false) {
+  function initialModel(example, classical) {
     const first=editCircuit(starterCircuit(example,classical),draft=>{
       for(const rule of lessons[example]?.rules??(example==='intro'?['andI']:[])) addNode(draft,rule);
     });
-    fit = false;
-    resetCamera();
-    previousComplete = false;
-    formulaOpen = false;
-    clearSelection();
-    notice('');
     // Keep the first row and its destination within one short wiring gesture.
     const places=first.board.context.length && first.board.goal
       ? {[goal]:{x:initialWidth/2,y:260}} : {};
-    return openEntry(first,places,[],false,opening?{}:undefined);
+    return {places,...first};
   }
 
   function clearSelection() {
@@ -211,48 +205,107 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   const saves=find('.sd-saves');
   const alternate=saves.querySelector('button');
+  const retry=saves.querySelector('[data-retry]');
+  retry.addEventListener('click',()=>saveWorkspace(),events);
+  function warnBeforeExit(event) {
+    event.preventDefault();
+    event.returnValue=true;
+  }
   function saveWorkspace(opening) {
     const {board,geometry:{places,repaired}}=state();
     const slot=slotOf(board);
-    let message=readError;
+    let message=readError+recovery;
     alternate.hidden=true;
     try {
       if(opening) revision=opening.id;
       else revision=drafts.write({version:2,board,places,...(repaired.length?{geometryRepair:repaired}:{})},revision);
-      drafts.focus(slot);
-      if(drafts.heads(slot).length>1) {
-        alternate.hidden=false;
-        message+='この課題には複数の保存があります。';
+      unsaved=false;
+    } catch {
+      unsaved=true;
+      message+='未保存です。空き容量などを確認し、再度保存してください。閉じると編集が失われます。';
+    }
+    if(unsaved) window.addEventListener('beforeunload',warnBeforeExit,events);
+    else window.removeEventListener('beforeunload',warnBeforeExit);
+    // Loading the editor must not overwrite another tab's task selection.
+    if(!unsaved && (!opening || !initializing)) {
+      try { drafts.focus(slot); }
+      catch { message+='最後に開いた課題を記録できません。'; }
+    }
+    try {
+      const heads=drafts.heads(slot);
+      if(heads.length>(opening?.skipped??0)+1 || (revision && heads.length && !heads.includes(revision))) {
+        alternate.hidden=unsaved;
+        if(!unsaved) message+='別の保存があります。';
       }
     } catch {
-      message+='端末に保存できません。画面を閉じたり課題を変えたりすると編集が失われることがあります。';
+      message+='保存一覧を確認できません。';
     }
     saves.querySelector('span').textContent=message;
     saves.hidden=!message;
+    retry.hidden=!unsaved;
   }
 
   alternate.addEventListener('click',()=>{
     const {task,classical}=state().board;
-    void openWorkspace(task,classical,revision);
+    void openWorkspace(task,classical,revision,true);
   },events);
 
-  async function openWorkspace(example,classical,after) {
+  async function openWorkspace(example,classical,after,alternateOpen=false) {
+    if(unsaved) {
+      saveWorkspace();
+      if(unsaved) {
+        select.value=state().board.task;
+        mode.checked=state().board.classical;
+        return;
+      }
+    }
     const slot=example+'/'+Number(classical);
-    try {
-      const source=drafts.read(slot,legacyStorage,after);
-      if(!source.record) return reset(example,classical,true);
-      const {places,geometryRepair,legacyPlaces,...restored}=restoreWorkspace(source.record);
-      if(slotOf(restored.board)!==slot) throw new Error('wrong draft');
-      clearSelection();
-      formulaOpen=false;
-      fit=false;
-      resetCamera();
-      previousComplete=false;
-      notice('');
-      return await openEntry(restored,places,geometryRepair,legacyPlaces,source);
-    } catch {
-      readError='保存を読み込めませんでした。元のデータは残っています。';
-      return reset(example,classical,true);
+    const request=++editRequest;
+    const cancelled=()=>request!==editRequest || controller.signal.aborted;
+    let warning='';
+    // One retry if another tab saves during measurement, including the first
+    // save in a previously empty slot. Never write back the loaded snapshot.
+    for(let pass=0;pass<2;pass++) {
+      let opening,entry;
+      try {
+        const before=drafts.heads(slot);
+        for(const candidate of drafts.candidates(slot,legacyStorage,after,restoreWorkspace,before)) {
+          const {places,geometryRepair,legacyPlaces,...model}=candidate.restored;
+          await measure(model);
+          if(cancelled()) return;
+          try { entry=makeEntry(model,places,geometryRepair,undefined,legacyPlaces); }
+          catch { entry=null; }
+          if(!entry) {
+            warning='配置を復元できない保存を残しました。';
+            continue;
+          }
+          if(candidate.skipped) warning+='読めない保存を残し、別の保存を開きました。';
+          opening=candidate;
+          break;
+        }
+        if(!entry && !alternateOpen) {
+          entry=await prepareInitial(example,classical);
+          if(cancelled()) return;
+        }
+        const now=drafts.heads(slot);
+        if(before.length!==now.length || before.some((id,i)=>id!==now[i])) {
+          if(!pass) { warning=''; continue; }
+          warning+='読み込み中に別の画面で更新されました。';
+        }
+      } catch {
+        if(cancelled()) return;
+        warning='保存を読み込めませんでした。元のデータは残っています。';
+      }
+      if(!entry && alternateOpen) {
+        saves.hidden=false;
+        saves.querySelector('span').textContent='別の保存を開けません。現在の編集を保ちます。';
+        alternate.hidden=true;
+        return;
+      }
+      if(!entry) entry=await prepareInitial(example,classical);
+      if(cancelled()) return;
+      recovery=warning;
+      return showEntry(entry,opening??{});
     }
   }
 
@@ -271,12 +324,26 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(bounds)camera.center(inflate(bounds,24));
   }
 
-  async function openEntry(model,places,repaired=[],legacy=false,opening) {
-    const request=++editRequest;
+  async function prepareInitial(example,classical) {
+    const {places,...model}=initialModel(example,classical);
     await measure(model);
-    if(request!==editRequest||controller.signal.aborted) return;
-    const entry=makeEntry(model,places,repaired,undefined,legacy);
+    return makeEntry(model,places);
+  }
+
+  async function reset(example,classical) {
+    const request=++editRequest;
+    const entry=await prepareInitial(example,classical);
+    if(request!==editRequest || controller.signal.aborted) return;
+    return showEntry(entry);
+  }
+
+  function showEntry(entry,opening) {
     if(!entry) { notice('保存した配置を確定できませんでした。');return; }
+    fit=false;
+    resetCamera();
+    previousComplete=false;
+    formulaOpen=false;
+    clearSelection();
     history.reset(entry);
     centerDiagram(entry);
     notice('');
@@ -1622,7 +1689,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   if(!select.value) select.value='intro';
   mode.checked=flag==='1';
   await openWorkspace(select.value,mode.checked);
-  if(!state()) await reset(select.value,mode.checked,true);
+  initializing=false;
   resize.observe(viewport);
   root.dataset.ready = 'true';
   return { destroy() { clearRefusal(); gestures.clear(); clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };
