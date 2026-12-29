@@ -108,3 +108,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 問題の森から、五つの実験（2026-12-30）
 
 [五つの実験 v1](production/ideas/forest-five/prototype/) は dist/index.html を直接開く。#1〜#5 で各実験へ。操作テストは playwright-core と Chromium を用意し、試作ディレクトリで CHROME=/path/to/chromium node test.mjs dist/index.html を実行。main 7bd2194 を参照。試作のみ。
+
+
+## 問題の森から、三十の実験（2026-12-30）
+
+[三十の実験 v1](production/ideas/forest-thirty/prototype/) は dist/index.html を直接開く。#1〜#30 で各実験へ。既存の五作を保ち、06〜30を追加。操作テストは playwright-core と Chromium を用意し、dist で CHROME=/path/to/chromium node smoke.mjs を実行。main 97b823e を参照。試作のみ。
