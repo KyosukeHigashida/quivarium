@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>一歩の差</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#232521;font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}main{width:min(92vw,470px);margin:auto;padding:clamp(12px,4vh,42px) 0 20px}nav,footer,.row,.tools{display:flex;align-items:center;justify-content:space-between}nav{font-size:12px;letter-spacing:.1em;border-bottom:1px solid #cecfc8;padding-bottom:10px}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:42px;padding:0 10px;touch-action:manipulation}button:disabled{opacity:.32}button:active{opacity:.55}h1{font-size:clamp(22px,6vw,30px);font-weight:570;letter-spacing:.025em;margin:16px 0 5px}p{margin:0;font-size:13px;color:#555954;line-height:1.6;min-height:42px}#board{display:block;width:min(100%,max(266px,46svh));margin:8px auto 12px;touch-action:none;user-select:none;cursor:grab;-webkit-user-select:none}#board:active{cursor:grabbing}.row{gap:10px;height:30px;font-size:13px}.row b{width:60px}.row svg{flex:1;min-width:0;height:25px;touch-action:none;cursor:default}.row span{white-space:nowrap}small{font-size:11px;color:#686965}#note{min-height:49px;font-size:13px;line-height:1.6;padding-top:6px}.tools{border-top:1px solid #d1d2ca;margin-top:6px}.tools button:first-child{padding-left:0}#next{background:#222521;color:white;border-radius:30px;padding:0 20px}footer{margin-top:5px}#switch{font-weight:600}#status{font-size:12px}svg text{font-family:system-ui} @media(min-width:850px) and (min-height:600px){main{width:min(93vw,1030px);display:grid;grid-template-columns:54% 40%;column-gap:6%;align-content:center;min-height:98vh}#board{grid-area:1/1/10/2;width:min(100%,77vh);align-self:center}nav{margin-top:45px}h1{margin-top:34px}p{margin-bottom:35px}.tools{margin-top:24px}footer{margin-bottom:38px}}
+@media(max-width:849px){main{padding:12px 0}h1{margin:9px 0 4px}#board{width:min(100%,max(235px,calc(100svh - 348px)));margin:4px auto}button{padding:0 6px}#counts{min-height:60px}#next{padding:0 14px}} </style>
+<main>
+<nav><a href="./index.html" style="color:inherit">← 一筆書き</a><span id=phase></span></nav>
+<h1 id=title></h1><p id=hint></p>
+<svg id=board viewBox="-3 -3 406 406" role="img" aria-label="4行4列の市松模様。線を引いて経路を変更"></svg>
+<div id=counts></div><small>出発マスも1回。通るたびに数えます。</small>
+<div id=note aria-live=polite></div>
+<div class=tools><button id=play></button><button id=step>1歩進む</button><button id=undo>戻す</button><button id=reset>最初から</button></div>
+<footer><button id=switch></button><button id=next></button></footer>
+</main>
+<script>
+const $=x=>document.getElementById(x), B=$('board'), C=['#1555dc','#da481c'], initial=[[0,1,5,6,10,14,15],[12,13,9,10,6,7,3]],x=n=>n%4,y=n=>n>>2,black=n=>(x(n)+y(n))%2,X=n=>50+100*x(n),Y=n=>50+100*y(n),dist=(a,b)=>Math.abs(x(a)-x(b))+Math.abs(y(a)-y(b)),last=a=>a[a.length-1];
+let paths=structuredClone(initial),two=false,active=0,time=0,run=false,drag=null,historyList=[],timer,seen=false,limit=false;
+const circle=(a,b,r,c,extra='')=>'<circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="'+c+'" '+extra+'/>'
+const pos=(p,t)=>{let n=p.length-1,i=t%(2*n);return p[i>n?2*n-i:i]}
+function until(t){return paths.slice(0,two?2:1).map(p=>Array.from({length:t+1},(_,i)=>pos(p,i)))}
+function meet(t){return two&&pos(paths[0],t)===pos(paths[1],t)}
+function halt(){run=false;clearTimeout(timer)}
+function tick(){if(!run)return;time++;if(meet(time)||time>=(two?60:paths[0].length-1))halt();draw(true);if(run)timer=setTimeout(tick,560)}
+function start(){halt();time=0;run=!meet(0);draw();if(run)timer=setTimeout(tick,630)}
+function labels(){
+$('phase').textContent=two?'02　ふたり':'01　ひとり'
+$('title').textContent=two?'ふたりは出会える？':'7歩で、右下に着ける？'
+$('hint').innerHTML=two?'ふたりの道を引いてみよう。端で折り返します。<br>橙の出発点を隣にずらすと、どうなる？':'青い線をつまんで、隣のマスへ引っ張ろう。<br>同じマスを何度通ってもかまいません。'
+$('next').textContent=two?'← ひとりに戻る':'ふたりで歩く →'
+}
+function draw(moving=false){
+let s='',arr=paths.slice(0,two?2:1),now=run||time>0||meet(0),walk=now?until(time):arr;
+for(let i=0;i<16;i++)s+='<rect x="'+(X(i)-49.5)+'" y="'+(Y(i)-49.5)+'" width="99" height="99" fill="'+(black(i)?'#c7cac6':'#fffefa')+'"/>'+circle(X(i),Y(i),2.6,'#969c96')
+for(let j of two?[1-active,active]:[0]){
+let p=arr[j],c=C[j],pts=p.map(n=>X(n)+','+Y(n)).join(' ');
+s+='<polyline points="'+pts+'" fill="none" stroke="'+c+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="'+(two&&j!==active?.72:1)+'" '+(j?'stroke-dasharray="12 10"':'')+'/>'
+for(let n of new Set(p))s+=circle(X(n),Y(n),6,c)
+let a=p[0],b=last(p);
+s+=circle(X(a),Y(a),17,'none','stroke="'+c+'" stroke-width="2"')+circle(X(b),Y(b),13,'#fffefa','stroke="'+c+'" stroke-width="4"')
+if(!two)s+='<text x="50" y="85" text-anchor="middle" font-size="13" fill="'+c+'">出発</text><text x="350" y="325" text-anchor="middle" font-size="13" fill="'+c+'">ゴール</text>'
+}
+arr.forEach((p,j)=>{let a=pos(p,time),r=meet(time)?(j?9:20):14;let old=pos(p,Math.max(0,time-1));s+='<g>'+(moving&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'<animateTransform attributeName="transform" type="translate" from="'+(X(old)-X(a))+' '+(Y(old)-Y(a))+'" to="0 0" dur=".24s"/>':'')+circle(X(a),Y(a),r,C[j],'stroke="#fff" stroke-width="3"')+'</g>'})
+B.innerHTML=s
+$('counts').innerHTML=walk.map((p,j)=>{
+let k=p.filter(black).length,d=Math.min(19,154/Math.max(1,p.length-1)),dots=p.map((n,i)=>circle(6+i*d,12,Math.min(d*.38,4.8),black(n)?'#222':'#fff','stroke="#222" stroke-width="1"')).join('')
+return '<div class="row"><b style="color:'+C[j]+'">'+(j?'橙':'青')+' '+(p.length-1)+'歩</b><svg data-j="'+j+'" viewBox="0 0 166 24" preserveAspectRatio="xMinYMid meet">'+dots+'</svg><span>白 '+(p.length-k)+'　黒 '+k+'</span></div>'}).join('')
+$('note').textContent=limit?'道は32歩まで描けます。':two?(meet(time)?time+'歩目。同じマスに着きました。':black(arr[0][0])!==black(arr[1][0])?(time>=3?'ふたりの色は毎歩入れ替わり、いつも逆のまま。':'同時に同じマスに着けば成功。すれ違いは数えません。'):'出発したマスは同じ色。道を調整して、出会わせよう。'):run?'一歩ごとに、白と黒が入れ替わります。':seen?'白から7歩目は黒。右下の白へは偶数歩。':'今の道は '+(arr[0].length-1)+' 歩。7歩にできるかな？'
+$('play').textContent=run?'Ⅱ　停止':time?'▶　再生':'▶　歩く'
+$('undo').disabled=!historyList.length
+$('switch').textContent=two?(active?'橙を編集中 ⇄':'青を編集中 ⇄'):''
+$('switch').style.color=C[active];$('switch').disabled=!two
+}
+function join(a,b){let p=[a];while(a!==b){a+=x(a)!==x(b)?Math.sign(x(b)-x(a)):4*Math.sign(b-a);p.push(a)}return p}
+function link(a,b,avoid){
+ let options=[join(a,b),join(b,a).reverse()]
+ return options.sort((u,v)=>u.slice(1,-1).filter(n=>avoid.includes(n)).length-v.slice(1,-1).filter(n=>avoid.includes(n)).length)[0]
+}
+function cell(e){let r=B.getBoundingClientRect(),f=v=>Math.max(0,Math.min(3,Math.floor((406*v/r.width-3)/100)));return f(e.clientX-r.left)+4*f(e.clientY-r.top)}
+B.onpointerdown=e=>{
+if(drag||!e.isPrimary)return;let n=cell(e),j=active;
+if(two&&!paths[j].includes(n)&&paths[1-j].includes(n))j=1-j
+let p=paths[j],i=p.indexOf(n);if(i<0)return
+B.setPointerCapture(e.pointerId);halt();active=j;time=0;limit=false
+drag={id:e.pointerId,p,i,trace:[n],start:two&&j===1&&i===0};draw()
+}
+B.onpointermove=e=>{
+if(!drag||drag.id!==e.pointerId)return
+let {trace:t,p,i,start:move}=drag,n=cell(e);if(last(t)===n)return
+for(let v of join(last(t),n).slice(1)){if(t.at(-2)===v)t.pop();else if(t.length<34)t.push(v)}
+n=last(t);let q
+if(t.length===1)q=p
+else if(move){let k=p.indexOf(n);q=k>=0&&k<p.length-1?p.slice(k):join(n,p[1]).concat(p.slice(2))}
+else{
+let a=Math.max(0,i-1),b=Math.min(p.length-1,i+1)
+let k=p.indexOf(n,b);if(k>=0)b=k
+q=p.slice(0,a+1).concat(link(p[a],t[1],p.slice(0,a)).slice(1),t.slice(2),link(n,p[b],p.slice(b+1)).slice(1),p.slice(b+1))
+if(i===0)q=[p[0],...t.slice(1),...join(n,p[b]).slice(1),...p.slice(b+1)]
+if(i===p.length-1)q=[...p,...t.slice(1),...join(n,last(p)).slice(1)]
+}
+limit=q.length>33;if(!limit&&q.length>1)paths[active]=q;draw()
+}
+function end(e,cancel=false){if(!drag||e.pointerId!==drag.id)return
+if(cancel)paths[active]=drag.p
+else if(paths[active].join()!=drag.p.join()){historyList.push([active,drag.p]);if(historyList.length>80)historyList.shift();seen=true}
+drag=null;draw()}
+B.onpointerup=e=>end(e);B.onpointercancel=B.onlostpointercapture=e=>end(e,true)
+$('next').onclick=()=>{two=!two;active=two?1:0;historyList=[];limit=false;labels();if(two)start();else{halt();time=0;draw()}}
+$('play').onclick=()=>{if(run){halt();draw()}else start()}
+$('step').onclick=()=>{halt();time=meet(time)||time>=(two?60:paths[0].length-1)?0:time+1;draw()}
+$('switch').onclick=()=>{active=1-active;halt();time=0;draw()}
+$('undo').onclick=()=>{halt();let [j,p]=historyList.pop();active=j;paths[j]=p;time=0;limit=false;draw()}
+$('reset').onclick=()=>{halt();paths=structuredClone(initial);time=0;seen=limit=false;active=two?1:0;historyList=[];draw()}
+labels();draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)start()
+</script></html>
