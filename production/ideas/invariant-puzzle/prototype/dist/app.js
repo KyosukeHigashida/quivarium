@@ -43,6 +43,9 @@ function crossings(coords){
  }
 }
 let page=0,move,t,records,queue=[],running=false,waiting=0,raf=0,last=0,autoloop=false,bridge=false,glowKey='',hitKey='',pending=false,histKey=''
+let entry=goal
+const guided=()=>page===1&&(bridge||move.type==='first'||move.type==='back'&&t<1)
+const settled=()=>t===1||t===0&&!running&&page!==1
 const landed=()=>t>=.85&&!bridge,opened=()=>!bridge&&t>.15&&!landed(),state=()=>landed()?move.b:move.a
 function make(a,i,j=a.indexOf(3),type='slide'){
  if(type==='slide'&&!adj(i,j))throw Error('Illegal move')
@@ -56,25 +59,28 @@ function trace(a,coords){
  if(show)for(const c of cycles(a)){
   if(!c.includes(move.i)&&!c.includes(move.j))continue
   const d=line(c.flatMap(i=>coords[a[i]].slice().reverse()))+'Z'
-  html+='<g><animateMotion dur="'+(1.32+.3*c.length)+'s" repeatCount="1" fill="freeze" begin="indefinite" path="'+d+'"/>'+dot([0,0],5.3,ink,paper,1.7)+'</g>'
+  html+='<g><animateMotion dur="'+(1.45+.36*c.length)+'s" repeatCount="1" fill="freeze" begin="indefinite" path="'+d+'"/>'+dot([0,0],5.3,ink,paper,1.7)+'</g>'
  }
  $('trace').innerHTML=html
  if(html){for(let el of $('trace').querySelectorAll('animateMotion')){el.addEventListener('endEvent',()=>el.parentNode?.remove(),{once:true});el.beginElement()}}
 }
 function scene(){
  const {a,b,i,j}=move,trail=page===2
- const slide=bridge?ease((t-.24)/.67):page===0?0:1,show=bridge?ease((t-.03)/.39):page===0?0:1,top=bridge?ease((t-.52)/.45):show
+ const slide=bridge?ease((t-.24)/.67):page===0?0:1,show=bridge?ease((t-.03)/.39):page===0?0:1,top=(bridge?ease((t-.52)/.45):show)*(move.type==='back' ? .16+.84*ease((t-.86)/.14) : guided() ? .16 : 1)
  const anim=bridge?0:t,info=motion(a,i,j,anim,slide),coords=[],extra=34*(1-slide)
  let grid='',pins='',marks=''
  for(const k of ids){
   const [x,y]=P(k,slide),alpha=k<2?top:show,shade=k===1||k===2
-  if(alpha&&!trail)marks+=group(alpha,label([x+(k%2?83:-83),y+(k<2?-82:82)],tile[k],18,'#646660'))
+  if(alpha&&!trail){
+   const active=info[k].moving&&!bridge?Math.sin(Math.PI*t)**2:0
+   marks+=group(alpha,label([x+(k%2?75:-75),y+(k<2?-60:60)],tile[k],18+6*active,active>.1||k>=2?colors[k]:'#646660'))
+  }
   if(page>=2&&shade)grid+='<rect x="'+(x-108)+'" y="'+(y-108)+'" width="216" height="216" fill="#e3e3dc"/>'
  }
  if(show>0){
   let y=P(2,slide)[1]
-  grid+=group(show,'<path d="M14 '+(y-108)+'H446M230 '+(y-108)+'v216" stroke="#acaea6" fill="none" stroke-width="1"/>')
-  grid+=group(top,'<path d="M230 14V230" stroke="#acaea6" fill="none" stroke-width="1"/>')
+  grid+=group(show,'<path d="M14 '+(y-108)+'H446M230 '+(y-108)+'v216" stroke="#c5c6be" fill="none" stroke-width="1"/>')
+  grid+=group(top,'<path d="M230 14V230" stroke="#c5c6be" fill="none" stroke-width="1"/>')
  }
  if(trail){
   for(let m of info){
@@ -90,7 +96,7 @@ function scene(){
  }
  for(let m of info){
   let {v,moving}=m,el=paths[v],alpha=trail?0:v<2?top:1
-  if(!moving)alpha*=1-.72*Math.sin(Math.PI*anim)**2
+  if(!moving)alpha*=1-.66*Math.sin(Math.PI*anim)**2
   el.setAttribute('opacity',alpha)
   let d=''
   if(alpha){coords[v]=rope(m,88,extra);d=line(coords[v])}
@@ -101,16 +107,27 @@ function scene(){
  const z=1+.093*(1-slide)
  for(let id of ['threads','trace','pins'])$(id).setAttribute('transform','translate(230 230) scale('+z+') translate(-230 -230)')
  if(!trail){
-  for(let m of info){
-   const {v,home}=m,alpha=v<2?top:1
-   const space=Math.min(...info.map(q=>Math.hypot(q.end[0]-home[0],q.end[1]-home[1])))
-   if(space>11)pins+=group(alpha*ease((space-11)/19),dot(home,8,paper,colors[v],2.5))
-  }
+  let ends=''
   for(let {v,end,moving} of info){
-   let alpha=v<2?top:show,opacity=v<2?top:1,r=11+12*alpha
+   let alpha=show,opacity=v<2?top:1,r=11+12*alpha
    const blank=v===3
    pins+=group(opacity,dot(end,r,colors[v])+group(ease((alpha-.55)/.45),label(end,tile[v],blank?18:22,paper)))
   }
+  // Show the fixed end where its own thread emerges from under a tile.
+  for(let {v,home} of info){
+   const alpha=show
+   if(!coords[v])continue
+   const space=Math.min(...info.map(q=>Math.hypot(q.end[0]-home[0],q.end[1]-home[1])))
+   const open=ease(space/34),offset=alpha*23*(1-open)
+   const strand=coords[v]
+   let p=home
+   for(let k=1;offset>0&&k<strand.length;k++){
+    const q=strand[k],length=Math.hypot(q[0]-home[0],q[1]-home[1])
+    if(length>=offset){p=home.map((x,j)=>lerp(x,q[j],offset/length));break}
+   }
+   ends+=group((v<2?top:1)*Math.max(alpha,ease((space-11)/19)),dot(p,5.4+2.6*open,paper,colors[v],2.3))
+  }
+  pins+=ends
  }
  $('grid').innerHTML=grid+marks;$('pins').innerHTML=pins
  trace(state(),coords);ui()
@@ -127,7 +144,7 @@ function historyTable(){
  }).join('')+'</tr>').join('')+'</table>'
 }
 function controls(){
- const lock=t>0&&t<1,now=state(),z=now.indexOf(3)
+ const lock=!settled()||!!waiting&&page===1,now=state(),z=now.indexOf(3)
  const toggle=running?'停止':'再開',key=[page,lock,t===0,t===1,now.join(''),toggle,!!waiting].join('/')
  if(hitKey===key)return
  hitKey=key
@@ -135,11 +152,21 @@ function controls(){
  function add(label,fn,disabled=false){
   let btn=document.createElement('button');btn.setAttribute('aria-label',label);btn.disabled=disabled;btn.onclick=fn;layer.append(btn)
  }
- if(lock)add(toggle+'する',pausePlay)
+ if(lock&&page===1)add('移動中',()=>{},true)
+ else if(lock)add(toggle+'する',pausePlay)
  else if(page===0)add('二つの点を入れ替える',action)
- else for(let i of ids)add(tile[now[i]]+(adj(z,i)?' を動かす':''),()=>manual(i),!adj(z,i))
+ else for(let i of ids){
+  const enabled=adj(z,i)&&(!guided()||now[i]===2)
+  add(tile[now[i]]+(enabled?' を動かす':''),()=>manual(i),!enabled)
+ }
  set('play',running?'停止':t===0?'開始':t===1&&!waiting?'再生':'再開')
- set('action',page===1?'実演をもう一度':'4手進む')
+ set('action',page===1?'1 と 2 を特別に交換':'4手進む')
+ if(page===1){
+  $('action').disabled=false
+  $('next').hidden=guided()||lock
+  $('action').hidden=guided()||lock||move.type==='special'||move.type==='restore'||!now.every((v,i)=>v===i||i>=2&&v>=2)
+  return
+ }
  $('action').hidden=page===2||page===0
  $('action').disabled=lock&&page===3
 }
@@ -147,19 +174,30 @@ function ui(){
  const a=state(),n=count(a),p=a.indexOf(3),k=records.length-1+(landed()?1:0)
  let phase='',note=''
  if(bridge){
-  phase=t<.45?'点が駒に変わる':t<1?'同じ線が、そのまま下の二マスへ':n===4?'完成形　輪は四つ':'下の二枚で、一つの輪'
+  if(t<1)phase=t<.45?'点が駒に変わる':'同じ線が、そのまま下の二マスへ'
+  else{
+   phase='赤い 3 を押してみよう'
+   note='下の輪は'+(n===4?'二つ。':'一つ。')+'白い端はどこに残る？'
+  }
  }else if(page===0){
   phase=opened()?'白い端を残し、色のついた点が動く':landed()?(n===3?'輪　2 → 1':'輪　1 → 2'):running?'点が離れるところを見よう':'点をタップしてつなぎ替える'
  }else if(page===1){
   const {i,j,type}=move
-  let place=i>=2&&j>=2&&move.a.slice(2).every(x=>x>=2)?'下段':type==='special'?'上段':''
-  if(type==='special')note='問題を作るため、ここだけ 1 と 2 を特別に交換します。'
-  else if(type==='restore')note='3 を戻すと、すべての駒が自分の場所へ。'
-  else note='隅の小さな数字が帰る場所。空きの隣をタップ。'
-  if(opened())phase='動く端と、残る端'
-  else if(n===4)phase='完成形　輪は四つ'
-  else if(!landed())phase='輪は全部で '+n+' 個'
-  else phase=(place?place+' '+(count(move.a)>n?'2 → 1':'1 → 2')+'　／　':'')+'全体 '+n+' 個'
+  const before=count(move.a),lesson=type==='first'||type==='back'
+  const delta='輪 '+(before-(lesson?2:0))+' 個 → '+(n-(lesson?2:0))+' 個'
+  const done=t===1
+  phase=done?(lesson?'下の':'')+delta:opened()?'白い端は残り、駒がもう片端を運ぶ':'輪 '+(before-(lesson?2:0))+' 個'
+  if(type==='special'){
+   phase=done?'特別な交換　'+delta:'特別な交換　1 と 2'
+   note=done?'空きの隣を押して、輪の数を追ってみよう。':'ここだけ空きを使わず、問題を作ります。'
+  }else if(type==='restore'){
+   phase=done?'輪 3 個 → 4 個':'まず 3 を元の場所へ'
+   note='次に、問題を作るため 1 と 2 を交換します。'
+  }else if(lesson){
+   if(done)note=type==='first'?'もう一度 3 を押して、元の形に戻そう。':'上の二つも合わせて輪は '+n+' 個。空きの隣を押してみよう。'
+   else note='赤と青の点が、さっきと同じ道を通ります。'
+  }else if(done)note='空きの隣を押すと、次の一手。'
+  else note='小さな数字は、その駒が帰る場所。'
  }else{
   historyTable()
   if(page===2){
@@ -189,13 +227,13 @@ function pausePlay(){
 }
 function advance(){
  const a=move.b
- 
+
  if(page>=2)records.push(a)
  let m=queue.shift()
  if(m===undefined&&autoloop)m=page===0?2:(a.indexOf(3)===3?2:3)
  if(m===undefined){stop();controls();return}
  if(m==='special')setMove(make(a,0,1,'special'))
- else if(m==='restore')setMove(make(a,3,2,'restore'))
+
  else setMove(page===0?make(a,2,3):make(a,m))
 }
 function frame(now){
@@ -205,10 +243,10 @@ function frame(now){
   waiting-=dt
   if(waiting<=0){waiting=0;if(pending){handoff(move.b);return}advance();if(!running)return}
  }else{
-  let length=bridge?2450:page===0?3350:page===1?3450:page===2?780:1380
+  const length=bridge?2450:page===0?3350:page===1?(guided()?2950:1950):page===2?780:1380
   t=Math.min(1,t+dt/(reduced?120:pending?930:length))
   if(t===1){
-   if(pending||queue.length||autoloop)waiting=pending?120:bridge?1320:move.type==='special'?1550:page<2?2450:450
+   if(pending||queue.length||autoloop)waiting=pending?120:page<2?2450:450
    else running=false
   }
   scene()
@@ -226,8 +264,7 @@ function chapter(k){
  if(k===2)for(let n of [2,4,6]){let btn=document.createElement('button');btn.textContent={2:'2手で往復',4:'4手で一周',6:'6手で遠回り'}[n];btn.onclick=()=>{for(let q of $('examples').children)q.setAttribute('aria-pressed',q===btn);route(n,true)};$('examples').append(btn)}
 }
 function handoff(a){
- chapter(1);let joined=a[2]===3
- queue=joined?['restore','special',2]:['special',2]
+ chapter(1);entry=a
  autoloop=false
  setMove({a,b:a,i:2,j:3,type:'reveal'});begin()
 }
@@ -239,10 +276,7 @@ function enter(k,demo=true){
  }
  chapter(k)
  if(k===0)setMove(make(goal,2,3))
- if(k===1){
-  if(demo){handoff(goal);return}
-  setMove(make(start,2))
- }
+ if(k===1){handoff(demo?goal:entry);return}
  if(k>=2)setMove(make(start,2))
  if(!demo||reduced)return
  if(k===0)autoloop=true
@@ -252,9 +286,11 @@ function enter(k,demo=true){
 function manual(i){
  for(let q of $('examples').children)q.removeAttribute('aria-pressed')
  let a=state()
- if(t>0&&t<1||!adj(a.indexOf(3),i))return
+ if(page===1&&!settled()||t>0&&t<1||!adj(a.indexOf(3),i))return
  clear();if(t===1&&page>=2)records.push(a)
- setMove(make(a,i));begin()
+ if(guided()&&a[i]!==2)return
+ const type=guided()?(bridge?'first':'back'):'slide'
+ setMove(make(a,i,a.indexOf(3),type));begin()
 }
 function route(n,restart=false){
  const a=restart?start:state()
@@ -265,7 +301,13 @@ function route(n,restart=false){
  setMove(make(a,queue.shift()));begin()
 }
 function action(){
- if(page===1){handoff(goal);return}
+ if(page===1){
+  const a=state()
+  clear()
+  if(a[2]===3){queue=['special'];setMove(make(a,3,2,'restore'))}
+  else setMove(make(a,0,1,'special'))
+  begin();return
+ }
  if(t>0&&t<1){pausePlay();return}
  if(page===0){let a=state();clear();setMove(make(a,2,3));begin()}
  else route(4)

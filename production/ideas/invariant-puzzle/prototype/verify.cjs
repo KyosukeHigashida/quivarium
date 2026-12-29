@@ -42,3 +42,26 @@ for(let i=0;i<4;i++)for(let n of [2,4,6]){
  assert.equal(p,i)
 }
 console.log({moves,checked,min})
+// Check both sides of the parity obstruction, including the introductory board.
+let boards=0,edges=0
+function visit(a,rest){
+ if(rest.length){for(const v of rest)visit([...a,v],rest.filter(x=>x!==v));return}
+ boards++
+ const j=a.indexOf(3)
+ for(const i of goal)if(adj(i,j)){
+  const b=swap(a,i,j)
+  assert.equal(Math.abs(count(a)-count(b)),1)
+  const end=motion(a,i,j,1),next=motion(b,j,i,0)
+  for(const v of goal){
+   const xs=rope(end[v]),ys=rope(next[v])
+   xs.forEach(([x,y],k)=>{
+    assert(Math.hypot(x-ys[k][0],y-ys[k][1])<1e-6)
+    assert(Math.min(x,y,460-x,460-y)>10)
+   })
+  }
+  edges++
+ }
+}
+visit([],goal)
+assert.equal(boards,24);assert.equal(edges,48)
+console.log({boards,edges})
