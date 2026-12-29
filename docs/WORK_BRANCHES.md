@@ -61,6 +61,7 @@ Claude・Codex 共通の保存先は [`work/quivarium-prototypes`](https://githu
 
 | 対象 | 元ブランチ | 反映先 |
 | --- | --- | --- |
+| [天翔ける轍](https://quivarium.com/works/soaring-tracks/)（`soaring-tracks`） · Codex 2026-12-28 · 常設展版の距離計算、描画負荷、運転と轍の改修 | [`codex/soaring-tracks-review`](https://github.com/KyosukeHigashida/quivarium/tree/41d51eca11a0e40bea8f4a7efb281f047dc52daa/works/soaring-tracks) | [#240](https://github.com/KyosukeHigashida/quivarium/pull/240) · [`30a0e6d`](https://github.com/KyosukeHigashida/quivarium/commit/30a0e6d1bcc4703512c6f694676942ecd2bbd9a9) |
 | 証明の工房（`logic-proof-studio`）の課題別保存 · [比較版 v1.0](https://github.com/KyosukeHigashida/quivarium/tree/84522671c0bbfd5830ed0a4a55ad902dc8fcc7eb/production/ideas/logic-proof-studio/prototype/) は `work/quivarium-prototypes` のみ | `codex/logic-proof-studio-drafts` | [#237](https://github.com/KyosukeHigashida/quivarium/pull/237) · [`dd03351`](https://github.com/KyosukeHigashida/quivarium/commit/dd0335113c0327039f1d2da4b70407a285181a3d) |
 | ひだの上を、まっすぐに（`pleated-geodesics`） | `claude/project-thread-7bprp9` | [#229](https://github.com/KyosukeHigashida/quivarium/pull/229) · [`c12efb7`](https://github.com/KyosukeHigashida/quivarium/commit/c12efb7f45ef95f3050e96ccbd3c84e3b37f7084) |
 | 改名と制作・検証環境の更新 | `chore/quivarium-rename` | [#228](https://github.com/KyosukeHigashida/quivarium/pull/228) · [`dabfe00`](https://github.com/KyosukeHigashida/quivarium/commit/dabfe0011103509e6515bbfe58db370446306493) |
