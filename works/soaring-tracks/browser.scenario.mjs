@@ -108,6 +108,14 @@ export default async function ({ page, work, assert, width, checkBackground }) {
       await el('play').click();
       await el('toBrane').click();
       assert.equal(await frame.locator('.neckMap i').count(), key === 'shell' ? 2 : 3);
+      // Exercise the connection state before any driving can move the car into a pipe.
+      const counts = await stage.evaluate(actions => actions.map(action => {
+        document.querySelector('#atlantic [data-do="' + action + '"]').click();
+        if (action !== 'new') document.getElementById('play').click(); // Reduced motion pauses restarts.
+        document.getElementById('toBrane').click();
+        return document.querySelectorAll('#atlantic[open] .neckMap i').length;
+      }), key === 'shell' ? ['one', 'two'] : ['new', 'reset']);
+      assert.deepEqual(counts, key === 'shell' ? [1, 2] : [4, 3]);
       await el('atClose').click();
     }
     if (key === 'branes') {

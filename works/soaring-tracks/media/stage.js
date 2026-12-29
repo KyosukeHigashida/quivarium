@@ -5482,18 +5482,27 @@ const surfaceAtlas=(()=>{
   $('atClose').onclick=()=>close();if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0
  }
+ // 二重球面・二重トーラスの標準配置だけを各一組保持する。
+ // 筒を追加するときは makeLines で格子を作り直し、保存した初期地形を変更しない。
+ const pairedTerrain=new Map();
  function start(){
   big=girth();W.mode=quotient()?4:paired()?2:0;W.view=null;announce('');
   D={ww:0,hh:0,clock:0,mouths:[],wells:[],flow:0,lean:0,glue:0,outer:0,inner:0,within:false,sat:true,bent:false,fold:1,goal:1,crossed:0,lap:null,diverted:false,origin:null,stars:[]};
   s.spin=s.fling=null;s.orbit=s.pitch=s.from=s.dist=s.l=s.r=0;s.double=s.atEdge=s.zoomed=false;s.zoom=0;layoutDirty=true;
-  delete land.dataset.travel;setupGates();setWells();
+  delete land.dataset.travel;setupGates();
+  const standard=paired()&&neckCount===2&&!inverted&&!duet&&!alternate;
+  const saved=standard&&pairedTerrain.get(key);
+  if(saved)D.wells=saved.wells;
+  else setWells();
   s.cars=[car(0)];if(duet)s.cars.push(car(1));D.origin=s.cars[0].now;
   D.sign=null;if(circ()){const q=create(0);q.probe=true;if(key==='torus'&&!D.diverted)q.h=duet?0:q.h;D.sign=sample(stride(q,1.05),1.05)}
   for(const m of D.wells){
    const f=raise(m.c,m.b),n=mul(isBall()?unit(m.c):unit(minus(m.c,tor(atan2(m.c[1],m.c[0]),0,0))),m.b?-1:1);
    D.stars.push([V(f,n,m.A+m.r+.14),m.r,m.k,m.b])
   }
-  terrain=makeLines();locked=false;play=!reduce;ready=false;seat.cam=null;seat.yaw=seat.pitch=0;dirty=true;
+  terrain=saved?saved.lines:makeLines();
+  if(standard&&!saved)pairedTerrain.set(key,{wells:D.wells,lines:terrain});
+  locked=false;play=!reduce;ready=false;seat.cam=null;seat.yaw=seat.pitch=0;dirty=true;
   $('warp').hidden=true;$('passed').removeAttribute('data-on');
   $('cosmo').hidden=false;$('cosmo').innerHTML=notesOf();figures();
   land.setAttribute('aria-label',info()[1]+'。ドラッグして視点を回す');
