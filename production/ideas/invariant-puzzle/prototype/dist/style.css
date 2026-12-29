@@ -40,30 +40,57 @@ footer{min-height:53px}
 @media(max-width:360px){#phase{font-size:15px}#action{font-size:12px}}
 #hit button:not(:only-child):enabled{touch-action:none;cursor:grab}
 #hit:active button:not(:only-child){cursor:grabbing}
-.meter{display:grid;gap:4px;margin:5px 0 8px}
-.meterRow{display:grid;grid-template-columns:1.5em 1fr 2em;align-items:center;gap:8px;font-size:14px;line-height:1.35}
-.meterRow b{font-weight:500;text-align:right}
-.track{height:14px;background:#e1e1da}
-.track i{display:block;height:100%;background:repeating-linear-gradient(to right,var(--ink) 0 calc(var(--unit) - 2px),var(--paper) calc(var(--unit) - 2px) var(--unit))}
-.light i{background:repeating-linear-gradient(to right,#fff 0 calc(var(--unit) - 2px),#989b93 calc(var(--unit) - 2px) var(--unit));border:1px solid #85877e}
-.light i[style^="width:0%"]{border:0}
-.sum{font-size:16px;letter-spacing:.02em;margin-bottom:6px}
-.sum strong{font-weight:600}
-@media(max-width:760px){.meter{gap:2px;margin:2px 0 5px}.track{height:12px}.sum{font-size:14px;margin:0}.meterRow{font-size:12px}main:has(.meter) figure{max-width:min(100%,40svh)}main:has(.meter) section{margin-top:9px}main:has(.meter) #lead{min-height:0}}
 td.shade{background:#d9dbd6}
 td.current{box-shadow:inset 1.5px 0 var(--blue),inset -1.5px 0 var(--blue);color:var(--blue)}
 tr:first-child td.current{border-top:1.5px solid var(--blue)}
 tr:last-child td.current{border-bottom:1.5px solid var(--blue)}
-@media(max-width:760px){main:has(table) figure{max-width:min(100%,35svh)}main:has(table) #note{line-height:1.45}main:has(.meter) footer{margin-top:4px}main:has(.meter) summary{padding:3px 0}main:has(.meter) td,main:has(.meter) th{line-height:1.35}}
-main:has(.meter){padding-bottom:5px}
+#gauge:not(:empty),.headline,#tools,#sizes,#loops,.compare{display:flex;align-items:center}
+#gauge:not(:empty){gap:clamp(16px,2vw,35px);margin:6px 0 10px}
+.stacks{height:72px;width:105px;display:flex;align-items:stretch;gap:6px;border-bottom:1px solid var(--ink);padding:0 5px}
+.pile{flex:1;display:flex;flex-direction:column-reverse;justify-content:flex-start}
+.pile i{display:block;border-bottom:2px solid var(--paper);background:var(--ink)}
+.white i{background:white;box-shadow:inset 0 0 0 1px var(--ink)}
+@keyframes land{0%{transform:translateY(-24px);opacity:0}65%{transform:translateY(1px);opacity:1}82%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){.drop{animation:land .29s cubic-bezier(.34,.33,.47,1)}}
+.sum{white-space:nowrap;font-size:15px;letter-spacing:0;margin:0}
+.sum strong{font-size:1.32em;font-weight:520}
+.headline,#tools,.compare{justify-content:space-between;gap:8px}
+#sizes{gap:16px;font-size:16px}
+#sizes button{color:var(--muted);font-variant-numeric:tabular-nums}
+#sizes [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
+#inspect{font-weight:600;margin-left:auto;color:var(--blue)}
+#tools{font-size:14px}
+button:disabled{color:#92938c;cursor:default}
+#loops{min-height:40px;flex-wrap:wrap}
+#loops button{width:min(11%,43px);min-height:40px;display:grid;place-items:center}
+#loops i{width:22px;height:22px;border-radius:50%;border:2px solid currentColor}
+#loops [aria-pressed=true]{color:var(--red)}
+#route{font-size:14px;color:var(--red);overflow-wrap:anywhere}
+#route:not(:empty){padding:4px 0}
+.target{display:grid;grid-template-columns:repeat(var(--side),30px);margin:10px 0}
+.target i{border:1px solid var(--rule);font-style:normal;text-align:center}
+body[data-page="4"] #lead{min-height:3.5em}
+body[data-page="4"] footer{margin-top:10px}
+body[data-page="4"] #note{min-height:3.4em}
 @media(max-width:760px){
- main:has(.meter){padding-top:6px}
- main:has(.meter) figure{max-width:min(100%,38svh)}
+ nav{font-size:12px}nav span{font-size:12px;margin-right:3px}
+ #gauge:not(:empty){margin:3px 0;gap:18px}
+ .stacks{height:48px;width:86px}
+ .sum{font-size:14px}
+ main:has(#gauge:not(:empty)){padding:6px 0}
+ main:has(#gauge:not(:empty)) section{margin-top:8px}
+ main:has(#gauge:not(:empty)) figure{max-width:min(100%,38svh)}
+ main:has(#gauge:not(:empty)) #lead{min-height:0;line-height:1.45;font-size:13px}
+ main:has(#gauge:not(:empty)) footer{margin-top:3px;padding:0;min-height:40px}
+ main:has(#gauge:not(:empty)) summary{padding:3px 0}
+ main:has(#gauge:not(:empty)) #phase{min-height:25px;padding:0}
+ main:has(#gauge:not(:empty)) #note{font-size:13px;line-height:1.45;margin-top:2px}
  main:has(table) figure{max-width:min(100%,33svh)}
- main:has(.meter) #lead{font-size:13px}
- main:has(.meter) .time button{min-height:36px}
- main:has(.meter) input{height:36px}
- main:has(.meter) #phase{min-height:26px;padding:0}
- main:has(.meter) footer{padding-top:0;min-height:40px}
- main:has(.meter) #note{min-height:2.9em;line-height:1.45}
+ body[data-page="4"] #note{min-height:2.9em}
+ #tools,#sizes{font-size:13px}
+ #tools button,#sizes button{min-height:36px}
+ #loops{min-height:34px}
+ #loops button{min-height:34px}
+ #loops i{width:18px;height:18px}
+ main:has(table) td,main:has(table) th{line-height:1.35}
 }

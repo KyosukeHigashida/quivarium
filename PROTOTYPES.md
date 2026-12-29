@@ -90,7 +90,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 不変量パズル（2026-12-29）
 
-[四段階 v6](production/ideas/invariant-puzzle/prototype/)。dist/index.html を開く。②で駒を空きへドラッグ、③の白黒ゲージと歩数を④の輪の履歴へ持ち越す。#tiles、#steps、#proof で直接移動。自由実験は dist/free.html。検証は node verify.cjs と node test.cjs。Sites v6（c71fbc8935c3）。
+[不変量パズル v7](production/ideas/invariant-puzzle/prototype/)。dist/index.html で本編と 2×2・3×3 の自由実験を共通化。#free で自由実験、#count で輪を数える。③の足あとを④、自由実験へ引き継ぐ。node verify.cjs と node test.cjs で検査。Sites v7（6b260617ff58）。
 
 [輪と空きマス v1](production/ideas/invariant-puzzle/prototype/)。dist/free.html を直接開く。2×2 と 3×3 の全配置の照合は試作ディレクトリで node test.cjs。既存作 sliding-puzzle-invariant とは独立。
 

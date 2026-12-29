@@ -6,26 +6,47 @@ const copy=[
  ['タイル','点が、駒になる。','駒を空きへすべらせる。紐の片端は駒と動き、白い端は元のマスに残る。','線のたどり方','小さな数字はそのマスに帰る駒の番号です。駒から線をたどり、帰る場所にある別の駒へ。そこからまた線をたどって、最初の駒に戻れば一周です。空きも一枚の駒として数えます。'],
  ['足あと','何手で戻れる？','右下の白から出発。空きが着いたマスを、黒と白に分けて数えよう。','偶数手なら必ず右下？','二手で左上に行くこともできます。明るいマスに戻るのは偶数手。右下は、そのうちの一つです。'],
  ['証明','あと二枚が、そろわない。','完成すると、空きも含めて全員が自分の場所で一つずつ輪を作る。合わせて四つ。','どんな遠回りでも言える理由','最初は輪が三つ。一手で一つ増えるか減るため、輪の数は奇数と偶数を交互に行き来します。空きが右下に戻るのは偶数手後なので、輪は必ず奇数個。完成形の四つには届きません。']
+,['自由実験','自由実験','空きへ駒をすべらせて、輪の増減を見よう。','完成できるか、どう見分ける？','空きが黒にあれば輪の数に 1 を足します。一歩で輪の数も空きの色も変わるので、合計の偶数・奇数は変わりません。完成形と違えば、何歩かけてもそろいません。1 と 2 の交換は別の問題を作る操作で、歩数には含めません。']
 ]
+let inspecting=false,found=[],focusRing=-1,ringKey='',previousMeter=null
 const ink='#21231f',paper='#f9f8f3',blue='#224fc5',red='#d34025',colors=[ink,ink,red,blue]
 const pt=p=>p.map(x=>Math.round(x*100)/100).join(' '),line=q=>'M'+q.map(pt).join('L')
 const dot=([x,y],r,c,stroke='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+stroke+'" stroke-width="'+w+'"/>'
 const label=([x,y],s,sz,c=ink)=>'<text text-anchor="middle" x="'+x+'" y="'+(y+sz*.35)+'" font-size="'+sz+'" font-weight="500" fill="'+c+'">'+s+'</text>'
 const group=(o,g)=>'<g opacity="'+o+'">'+g+'</g>'
 const ns='http://www.w3.org/2000/svg',paths=[]
-for(const v of ids){
+function prepare(n){
+ configure(n)
+ colors.length=0
+ for(const i of ids)colors.push(i===lastCell?blue:i===lastCell-1?red:ink)
+ paths.length=0;$('threads').replaceChildren()
+ document.querySelector('#stage svg').setAttribute('viewBox','0 0 '+extent+' '+extent)
+ $('hit').style.gridTemplateRows=$('hit').style.gridTemplateColumns='repeat('+side+',1fr)'
+ for(const v of ids){
  let p=document.createElementNS(ns,'path')
  p.id='line'+v;p.setAttribute('stroke',colors[v]);p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round')
  $('threads').append(p);paths.push(p)
 }
 // Cut out just the lower stroke at a crossing. Grid lines remain visible in the gap.
-$('defs').innerHTML=ids.slice(0,3).map(i=>'<mask id="gap'+i+'" maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="460"><rect width="460" height="460" fill="white"/><g id="cuts'+i+'"></g></mask>').join('')
-for(let v=0;v<3;v++)paths[v].setAttribute('mask','url(#gap'+v+')')
+$('defs').innerHTML=ids.slice(0,lastCell).map(i=>'<mask id="gap'+i+'" maskUnits="userSpaceOnUse" x="0" y="0" width="676" height="676"><rect width="676" height="676" fill="white"/><g id="cuts'+i+'"></g></mask>').join('')
+for(let v=0;v<lastCell;v++)paths[v].setAttribute('mask','url(#gap'+v+')')
+}
+prepare(2)
 function crossings(coords){
- for(let i=0;i<3;i++){
+ const bounds=coords.map(pts=>{
+  let l=Infinity,r=-Infinity,b=-Infinity,t=Infinity
+  for(let k=0;k<pts.length;k+=4){
+   const x=pts[k][0],y=pts[k][1]
+   l=Math.min(l,x);r=Math.max(r,x);b=Math.max(b,y);t=Math.min(t,y)
+  }
+  return {l,r,b,t}
+ })
+ for(let i=0;i<lastCell;i++){
   const a=coords[i];let holes=''
-  if(a)for(let j=i+1;j<4;j++){
+  if(a)for(let j=i+1;j<=lastCell;j++){
    const b=coords[j];if(!b)continue
+   const A=bounds[i],B=bounds[j]
+   if(A.r<B.l||B.r<A.l||A.b<B.t||B.b<A.t)continue
    for(let k=0;k<88;k+=4){
     const [x,y]=a[k],dx=a[k+4][0]-x,dy=a[k+4][1]-y
     for(let m=0;m<88;m+=4){
@@ -47,19 +68,22 @@ let entry=goal,drag=null,settle=null,manualSpeed=false
 const guided=()=>page===1&&(bridge||move.type==='first'||move.type==='back'&&t<1)
 const settled=()=>t===1||t===0&&!running&&page!==1
 const landed=()=>t>=.85&&!bridge,opened=()=>!bridge&&t>.15&&!landed(),state=()=>landed()?move.b:move.a
-function make(a,i,j=a.indexOf(3),type='slide'){
+function make(a,i,j=a.indexOf(lastCell),type='slide'){
  if(type==='slide'&&!adj(i,j))throw Error('Illegal move')
  return {a,b:swap(a,i,j),i,j,type}
 }
 function trace(a,coords){
- const show=!reduced&&page!==2&&!bridge&&t===1
- const key=show?page+':'+a.join('')+move.i+move.j:''
+ const show=!reduced&&page!==2&&!bridge&&(inspecting?focusRing>=0:t===1)
+ const key=show?page+':'+a.join('')+move.i+move.j+':'+focusRing:''
  if(key===glowKey)return
  glowKey=key;let html=''
  if(show)for(const c of cycles(a)){
-  if(!c.includes(move.i)&&!c.includes(move.j))continue
-  const d=line(c.flatMap(i=>coords[a[i]].slice().reverse()))+'Z'
-  html+='<g><animateMotion dur="'+(1.45+.36*c.length)+'s" repeatCount="1" fill="freeze" begin="indefinite" path="'+d+'"/>'+dot([0,0],5.3,ink,paper,1.7)+'</g>'
+  if(inspecting?!c.includes(focusRing):!c.includes(move.i)&&!c.includes(move.j))continue
+  const first=inspecting?c.indexOf(focusRing):0
+  const order=c.slice(first).concat(c.slice(0,first))
+  const [ox,oy]=coords[a[order[0]]].at(-1)
+  const d=line(order.flatMap(i=>coords[a[i]].slice().reverse()).map(([x,y])=>[x-ox,y-oy]))+'Z'
+  html+='<g><animateMotion dur="'+(1.45+.36*c.length)+'s" repeatCount="1" fill="freeze" begin="indefinite" path="'+d+'"/>'+dot([ox,oy],inspecting?8:5.3,ink,paper,1.7)+'</g>'
  }
  $('trace').innerHTML=html
  if(html){for(let el of $('trace').querySelectorAll('animateMotion')){el.addEventListener('endEvent',()=>el.parentNode?.remove(),{once:true});el.beginElement()}}
@@ -70,14 +94,16 @@ function scene(){
  const anim=bridge?0:t,sliding=page>0&&!bridge&&move.type!=='special',info=motion(a,i,j,anim,slide,sliding),coords=[],extra=34*(1-slide)
  let grid='',pins='',marks=''
  for(const k of ids){
-  const [x,y]=P(k,slide),alpha=k<2?top:show,shade=k===1||k===2
-  if(alpha&&!trail){
+  const [x,y]=P(k,slide),alpha=k<2?top:show,shade=dark(k)
+  if(alpha&&!trail&&k!==lastCell){
    const active=info[k].moving&&!bridge?Math.sin(Math.PI*t)**2:0
-   marks+=group(alpha,label([x+(k%2?75:-75),y+(k<2?-60:60)],tile[k],18+6*active,page===3&&shade&&state().indexOf(3)===k?paper:active>.1||k>=2?colors[k]:'#646660'))
+   marks+=group(alpha,label([x+(k%side===side-1?75:-75),y+(k<side?-60:60)],tile[k],18+6*active,page>=3&&shade&&state().indexOf(lastCell)===k?paper:active>.1||k>=2?colors[k]:'#646660'))
   }
   if(page>=2&&shade)grid+='<rect x="'+(x-108)+'" y="'+(y-108)+'" width="216" height="216" fill="#787b77"/>'
  }
- if(show>0){
+ if(side===3){
+  grid+='<path d="M14 230H662 M14 446H662 M230 14V662 M446 14V662" stroke="#c5c6be" fill="none"/>'
+ }else if(show>0){
   let y=P(2,slide)[1]
   grid+=group(show,'<path d="M14 '+(y-108)+'H446M230 '+(y-108)+'v216" stroke="#c5c6be" fill="none" stroke-width="1"/>')
   grid+=group(top,'<path d="M230 14V230" stroke="#c5c6be" fill="none" stroke-width="1"/>')
@@ -85,20 +111,23 @@ function scene(){
  let tiles=''
  const reveal=bridge?ease((t-.52)/.47):show
  if(page>0)for(const {v,end,moving} of info){
-  if(v===3)continue
+  if(v===lastCell)continue
   const [x,y]=end,focus=moving&&!bridge?Math.sin(Math.PI*t):0
   const opacity=(v<2?top:1)*reveal
   tiles+=group(opacity,'<rect x="'+(x-99)+'" y="'+(y-99)+'" width="198" height="198" fill="'+(trail?'#faf9f5':'#fffffd')+'" fill-opacity="'+(trail?.92:.76)+'" stroke="'+(focus>.1?colors[v]:'#a4a69e')+'" stroke-width="'+(1.2+focus*1.7)+'"/>')
  }
  $('tiles').innerHTML=tiles
  if(trail){
-  for(const {v,end} of info)if(v!==3)pins+=label(end,tile[v],42)
-  const blank=info[3].end,opacity=1-Math.sin(Math.PI*ease((t-.15)/.7))**2
-  pins+=group(opacity,dot(blank,24,blue)+label(blank,'空',18,paper))
+  for(const {v,end} of info)if(v!==lastCell)pins+=label(end,tile[v],42)
  }
  for(let m of info){
   let {v,moving}=m,el=paths[v],alpha=trail?0:v<2?top:1
   if(!moving)alpha*=1-.66*Math.sin(Math.PI*anim)**2
+  if(inspecting){
+   const selected=found.find(c=>c.includes(v))
+   alpha=selected?(selected.includes(focusRing)?1:.4):.72
+   el.setAttribute('stroke',selected?(selected.includes(focusRing)?red:blue):ink)
+  }else el.setAttribute('stroke',colors[v])
   el.setAttribute('opacity',alpha)
   let d=''
   if(alpha){coords[v]=rope(m,88,extra);d=line(coords[v])}
@@ -111,16 +140,17 @@ function scene(){
  if(!trail){
   let ends=''
   for(let {v,end,moving} of info){
-   let alpha=show,opacity=v<2?top:1,r=11+12*alpha
-   const blank=v===3
-   pins+=group(opacity,dot(end,r,colors[v])+group(ease((alpha-.55)/.45),label(end,tile[v],blank?18:22,paper)))
+   let alpha=show,opacity=v<2?top:1,r=11+(side===3?16:12)*alpha
+   const blank=v===lastCell
+   const mark=blank?dot(end,11-4*alpha,blue):dot(end,r,colors[v])+group(ease((alpha-.55)/.45),label(end,tile[v],side===3?28:22,paper))
+   pins+=group(opacity,mark)
   }
   // Show the fixed end where its own thread emerges from under a tile.
   for(let {v,home} of info){
    const alpha=show
    if(!coords[v])continue
    const space=Math.min(...info.map(q=>Math.hypot(q.end[0]-home[0],q.end[1]-home[1])))
-   const open=ease(space/34),offset=alpha*23*(1-open)
+   const open=ease(space/34),offset=alpha*(state().indexOf(lastCell)===v?0:side===3?27:23)*(1-open)
    const strand=coords[v]
    let p=home
    for(let k=1;offset>0&&k<strand.length;k++){
@@ -135,25 +165,68 @@ function scene(){
  trace(state(),coords);ui()
 }
 function meter(list){
- const {black,white,total}=steps(list),cols=Math.max(5,Math.ceil(black/5)*5)
- const row=(name,n,cls)=>'<div class="meterRow '+cls+'"><span>'+name+'</span><div class="track" style="--cols:'+cols+'"><i style="width:'+100*n/cols+'%;--unit:'+(n>40?100:n?100/n:0)+'%"></i></div><b>'+n+'</b></div>'
- $('gauge').innerHTML='<div class="meter">'+row('黒',black,'dark')+row('白',white,'light')+'</div><div class="sum">黒 '+black+' ＋ 白 '+white+' ＝ <strong>'+total+' 歩</strong></div>'
+ const {black,white,total}=steps(list)
+ const grew=previousMeter!==null&&total===previousMeter+1
+ previousMeter=total
+ const cap=Math.max(4,Math.ceil(Math.max(black,white)/4)*4)
+ const stack=(n,cls,active)=>{
+  const shown=n-Math.max(0,Math.max(black,white)-12),h=100/Math.min(12,cap)
+  const blocks=Array.from({length:shown},(_,i)=>'<i class="'+(grew&&active&&i===shown-1?'drop':'')+'" style="height:'+h+'%"></i>').join('')
+  return '<div aria-hidden="true" class="pile '+cls+'">'+blocks+'</div>'
+ }
+ const lastDark=dark(list.at(-1).indexOf(lastCell))
+ $('gauge').innerHTML='<div class="stacks">'+stack(black,'black',lastDark)+stack(white,'white',!lastDark)+'</div><div class="sum"><span>黒 '+black+'</span> ＋ <span>白 '+white+'</span> ＝ <strong>'+total+' 歩</strong></div>'
+}
+function ringUI(a,n,chip){
+ const key=[a.join(),inspecting,found.length,focusRing,settled(),running].join('/')
+ if(key===ringKey)return
+ ringKey=key
+ const cs=cycles(a),items=inspecting?found:cs
+ const cap=ids.length
+ set('inspect',inspecting?'駒を動かす':'輪を数える')
+ set('title',inspecting?'輪を数える':'自由実験')
+ $('tools').hidden=inspecting
+ set('lead',inspecting?'駒を押して、紐を一周。同じ輪は一度だけ数えます。':'駒を空きへすべらせよう。下の輪を押すと、盤上の紐を一周します。')
+ for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.dataset.n===side)
+ const row=$('loops');row.replaceChildren()
+ for(const [k,c] of items.entries()){
+  const b=document.createElement('button')
+  b.setAttribute('aria-label',(k+1)+'番目の輪をたどる')
+  b.setAttribute('aria-pressed',c.includes(focusRing))
+  b.disabled=!settled()||running
+  b.onclick=()=>{if(!inspecting)toggleCount();pick(c[0])}
+  b.innerHTML='<i></i>';row.append(b)
+ }
+ const c=found.find(x=>x.includes(focusRing))
+ set('route',c?c.concat(c[0]).map(i=>tile[a[i]]).join(' → '):inspecting?'どの駒からでも始められます。':'')
+ $('compare').innerHTML='<div class="compare"><span>いま　輪 '+n+' ＋ '+chip+' ＝ '+(n+chip)+'</span><span>完成　輪 '+cap+' ＋ 0 ＝ '+cap+'</span></div><div class="target" style="--side:'+side+'">'+ids.map(v=>'<i>'+(v===lastCell?'':tile[v])+'</i>').join('')+'</div><p>交差では乗り換えません。別々の輪なら一つに合流し、同じ輪なら二つに分かれます。</p>'
+}
+function pick(i){
+ const c=cycles(state()).find(x=>x.includes(i))
+ const k=c.indexOf(i)
+ const pos=found.findIndex(x=>x.includes(i))
+ found[pos<0?found.length:pos]=c.slice(k).concat(c.slice(0,k))
+ focusRing=i;glowKey='';ringKey='';scene()
+}
+function toggleCount(){
+ if(!settled())return
+ clear();inspecting=!inspecting;found=[];focusRing=-1;hitKey='';glowKey='';ringKey='';scene()
 }
 function historyTable(){
- const list=landed()?records.concat([move.b]):records,num=list.length-1,keep=page===2?7:5
+ const list=landed()?records.concat([move.b]):records,num=list.length-1,keep=5
  let key=page+':'+num+':'+list.slice(-keep).map(a=>a.join('')).join()
  if(key===histKey)return
  histKey=key
  meter(list)
- if(page===2)return
- const data=list.slice(-keep),k0=list.length-data.length,rows=page===2?['手','空き']:['手','空き','輪']
+ if(page===2||page===4)return
+ const data=list.slice(-keep),k0=list.length-data.length,rows=['手','空き','輪']
  $('history').innerHTML='<table aria-label="一手ごとの記録">'+rows.map((title,r)=>'<tr><th scope="row">'+title+'</th>'+data.map((a,k)=>{
- const p=a.indexOf(3),kind=[1,2].includes(p)?'shade':''
+ const p=a.indexOf(lastCell),kind=dark(p)?'shade':''
  return '<td class="'+kind+(k===data.length-1?' current':'')+'">'+[k+k0,pos[p],count(a)][r]+'</td>'
  }).join('')+'</tr>').join('')+'</table>'
 }
 function controls(){
- const lock=!settled()||!!waiting&&page===1,now=state(),z=now.indexOf(3)
+ const lock=!settled()||!!waiting&&(page===1||page===4),now=state(),z=now.indexOf(lastCell)
  const toggle=running?'停止':'再開',key=[page,lock,t===0,t===1,now.join(''),toggle,!!waiting].join('/')
  if(hitKey===key)return
  hitKey=key
@@ -161,10 +234,19 @@ function controls(){
  function add(label,fn,disabled=false){
   let btn=document.createElement('button');btn.setAttribute('aria-label',label);btn.disabled=disabled;btn.onclick=fn;btn.dataset.cell=layer.children.length;layer.append(btn)
  }
+ if(page===4){
+  $('undo').disabled=lock||inspecting||records.length===1&&!landed()
+  $('swap').disabled=lock||inspecting
+  $('walk').disabled=inspecting
+  set('walk',running?'停止':waiting||t>0&&t<1?'再開':'空きを一周')
+  $('inspect').disabled=lock
+  $('seek').disabled=$('play').disabled=inspecting
+ }
  if(lock&&page>=1)add('移動中',()=>{},true)
  else if(lock)add(toggle+'する',pausePlay)
  else if(page===0)add('二つの点を入れ替える',action)
  else for(let i of ids){
+  if(inspecting){add(tile[now[i]]+' の輪をたどる',()=>pick(i));continue}
   const enabled=adj(z,i)&&(!guided()||now[i]===2)
   add(tile[now[i]]+(enabled?' を動かす':''),()=>manual(i),!enabled)
  }
@@ -178,11 +260,11 @@ function controls(){
   set('next',now.join()===start.join()?'足あとへ　→':'問題の初めから足あとへ　→')
   return
  }
- $('action').hidden=page===2||page===0
+ $('action').hidden=page===2||page===0||page===4
  $('action').disabled=lock&&page===3
 }
 function ui(){
- const a=state(),n=count(a),p=a.indexOf(3),k=records.length-1+(landed()?1:0)
+ const a=state(),n=count(a),p=a.indexOf(lastCell),k=records.length-1+(landed()?1:0)
  let phase='',note=''
  if(bridge){
   if(t<1)phase=t<.45?'点が駒に変わる':'同じ線が、そのまま下の二マスへ'
@@ -211,7 +293,12 @@ function ui(){
   else note='小さな数字は、その駒が帰る場所。'
  }else{
   historyTable()
-  if(page===2){
+  if(page===4){
+   const chip=+dark(p),same=(n+chip)%2===ids.length%2
+   phase=inspecting?'数えた輪　'+found.length+' 個':opened()?'つなぎ替え中':(landed()?(move.type==='special'?'特別交換　':'')+'輪 '+count(move.a)+' → '+n+' 個':'輪 '+n+' 個')
+   note=inspecting?(found.length===n?'すべての輪をたどりました。':'まだたどっていない駒か、空きマスを押そう。'):n===ids.length?'完成。すべての駒と空きが自分の場所に戻りました。':same?'完成形と同じ偶奇。数字を順に並べてみよう。':'この配置からは、何歩動かしてもそろいません。'
+   ringUI(a,n,chip)
+  }else if(page===2){
    phase=opened()?pos[move.j]+' → '+pos[move.i]:k===0?'右下から、0 歩で出発':pos[p]+'の'+(k%2?'黒に到着':'白に到着')
    note=k===0?'出発点は数えません。隣の駒をすべらせよう。':k%2?'黒が一つ多い。次は必ず白に着きます。':(p===3?'右下に戻った。':'左上も白。')+'黒と白が対になるので偶数歩です。'
   }else{
@@ -244,7 +331,7 @@ function advance(){
 
  if(page>=2)records.push(a)
  let m=queue.shift()
- if(m===undefined&&autoloop)m=page===0?2:(a.indexOf(3)===3?2:3)
+ if(m===undefined&&autoloop)m=page===0?2:(a.indexOf(lastCell)===3?2:3)
  if(m===undefined){stop();controls();return}
  if(m==='special')setMove(make(a,0,1,'special'))
 
@@ -268,7 +355,7 @@ function frame(now){
   waiting-=dt
   if(waiting<=0){waiting=0;if(pending){handoff(move.b);return}advance();if(!running)return}
  }else{
-  const length=manualSpeed?520:bridge?2450:page===0?3350:page===1?(guided()?2950:1950):page===2?780:1380
+  const length=manualSpeed?475:page===4?(move.type==='special'?870:690):bridge?2450:page===0?3350:page===1?(guided()?2950:1950):page===2?780:1380
   t=Math.min(1,t+dt/(reduced?120:pending?930:length))
   if(t===1){
    if(pending||queue.length||autoloop)waiting=pending?120:page<2?2450:450
@@ -279,9 +366,15 @@ function frame(now){
  if(running)raf=requestAnimationFrame(frame)
 }
 function chapter(k){
- clear();page=k;histKey='';glowKey='!';records=[start];$('history').innerHTML='';$('gauge').innerHTML=''
+ clear();inspecting=false;found=[];focusRing=-1;ringKey='';previousMeter=null
+ if(k!==4&&side!==2)prepare(2)
+ document.body.dataset.page=k
+ for(const name of ['sizes','tools','rings','inspect'])$(name).hidden=k!==4
+ $('seek').disabled=$('play').disabled=false
+ $('compare').replaceChildren()
+ page=k;histKey='';glowKey='!';records=[start];$('history').innerHTML='';$('gauge').innerHTML=''
  let c=copy[k]
- $('free').hidden=k!==3;$('next').hidden=k===3
+ $('free').hidden=k!==3;$('next').hidden=k>=3
  set('title',c[1]);set('lead',c[2]);set('summary',c[3]);set('more',c[4]);document.querySelector('details').open=false
  set('next',copy[(k+1)%4][0]+'へ　→')
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-current',i===k))
@@ -294,6 +387,13 @@ function handoff(a){
  setMove({a,b:a,i:2,j:3,type:'reveal'});begin()
 }
 function enter(k,demo=true){
+ if(k===4){
+  const path=page===3&&demo?records.slice():null,prev=move,done=landed()
+  chapter(4)
+  if(path){records=path;move=prev;t=done?1:0;bridge=false;scene()}
+  else setMove(make(start,lastCell-1))
+  return
+ }
  if(k===2&&page===1&&demo){
   chapter(2);setMove(make(start,2));return
  }
@@ -310,7 +410,7 @@ function enter(k,demo=true){
  }
  chapter(k)
  if(k===0)setMove(make(goal,2,3))
- if(k===1){handoff(demo?goal.slice():entry.slice());return}
+ if(k===1){handoff(demo||entry.length!==4?goal.slice():entry.slice());return}
  if(k>=2)setMove(make(start,2))
  if(!demo||reduced)return
  if(k===0)autoloop=true
@@ -320,19 +420,19 @@ function enter(k,demo=true){
 function manual(i){
  for(let q of $('examples').children)q.removeAttribute('aria-pressed')
  let a=state()
- if(page===1&&!settled()||t>0&&t<1||!adj(a.indexOf(3),i))return
+ if(page===1&&!settled()||t>0&&t<1||!adj(a.indexOf(lastCell),i))return
  clear();if(t===1&&page>=2)records.push(a)
  if(guided()&&a[i]!==2)return
  const type=guided()?(bridge?'first':'back'):'slide'
  manualSpeed=type==='slide'
- setMove(make(a,i,a.indexOf(3),type));begin()
+ setMove(make(a,i,a.indexOf(lastCell),type));begin()
 }
 function route(n,restart=false){
  const a=restart?start:state()
  clear()
  if(restart)records=[start]
  else if(t===1)records.push(a)
- queue=tour(a.indexOf(3),n)
+ queue=tour(a.indexOf(lastCell),n)
  setMove(make(a,queue.shift()));begin()
 }
 function action(){
@@ -354,11 +454,11 @@ function restoreDrag(d){
  histKey='';hitKey=''
 }
 hit.addEventListener('pointerdown',e=>{
- if(page===0||drag||settle||e.button!==0||!e.isPrimary||e.target.disabled||hit.children.length!==4)return
- const i=Number(e.target.dataset.cell),a=state(),j=a.indexOf(3)
+ if(inspecting||page===0||drag||settle||e.button!==0||!e.isPrimary||e.target.disabled||hit.children.length!==ids.length)return
+ const i=Number(e.target.dataset.cell),a=state(),j=a.indexOf(lastCell)
  if(!adj(i,j)||guided()&&a[i]!==2)return
  const [x,y]=P(i),[xx,yy]=P(j)
- drag={id:e.pointerId,i,j,a,old:move,oldT:t,records,dx:xx-x,dy:yy-y,x:e.clientX,y:e.clientY,scale:460/hit.getBoundingClientRect().width,progress:0}
+ drag={id:e.pointerId,i,j,a,old:move,oldT:t,records,dx:xx-x,dy:yy-y,x:e.clientX,y:e.clientY,scale:extent/hit.getBoundingClientRect().width,progress:0}
  if(waiting){stop();waiting=0;queue=[]}
  hit.setPointerCapture(e.pointerId)
 })
@@ -389,13 +489,55 @@ function release(e){
  begin()
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])hit.addEventListener(name,release)
-hit.addEventListener('click',e=>{if(page>0&&e.detail&&hit.children.length===4)e.stopPropagation()},true)
-for(let k of ids){
- let b=document.createElement('button');b.innerHTML='<span>0'+(k+1)+'</span>'+copy[k][0];b.onclick=()=>enter(k);document.querySelector('nav').append(b)
+hit.addEventListener('click',e=>{if(!inspecting&&page>0&&e.detail&&hit.children.length===ids.length)e.stopPropagation()},true)
+for(let k=0;k<copy.length;k++){
+ let b=document.createElement('button');b.innerHTML=k===4?'自由実験':'<span>0'+(k+1)+'</span>'+copy[k][0];b.onclick=()=>enter(k);document.querySelector('nav').append(b)
 }
 $('seek').oninput=e=>{settle=null;stop();t=+e.target.value/1000;waiting=t===1&&(queue.length||autoloop||pending)?320:0;scene()}
 $('play').onclick=pausePlay
 $('next').onclick=()=>enter((page+1)%4)
 $('action').onclick=action
-$('reset').onclick=()=>enter(page,false)
-enter(({'#tiles':1,'#steps':2,'#proof':3})[location.hash]||0)
+$('reset').onclick=()=>{const mode=inspecting;enter(page,false);if(mode)toggleCount()}
+$('inspect').onclick=toggleCount
+for(const b of $('sizes').children)b.onclick=()=>{
+ const mode=inspecting
+ if(side===+b.dataset.n)return
+ clear();prepare(+b.dataset.n);enter(4,false)
+ if(mode)toggleCount()
+}
+$('walk').onclick=()=>{
+ if(running){pausePlay();set('walk','再開');return}
+ if(t>0&&t<1||waiting){begin();return}
+ route(4)
+}
+$('swap').onclick=()=>{
+ const a=state()
+ clear();if(landed())records.push(a)
+ setMove(make(a,a.indexOf(0),a.indexOf(1),'special'));begin()
+}
+$('undo').onclick=()=>{
+ const path=records.slice()
+ if(!landed())path.pop()
+ if(!path.length)return
+ clear();histKey='';ringKey='';hitKey=''
+ records=path
+ if(path.length===1){setMove(make(path[0],lastCell-1));return}
+ const b=records.pop(),a=records.at(-1),diff=ids.filter(i=>a[i]!==b[i])
+ move={a,b,i:diff[0],j:diff[1],type:a.indexOf(lastCell)===b.indexOf(lastCell)?'special':'slide'}
+ t=1;bridge=false;scene()
+}
+$('free').onclick=()=>enter(4)
+function openView(){
+ const k=({'#tiles':1,'#steps':2,'#proof':3,'#free':4,'#count':4})[location.hash]||0
+ if(k===4&&page===4){
+  if(inspecting!==(location.hash==='#count')){
+   if(!settled()){clear();t=landed()?1:0;scene()}
+   toggleCount()
+  }
+  return
+ }
+ enter(k)
+ if(location.hash==='#count')toggleCount()
+}
+addEventListener('hashchange',openView)
+openView()
