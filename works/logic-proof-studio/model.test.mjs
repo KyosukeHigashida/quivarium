@@ -446,3 +446,100 @@ test('古い画面でも同じ課題の別編集を消さない。保存失敗�
   assert.equal(a.read('intro/0',null,id).id,done);
   assert.equal(storage[base],undefined);
 });
+
+const introSlot='intro/0';
+const draftKey='test:draft:'+introSlot+':';
+const snapshot=storage=>Object.fromEntries(Object.entries(storage).filter(([k])=>k.startsWith('test')));
+test('読めない版を残し、同じ課題・体系の検証済みの版だけを巡回する',()=>{
+  const {tab,storage}=sharedDrafts(), a=tab();
+  const invalid=pairDraft();
+  invalid.board.edges.goal='n999>';
+  const wrong=pairDraft();
+  wrong.board.classical=true;
+  for(const bad of ['{','null',JSON.stringify(invalid),JSON.stringify(wrong),
+    JSON.stringify({...pairDraft(),places:{goal:{x:1e7,y:0}}})]){
+    storage[draftKey+4]=bad;
+    storage[draftKey+3]=JSON.stringify(pairDraft());
+    storage[draftKey+2]=bad;
+    storage[draftKey+1]=JSON.stringify(pairDraft(1));
+    const before=snapshot(storage);
+    const first=a.read(introSlot,null,undefined,recover);
+    assert.equal(first.id,draftKey+3);
+    assert.equal(strings.proofResult(recover(first.record),'goal').kind,'proved');
+    assert.deepEqual(first.record.places,pairDraft().places);
+    const second=a.read(introSlot,null,first.id,recover);
+    assert.equal(second.id,draftKey+1);
+    assert.deepEqual(second.record,pairDraft(1));
+    assert.equal(a.read(introSlot,null,second.id,recover).id,first.id);
+    assert.deepEqual(snapshot(storage),before);
+  }
+});
+
+test('全候補が壊れたときだけ旧形式を使い、旧版も壊れた版も削除しない',()=>{
+  for(const legacy of [pairDraft(),{workspaces:{[introSlot]:pairDraft()}}]){
+    const {tab,storage}=sharedDrafts(), a=tab();
+    storage[draftKey+1]='{';
+    storage.test=JSON.stringify(legacy);
+    const before=snapshot(storage);
+    const found=a.read(introSlot,legacy,undefined,recover);
+    assert.equal(found.id,undefined);
+    assert.deepEqual(found.record,pairDraft());
+    assert.throws(()=>a.read(introSlot,null,undefined,recover));
+    assert.deepEqual(snapshot(storage),before);
+    const next=a.write(pairDraft(3),found.id);
+    assert.equal(a.read(introSlot,legacy,undefined,recover).id,next);
+    assert.equal(storage.test,before.test);
+    assert.equal(storage[draftKey+1],'{');
+  }
+});
+
+test('列挙直後に別タブが親を置き換えたら再列挙し、新しい版を読む',()=>{
+  const {tab,storage}=sharedDrafts(), b=tab();
+  const parent=b.write(pairDraft(1));
+  let child,reads=0;
+  const a=circuitStorage(()=>{
+    const wrapper=Object.create(storage);
+    Object.assign(wrapper,snapshot(storage));
+    Object.defineProperty(wrapper,'getItem',{value:id=>{
+      reads++;
+      if(id===parent) child=b.write(pairDraft(),parent);
+      return storage.getItem(id);
+    }});
+    return wrapper;
+  },'test');
+  const result=a.read(introSlot,null,undefined,recover);
+  assert.equal(reads,2);
+  assert.equal(result.id,child);
+  assert.deepEqual(result.record,pairDraft());
+  assert.deepEqual(b.heads(introSlot),[child]);
+});
+
+test('候補が連続で消失しても再列挙は一度。アクセス拒否も破損扱いしない',()=>{
+  let reads=0;
+  const a=circuitStorage(()=>({[draftKey+1]:'',getItem(){reads++;return null;}}),'test');
+  assert.equal(a.read(introSlot,null,undefined,recover).record,undefined);
+  assert.equal(reads,2);
+  const b=circuitStorage(()=>({[draftKey+1]:'',getItem(){throw Error('denied');}}),'test');
+  assert.throws(()=>b.read(introSlot,pairDraft(),undefined,recover),/denied/);
+});
+
+test('容量不足と再試行を挟んでも破損版・別タブの完成版・旧形式は不変',()=>{
+  const {tab,storage}=sharedDrafts(), a=tab(), b=tab();
+  storage.test=JSON.stringify(pairDraft(0));
+  storage[draftKey+'z']='{';
+  const parent=a.write(pairDraft(1));
+  const source=a.read(introSlot,null,undefined,recover);
+  assert.equal(source.id,parent);
+  const before=snapshot(storage);
+  storage.full=true;
+  assert.throws(()=>a.write(pairDraft(3),source.id),/quota/);
+  assert.deepEqual(snapshot(storage),before);
+  storage.full=false;
+  const sibling=b.write(pairDraft(),parent);
+  const saved=a.write(pairDraft(3),source.id);
+  assert.deepEqual(JSON.parse(storage[saved]),pairDraft(3));
+  assert.deepEqual(JSON.parse(storage[sibling]),pairDraft());
+  assert.equal(storage[draftKey+'z'],'{');
+  assert.equal(storage.test,before.test);
+  assert.equal(storage[parent],undefined);
+});
