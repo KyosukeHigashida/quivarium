@@ -48,6 +48,11 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   const history = await page.evaluate(() => window.history.length);
   await el('worldButton').click();
   assert.equal(await frame.locator('#starChart button').count(), 9);
+  // Keep the actual thumbnails across dialog replacements, including an intervening guide.
+  const previews = await stage.evaluateHandle(() => new Map(
+    [...document.querySelectorAll('#starChart [data-dest]')].map(b => [b.dataset.dest, b.querySelector('canvas')])
+  ));
+  assert.equal(await previews.evaluate(m => m.size), 9);
   await frame.locator('#starChart button', { hasText: '射影平面' }).click();
   await stage.waitForFunction(() => document.getElementById('worldButton').textContent.includes('射影平面'));
   await stage.waitForFunction(() => document.getElementById('place').textContent.includes('1571 m'));
@@ -77,6 +82,14 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   await el('seatBtn').click();
   for (const key of ['klein','flat','hills','shell','twin','torus','branes']) {
     await el('worldButton').click();
+    if (key === 'klein') {
+      assert(await previews.evaluate(m => [...m].every(([id, canvas]) => {
+        const b = document.querySelector('#starChart [data-dest="' + id + '"]');
+        return canvas && b?.querySelector('canvas') === canvas &&
+          b.getAttribute('aria-pressed') === String(id === 'rp');
+      })), 'the original previews should follow their worlds and update the selection');
+      await previews.dispose();
+    }
     await frame.locator('[data-dest="' + key + '"]').click();
     await stage.waitForFunction(k => k === 'branes' ? document.querySelector('#worldButton').innerText.includes('膜宇宙') : document.querySelector('#land').dataset.place === k, key);
     assert.deepEqual(await controls(), { outside: [], covering: [] });

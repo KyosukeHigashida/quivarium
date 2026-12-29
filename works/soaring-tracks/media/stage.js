@@ -5669,6 +5669,8 @@ const surfaceAtlas=(()=>{
   }
   ctx.globalAlpha=1;
  }
+ // 各見本は宇宙だけで決まる。走行中には準備せず、初めて開いた時の原寸を保つ。
+ const previews=new Map();
  function worlds(){
   const order=['sphere','torus','flat','rp','klein','hills','shell','twin','branes'];
   const html='<div id="starChart">'+order.map(id=>{
@@ -5677,7 +5679,14 @@ const surfaceAtlas=(()=>{
   }).join('')+'</div>';
   show('宇宙を選ぶ','map',html);
   for(const b of dialog.querySelectorAll('[data-dest]')){
-   mini(b.querySelector('canvas'),b.dataset.dest);b.onclick=()=>change(b.dataset.dest)
+   const id=b.dataset.dest,canvas=b.querySelector('canvas'),saved=previews.get(id);
+   if(saved)canvas.replaceWith(saved);
+   else{
+    mini(canvas,id);
+    canvas.addEventListener('contextrestored',()=>mini(canvas,id));
+    previews.set(id,canvas)
+   }
+   b.onclick=()=>change(id)
   }
  }
 
