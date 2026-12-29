@@ -17,7 +17,7 @@ export function mix(ink,part,t,out=new Float64Array(count)){
   for(let i=0;i<count;i++)out[i]=t*ink[i]+(1-t)*part[i];
   return out;
 }
-export function stroke(ink,start,tip,width,sign){
+export function stroke(ink,start,width,sign){
   const base=ink.slice(),covered=new Float32Array(count);
   let last=start;
   return {base,add(p){

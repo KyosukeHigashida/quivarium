@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><style>button{width:340px;height:260px;background:#236058;color:white;font-size:20px}</style><button>単色の対照画面</button><pre></pre>
+<script type=module>import {installSampler,summarizeInteraction} from './sampler.mjs';
+const m=installSampler({marker:'button',expected:1}),btn=document.querySelector('button');
+btn.onpointermove=e=>btn.style.backgroundColor='rgb(34,'+(e.clientX%200)+',92)';
+btn.onpointerup=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector('pre').textContent=JSON.stringify(summarizeInteraction(m.take()))))
+</script>

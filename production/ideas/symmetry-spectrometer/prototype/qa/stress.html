@@ -1,0 +1,77 @@
+<!doctype html><meta charset="utf-8"><pre></pre><script type=module>
+const log=s=>document.querySelector('pre').textContent+=s+'\n';
+onunhandledrejection=e=>log(e.reason.stack);
+const assert=(value,label)=>{if(!value)throw Error(label)};
+for(const [width,height] of [[375,812],[390,844],[1280,900],[320,680],[812,375]]){
+  const frame=document.createElement('iframe');
+  frame.width=width;frame.height=height;frame.src='../dist/index.html';frame.style.border='none';
+  document.body.append(frame);
+  await new Promise(r=>frame.onload=r);
+  const w=frame.contentWindow,doc=frame.contentDocument,$=s=>doc.querySelector(s);
+  const canvas=$('#field'),bounds=el=>el.getBoundingClientRect(),rect=bounds(canvas),y=rect.y;
+  const slider=$('input[type=range]'), eBtn=$('[data-part=E]');
+  const pos=()=>[bounds(canvas).top,bounds(slider).top,bounds(eBtn).bottom,bounds(canvas).width].map(x=>Math.round(x));
+  const start=pos();
+  assert(bounds(slider).bottom<=height,'slider clipped '+width);
+  assert(w.getComputedStyle(canvas).touchAction==='none','scroll');
+  assert(doc.documentElement.scrollWidth<=width,'overflow');
+  assert(doc.body.dataset.ready,'not ready');
+  const ctx=canvas.getContext('2d');
+  const at=(x,y)=>ctx.getImageData(x*8+4,y*8+4,1,1).data.slice(0,3);
+  const checksum=()=>{let hash=7;for(let i of ctx.getImageData(0,0,520,520).data)hash=(Math.imul(hash,31)+i)|0;return hash};
+  const times=[];
+  const hit=(type,x,y,id=4)=>{
+    const t=performance.now();
+    canvas.dispatchEvent(new w.PointerEvent('pointer'+type,{pointerId:id,pointerType:width<500?'touch':'mouse',isPrimary:id===4,bubbles:true,clientX:rect.x+rect.width*(x+.5)/65,clientY:rect.y+rect.height*(y+.5)/65}));
+    if(type==='move'&&id===4)times.push(performance.now()-t);
+  };
+  // Synthetic pointers have no native capture. Real captures are exercised manually.
+  canvas.setPointerCapture=()=>{};
+  $('#reset').click();
+  hit('down',50,50);hit('move',52,48);hit('up',52,48);
+  assert(at(50,50)[0]<30&&at(14,14)[0]>150&&at(14,14)[1]<100,'first stroke under intro animation');
+  $('#undo').click();const clean=checksum();
+  for(const end of ['cancel','lost','blur','Escape']){
+    hit('down',9,9);hit('move',34,17);
+    if(end==='cancel')hit('cancel',27,7);
+    if(end==='lost')canvas.dispatchEvent(new w.PointerEvent('lostpointercapture',{pointerId:4}));
+    if(end==='blur')w.dispatchEvent(new w.Event('blur'));
+    if(end==='Escape')w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));
+    hit('up',50,18);assert(checksum()===clean,'late up '+end);
+  }
+  hit('down',52,49);hit('down',6,6,7);hit('move',44,3,7);hit('up',45,7,7);
+  hit('move',71,49);hit('up',72,49);assert(at(64,49)[0]<50,'outside');
+  $('#undo').click();assert(checksum()===clean,'undo');
+  $('#clear').click();hit('down',11,24);hit('up',11,24);
+  assert(at(53,40)[1]<100,'half turn');
+  for(const value of [25,50,75,100,0]){
+    slider.value=value;slider.dispatchEvent(new w.Event('input'));slider.dispatchEvent(new w.Event('change'));
+    if(value===100)assert(at(53,40)[1]>240,'cancellation');
+    assert(pos().join()===start.join(),'layout slider '+value+' '+start+' '+pos());
+  }
+  const snapshot=checksum();
+  $('#old').click();await Promise.resolve();
+  const old=bounds($('[data-layer=E]')).bottom;
+  assert(!$('#legacy').hidden,'legacy');
+  $('[data-layer=E]').click();
+  $('#fresh').click();await Promise.resolve();
+  assert(checksum()===snapshot,'shared ink');
+  assert($('[data-board]').getBoundingClientRect().width===0,'double board');
+  for(let i=0;i<50;i++){
+    const y=(i*19)%65;
+    if(i%3===0)$('#color').click();
+    doc.querySelectorAll('[data-part]')[i%5].click();
+    hit('down',1,y);hit('move',32,64-y);hit('move',64,y);hit('up',64,y);
+    assert(pos().join()===start.join(),'layout stroke '+i);
+  }
+  for(let i=0;i<24;i++)$('#undo').click();
+  assert($('#undo').disabled,'undo cap');
+  $('#reset').click();eBtn.click();assert(checksum()===clean,'reset');
+  assert(doc.querySelectorAll('[data-part][aria-pressed=true]').length===1,'duplicate');
+  assert(!w.scrollY,'scroll y');
+  times.sort((a,b)=>a-b);
+  log(width+'x'+height+' old/new E bottom '+Math.round(old)+'/'+start[2]+' slider bottom '+Math.round(bounds(slider).bottom)+' moves '+times.length+' p95/max '+[times[Math.ceil(times.length*.95)-1],times.at(-1)].map(x=>x.toFixed(1)).join('/')+' ms OK');
+  frame.remove();
+}
+log('done');
+</script>

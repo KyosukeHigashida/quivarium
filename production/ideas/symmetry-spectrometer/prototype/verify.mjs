@@ -32,7 +32,7 @@ test('重ね合わせは選んだ成分を保持し残りの4つだけをスケ�
   });
 });
 test('長い一筆、折り返し、端点、取消の原画',()=>{
-  const x=new Float64Array(count),s=stroke(x,[0,0],[0,0],3.15,1);
+  const x=new Float64Array(count),s=stroke(x,[0,0],3.15,1);
   s.add([65,65]);const a=x.slice();s.add([0,0]);
   for(let i=0;i<n;i++)close(x[i*n+i],1);
   x.forEach((v,i)=>close(v,a[i]));

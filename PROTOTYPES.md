@@ -96,4 +96,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 対称性の分光器（2026-12-29）
 
-[一筆の裏側 v0.1](production/ideas/symmetry-spectrometer/prototype/)。dist/ を HTTP で開き、右下に描く。つまみを原画へ動かし、同じ筆跡で原案と改善案を切り替えられる。基点 7bd2194。原本は original/。検証は node --test original/model.test.mjs verify.mjs。試作限定。
+[一筆の裏側 v1.0](production/ideas/symmetry-spectrometer/prototype/)。dist/ を HTTP で開き、右下に描く。つまみを原画へ動かし、同じ筆跡で原案と改善案を切り替えられる。基点 7bd2194。原本は original/。検証は node --test original/model.test.mjs verify.mjs。試作限定。

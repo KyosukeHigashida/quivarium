@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0}iframe{display:block;border:0}</style><iframe width="375" height="812" src="../dist/index.html"></iframe><pre style="position:absolute;top:0;left:410px;pointer-events:none;max-width:480px;white-space:pre-wrap"></pre><script>
+const record=text=>document.querySelector('pre').textContent+=text+'\n';
+for(let ev of ['pointerdown','pointerup','click'])document.addEventListener(ev,e=>record('outer '+ev+' '+e.target.tagName));
+const f=document.querySelector('iframe');
+f.onload=()=>{
+ const doc=f.contentDocument;record('ready');
+ for(let ev of ['pointerdown','pointerup','click'])doc.addEventListener(ev,e=>record('inner '+ev+' '+e.target.id),true);
+ const js=doc.createElement('script');js.type='module';
+ js.textContent=`import {installSampler,summarizeInteraction} from '../qa/sampler.mjs';const m=installSampler({marker:'#field',expected:1});document.addEventListener('pointerup',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>parent.recordStats(JSON.stringify(summarizeInteraction(m.take()))))))`;
+ window.recordStats=record;doc.body.append(js);
+};
+</script>
