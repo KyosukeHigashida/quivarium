@@ -93,3 +93,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 [四段階 v4](production/ideas/invariant-puzzle/prototype/)。dist/index.html を開く。①から②に同じ線を持ち越し、③で帰路、④で輪数の履歴を比較。#tiles、#steps、#proof で直接移動。自由実験は dist/free.html。検証は node verify.cjs と node test.cjs。Sites v4（805c5ba4f148）。
 
 [輪と空きマス v1](production/ideas/invariant-puzzle/prototype/)。dist/free.html を直接開く。2×2 と 3×3 の全配置の照合は試作ディレクトリで node test.cjs。既存作 sliding-puzzle-invariant とは独立。
+
+## 対称性の分光器（2026-12-29）
+
+[一筆の裏側 v0.1](production/ideas/symmetry-spectrometer/prototype/)。dist/ を HTTP で開き、右下に描く。つまみを原画へ動かし、同じ筆跡で原案と改善案を切り替えられる。基点 7bd2194。原本は original/。検証は node --test original/model.test.mjs verify.mjs。試作限定。
