@@ -65,3 +65,23 @@ function visit(a,rest){
 visit([],goal)
 assert.equal(boards,24);assert.equal(edges,48)
 console.log({boards,edges})
+const {steps}=require('./dist/model.js')
+let states=0
+function walk(path){
+ const {black,white,total}=steps(path),a=path.at(-1),j=a.indexOf(3)
+ states++
+ assert.equal(black+white,path.length-1)
+ assert.equal(black-white,total%2)
+ assert.equal(count(a)%2,1-total%2)
+ if(total===10)return
+ for(const i of goal)if(adj(i,j)){
+  const b=swap(a,i,j)
+  for(const t of [.15,.3,.5,.7,.85]){
+   const m=motion(a,i,j,t,1,true)[a[i]]
+   const axis=i%2===j%2?0:1
+   assert.equal(m.end[axis],i%2===j%2?122+216*(i%2):122+216*(i>>1))
+  }
+  walk([...path,b])
+ }
+}
+walk([start]);console.log({states})

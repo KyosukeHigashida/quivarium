@@ -38,3 +38,32 @@ figure{max-width:min(100%,46svh);margin:5px auto 0}.time{margin:0;gap:7px}.resul
 footer{min-height:53px}
 @media(max-width:760px){footer{min-height:48px}}
 @media(max-width:360px){#phase{font-size:15px}#action{font-size:12px}}
+#hit button:not(:only-child):enabled{touch-action:none;cursor:grab}
+#hit:active button:not(:only-child){cursor:grabbing}
+.meter{display:grid;gap:4px;margin:5px 0 8px}
+.meterRow{display:grid;grid-template-columns:1.5em 1fr 2em;align-items:center;gap:8px;font-size:14px;line-height:1.35}
+.meterRow b{font-weight:500;text-align:right}
+.track{height:14px;background:#e1e1da}
+.track i{display:block;height:100%;background:repeating-linear-gradient(to right,var(--ink) 0 calc(var(--unit) - 2px),var(--paper) calc(var(--unit) - 2px) var(--unit))}
+.light i{background:repeating-linear-gradient(to right,#fff 0 calc(var(--unit) - 2px),#989b93 calc(var(--unit) - 2px) var(--unit));border:1px solid #85877e}
+.light i[style^="width:0%"]{border:0}
+.sum{font-size:16px;letter-spacing:.02em;margin-bottom:6px}
+.sum strong{font-weight:600}
+@media(max-width:760px){.meter{gap:2px;margin:2px 0 5px}.track{height:12px}.sum{font-size:14px;margin:0}.meterRow{font-size:12px}main:has(.meter) figure{max-width:min(100%,40svh)}main:has(.meter) section{margin-top:9px}main:has(.meter) #lead{min-height:0}}
+td.shade{background:#d9dbd6}
+td.current{box-shadow:inset 1.5px 0 var(--blue),inset -1.5px 0 var(--blue);color:var(--blue)}
+tr:first-child td.current{border-top:1.5px solid var(--blue)}
+tr:last-child td.current{border-bottom:1.5px solid var(--blue)}
+@media(max-width:760px){main:has(table) figure{max-width:min(100%,35svh)}main:has(table) #note{line-height:1.45}main:has(.meter) footer{margin-top:4px}main:has(.meter) summary{padding:3px 0}main:has(.meter) td,main:has(.meter) th{line-height:1.35}}
+main:has(.meter){padding-bottom:5px}
+@media(max-width:760px){
+ main:has(.meter){padding-top:6px}
+ main:has(.meter) figure{max-width:min(100%,38svh)}
+ main:has(table) figure{max-width:min(100%,33svh)}
+ main:has(.meter) #lead{font-size:13px}
+ main:has(.meter) .time button{min-height:36px}
+ main:has(.meter) input{height:36px}
+ main:has(.meter) #phase{min-height:26px;padding:0}
+ main:has(.meter) footer{padding-top:0;min-height:40px}
+ main:has(.meter) #note{min-height:2.9em;line-height:1.45}
+}

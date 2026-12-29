@@ -9,15 +9,15 @@ function cycles(a){
 }
 const count=a=>cycles(a).length
 const P=(i,reveal=1)=>[122+(i%2)*216,122+(i>>1)*216-(i>=2?108*(1-reveal):0)]
-function motion(a,i,j,t,reveal=1){
- if(a[i]===j&&a[j]===i)return motion(swap(a,i,j),i,j,1-t,reveal)
+function motion(a,i,j,t,reveal=1,sliding=false){
+ if(a[i]===j&&a[j]===i)return motion(swap(a,i,j),i,j,1-t,reveal,sliding)
  const b=swap(a,i,j),u=ease((t-.15)/.7)
  return ids.map(v=>{
   const origin=a.indexOf(v),dest=b.indexOf(v),p=P(origin,reveal),q=P(dest,reveal),home=P(v,reveal)
-  const moving=origin!==dest,dx=q[0]-p[0],dy=q[1]-p[1],lift=Math.sin(Math.PI*u)*41
+  const moving=origin!==dest,dx=q[0]-p[0],dy=q[1]-p[1],bend=sliding?(v===3?68:0):41,lift=Math.sin(Math.PI*u)*bend
   let end=[p[0]+u*dx-lift*dy/216,p[1]+u*dy+lift*dx/216]
   const X=end[0]-home[0],Y=end[1]-home[1],d=Math.hypot(X,Y)
-  const selfAngle=v===2?0:Math.PI,tilt=Math.atan(Math.PI*41/216)
+  const selfAngle=v===2?0:Math.PI,tilt=Math.atan(Math.PI*bend/216)
   let angle=d>1e-6?Math.atan2(Y,X):selfAngle
   if(moving&&d<1e-6){
    const out=origin===v,dir=Math.atan2(out?dy:-dy,out?dx:-dx)+(out?tilt:-tilt)
@@ -46,3 +46,13 @@ function tour(p,n){
  return n===2?[around[0],p]:n===4?around:[around[0],p,...around]
 }
 if(typeof module!=='undefined')module.exports={ids,goal,start,adj,swap,count,cycles,motion,rope,tour}
+
+function steps(boards){
+ let black=0,white=0
+ for(let i=1;i<boards.length;i++){
+  if([1,2].includes(boards[i].indexOf(3)))black++
+  else white++
+ }
+ return {white,black,total:boards.length-1}
+}
+if(typeof module!=='undefined')module.exports.steps=steps
