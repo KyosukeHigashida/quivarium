@@ -94,3 +94,33 @@ body[data-page="4"] #note{min-height:3.4em}
  #loops i{width:18px;height:18px}
  main:has(table) td,main:has(table) th{line-height:1.35}
 }
+nav{gap:clamp(12px,2vw,32px)}nav em{font-style:normal}nav span{font:15px Georgia,serif;margin-right:5px}
+#hit{touch-action:none}#hit button:disabled{pointer-events:none}
+td.current{box-shadow:none;color:var(--ink)}tr:first-child td.current{border:0}tr:last-child td.current{border-bottom:2px solid var(--ink)}
+#loops{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,34px);grid-auto-columns:44px}
+#loops button{width:44px;min-height:34px}
+#loops button:nth-child(odd):last-child{color:var(--red)}
+#machine{position:relative}#choose{position:absolute;inset:3%;display:grid;grid-template-columns:repeat(3,1fr)}
+#intro{margin:17px 0 26px;color:#494c46}
+#run,#again{min-width:44px;font-size:14px}#again{font-size:23px}
+#parts{display:flex;gap:18px;font-size:14px;color:var(--muted)}
+#parts [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -1px}
+#outcome{margin:18px 0 6px;color:var(--blue)}#hint,#alt{font-size:15px}#hint{min-height:3.6em}
+#forward{font-weight:600}
+#balance:not(:empty){margin:12px 0}
+@media(max-width:990px){nav em{display:none}nav button{min-width:34px}nav span{margin:0}}
+@media(max-width:760px){
+ nav{gap:0}nav span{font-size:15px}nav button{min-width:0;flex:1}nav button:last-child{flex:1.7}
+ #intro{margin:6px 0 0;font-size:14px;line-height:1.55}#parts{justify-content:space-between;font-size:13px;gap:4px}#outcome{margin:6px 0 2px;font-size:15px}#hint,#alt{font-size:13px}#second{margin-top:12px}#second figure{max-width:min(100%,40svh)}#parts button{min-height:36px}
+ #balance:not(:empty){margin:3px 0}body[data-page="3"] #lead{min-height:0}body[data-page="3"] section{margin-top:10px}
+ #loops{grid-template-rows:repeat(2,29px)}#loops button{min-height:29px}
+}
+@media(max-width:760px){
+body[data-page="3"] main{padding:5px 0}
+body[data-page="3"] footer{margin-top:2px;padding:0}
+body[data-page="3"] #note{line-height:1.5}
+body[data-page="3"] summary{padding:2px 0}
+body[data-page="3"] .result{padding:0;min-height:28px;font-size:15px}
+}
+@media(min-width:761px){h2{font-size:clamp(26px,2.65vw,36px)}}
+@media(max-width:760px){#second figure{max-width:min(100%,37svh)}#second #hint{line-height:1.55;min-height:3.1em}#second footer{margin-top:5px}}

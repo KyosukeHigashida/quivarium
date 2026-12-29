@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="style.css">
 <main>
 <header><h1>不変量パズル</h1><nav aria-label="実験を選ぶ"></nav></header>
-<section>
+<section id="first">
 <div class="heading"><div class="headline"><h2 id="title"></h2><div id="sizes" hidden><button data-n="2">2 × 2</button><button data-n="3">3 × 3</button></div></div><p id="lead"></p></div>
 <figure>
 <div id="stage">
@@ -20,11 +20,20 @@
 </figure>
 <aside>
 <div class="result" id="phase" aria-live="polite"></div>
-<div id="gauge"></div><div id="rings" hidden><div id="loops"></div><div id="route"></div></div><div id="history"></div><div id="examples"></div>
+<div id="gauge"></div><div id="rings" hidden><div id="loops"></div><div id="route"></div></div><div id="balance"></div><div id="history"></div><div id="examples"></div>
 <div id="tools" hidden><button id="walk">空きを一周</button><button id="undo">一手戻す</button><button id="swap">1 と 2 を交換</button></div><p id="note"></p>
 <details><summary id="summary"></summary><p id="more"></p><div id="compare"></div></details>
-<footer><button id="action"></button><button id="next"></button><button id="free">自由実験へ　→</button><button id="inspect" hidden>輪を数える</button></footer>
+<footer><button id="action"></button><button id="next"></button><button id="free">一周へ　→</button><button hidden id="solveFree">この配置を⑧へ</button><button id="inspect" hidden>輪を数える</button></footer>
 </aside>
 </section>
-</main>
-<script src="model.js"></script><script src="app.js"></script></html>
+<section id="second" hidden>
+<div class="heading"><h2 id="topic"></h2><p id="intro"></p></div>
+<figure>
+<div id="machine"><svg viewBox="0 0 460 460" aria-hidden="true"></svg><div id="choose"></div></div>
+<div class="time"><button id="run"></button><input type="range" min="0" step=".001" id="scrub" aria-label="手順をたどる"><button id="again" aria-label="手順の最初へ">↺</button></div>
+</figure>
+<aside><div class="result" id="status"></div><div id="parts"></div><div id="outcome"></div><p id="hint"></p>
+<details><summary id="why"></summary><p id="reason"></p></details>
+<footer><button id="alt"></button><button id="forward"></button></footer></aside>
+</section></main>
+<script src="model.js"></script><script src="solve.js"></script><script src="later.js"></script><script src="app.js"></script></html>
