@@ -103,3 +103,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 [市松模様の経路 v1](production/ideas/checker-walk/prototype/) 。index.html を開く。ひとりの経路を保って二人の同時歩行へ。検証は node verify.cjs。Sites 5dc47bd78236。
 
 [一筆書き v2](production/ideas/checker-walk/prototype/) 。index.html で右上・右下・二つの穴を比較。前作は walk.html。node verify.cjs で全120盤面と前作を検査。Sites 7da228479fe0。
+
+
+## 問題の森から、五つの実験（2026-12-30）
+
+[五つの実験 v1](production/ideas/forest-five/prototype/) は dist/index.html を直接開く。#1〜#5 で各実験へ。操作テストは playwright-core と Chromium を用意し、試作ディレクトリで CHROME=/path/to/chromium node test.mjs dist/index.html を実行。main 7bd2194 を参照。試作のみ。
