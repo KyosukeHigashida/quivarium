@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>不変量パズル — Quivarium</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><h1>不変量パズル</h1><nav aria-label="実験を選ぶ"></nav></header>
+<div id="part"></div><section id="first">
+<div class="heading"><div class="headline"><h2 id="title"></h2><div id="sizes" hidden><button data-n="2">2 × 2</button><button data-n="3">3 × 3</button></div></div><p id="lead"></p></div>
+<figure>
+<div id="stage">
+<svg viewBox="0 0 460 460" aria-hidden="true">
+<defs id="defs"></defs><g id="grid"></g><g id="tiles"></g><g id="threads"></g><g id="trace"></g><g id="pins"></g></svg>
+<div id="hit"></div>
+</div>
+<div class="time">
+<button id="play"></button>
+<input aria-label="この一手を巻き戻す・進める" id="seek" type="range" min="0" max="1000" value="0">
+<button id="reset" aria-label="この章の最初へ" title="この章の最初へ">↺</button>
+</div>
+</figure>
+<aside>
+<div class="result" id="phase" aria-live="polite"></div>
+<div id="gauge"></div><div id="rings" hidden><div id="loops"></div><div id="route"></div></div><div id="balance"></div><div id="examples"></div>
+<div id="tools" hidden><button id="walk">空きを一周</button><button id="undo">一手戻す</button><button id="swap">1 と 2 を交換</button></div><p id="note"></p>
+<details><summary id="summary"></summary><p id="more"></p><div id="compare"></div></details>
+<footer><button id="action"></button><button id="next"></button><button id="free">完成形と同じなら、解ける？　→</button><button hidden id="solveFree">この並びをそろえてみる　→</button><button id="inspect" hidden>輪を数える</button></footer>
+</aside>
+</section>
+<section id="second" hidden>
+<div class="heading"><h2 id="topic"></h2><p id="intro"></p></div>
+<figure>
+<div id="machine"><svg viewBox="0 0 460 460" aria-hidden="true"></svg><div id="choose"></div></div>
+<div class="time"><button id="run"></button><input type="range" min="0" step=".001" id="scrub" aria-label="手順をたどる"><button id="step">一手</button><button id="again" aria-label="手順の最初へ">↺</button></div>
+</figure>
+<aside><div class="result" id="status"></div><div id="parts"></div><div id="versus" hidden></div><div id="decision" hidden></div><div id="outcome"></div><p id="hint"></p>
+<details><summary id="why"></summary><p id="reason"></p></details>
+<footer><button id="alt"></button><button id="forward"></button></footer></aside>
+</section>
+<article id="story">
+<h2>そろう盤と、そろわない盤</h2>
+<p>四角い枠の中で、駒を空きへすべらせて番号順に並べる。スライドパズルは、いつかは必ずそろいそうに見えます。ところが、駒を二枚だけ入れかえた盤は、どれだけ動かしてもそろいません。</p>
+<p>がんばりが足りないのではありません。それを確かめるために、駒と、その駒が帰る席とを紐で結びました。紐をたどると、いくつかの輪ができます。すべての駒が自分の席にいれば、どの紐も小さな輪に閉じて、輪の数はいちばん多くなります。</p>
+<p>駒を一枚すべらせると、輪が一つ増えるか、一つ減ります。増えも減りもしない一手はありません。同時に、空きは白と黒のマスを行き来します。この二つが、いつも足並みをそろえて変わるのです。</p>
+
+<h3>もっと知りたい人へ</h3>
+<p>輪の数に、空きが黒いマスにいるときだけ 1 を足してみます。一手で、輪の数は 1 だけ変わり、足す数も 1 だけ変わります。合わせた変化は、2 増えるか、2 減るか、まったく変わらないかのどれかです。だから、この数が偶数か奇数かは、何手動かしても同じままです。</p>
+<p>動かしても変わらないものを、数学では<b>不変量</b>と呼びます。はじめの並びと完成形とで不変量が違えば、間をつなぐ道はありません。すべての道を調べなくても、二つの並びを見比べるだけで「できない」と言い切れます。</p>
+<p>では、不変量が同じなら必ずそろうのでしょうか。3 × 3 の盤で一枚ずつ席へ帰していくと、最後に残るのは二枚だけです。順番どおりか、逆か。逆の並びは完成形と不変量が違うので、同じ仲間から始めたなら現れません。だから必ずそろいます。2 × 2 では、動かしてたどり着ける 12 通りと、残りの 12 通りに分かれます。3 × 3 では 362,880 通りが、ちょうど半分ずつです。</p>
+
+<h3>さらに踏み込みたい人へ</h3>
+<p>空きも一つの駒とみなし、席の数を <i>N</i>、輪の数を <i>c</i> とします。並び <i>σ</i> は <i>N</i> 個のものの置換で、輪はその巡回置換への分解です。長さ 1 の輪も数えると、符号は sgn <i>σ</i> = (−1)<sup><i>N</i> − <i>c</i></sup> と書けます。一手は空きと隣の駒との互換なので、符号は毎回反転します。</p>
+<p>空きのマスが白なら <i>d</i> = 0、黒なら <i>d</i> = 1 とします。空きは必ず隣のマスへ移るので、<i>d</i> の偶奇も毎回変わります。そこで (−1)<sup><i>c</i> + <i>d</i></sup> は一手で変わりません。右下を白に塗れば、正方形の盤では完成形の値が (−1)<sup><i>N</i></sup> になります。2 × 2 では偶数、3 × 3 では奇数。完成形で一つ余るかどうかが盤によって違うのは、このためです。</p>
+<p>十分であることは、三枚を回す操作から分かります。空きが小さな四角を一周すると、三つの駒の巡回置換が起こります。駒を運び込み、回し、来た道を戻る動きは、<i>g</i><sup>−1</sup><i>h</i><i>g</i> の形をした共役です。3 × 3 で空きを右下に固定して考えると、「どれか一席と、決まった二席」を回す三つ組の巡回がすべて作れ、これらは八枚の駒の偶置換全体、すなわち交代群 <i>A</i><sub>8</sub> を生成します。</p>
+<p>4 × 4 の「15 パズル」は 1880 年ごろ、欧米で大流行しました。14 と 15 だけを入れかえた盤は、ここまでの話から決してそろいません。1879 年には、ジョンソンが不可能であることを、ストーリーが残りの並びは必ずそろうことを、数学の専門誌に発表しています。</p>
+</article></main>
+<script src="model.js"></script><script src="solve.js"></script><script src="later.js"></script><script src="app.js"></script></html>
