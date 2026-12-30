@@ -5833,7 +5833,8 @@ const surfaceAtlas=(()=>{
    }
    b.onclick=()=>change(id)
   }
-  warmGL(dialog)
+  // 一覧の最初の描画を済ませてから準備を始める。
+  requestAnimationFrame(()=>requestAnimationFrame(()=>warmGL(dialog)))
  }
 
 
