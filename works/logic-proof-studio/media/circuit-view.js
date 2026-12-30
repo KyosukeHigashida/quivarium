@@ -494,16 +494,61 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return ancestry;
   }
 
+  // Geometry changes between pointer events. The proof, type stage and artwork
+  // determine the symbols, independently of positions and wire hit testing.
+  let presentation;
+  function describeBoard(current,types,proofs) {
+    const {board:model,available,bindings}=current;
+    const verdicts=new Map(), ports=new Map(), symbols=new Map();
+    function verdict(id) {
+      if(!verdicts.has(id)) verdicts.set(id,proofResult(proofs,id).kind);
+      return verdicts.get(id);
+    }
+    for(const id of plan.coordinates.keys()) {
+      const port=available.get(id);
+      const reference=Boolean(port.binder);
+      const target=id===goal || model.scopes[id]?.id===id;
+      const verified=verdict(id);
+      const type=types.available.get(id) ?? port;
+      const typeBindings=types.available.has(id)?types.bindings:bindings;
+      const name=label(type,typeBindings);
+      const resolved=substitute(type.type,typeBindings);
+      const key=JSON.stringify(resolved);
+      const content=escape(key+(target?verified:''));
+      const implication=resolved.op==='→';
+      const glyph=puzzle?art.type(resolved,provenance(types,id)):
+        measured.get(key)?.markup??portNotation(type,typeBindings);
+      ports.set(id,{reference,target,verified,name,content,implication,glyph});
+    }
+    return {current,types,proofs,art,ports,symbols,verdict};
+  }
+
   function paint(types, proofs, connection, complete) {
     const current = state();
-    const { board:model, available, bindings } = current;
+    const { board:model, available } = current;
+    if(presentation?.current!==current || presentation.types!==types ||
+        presentation.proofs!==proofs || presentation.art!==art) {
+      presentation=describeBoard(current,types,proofs);
+    }
+    const {ports,symbols:nodeSymbols,verdict}=presentation;
     const { width,height,bounds,coordinates,nodes,scopes,labels } = plan;
     ink.querySelectorAll("[data-playback]").forEach(el=>el.remove());
     wireHits.clear();
     const live = new Set(), strokes = new Set();
     const draw = (id,markup) => update(ink,lines,id,markup,strokes);
     const drawGate = (id,markup) => update(gateInk,lines,id,markup,strokes);
-    const place = (id,markup) => update(board,parts,id,markup,live);
+    // Keep position out of the markup key so dragging preserves rendered children.
+    const place = (id,markup,point) => {
+      const old=parts.get(id);
+      const changed=old?.markup!==markup;
+      update(board,parts,id,markup,live);
+      if(!point) return;
+      const part=parts.get(id);
+      if(changed || part.x!==point.x) part.element.style.left=point.x+'px';
+      if(changed || part.y!==point.y) part.element.style.top=point.y+'px';
+      part.x=point.x;
+      part.y=point.y;
+    };
     const used = new Map();
 
     const edgeList = Object.entries(model.edges).map(([to,from])=>{
@@ -548,9 +593,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }
       }
       const position=node.handle??{x,y};
-      const symbol=puzzle?machine(node.rule,id,types.bindings):mathLabel(names[node.rule][0]);
+      if(!nodeSymbols.has(id)) nodeSymbols.set(id,puzzle?machine(node.rule,id,types.bindings):mathLabel(names[node.rule][0]));
+      const symbol=nodeSymbols.get(id);
       place(id,`<button type="button" class="sd-node ${frame?'sd-box-handle':''}" data-node="${id}" data-rule="${node.rule}"
-        data-content="${node.rule}" title="${puzzle?captions[node.rule]:names[node.rule][1]}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px;${frame?'':'width:'+node.boxWidth+'px'}">${symbol}</button>`);
+        data-content="${node.rule}" title="${puzzle?captions[node.rule]:names[node.rule][1]}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="${frame?'':'width:'+node.boxWidth+'px'}">${symbol}</button>`,position);
       const stem=(terminal,anchor)=>wireStroke(anchor,terminal);
       const out=coordinates.get(output(id));
       const outAnchor=frame?{x:Math.max(frame.x+10,Math.min(frame.x+frame.width-10,out.x)),y:bottom(frame)}:{x,y:y+20};
@@ -599,7 +645,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         drawGate(key,`<circle class="sd-crossing" data-source="${escape(edge.from)}"
           cx="${crossing.x}" cy="${crossing.y}" r="4"/>`);
       });
-      const proven=proofResult(proofs,edge.alias).kind==='proved';
+      const proven=verdict(edge.alias)==='proved';
       draw('wire'+edge.to,`<path class="sd-wire" data-edge="${escape(edge.to)}" data-wire="${escape(edge.to)}" tabindex="0" role="button" aria-label="接続された紐" data-source="${escape(edge.from)}"
         data-crossings="${route.crossings.length}" data-route="${relevant.has(edge.to)}" data-verified="${proven}"
         data-new="${edge.to===connection}" d="${route.d}"/>`);
@@ -608,24 +654,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     motion.prune(new Set(edgeList.map(edge=>edge.to)));
     for (const [id,p] of coordinates) {
       const port=available.get(id);
-      const reference=Boolean(port.binder);
-      const target=id===goal || model.scopes[id]?.id===id;
-      const verified=proofResult(proofs,id).kind;
-      const type=types.available.get(id) ?? port;
-      const typeBindings=types.available.has(id)?types.bindings:bindings;
-      const name=label(type,typeBindings);
-      const content=escape(notation(type,typeBindings)+(target?verified:''));
-      const implication=substitute(type.type,typeBindings).op==='→';
-      const glyph=puzzle?art.type(substitute(type.type,typeBindings),provenance(types,id)):
-        measured.get(notation(type,typeBindings))?.markup??portNotation(type,typeBindings);
+      const {reference,target,verified,name,content,implication,glyph}=ports.get(id);
       const text=labels.get(id);
       const refRole=reference?(port.scope===ground?'初期仮定':'箱の仮定'):target?'結論':'端子';
       place('assumption'+id,`<button type="button" class="sd-type sd-assumption" data-implication="${implication}" data-port-label="${escape(id)}"
         ${reference?`data-assumption="${escape(id)}"`:''} data-content="${content}"
         aria-label="${refRole} ${escape(name)}を移動（矢印キー）"
-        style="left:${text.x}px;top:${text.y}px;width:${text.width}px;height:${text.height}px">${glyph}
+        style="width:${text.width}px;height:${text.height}px">${glyph}
         ${target&&verified==='proved'?'<strong>✓</strong>':''}
-        ${verified==='limit'?'<strong aria-label="検証上限">…</strong>':''}</button>`);
+        ${verified==='limit'?'<strong aria-label="検証上限">…</strong>':''}</button>`,text);
       const supplied=port.direction==='out'?verified==='proved':Boolean(model.edges[id]);
       if(reference && model.task==='free' && id.startsWith('h/given')) {
         place('grip'+id,`<button type="button" class="sd-given-grip" data-form-source="given:${id.slice(2)}"
@@ -637,8 +674,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       place(id,`<button type="button" class="sd-terminal" data-content="${content}" data-terminal="${escape(id)}"
         data-direction="${port.direction}" data-supplied="${supplied}" data-proven="${verified==='proved'}"
         data-reference="${reference}" data-index="${port.index??''}" data-goal="${target}" data-limit="${verified==='limit'}"
-        aria-label="${port.direction==='in'?'入力':'出力'} ${escape(name)}${reference?(port.scope===ground?' 初期仮定':' 箱の仮定'):''}"
-        style="left:${p.x}px;top:${p.y}px"><i></i></button>`);
+        aria-label="${port.direction==='in'?'入力':'出力'} ${escape(name)}${reference?(port.scope===ground?' 初期仮定':' 箱の仮定'):''}"><i></i></button>`,p);
     }
     sweep(parts,live);
     sweep(lines,strokes);
@@ -837,7 +873,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     menu.style.top=options[0].top+'px';
   }
 
+  let preview;
   function renderMenu() {
+    preview=undefined;
     const { available, board:model }=state();
     const active=available.get(selected);
     const occupied=active?.direction==='in' && model.edges[selected];
@@ -926,9 +964,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return {next,places};
   }
 
-  function placeRule(rule,index,location) {
+  // Hover, keyboard focus and activation may all refer to the same menu item.
+  function ruleCandidate(button) {
+    const current=state();
+    if(preview?.button===button && preview.current===current && preview.plan===plan &&
+        preview.selected===selected && preview.location===blankLocation) return preview;
+    const draft=ruleDraft(button.dataset.add,Number(button.dataset.index),blankLocation);
+    preview={button,current,plan,selected,location:blankLocation,...draft};
+    return preview;
+  }
+
+  function placeRule(button) {
     try {
-      const {next,places}=ruleDraft(rule,index,location);
+      const {next,places}=ruleCandidate(button);
+      preview=undefined;
       newConnection=next.value.connection;
       stencil.hidden=true;
       commit(next,places);
@@ -938,8 +987,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function previewRule(button) {
     if(!button || menu.hidden) { stencil.hidden=true; return; }
     try {
-      const {next,places}=ruleDraft(button.dataset.add,Number(button.dataset.index),blankLocation);
-      const geometry=makeEntry(next,places)?.geometry.scene;
+      const candidate=ruleCandidate(button);
+      const {next,places}=candidate;
+      const geometry=candidate.scene??=makeEntry(next,places)?.geometry.scene;
       if(!geometry) return;
       const node=geometry.nodes.find(item=>item.id===next.value.id);
       const visible=viewport.getBoundingClientRect();
@@ -1524,7 +1574,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if(!el) return;
     gestures.clear();
-    if(data.add) return placeRule(data.add,Number(data.index),blankLocation);
+    if(data.add) return placeRule(el);
     if (data.formTarget && expression && expression !== data.formSource) {
       const source = expression;
       return apply(draft=>placeExpression(draft,source,data.formTarget));
