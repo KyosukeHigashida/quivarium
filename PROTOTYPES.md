@@ -124,4 +124,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 五角形の潮目（2026-12-30）
 
-[五角形の潮目 v0.1](production/ideas/pentagon-tide/prototype/) の dist/ を HTTP で開く。金の点を左右に引き、半回転で隣と重ねる。基点 190c0b6。検証は node --test test.mjs。試作限定。
+[五角形の潮目 v1.0](production/ideas/pentagon-tide/prototype/) の dist/ を HTTP で開く。金の点を左右に引き、半回転で隣と重ねる。基点 190c0b6。検証は node --test test.mjs。試作限定。

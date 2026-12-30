@@ -25,23 +25,34 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
   ctx.lineJoin='round';ctx.lineCap='round';
-  const paths=[polygon(p),polygon(q)],grid=new Path2D();
   const seam=Math.min(2.5,Math.max(1.55,size*.012));
+  const paths=[polygon(p),polygon(q)],grid=new Path2D();
+  const bounds=paths.map((_,i)=>{
+    const poly=i?q:p, xs=poly.map(a=>a[0]),ys=poly.map(a=>a[1]);
+    return [-Math.max(...xs)-seam,W-Math.min(...xs)+seam,-Math.max(...ys)-seam,H-Math.min(...ys)+seam];
+  });
   for(let i=I[0];i<=I[1];i++)for(let j=J[0];j<=J[1];j++){
     const x=i*u[0]+j*v[0],y=i*u[1]+j*v[1];
     const index=((i*7+j*11)%6+6)%6;
-    ctx.save();ctx.translate(x,y);
+
     for(let k=0;k<2;k++){
+      const [x0,x1,y0,y1]=bounds[k];
+      if(x<x0||x>x1||y<y0||y>y1)continue;
+      ctx.setTransform(dpr,0,0,dpr,dpr*x,dpr*y);
       const local=paths[k];
       ctx.fillStyle=k?green[(index+2)%6]:blue[index];
       ctx.fill(local);
       grid.addPath(local,{e:x,f:y});
     }
-    ctx.restore();
   }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
   const wash=ctx.createLinearGradient(0,0,W*.7,H);wash.addColorStop(0,'#f3ffe817');wash.addColorStop(1,'#001e361d');
   ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);
   ctx.strokeStyle=line;ctx.lineWidth=seam;ctx.stroke(grid);
+  if(proof){
+    ctx.strokeStyle='#ffdb7e';ctx.lineWidth=seam*2;
+    ctx.stroke(paths[0]);ctx.stroke(paths[1]);
+  }
   const tile=proof?turn(p,pivot,angle):p;
   const red=ctx.createLinearGradient(tile[0][0],tile[0][1],tile[2][0],tile[2][1]);
   red.addColorStop(0,'#c7422d');red.addColorStop(1,'#f77a49');
@@ -53,29 +64,37 @@ function draw(){
     const [x,y]=p[1];
     ctx.beginPath();ctx.moveTo(p[0][0]-size,y);ctx.lineTo(p[0][0],y);
     ctx.setLineDash([2,5]);ctx.lineWidth=2;ctx.strokeStyle='#fff1ba';ctx.stroke();ctx.setLineDash([]);
+    ctx.lineWidth=4;ctx.strokeStyle='#ffcd55';
+    ctx.globalAlpha=smooth((Math.abs(r-.5)-.04)/.21);
+    for(const i of (r<.5?[2,4]:[0])){
+      ctx.beginPath();ctx.moveTo(...p[i]);ctx.lineTo(...p[(i+1)%5]);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
     for(let i=0;i<5;i++){
       const [a,b]=p[i];
       if(Math.hypot(x-a,y-b)>15&&!p.slice(0,i).some(([s,t])=>Math.hypot(s-a,t-b)<7))dot(a,b,3.3,line,'#86331f',1);
     }
-    ctx.save();ctx.shadowColor='#18282877';ctx.shadowBlur=6*dpr;ctx.shadowOffsetY=2*dpr;
-    dot(x,y,drag?16:14,'#ffd25a',ink,2.25);ctx.restore();
+    dot(x,y+2,drag?18:16,'#18282855');
+    dot(x,y,drag?16:14,'#ffd25a',ink,2.25);
     ctx.fillStyle=ink;
     for(const s of [-1,1]){
       ctx.beginPath();ctx.moveTo(x+s*9,y);ctx.lineTo(x+s*3,y-4);ctx.lineTo(x+s*3,y+4);ctx.fill();
     }
   }
-  const tag=proof?'proof':String(edges);
+  const tag=proof?'proof':edges!==5?String(edges):r<.32?'left':r>.68?'right':'5';
   if(info!==tag){
     info=tag;
+    document.querySelector('.intro p').textContent=proof?'金の輪郭を目印に、朱色の一枚を追おう。':'金の点を左右に引いて、朱色の一枚を追おう。';
     $('shape').textContent=proof?'半回転':edges+'つの角';
-    $('observation').textContent=proof?'辺の真ん中を軸に、隣の一枚へ。':edges===3?'二辺が消えて、正三角形に。':edges===4?'一辺が消えて、正方形に。':'両端まで引くと、どの辺が消える？';
+    $('observation').textContent=proof?'辺の中点を軸に、隣へ。':edges===3?'二辺が消えて、正三角形に。':edges===4?'一辺が消えて、正方形に。':tag==='left'?'左へ引くと、二辺が縮む。':tag==='right'?'右へ引くと、一辺が縮む。':'端で消える辺はどれ？';
     choices.forEach((b,i)=>b.setAttribute('aria-pressed',[3,5,4][i]===edges));
     $('flip').setAttribute('aria-pressed',!!proof);
     $('flip').lastElementChild.textContent=proof?'戻す':'半回転';
   }
-  const pct=String(Math.round(100*r));
+  const pct=String(edges===5?Math.max(1,Math.min(99,Math.round(100*r))):100*r);
   if(canvas.getAttribute('aria-valuenow')!==pct)canvas.setAttribute('aria-valuenow',pct);
-  canvas.setAttribute('aria-valuetext',edges===3?'正三角形':edges===4?'正方形':'五角形 '+pct+'%');
+  const label=edges===3?'正三角形':edges===4?'正方形':'五角形 '+pct+'%';
+  if(canvas.getAttribute('aria-valuetext')!==label)canvas.setAttribute('aria-valuetext',label);
 }
 function resize(){
   const b=canvas.getBoundingClientRect();W=b.width;H=b.height;
@@ -93,7 +112,9 @@ function schedule(){
 }
 function tick(now){
   raf=0;
-  const dt=last?Math.min(60,now-last):0;last=now;
+  // Finite transitions follow elapsed visible time even on throttled displays.
+  const elapsed=last?Math.max(0,now-last):0;last=now;
+  const dt=run?Math.min(100,elapsed):elapsed;
   if(proof?.playing){
     const t=proof.elapsed+=dt;
     if(!proof.back){
@@ -110,7 +131,7 @@ function tick(now){
     r=clamp(anim.from+(anim.to-anim.from)*smooth(t));
     if(t>=1){r=anim.to;anim=null}
   }else if(run){
-    if(hold>0)hold-=dt;
+    if(hold>0){hold-=dt;schedule();return}
     else{
       r=clamp(r+direction*dt/cycle);
       if(r===0||r===1){direction*=-1;hold=1150}
@@ -126,7 +147,7 @@ function endDrag(rollback){
   if(!drag)return;
   const d=drag;drag=null;
   if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
-  if(rollback){r=d.r;direction=d.direction;run=d.run;sync();schedule()}
+  if(rollback){r=d.r;direction=d.direction;run=d.run;anim=d.anim;proof=d.proof;hold=d.hold;sync();schedule()}
   draw();
 }
 function go(to){
@@ -151,18 +172,19 @@ $('play').onclick=()=>{
   run=true;sync();draw();schedule();
 };
 choices.forEach(b=>b.onclick=()=>go(+b.dataset.to));
-canvas.onpointerdown=e=>{
+function begin(e,live){
   if(e.button!==0||!e.isPrimary||drag)return;
-  const wasRunning=run;
-  pause();proof=null;draw();
-  drag={id:e.pointerId,r,run:wasRunning,x:e.clientX,direction,scale:view.size};
-  canvas.setPointerCapture(e.pointerId);draw();
-};
+  drag={id:e.pointerId,r,run,anim,proof,hold,x:e.clientX,direction,scale:proof?layout(W,H,r).size:view.size};
+  pause();proof=null;
+  if(live)canvas.setPointerCapture(e.pointerId);draw();
+}
+canvas.onpointerdown=e=>begin(e,true);
 function move(e){
   if(e.pointerId!==drag?.id)return;
   const delta=(e.clientX-drag.x)/drag.scale;
   if(Math.abs(delta)>.01)direction=Math.sign(delta);
-  r=clamp(drag.r+delta);draw();
+  const next=clamp(drag.r+delta);
+  if(next!==r){r=next;draw()}
 }
 canvas.onpointermove=move;
 canvas.onpointerup=e=>{if(e.pointerId===drag?.id){move(e);endDrag(false)}};
@@ -183,4 +205,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 reduced.addEventListener('change',()=>{if(reduced.matches){endDrag(true);pause();proof=null;draw()}});
 new ResizeObserver(resize).observe(canvas);
-resize();sync();schedule();canvas.dataset.ready='true';
+resize();sync();
+for(const event of window.takeFirstGesture()){
+  if(event.type==='pointerdown')begin(event,false);
+  else if(event.type)canvas['on'+event.type](event);
+  else event.button.click();
+}
+schedule();canvas.dataset.ready='true';

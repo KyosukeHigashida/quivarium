@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><iframe style="display:block;border:0" width="375" height="812" src="index.html"></iframe><pre>QA</pre><script>
+const frame=document.querySelector('iframe');
+frame.onload=()=>{let s=frame.contentDocument.createElement('script');s.type='module';s.textContent=`import{installSampler,summarizeInteraction}from './sampler.mjs';
+let m=installSampler({marker:'#sea',expected:1});
+let out=parent.document.querySelector('pre');
+for(let name of ['blur','pointerdown','pointercancel','pointerup','lostpointercapture'])
+ window.addEventListener(name,e=>{out.textContent+=' '+name+':'+(e.target.id??'-')+':'+document.querySelector('#play').ariaLabel});
+document.addEventListener('pointerdown',()=>m.take());
+document.addEventListener('pointerup',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>parent.document.querySelector('pre').textContent+=' '+JSON.stringify(summarizeInteraction(m.take())))))`;frame.contentDocument.body.append(s)}
+</script>

@@ -1,0 +1,9 @@
+<pre>loading</pre>
+<script type="module">
+const c=document.getElementById('sea');
+for(const [type,x] of [['pointerdown',30],['pointermove',110],['pointermove',450],['pointerup',450]])
+  c.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:9,clientX:x,isPrimary:true}));
+await import('./app.js');
+const ok=c.getAttribute('aria-valuenow')==='100'&&document.getElementById('play').ariaLabel==='自動再生';
+document.querySelector('pre').textContent=ok?'done 100 paused':'Error early gesture';
+</script>

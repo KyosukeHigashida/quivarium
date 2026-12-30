@@ -48,3 +48,9 @@ a{color:var(--jade)}
  #stage{height:calc(100svh - 72px);min-height:232px}.intro{padding:0 0 10px}.intro p{font-size:13px;margin-top:4px}
  h1{font-size:24px}.choices{margin:0 0 8px}.choices button{font-size:13px;min-height:50px;flex-direction:row}.choices svg{width:18px}.inspect{min-height:70px;padding:4px 0}#shape{font-size:18px}#observation{font-size:13px}summary{padding:8px 0}
 }
+.inspect>div{flex:1;min-width:0}
+#flip{flex-shrink:0}
+@media(max-width:365px),(orientation:landscape) and (max-height:520px){
+ #observation{font-size:12.5px}
+}
+@media(max-width:340px){.intro p{font-size:12.5px}}
