@@ -87,8 +87,8 @@
   },
   "aiValidation": {
     "status": "partial",
-    "date": "2026-12-30",
-    "revision": "a69cca21c733651eaa0f42b150a361e616f4b052",
-    "note": "Chromium 158（SwiftShader）のPC幅1360pxとタッチ操作の390pxで、膜宇宙の初回切替、連続走行、旋回を個別に確認。各幅12場面で変更前とWebGLの画素・車の位置・進行方向が一致。13件のテストを通過。100msを超えるフレームが残り、実機Safariと実GPUは未確認。"
+    "date": "2026-12-31",
+    "revision": "83c883e4f23c7e280d07c876eba48b55b7e4a5a9",
+    "note": "膜宇宙の初回切替、連続走行、操舵、停止中の解説開閉をChromiumで確認。PC幅1360pxとタッチ操作の390pxで各17場面の描画・位置・進行方向が変更前と一致。19件のテストとChromium・Firefoxの操作試験を通過。100ms以上の描画間隔が残る。実機のGPUとiOS Safariは未検証。"
   }
 }
