@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { worlds } from './model.js'
-import { scoreFor, tempo, blend, stereo, variation } from './media/sound-drive.js'
+import { scoreFor, tempo, blend, stereo, variation, fadeIn } from './media/sound-drive.js'
 
 test('all nine worlds use A except the folded hyperbolic hills',()=>{
   assert.equal(Object.keys(worlds).length,9)
@@ -80,4 +80,16 @@ test('triplets, offbeats and the two tube voices survive at full speed',()=>{
   assert.deepEqual(bar('branes',1).slice(0,3).map(e=>e[0]),[0,4/3,8/3])
   assert.deepEqual([...new Set(bar('flat',1).map(e=>e[0]))],[2,5,6,10,13,14])
   for(const world of ['twin','shell'])assert.notDeepEqual(bar(world,1),bar(world,1,{...start,layer:1}))
+})
+
+test('the quiet entrance follows the audio clock after any autoplay delay',()=>{
+  const events=[]
+  const record=(v,t)=>events.push([v,t])
+  fadeIn({setValueAtTime:record,linearRampToValueAtTime:record},43)
+  assert.deepEqual(events[0],[0,43])
+  assert.ok(events[1][0]<.06)
+  assert.deepEqual(events.at(-1),[1,48])
+  for(let i=1;i<events.length;i++){
+    assert.ok(events[i][1]>events[i-1][1]&&events[i][0]>events[i-1][0])
+  }
 })
