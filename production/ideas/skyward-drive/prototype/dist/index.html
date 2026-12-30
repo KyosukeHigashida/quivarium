@@ -73,8 +73,8 @@ function start(){
  for(let w=0;w<2;w++){let f=ctx.createBiquadFilter();f.frequency.value=2000;f.Q.value=.35;f.connect(master);f.connect(gain(delay,.32));filter.push(f);bus.push(gain(master,w===world?1:0));voices.push(gain(f,w===world?1:0))}
  // Two fixed stereo sends per field, shared by all high-speed voices.
  for(let w=0;w<2;w++)wings[w]=[-.71,.71].map(p=>{
-   if(!ctx.createStereoPanner)return voices[w]
-   const pan=ctx.createStereoPanner();pan.pan.value=p;pan.connect(voices[w]);return pan
+   if(!ctx.createStereoPanner)return bus[w]
+   const pan=ctx.createStereoPanner();pan.pan.value=p;pan.connect(bus[w]);return pan
  })
  mix=world;started=true;ctx.onstatechange=updateLabel;next=ctx.currentTime+.035;setInterval(schedule,24);schedule()
  }
@@ -89,60 +89,66 @@ function hit(dest,t,hz,len,amp,type='sine',attack=.006,end=0,hold=0){
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+attack);if(hold)g.gain.linearRampToValueAtTime(amp*.68,t+hold);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.005)
 }
 const freq=m=>440*2**((m-69)/12)
-// Original eight-bar phrases. Step, pitch (MIDI), held sixteenths.
-const hooks=[
- [
- [[0,77,5],[6,81,4],[11,84,4]],[[0,86,8],[10,81,2],[13,77,2]],
- [[0,81,6],[7,79,2],[10,77,4]],[[0,76,6],[8,79,6]],
- [[0,77,4],[5,81,3],[9,84,5]],[[0,86,6],[7,89,3],[11,86,4]],
- [[0,84,6],[7,79,3],[11,76,3]],[[0,81,9],[12,76,2],[14,73,1]]
- ],[
- [[0,74,2],[3,77,2],[6,81,4],[11,79,1],[13,77,2]],
- [[0,82,4],[5,81,2],[8,77,3],[12,74,2],[15,77,.8]],
- [[0,81,3],[4,84,2],[7,81,2],[10,79,2],[13,77,2]],
- [[0,76,4],[6,79,2],[9,84,5]],
- [[0,74,2],[3,77,2],[6,81,3],[10,84,2],[13,86,2]],
- [[0,89,4],[6,86,2],[9,82,2],[12,81,3]],
- [[0,84,4],[5,83,1],[7,79,2],[10,76,2],[13,79,2]],
- [[0,81,5],[6,76,2],[9,73,2],[12,76,2],[15,73,.75]]
- ]]
+// Pressure rises over the last fifth of pedal travel. No extra melody.
+function driveBeat(w,j,k,t,d,p,out,wide,root){
+ const phase=j%4
+ const bass=freq(root)
+ const kick=w?phase===0:j===0||j===10||((k%2===1)&&j===7)||((k%4===2)&&j===14)
+ const back=j===4||j===12
+ if(kick){
+  if(w)hit(out,t,116,.164,.21*p,'triangle',.0015,66,.066)
+  // Short beater, pitched body and a centred tail with headroom for the bass.
+  hit(out,t,172,.205,.76*p,'sine',.0015,51,.075)
+  hit(out,t,302,.097,.245*p,'triangle',.001,103,.019)
+  hit(out,t,3100,.042,.165*p,'noise',.001)
+ }
+ if(back){
+  const a=(w?.72:1)*p
+  hit(out,t,224,.165,.42*a,'triangle',.0015,171,.029)
+  hit(out,t+.003,980,.225,.36*a,'noise',.001,.0,.033)
+  hit(out,t+.016,3400,.125,.21*a,'noise',.002)
+ }
+ if(!w&&[3,6,9,15].includes(j)){
+  hit(out,t,1560,.108,(j===6?.165:.102)*p,'noise',.002,0,.014)
+ }
+ // Offbeat hats and alternating metal ticks; leave the kick transient alone.
+ if(phase===2)hit(wide[(j>>2)%2],t,5800,w?.26:.19,.141*p,'noise',.002,0,.026)
+ if(j%2)hit(wide[(j>>1)%2],t,7300,.062,(phase===1?.087:.124)*p,'noise',.001,0,.009)
+ if(!j&&k%4===0)hit(out,t,4700,.72,.139*p,'noise',.004)
+ // The bass locks to the kick gaps. Keep the harmonics audible on small speakers.
+ const strength=[0,.64,1,.82][phase]
+ if(!w){
+  // Broken, detuned bass answers the snare in two- and three-step bursts.
+  const span=(k%2?{1:2.55,5:1.55,8:1.65,11:.72,13:2.35}:{1:2.65,5:3.45,9:.75,11:.67,13:k%4===2?.8:2.55})[j]
+  if(span){
+   const h=d*span
+   hit(out,t,bass,h+.05,.31*p,'sine',.008,0,h)
+   hit(out,t,bass*2,h+.064,.152*p,'sawtooth',.008,0,h)
+   hit(out,t,bass*2.055,h+.068,.112*p,'sawtooth',.012,0,h)
+   hit(out,t,bass*3,h+.028,.114*p,'triangle',.006,0,h*.6)
+  }
+ }else if(strength){
+  const a=strength*p, f=bass*(w&&phase===3?2:1)
+  const sustain=d*.52
+  hit(out,t,bass,d*1.08,.34*a,'sine',.005,0,sustain)
+  hit(out,t,f,d*1.04,.245*a,'triangle',.004,0,sustain)
+  hit(out,t,f*2,d*.98,.125*a,'sawtooth',.004,0,d*.37)
+
+ }
+ if(k%4===3&&j>=14){
+  hit(out,t+d*.5,1850,.082,(j===15?.185:.102)*p,'noise',.001,0,.012)
+ }
+}
 function play(w,s,t,d){
  let j=s%16,k=(s>>4)%8,root=[38,34,41,36,38,34,36,33][k],third=k===0||k===4?3:4
  let notes=[root+12,root+19,root+24+third,root+31,root+(w?36:38)]
  if((w?mix:1-mix)===0 && j!==0)return;let ch=voices[w],out=bus[w],lo=smooth(v,.04,.27),mid=smooth(v,.25,.6),fast=smooth(v,.52,.86),top=smooth(v,.72,.98)
- const lift=smooth(v,.80,.995)
- const tone=(m,len,vol,shape,attack,offset=0)=>hit(ch,t+offset,freq(m),len,vol,shape,attack)
+ const lift=smooth(v,.80,.995), bed=1-.91*lift
+ const tone=(m,len,vol,shape,attack,offset=0)=>hit(ch,t+offset,freq(m),len,vol*bed,shape,attack)
  if(!j)notes.forEach((m,i)=>{tone(m,d*30,.092-.033*fast,w?'triangle':'sine',.35);tone(m+.09,d*29,.043,'sine',.46)})
  if(j===0||j===6||j===12){let m=notes[[3,2,4,2,3,4,2,1][(k+(j>>1))%8]];tone(m,2.5,.119-.05*fast,'sine',.009);tone(m+12,.56,.028,'sine',.005)}
  if((w?mix:1-mix)===0)return; if(!j||j===10){tone(root,1.5,.205*(1-mid)*lo,'triangle');tone(root+12,1.4,.09*(1-mid)*lo,'sine')}
- if(lift>0){
- const wide=typeof wings==='undefined'?[ch,ch]:wings[w]
- const hook=hooks[w][k].find(n=>n[0]===j)
- if(hook){
-  const [,m,n]=hook,h=n*d
-  hit(ch,t,freq(m),h+.19,lift*(w?.096:.097),w?'sawtooth':'triangle',.012,0,h)
-  for(let side=0;side<2;side++){
-   const pitch=m+(side?1:-1)*(w?.105:.068)
-   hit(wide[side],t+.009*side,freq(pitch),h+.28,lift*(w?.057:.061),w?'sawtooth':'sine',.024,0,h)
-  }
-  if(w)hit(ch,t,freq(m-12),h+.09,.049*lift,'square',.008,0,h)
- }
- if(!j&&k%4===0)hit(out,t,5200,.94,.132*lift,'noise',.012)
- if(j%4===2){
-  hit(wide[(j>>2)%2],t,6800,w?.32:.44,lift*.096,'noise',.004)
-  if(!w)tone(root+12,d*3,.078*lift,'triangle')
- }
- if(w&&[2,6,10,14].includes(j)){
-  for(let m of [root+24,root+24+third,root+31])tone(m,d*3,.045*lift,'sawtooth',.015)
- }else if(!w){
-  if(j===8&&k%2===0)hit(out,t,131,.24,.32*lift,'sine',.002,52)
-  if(j===4||j===12)hit(out,t+.009,2600,.31,.14*lift,'noise',.002)
-  if(j===1||j===5||j===9||j===13){
-   const m=[root+24,root+31,root+36,root+24+third][j>>2]
-   hit(wide[(j>>2)%2],t,freq(m),d*6,.088*lift,'triangle',.032)
-  }
- }
- }
+ if(lift>0)driveBeat(w,j,k,t,d,lift,out,typeof wings==='undefined'?[ch,ch]:wings[w],root)
  if(w){
  if(j%4===2||j%4===3||j%4===1){let m=root+(j%4===1?12:0);tone(m,d*2,.20*mid,'triangle');tone(m,d*1.7,.081*fast,'sawtooth')}
  if(j%2===0)tone(notes[[0,1,2,3,4,3,2,1][j/2]]+12,d*4,.083*mid*(1-.65*lift),'square')
@@ -155,16 +161,16 @@ function play(w,s,t,d){
  if([2,7,11,14].includes(j))notes.slice(1,4).forEach(m=>tone(m,d*4,.081*mid,'triangle',.008,.017))
  if([0,5,7,10,13].includes(j))tone(notes[[3,2,1,3,2][(j+k)%5]]+12,.68,.096*fast*(1-.85*lift),'triangle')
  }
- let kick=(a)=>{hit(out,t,154,.34,a*(.59+.093*lift),'sine',.002,48);hit(out,t,2300,.032,a*.09,'noise')}
- let snare=(a)=>{hit(out,t,211,.19,a*.24,'triangle',.002,169);hit(out,t,1250,.27,a*.23,'noise',.002);hit(out,t+.013,3700,.15,a*.11,'noise')}
+ let kick=(a)=>{a*=1-lift;hit(out,t,154,.34,a*.59,'sine',.002,48);hit(out,t,2300,.032,a*.09,'noise')}
+ let snare=(a)=>{a*=1-lift;hit(out,t,211,.19,a*.24,'triangle',.002,169);hit(out,t,1250,.27,a*.23,'noise',.002);hit(out,t+.013,3700,.15,a*.11,'noise')}
  if(!j)kick(lo)
  if(j===8)snare(lo*(1-mid))
  if(j===11||j===6)kick(.73*lo*(1-mid))
- if(w){if(j&&j%4===0)kick(mid);if(j%4===2)hit(out,t,7200,.24,.12*mid,'noise')}
+ if(w){if(j&&j%4===0)kick(mid);if(j%4===2)hit(out,t,7200,.24,.12*mid*(1-lift),'noise')}
  else{if(j===10||j===((k%2)?7:6))kick(mid);if([3,9,15].includes(j))snare(.32*fast);if(j===13&&k%2)kick(.65*fast)}
  if(j===4||j===12)snare(mid)
  let hat=j%4===2?.095*lo:j%2===0?.053*mid:.052*fast
- hit(out,t+(j%2?.025*(1-fast):0),6400,j%4===2?.133:.065,hat,'noise',.002)
+ hit(out,t+(j%2?.025*(1-fast):0),6400,j%4===2?.133:.065,hat*(1-.8*lift),'noise',.002)
  if(k%4===3&&j>12)snare((j-12)*.17*top)
 }
 let stamp=performance.now()
@@ -179,7 +185,7 @@ function schedule(){
  let now=ctx.currentTime;if(next<now)next=now+.018
  for(let w=0;w<2;w++){let a=w?mix:1-mix
  for(let g of [voices[w],bus[w]])g.gain.setTargetAtTime(a,now,.048)
- filter[w].frequency.setTargetAtTime(980+7200*v*v+2900*smooth(v,.80,.995)+(held[1].size?600:0),now,.1)}
+ filter[w].frequency.setTargetAtTime(980+7200*v*v+(-5100)*smooth(v,.80,.995)+(held[1].size?600:0),now,.1)}
  while(next<now+.135){let d=15/(174-18*mix);play(0,step,next,d);play(1,step,next,d);next+=d;step++}
 }
 </script>
