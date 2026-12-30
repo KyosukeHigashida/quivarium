@@ -129,4 +129,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 天翔ける轍 · Sound Drive（2026-12-30）
 
-[音楽試作 v1](production/ideas/skyward-drive/prototype/) の dist/index.html を開き、アクセル・ブレーキを長押しする。離すと定速。A は星空と Liquid DnB、B は山脈と Eurobeat。音源は Web Audio でリアルタイム合成。試作ディレクトリで node test.mjs。320 / 375px 表示と 375px での加減速を確認。実機での聴感は未確認。基点 3d93c67、実装 42b5b9a。既存の展示には未統合。
+[音楽試作 v2](production/ideas/skyward-drive/prototype/) の dist/index.html を開き、アクセル・ブレーキを長押しする。離すと定速。A は星空と Liquid DnB、B は山脈と Eurobeat。音源は Web Audio でリアルタイム合成。試作ディレクトリで node test.mjs。320 / 375px 表示と 375px での加減速を確認。実機での聴感は未確認。基点 3d93c67、初版 42b5b9a。v2 は 192 km/h 超で旋律とステレオの広がりが増す。375px で加速、切替、減速を検証。既存の展示には未統合。
