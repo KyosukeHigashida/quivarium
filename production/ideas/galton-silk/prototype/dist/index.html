@@ -13,32 +13,33 @@
 <main>
 <div id="stage">
 <canvas id="board" tabindex="0" aria-label="釘の盤"></canvas>
+<span id="caption"></span>
 <button id="motion" aria-label="アニメーションを止める"></button>
 </div>
 <div id="intro"><div id="eyebrow"></div><h1></h1><p id="lead"></p></div>
 <div id="panel">
 <section>
-<div id="prediction"><p id="guide">空の箱をなぞって、山を予想しよう。</p>
-<div class="actions"><button id="drop" class="primary">球を落とす</button><button id="clear">描き直す</button></div></div>
+<div id="prediction"><p id="guide">下の箱をなぞると、予想も描けます。</p>
+<div class="actions"><button id="drop" class="primary">球を落とす</button><button id="clear" hidden>描き直す</button></div></div>
 <div id="experiment" hidden>
 <div class="meter"><output id="total">0 粒</output>
 <span id="guessKey" hidden>予想</span>
 <button id="previous" hidden>前回</button>
 <button id="overlay">理論値</button></div>
 <div class="scrub"><input id="time" aria-label="同じ実験を巻き戻す・進める" type="range" min="0" value="0" step="1">
-<div class="ticks" aria-hidden="true"><span>1</span><span>10</span><span>100</span><span>1,000</span><span>10,000</span></div></div>
-<div class="actions"><button class="primary" id="more">一時停止</button><button id="repeat">もう一度</button></div>
-<button id="reset">予想に戻る</button>
+<div class="ticks"><button data-n="1" aria-label="1粒で止める">1</button><button data-n="10" aria-label="10粒で止める">10</button><button data-n="20" aria-label="20粒で止める">20</button><button data-n="100" aria-label="100粒で止める">100</button><button data-n="1000" aria-label="1000粒で止める">1,000</button><button data-n="10000" aria-label="10000粒で止める">10,000</button></div></div>
+<div class="actions"><button class="primary" id="more">一時停止</button><button id="repeat">新しく落とす</button></div>
+
 </div>
 </section>
 <section hidden>
-<div id="coinbar"><div id="coins"></div><div id="key"><span>裏 ＝ 左</span><span>表 ＝ 右</span></div></div>
-<div class="actions"><button class="primary" id="toss">投げ直す</button><button id="pascal">道を数える</button></div>
+<div id="coinbar"><div id="coins"></div><div id="key"><span>裏 ＝ 左</span><span>ドラッグで交換</span><span>表 ＝ 右</span></div></div>
+<div class="actions"><button class="primary" id="pascal">道を数える</button><button id="toss">投げ直す</button></div>
 </section>
 <section hidden>
 <label for="depth"><span>釘の段数</span><output id="n"></output></label>
 <input type="range" id="depth" value="0" min="0" max="8" step="1">
-<div class="actions"><button id="grow" class="primary">段を増やす</button><button id="line">正規分布</button></div>
+<p id="depthNote"></p><div class="actions"><button id="grow" class="primary">段を増やす</button><button id="line">正規分布</button></div>
 </section>
 <section hidden>
 <div class="vars">
@@ -47,7 +48,7 @@
 </div>
 <div class="actions"><button id="machine" class="primary">釘を戻す</button><button id="unit">元の形</button></div>
 </section>
-<button id="next" hidden></button>
+<div class="links"><button id="reset" hidden>予想に戻る</button><button id="next" hidden></button></div>
 </div>
 </main>
 <footer><span>QUIVARIUM</span><span>PROBABILITY &nbsp; / &nbsp; GALTON BOARD</span></footer>
@@ -60,11 +61,11 @@
 <p>最初の盤は32段。釘に当たるたび、それまでの道に関係なく左右を半々に選ぶ。公平なコインを32回投げて、表の回数で箱を決めるのと同じだ。釘の反発や球同士の衝突は省いた。下の目盛りは右に跳ねた回数を表す。</p>
 <p>「球を落とす」前に光る一粒は道の例。箱に触れたときだけ、その箱に着く道を選んで見せる。実験を始めると、結果は一粒ずつ新しく決まる。最初はゆっくり、次第に速く、1万粒まで。前半ほど時間をかけた目盛りなので、10粒の頃にも戻れる。</p>
 <p>一つの箱に何粒も入ったり、隣が空のままだったり。球が増えても凹凸は残る。それでも一つの箱に入った球の割合は、だんだんその箱に着く確率に近づく。これが大数の法則だ。</p>
-<p>箱の高さは入った粒数に比例し、山が収まるように全体の縮尺が変わる。薄い緑は実測。白い点線は確率から求めた平均の粒数。金の予想線は、描いた高さの比を保って今の合計粒数に換算する。描かなかった列はゼロ、上端の三角は表示範囲を超えた予想だ。</p>
-<p>「もう一度」で新しい実験が始まる。紫の破線は前回、同じ粒数まで落ちたときの山。前回見たところまで重なる。「同じ順で再生」とつまみの操作では、この回の道をそのままたどる。</p>
+<p>箱の高さは入った粒数に比例し、山が収まるように全体の縮尺が変わる。この実験の薄い緑は実測。白い点線は確率から求めた平均の粒数。金の予想線は、描いた高さの比を保って今の合計粒数に換算する。描かなかった列はゼロ、上端の三角は表示範囲を超えた予想だ。</p>
+<p>「新しく落とす」で新しい実験が始まる。紫の破線は前回、同じ粒数まで落ちたときの山。前回見たところまで重なる。「同じ順で再生」とつまみの操作では、この回の道をそのままたどる。</p>
 <h3>釘を増やすと、何に近づく？</h3>
-<p>「段を増やす」では球の偶然のばらつきを取り除き、道を数えて求めた理論値を使う。段数を4倍にするたび、一回の左右の移動を半分にする。山の中心と広がりをそろえて比べると、箱の幅は細くなり、なめらかな正規分布の形に近づく。</p>
-<p>段数が多いときは釘を間引いて描く。棒の計算には全段を使っている。</p><p>「山を動かす」では中心を動かして平均を、両側の印を動かして標準偏差を変える。裾を広げると山が低くなるのは、曲線の下の面積がいつも1だから。「釘を戻す」では同じ平均と標準偏差をもつ64段の盤を重ねる。画面の外にも裾は続く。</p>
+<p>「段を増やす」では真ん中を0にそろえ、球の偶然のばらつきを取り除き、道を数えて求めた理論値を使う。横軸は中心からの距離を標準偏差を単位にして表したもの。例えば、−1は真ん中より左に標準偏差一つ分。段数を4倍にするたび、一回の左右の移動を半分にする。山の中心と広がりをそろえて比べると、箱の幅は細くなり、なめらかな正規分布の形に近づく。</p>
+<p>段数が多いときは釘を間引いて描く。棒の計算には全段を使っている。</p><p>「山を動かす」では中心を動かして平均を、両側の印を動かして標準偏差を変える。裾を広げると山が低くなるのは、曲線の下の面積がいつも1だから。中心から片方の肩までの幅が標準偏差。最初に重ねた釘は同じ平均と標準偏差をもつ64段の盤のもの。画面の外にも裾は続く。</p>
 <details><summary>数学的な背景</summary>
 <p>右に進んだ回数を X とする。独立な n 回の公平なコイントスで、表が k 回出る確率は二項分布に従う。</p>
 <div class="eq">P(X = k) = C(n, k) / 2ⁿ</div>

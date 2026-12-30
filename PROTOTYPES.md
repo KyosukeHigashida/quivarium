@@ -76,7 +76,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 偶然のかたち（2026-12-26）
 
-[釘とコイン v2.1](production/ideas/galton-silk/prototype/dist/index.html)。上記のサーバーで `/galton-silk/prototype/dist/` を開く。32段33箱、1万粒の実験・同じ経路の巻き戻し・前回の同じ粒数との比較。10枚のコインと正規分布の実験も収録。密集時の表示を調整。試験は prototype で node model.test.cjs。ブラウザ検査は同梱 README.md を参照。
+[釘とコイン v3](production/ideas/galton-silk/prototype/dist/index.html)。上記のサーバーで `/galton-silk/prototype/dist/` を開く。32段33箱、1万粒の実験・同じ経路の巻き戻し・前回の同じ粒数との比較。10枚のコインと正規分布の実験も収録。全4画面の描画統一、20粒と1万粒の比較、道の数と初見レビューを更新。試験方法は prototype/README.md。
 
 ## まっすぐの行方（曲面宇宙・全9宇宙、2026-12-27）
 

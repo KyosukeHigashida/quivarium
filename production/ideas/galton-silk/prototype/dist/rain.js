@@ -4,7 +4,7 @@ let forecast=Array(BINS).fill(0),ratios=null,selected=null,probe=null
 let sample=path32(),demoTime=1.4,retinaLayer=null
 const lilac='#e0beff',endTime=timeAt(LIMIT)
 const field=()=>{
- const floor=H-27,entry=H*.086,lip=H*.525
+ const floor=base,entry=topY,lip=gate
  const pitch=(W-8)/BINS,step=(lip-entry)/ROWS,r=Math.min(pitch*.325,step*.69)
  return {floor,entry,lip,pitch,step,r,depth:floor-lip-3,x:k=>mid+(k-16)*pitch}
 }
@@ -16,41 +16,22 @@ function baseLayer(f){
   const g=c.getContext('2d')
   g.scale(D,D)
   const {floor,entry,lip,pitch,step,r,x}=f
-  const shade=g.createLinearGradient(0,lip,0,floor)
-  shade.addColorStop(0,'#132e2e00');shade.addColorStop(1,'#02141380')
-  g.fillStyle=shade;g.fillRect(4,lip,W-8,floor-lip)
-  for(let k=0;k<=BINS;k++){
-   const u=x(k-.5)
-   g.strokeStyle='#c0eae230';g.beginPath();g.moveTo(u,lip);g.lineTo(u,floor);g.stroke()
-   g.fillStyle='#dfc58e94';g.beginPath();g.arc(u,lip,Math.min(pitch*.085,1.5),0,7);g.fill()
-  }
-  g.strokeStyle='#d5cba88f';g.beginPath();g.moveTo(4,floor);g.lineTo(W-4,floor);g.stroke()
+  rails(g,x(0),pitch,BINS,lip,floor)
+  mouth(g,mid,entry,r)
   const R=Math.max(1.02,Math.min(step*.244,pitch*.144))
   for(let i=0;i<ROWS;i++)for(let j=0;j<=i;j++){
    const u=mid+(j-i*.5)*pitch,v=entry+i*step
    g.drawImage(brass,u-R,v-R,R*2,R*2)
   }
-  for(let s of [-1,1]){
-   const u=mid+s*r*1.35
-   g.strokeStyle='#e8bf79';g.lineWidth=1.5;g.beginPath()
-   g.moveTo(mid+s*pitch*1.55,3)
-   g.quadraticCurveTo(u,entry*.18,u,entry*.55)
-   g.stroke()
-  }
-  const fill=g.createLinearGradient(0,lip,0,floor)
-  fill.addColorStop(0,'#c3f7e6');fill.addColorStop(.55,'#75cdbd');fill.addColorStop(1,'#3c9c99')
+  const fill=jade(lip)
   const bead=document.createElement('canvas')
   bead.width=bead.height=10
   bead.getContext('2d').drawImage(pearl,0,0,10,10)
   retinaLayer={key,c,fill,bead}
  }
- ctx.drawImage(retinaLayer.c,0,0,W,H)
+ ctx.drawImage(retinaLayer.c,0,0,W,H);sill()
 }
 function fraction(k){return ratios?ratios[k]:0}
-function marked(y,k,f){
- const u=f.x(k)
- line(u-f.pitch*.36,y,u+f.pitch*.36,y,white,1.2)
-}
 function profile(f,height,colour,dashes=[],thick=1.55){
  ctx.beginPath()
  for(let k=0;k<BINS;k++){
@@ -62,7 +43,7 @@ function profile(f,height,colour,dashes=[],thick=1.55){
 function slotLabel(f,k){
  let x=f.x(k)
  if(k===null){
-  for(let j=0;j<BINS;j+=4)label(j,f.x(j),f.floor+15,dim,13,'center','Georgia')
+  for(let j=0;j<BINS;j+=4)label(j===0?'右 0':j===32?'32 回':j,clamp(f.x(j),14,W-18),f.floor+15,dim,13,'center','Georgia,serif')
   return
  }
  const info=trial?'右 '+k+' 回   ·   '+trial.counts[k].toLocaleString('en-US')+' 粒':'左 '+(ROWS-k)+' 回   ·   右 '+k+' 回'
@@ -123,8 +104,8 @@ function beforeTrial(f){
  if(forecast.some(Boolean))profile(f,k=>forecast[k]*f.depth,gold,[],2)
  else{
   const y=(f.lip+f.floor)*.5
-  ctx.setLineDash([2,5]);line(5,y,mid-65,y,'#bedfd955');line(mid+65,y,W-5,y,'#bedfd955');ctx.setLineDash([])
-  label('ここに山を描く',mid,y,'#c4dad1',14)
+  ctx.setLineDash([2,5]);line(5,y,mid-85,y,'#bedfd955');line(mid+85,y,W-5,y,'#bedfd955');ctx.setLineDash([])
+  label('なぞって予想を描けます',mid,y,'#c4dad1',13)
  }
  slotLabel(f,k)
 }
@@ -133,21 +114,20 @@ function inTrial(f){
  const previous=compare&&prior&&prior.seen>=n&&n>0
  if(previous)prior.setCount(n)
  // One vertical scale throughout the board, also for the two optional curves.
- const cap=Math.max(7,n*.172,...counts,prior&&prior.seen>=n?Math.max(...prior.counts):0)
+ const cap=Math.max(7,n*.172,...counts,previous?Math.max(...prior.counts):0)
  const pitchY=f.depth/cap,w=f.pitch*.84
  const discrete=clamp((pitchY-2.5)/3,0,1)
  for(let k=0;k<BINS;k++){
   const count=counts[k]
   if(!count)continue
-  const x=f.x(k),y=f.floor-count*pitchY
-  ctx.globalAlpha=1-discrete*.57;ctx.fillStyle=retinaLayer.fill
-  ctx.fillRect(x-w/2,y,w,f.floor-y)
+  const x=f.x(k)
+  column(x,f.pitch,count*pitchY,retinaLayer.fill,1-discrete*.7)
   if(discrete>0){
    ctx.globalAlpha=discrete
    const r=Math.min(w*.49,pitchY*.44)
    for(let i=0;i<count;i++)gem(x,f.floor-(i+.5)*pitchY,r)
   }
-  ctx.globalAlpha=1;marked(y,k,f)
+  ctx.globalAlpha=1
  }
  if(previous)profile(f,k=>prior.counts[k]*pitchY,lilac,[5,3],1.7)
  if(theory)profile(f,k=>law32[k]*n*pitchY,white,[1,4],2.15)
@@ -188,10 +168,11 @@ function trialUI(){
  $('#experiment').hidden=!running
  $('#motion').hidden=running
  $('#next').hidden=!finished
- $('#eyebrow').textContent=running?'The shape of chance':'A little prediction'
+ $('#eyebrow').textContent=mottos[0]
+ $('#reset').hidden=!running
+ $('#caption').textContent=running?'実際の粒数':selected===null?'道の例':'選んだ箱への道'
  $('h1').innerHTML=running?'一粒ずつ、<br>どんな山になる？':'どんな山が<br>できるだろう？'
  if(running){
-  $('#lead').textContent='初めの数粒は、どこに集まった？　つまみを戻して、山の育ち方を見比べよう。'
   $('#more').textContent=finished?'同じ順で再生':stopped?'再開':'一時停止'
   $('#overlay').setAttribute('aria-pressed',theory)
   $('#previous').hidden=!prior
@@ -199,8 +180,11 @@ function trialUI(){
   $('#guessKey').hidden=!ratios
   metrics()
  }else{
-  const k=selected
-  $('#lead').textContent=k===null?'釘に当たるたび、左か右へ。端の箱と真ん中の箱をタップして、そこまでの道を比べよう。':
+  const k=selected,painted=forecast.some(Boolean)
+  $('#clear').hidden=!painted&&k===null
+  $('#guide').hidden=!painted
+  $('#guide').textContent=painted?'金の予想線は、合計粒数に合わせて伸び縮み。':'空の箱をなぞると、予想も描けます。'
+  $('#lead').textContent=k===null?'釘に当たるたび、左か右かは半々。次の一粒はどこに落ちる？　まずは球を落としてみよう。':
    k===0||k===ROWS?'端に着く道は一本だけ。32回とも同じ向きに跳ねる。真ん中の箱はどうだろう？':
    k===16?'右へ16回、左へ16回。順番が違っても、真ん中に着く。では、その間の箱は？':
    '右へ'+k+'回、左へ'+(ROWS-k)+'回。この箱に着く道の一例です。順番を変えても、着く箱は同じ。'
@@ -208,11 +192,37 @@ function trialUI(){
  }
  dirty=true
 }
+// Spread the early marks apart so each stop has a separate tap target.
+const ten=timeAt(10),twenty=timeAt(20),tick10=endTime*.22
+const warp=(t,a,b)=>t<=a?t*b/a:t<twenty?b+(t-a)*(twenty-b)/(twenty-a):t
+const sliderTime=t=>warp(t,ten,tick10)
+const ticks=Array.from(document.querySelectorAll('.ticks button'))
+function observation(n){
+ const joined=compare&&prior&&prior.seen>=n
+ if(n<4)return '釘を通るたび、左右は半々。次の一粒も同じ箱に入るかな？　数字を押すとその粒数で止まる。'
+ if(joined&&n===LIMIT){
+  prior.setCount(n)
+  const peak=a=>a.indexOf(Math.max(...a))
+  return '前回の頂上は右'+peak(prior.counts)+'回、今回は右'+peak(trial.counts)+'回の箱。20粒に戻すと、二つの山はどれくらい違う？'
+ }
+ if(joined)return n<100?'紫の破線は前回の同じ粒数。どの箱がいちばん違う？':'紫の破線は前回の同じ粒数。20粒と1万粒を押して、二つの山の違いを見比べよう。'
+ if(n===20&&stopped)return '20粒で、球の入った箱は'+trial.counts.filter(Boolean).length+'個。次は「10,000」を押すと、この続きが見える。'
+ if(n<40)return '同じ箱に続けて入った？　空いた箱はある？　20粒で止めるには下の「20」を押そう。'
+ if(n<1000)return '山のいちばん高いところはどの箱？　箱を押すと粒数が分かる。「理論値」で計算した山も重なる。'
+ if(n===LIMIT){
+ const first20=trial.paths.slice(1,21).filter(p=>p[ROWS]===16).length
+ return '真ん中の割合は最初の20粒で'+(first20*5)+'％、今は'+(trial.counts[16]/100).toFixed(1)+'％。「新しく落とす」で別の山と比べよう。'
+ }
+ return '一粒ずつの行き先はまだ読めない。最初の20粒の山と、今の山はどこが違う？'
+}
 function metrics(){
  const n=trial.n
  const count=n.toLocaleString('en-US')+' 粒'
- $('#total').textContent=count
- $('#time').value=Math.ceil(trial.time*1000000)
+ const lead=observation(n)
+ if($('#lead').textContent!==lead)$('#lead').textContent=lead
+ for(const b of ticks)b.classList.toggle('here',+b.dataset.n===n)
+ $('#total').textContent=n?count:'落下中'
+ $('#time').value=Math.ceil(sliderTime(trial.time)*1000000)
  $('#time').setAttribute('aria-valuetext',count)
  $('#previous').disabled=!!prior&&n>prior.seen
  $('#previous').textContent=prior&&n>prior.seen?'前回分終了':'前回'
@@ -241,7 +251,7 @@ function seekTrial(t,stop=true){
  stopped=stop||trial.n===LIMIT
  if(wasStopped!==stopped||(n===LIMIT)!==(trial.n===LIMIT))trialUI()
  else if(n!==trial.n)metrics()
- else $('#time').value=Math.ceil(trial.time*1000000)
+ else $('#time').value=Math.ceil(sliderTime(trial.time)*1000000)
  dirty=true
 }
 function advance(dt){
@@ -277,6 +287,7 @@ function interact(e,x,y,first){
 }
 function endField(e){
  if(e.type==='pointerup'&&!trial&&pointer.sketch&&!pointer.paint)showPath(pointer.k)
+ if(!trial)trialUI()
  draw()
 }
 function trialKey(x,y){
@@ -285,14 +296,19 @@ function trialKey(x,y){
   if(y)seekTrial(timeAt(clamp(trial.n+y,0,LIMIT)))
  }else{
   if(x||selected===null)showPath(clamp((selected??16)+x,0,ROWS))
-  if(y)forecast[selected]=clamp(forecast[selected]+.05*y,0,1)
+  if(y){forecast[selected]=clamp(forecast[selected]+.05*y,0,1);trialUI()}
  }
  draw()
 }
 function bindTrial(){
+ for(const b of ticks){
+  const n=+b.dataset.n
+  b.style.left=(sliderTime(timeAt(n))/endTime*100)+'%'
+  b.onclick=()=>{seekTrial(timeAt(n));draw()}
+ }
  $('#time').max=Math.ceil(endTime*1000000)
  $('#time').oninput=e=>{
-  seekTrial(+e.target.value/1000000);draw()
+  seekTrial(warp(+e.target.value/1000000,tick10,ten));draw()
  }
  $('#time').onkeydown=e=>{
   if(!e.key.startsWith('Arrow'))return
