@@ -61,6 +61,7 @@ Claude・Codex 共通の保存先は [`work/quivarium-prototypes`](https://githu
 
 | 対象 | 元ブランチ | 反映先 |
 | --- | --- | --- |
+| 天翔ける轍（`soaring-tracks`）走行音楽 · Codex 2026-12-30 JST · 双曲山脈 B／ほか A。Sound Drive v5 の音楽のみ本体に統合 | [`codex/soaring-tracks-sound-drive`](https://github.com/KyosukeHigashida/quivarium/tree/codex/soaring-tracks-sound-drive/works/soaring-tracks) · `fcd800f` | [#247](https://github.com/KyosukeHigashida/quivarium/pull/247) · [`cb1dba9`](https://github.com/KyosukeHigashida/quivarium/commit/cb1dba9acf94acd26b64bdd55f52475e0a9b5dad) |
 | 証明の工房（`logic-proof-studio`）の課題別保存 · [比較版 v1.0](https://github.com/KyosukeHigashida/quivarium/tree/84522671c0bbfd5830ed0a4a55ad902dc8fcc7eb/production/ideas/logic-proof-studio/prototype/) は `work/quivarium-prototypes` のみ | `codex/logic-proof-studio-drafts` | [#237](https://github.com/KyosukeHigashida/quivarium/pull/237) · [`dd03351`](https://github.com/KyosukeHigashida/quivarium/commit/dd0335113c0327039f1d2da4b70407a285181a3d) |
 | ひだの上を、まっすぐに（`pleated-geodesics`） | `claude/project-thread-7bprp9` | [#229](https://github.com/KyosukeHigashida/quivarium/pull/229) · [`c12efb7`](https://github.com/KyosukeHigashida/quivarium/commit/c12efb7f45ef95f3050e96ccbd3c84e3b37f7084) |
 | 改名と制作・検証環境の更新 | `chore/quivarium-rename` | [#228](https://github.com/KyosukeHigashida/quivarium/pull/228) · [`dabfe00`](https://github.com/KyosukeHigashida/quivarium/commit/dabfe0011103509e6515bbfe58db370446306493) |
