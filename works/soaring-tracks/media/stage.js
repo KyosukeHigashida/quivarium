@@ -969,7 +969,8 @@ function compareArt(s){
 }
 // Length unit 100 m. The two measurements are symmetric offsets of the moving frame.
 const land=$('land'),ctx=land.getContext('2d'),w=WIDTH;
-let ch=0,s={},play=!reduce,speeds=[32,32],locked=false,dirty=true,angleView=0;
+const START_SPEED=9;
+let ch=0,s={},play=!reduce,speeds=[START_SPEED,START_SPEED],locked=false,dirty=true,angleView=0;
 const originalLat=Math.atan(4/(64*Math.tan(w)));
 function origin(k){
  if(k===0)return {x:0,y:0,h:ch===0?.39:0};
@@ -1229,7 +1230,7 @@ const tickColor=[A,B];
 // 運転の状態。v は車の中心の速さ (m/s)、x はハンドルの切れ角で -1(左) から 1(右)。
 // 左右の輪の速さ speeds は、いつもこの二つから gear() で決める。
 const TOP=60,FULL_TURN=120,BITE=.6,SOFT=1.6;
-const helm={v:32,gas:32/TOP,x:0,shown:0,auto:false,grab:null,key:0,gasKey:0};
+const helm={v:START_SPEED,gas:START_SPEED/TOP,x:0,shown:0,auto:false,grab:null,key:0,gasKey:0};
 const bendOf=x=>BITE*Math.sign(x)*Math.pow(abs(x),SOFT);
 const angleOf=c=>Math.sign(c)*Math.pow(abs(c)/BITE,1/SOFT);
 function gear(){

@@ -14,6 +14,7 @@ export default async function ({ page, work, assert, width, checkBackground }) {
 
   // Reduced motion starts at rest. The first word says what to do.
   assert(await el('hint').isVisible());
+  assert.equal(await el('pedal').getAttribute('aria-valuenow'), '9');
   const still = await trip();
   await page.waitForTimeout(200);
   assert.equal(await trip(), still);

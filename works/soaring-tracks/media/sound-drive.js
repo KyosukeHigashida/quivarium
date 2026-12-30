@@ -131,6 +131,13 @@ export function variation(world,g,s,v,emit){
  }
 }
 
+// Keep the entrance independent of mute, visibility and score changes.
+export function fadeIn(param,at){
+ param.setValueAtTime(0,at)
+ for(const [seconds,level] of [[.6,.055],[1.6,.24],[3.7,.83],[5,1]])
+  param.linearRampToValueAtTime(level,at+seconds)
+}
+
 export function install(read) {
  const Audio = window.AudioContext || window.webkitAudioContext
  if(!Audio)return
@@ -139,8 +146,9 @@ export function install(read) {
  button.id='driveMusic'
  button.type='button'
  button.style.cssText='margin-inline-start:auto;padding:0 7px;min-width:73px;white-space:nowrap;font:600 12px system-ui;border:1px solid #e4c28e66;border-radius:22px'
- let enabled=false, muted=false, seen=true, timer, stopTimer, last=0, audible=false
+ let enabled=false, muted=false, seen=false, timer, stopTimer, last=0, audible=false
  let v=0,mix=0,step=0,next=0,ctx,master,delay,noise
+ let intro,introduced=false
  const voices=[],bus=[],filter=[]
  function label(){
   const on=enabled&&!muted&&ctx?.state==='running'
@@ -169,7 +177,8 @@ function start(){
    return a<=.70?x:Math.sign(x)*(.70+.24*Math.tanh((a-.70)/.24))
  })
  comp.connect(ceiling);ceiling.connect(ctx.destination)
- master=gain(comp,0);delay=ctx.createDelay();delay.delayTime.value=.348;delay.connect(gain(master,.28));delay.connect(gain(delay,.31))
+ intro=gain(comp,0)
+ master=gain(intro,0);delay=ctx.createDelay();delay.delayTime.value=.348;delay.connect(gain(master,.28));delay.connect(gain(delay,.31))
  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
  let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1
  for(let w=0;w<2;w++){let f=ctx.createBiquadFilter();f.frequency.value=2000;f.Q.value=.35;f.connect(master);f.connect(gain(delay,.32));filter.push(f);bus.push(gain(master,w===world?1:0));voices.push(gain(f,w===world?1:0))}
@@ -179,7 +188,7 @@ function start(){
    const pan=ctx.createStereoPanner();pan.pan.value=p;pan.connect(bus[w]);return pan
  })
 
- ctx.onstatechange=label
+ ctx.onstatechange=()=>{label();beginPlayback()}
  next=ctx.currentTime+.035
 }
 function hit(dest,t,hz,len,amp,type='sine',attack=.006,end=0,hold=0){
@@ -380,26 +389,35 @@ function schedule(reserve=false){
  }
  arrange(state,now)
 }
+function beginPlayback(){
+ if(!audible||ctx.state!=='running'||timer)return
+ const now=ctx.currentTime
+ if(!introduced){
+  introduced=true
+  // Anchor the entrance to the first audible beat, not to page load.
+  next=now+.035
+  fadeIn(intro.gain,next)
+ }
+ master.gain.setTargetAtTime(.81,now,.07)
+ last=now
+ schedule();timer=setInterval(schedule,35)
+}
 function sync(){
- if(!ctx)return
+ if(!ctx||ctx.state==='closed')return
  const active=enabled&&!muted&&seen&&!document.hidden
- if(active===audible&&(!active||ctx.state==='running'))return
+ if(active===audible&&(!active||ctx.state==='running'&&timer))return
  clearTimeout(stopTimer)
  audible=active
  if(!active){
-  clearInterval(timer)
+  clearInterval(timer);timer=null
   master.gain.setTargetAtTime(0,ctx.currentTime,.024)
   stopTimer=setTimeout(()=>{if(!audible&&ctx.state==='running')ctx.suspend().catch(()=>{})},160)
- }else{
-  if(ctx.state!=='running')ctx.resume().then(label).catch(label)
-  master.gain.setTargetAtTime(.81,ctx.currentTime,.07)
-  clearInterval(timer);last=ctx.currentTime
-  schedule();timer=setInterval(schedule,35)
- }
+ }else if(ctx.state==='running')beginPlayback()
+ else ctx.resume().then(beginPlayback).catch(label)
  label()
 }
 function unlock(){
- if(muted)return
+ if(muted||document.hidden||!seen)return
  try{
   if(!ctx)start()
   enabled=true
@@ -413,26 +431,36 @@ button.onclick=()=>{
  if(enabled&&!muted&&ctx?.state==='running'){muted=true;sync()}
  else{muted=false;unlock()}
 }
-// Delegation survives rebuilding the instrument panel. No input is consumed.
 document.addEventListener('click',e=>{
  if(audible&&e.target.closest?.('#worldButton,[data-dest]'))schedule(true)
 },{capture:true,passive:true})
+// Some browsers suspend the context until a trusted gesture. A tap on
+// the exhibition page also counts, but never override a deliberate mute.
 function gesture(e){
- if(e.target.closest?.('#pedal')||(enabled&&ctx?.state!=='running'&&!e.target.closest?.('#driveMusic')))unlock()
+ if(e.target.closest?.('#driveMusic')||e.repeat||muted)return
+ if(!ctx||ctx.state!=='running')unlock()
 }
-for(const event of ['pointerdown','pointerup','touchend','click'])
- document.addEventListener(event,gesture,{capture:true,passive:true})
-document.getElementById('play').addEventListener('click',()=>{if(read().moving)unlock()})
-window.addEventListener('keydown',e=>{
- if(e.defaultPrevented&&!e.repeat&&!map.open&&
-    (['ArrowUp','ArrowDown','w','s','W','S'].includes(e.key)||(e.key===' '&&read().moving)))unlock()
+const sources=[document]
+try{if(window.parent!==window&&window.parent?.document)sources.push(window.parent.document)}catch{}
+const events=['pointerdown','pointerup','touchend','click','keydown']
+const listeners=new AbortController()
+for(const source of sources)for(const event of events)
+ source.addEventListener(event,gesture,{capture:true,passive:true,signal:listeners.signal})
+function visibility(){
+ if(!ctx)unlock()
+ else sync()
+}
+const observer=new IntersectionObserver(entries=>{
+ seen=entries.at(-1).intersectionRatio>0
+ visibility()
 })
-new IntersectionObserver(entries=>{seen=entries.at(-1).intersectionRatio>0;sync()}).observe(document.getElementById('screen'))
-document.addEventListener('visibilitychange',sync)
+observer.observe(document.getElementById('screen'))
+document.addEventListener('visibilitychange',visibility)
 window.addEventListener('pagehide',e=>{
- if(!ctx)return
  if(e.persisted){seen=false;sync();return}
- clearInterval(timer);clearTimeout(stopTimer);ctx.close().catch(()=>{})
+ listeners.abort();observer.disconnect()
+ clearInterval(timer);clearTimeout(stopTimer)
+ if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{})}
 })
-window.addEventListener('pageshow',e=>{if(e.persisted){seen=true;sync()}})
+window.addEventListener('pageshow',e=>{if(e.persisted){seen=true;visibility()}})
 }
