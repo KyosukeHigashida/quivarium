@@ -1,0 +1,67 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>点と線の双対性 ｜ Quivarium</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#252c34;font:14px system-ui,sans-serif}main{max-width:860px;margin:auto;padding:0 5vw 24px;text-align:center}header,nav,footer{display:flex;align-items:center;justify-content:space-between}header{height:66px;border-bottom:1px solid #cdcdc6}small{font:11px Georgia;letter-spacing:.22em}h1,h2{font:normal 21px 'Yu Mincho',serif;letter-spacing:.06em}h2{font-size:clamp(17px,3.6vw,24px);margin:15px 0 0}button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:44px;touch-action:manipulation}nav button{flex:1;color:#737671;border-bottom:2px solid transparent}nav button[aria-pressed=true]{border-color:#242b30;color:#242b30}svg{display:block;width:100%;height:clamp(260px,54svh,620px);touch-action:none;overflow:hidden}circle,line{vector-effect:non-scaling-stroke}p{font-size:13px;margin:6px 0;color:#58605e}footer{gap:12px;max-width:530px;margin:14px auto}footer button{border:1px solid #bbbdb7;border-radius:50%;width:44px;flex:none;font-size:17px}#play{background:#242e36;color:white;border:0}input{width:100%;min-width:40px;accent-color:#252e34;cursor:ew-resize;height:38px;margin:0}label{white-space:nowrap;font-size:12px}details{max-width:530px;border-top:1px solid #d4d3ca;margin:auto;text-align:left;line-height:1.85}summary{cursor:pointer;padding:12px 0}details p{margin-bottom:14px}strong{color:#9b6410}g{cursor:grab}g:active{cursor:grabbing}@media(max-height:700px){header{height:48px}svg{height:48svh}footer{margin:6px auto}}
+</style>
+<main><header><h1>点と線の双対性</h1><small>QUIVARIUM</small></header>
+<nav><button>① 一つの点</button><button>② 二つの点</button><button>③ 三つの点</button></nav>
+<h2 id="caption"></h2>
+<svg id="art" viewBox="-180 -180 360 360" aria-label="円と点と直線。色のついた位置をドラッグ"></svg>
+<p id="hint"></p>
+<footer><button id="play"></button><label for="time">点</label><input id="time" type="range" min="0" max="1000" value="0" aria-label="変化を巻き戻す、進める"><label for="time">直線</label><button id="reset" aria-label="最初に戻す">↺</button></footer>
+<details><summary>なぜ、そこに集まる？</summary>
+<p>円周の点には、そこで円に触れる直線を対応させます。二つの点を結ぶ直線には、二つの接線が交わる点を対応させます。</p>
+<p>③では、緑の点を弦の上で動かせます。緑の点に対応する直線は、いつも<strong>金色の交点</strong>を通ります。一直線上の点が、一点を通る直線に変わります。</p>
+<p>円の中心を原点、半径を 1 とすると、点 (a, b) に対応する極線は ax + by = 1。点 (x, y) と (a, b) を交換しても式は同じです。だから「点が線の上にある」と「対応する線が対応する点を通る」は同じ条件です。</p>
+<p>途中の伸び縮みは対応を追うための演出です。ここでは交点が画面内に収まる範囲で動かせます。</p></details></main>
+<script>
+const $=s=>document.querySelector(s),svg=$('svg'),slider=$('input'),play=$('#play'),tabs=[...document.querySelectorAll('nav button')]
+const colors=['#d6442b','#215ba6','#008470'],gold='#ae7419',R=103,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>(x=clamp(x),x*x*(3-2*x)),pt=a=>[Math.cos(a),Math.sin(a)],add=(p,q,k=1)=>p.map((x,i)=>x+k*q[i]),mul=(p,k)=>p.map(x=>x*k),turn=([x,y])=>[-y,x],mix=(p,q,k)=>add(mul(p,1-k),q,k)
+let stage,t,dir,run,hold,A,B,u,drag=null,points,anchors,prev=0,html
+function dot(p,r,c,extra=''){html+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+c+'" '+extra+'/>'}
+function line(p,q,c,w=2,opacity=1){html+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="'+c+'" stroke-width="'+w+'" opacity="'+opacity+'" stroke-linecap="round"/>'}
+function draw(){
+ let a=mul(pt(A),R),b=mul(pt(B),R),pole=mul(pt((A+B)/2),R/Math.cos((B-A)/2)),s=ease((t-.52)/.42)
+ points=[a,b,mix(a,b,u)].slice(0,stage+1);anchors=[]
+ html='<circle r="103" fill="none" stroke="#939890" stroke-width="1.2"/>'
+ let L=mix(a,pole,s),H=mix(b,pole,s)
+ if(stage&&s<1){let d=mul(turn(pt((A+B)/2)),550*(1-s)**3);line(add(L,d,-1),add(H,d),gold,1.4,.56);line(L,H,gold,3)}
+ points.forEach((p,i)=>{
+ let k=i===2?ease((t-.4)/.22):stage?ease((t-.04-i*(stage===2?.11:.17))/.29):ease((t-.1)/.77)
+ let base=i===2?mix(p,mul(p,R*R/(p[0]**2+p[1]**2)),ease((t-.26)/.18)):p
+ let v=mul(turn(p),(k*214+Math.pow(k,9)*350)/Math.hypot(...p)) 
+ if(k>0)line(add(base,v,-1),add(base,v),colors[i],2)
+ anchors.push(base)
+ })
+ if(stage&&s>0)dot(pole,6*ease((s-.76)/.24),gold,'stroke="#f8f6ef" stroke-width="1.4"')
+ anchors.forEach((p,i)=>{
+ let fade=stage?ease((t-.51)/.3):ease((t-.45)/.5)
+ html+='<g data-i="'+i+'" tabindex="'+(i===2&&t>.26&&t<.94?-1:0)+'" role="slider" aria-label="'+['朱の点','青の点','緑の点'][i]+'" aria-valuenow="'+Math.round(i===2?100*u:((i?B:A)*180/Math.PI+360)%360)+'" aria-valuemax="'+(i===2?100:360)+'">'
+ if(i===2&&t>.26&&t<.94){dot(p,7*(1-ease((t-.26)/.19))+3.8*ease((t-.8)/.14),colors[i]);html+='</g>';return}
+ dot(p,7-3.2*fade,colors[i],'stroke="#f8f6ef" stroke-width="'+(1-fade)*1.8+'"')
+ if(i!==2)dot(p,11,'none','stroke="'+colors[i]+'" stroke-width="1" opacity="'+(.36-.2*fade)+'"')
+ dot(p,22,'transparent');html+='</g>'
+ })
+ let f=document.activeElement?.dataset.i;svg.innerHTML=html;if(f!=null)svg.querySelectorAll('g')[f]?.focus({preventScroll:true})
+ slider.value=Math.round(t*1000)
+ $('#caption').textContent=stage===0?(t<.16?'一つの点から、何が生まれる？': '点が伸びて、円に触れる直線に'):stage===1?(t<.16?'二つの点を結ぶ線は、どこへ？':t<.54?'赤と青、それぞれの点が直線に':t<.93?'金色の線が縮んでいく':'二点を結ぶ線が、二直線の交点に'):(t<.25?'一本の線に、三つの点':t<.86?'緑の直線はどこを通る？':'三本とも、同じ一点を通る')
+ $('#hint').textContent=stage===0?'赤い点を円に沿って動かしてみよう':stage===1?'赤か青の接点を動かして、金色を追おう':t<=.26?'緑の点を金色の線の上で動かそう':t>=.94?'緑のつまみを動かして、交点に注目':'緑の直線と金色の線を追ってみよう'
+ play.textContent=run?'Ⅱ':dir>0?'▶':'◀';play.setAttribute('aria-label',run?'一時停止':dir>0?'再生':'逆再生')
+}
+function start(n){stage=n;t=0;dir=1;hold=720;run=!matchMedia('(prefers-reduced-motion: reduce)').matches;A=-2.37;B=-.77;u=.36;drag=null;tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));draw()}
+tabs.forEach((b,i)=>b.onclick=()=>start(i));$('#reset').onclick=()=>start(stage)
+function frame(now){let dt=Math.min(60,now-prev);prev=now
+ if(run&&!document.hidden){if(hold>0)hold-=dt;else{t=clamp(t+dir*dt/[3400,6100,6800][stage]);if(t===0||t===1){dir=-dir;hold=2200}draw()}}
+ requestAnimationFrame(frame)}
+play.onclick=()=>{run=!run;hold=0;draw()}
+slider.oninput=()=>{run=false;t=+slider.value/1000;dir=t===1?-1:1;draw()}
+function local(e){let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [p.x,p.y]}
+function adjust(i,d){if(i===2)u=clamp(u+d,.18,.82);else if(!stage)A+=d;else if(i===0)A=clamp(A+d,B-1.81,B-.83);else B=clamp(B+d,A+.83,A+1.81);draw()}
+svg.onpointerdown=e=>{if(drag)return;let g=e.target.closest('g');if(!g||(+g.dataset.i===2&&t>.26&&t<.94))return;let i=+g.dataset.i;drag={id:e.pointerId,i};svg.setPointerCapture(e.pointerId);run=false;move(e)}
+function move(e){if(!drag||e.pointerId!==drag.id)return;let {i}=drag,[x,y]=local(e)
+ if(i===2){if(t>=.94){let n=pt((A+B)/2),d=Math.max(1,x*n[0]+y*n[1]);adjust(i,.5+(y*n[0]-x*n[1])/(2*d*Math.tan((B-A)/2))-u);return}let [a,b]=points,[dx,dy]=add(b,a,-1);adjust(i,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)-u)}
+ else{let d=Math.atan2(y,x)-(i?B:A);adjust(i,Math.atan2(Math.sin(d),Math.cos(d)))}}
+svg.onpointermove=move;svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null}
+svg.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();run=false;adjust(+e.target.dataset.i,/Right|Up/.test(e.key)?.04:-.04)}}
+start(0);requestAnimationFrame(frame)
+</script></html>
