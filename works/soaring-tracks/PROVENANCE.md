@@ -9,3 +9,11 @@
 - 変更：宇宙を選んでもブラウザの履歴に積まない。縦長で低い画面で、宇宙のボタンが車のボタンに重ならないようにした。
 - ボーイ曲面の四次式の参照：[Smith College の解説](https://www.science.smith.edu/~patela/boysurface/AmyJenny/boy_surface.html)。
 - 外部の素材とライブラリは使っていない。
+
+## 走行音楽（2026-12-30）
+
+[Sound Drive v5](https://github.com/KyosukeHigashida/quivarium/blob/551cda056ac5d794e05886aa719bc3987e4b26b4/production/ideas/skyward-drive/prototype/dist/index.html) のオリジナルの Web Audio 合成とリズムを media/sound-drive.js に移した。試作の走行画面・ペダル・速度計は移していない。
+
+- 車体の中心速度を最高速度で割り、双曲山脈で B、それ以外では A を鳴らす。宇宙の選択中は速さを保ち、選択後も同じ拍で二つの音量とテンポを連続的に変える。
+- アクセルや走行開始で発音。宇宙選択画面の BGM ボタンで消音・再開できる。画面外では音源を休める。
+- 走行・描画コードの末尾で独立して読み込む。地形の生成元ハッシュだけを更新し、二つの地形データの一致を検証した。
