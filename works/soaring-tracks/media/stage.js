@@ -5943,3 +5943,14 @@ furnish();entry();$('boot').remove();requestAnimationFrame(tick);
 
 // 解説で選んだ文字は、ほかの所に触れたら解除する。
 addEventListener('pointerdown',e=>{if(!e.target.closest?.('#notes,#cosmo'))getSelection()?.removeAllRanges()},true);
+
+
+// Sound Drive reads the existing controls. A missing or blocked audio module
+// must never prevent the vehicle, the map or terrain preparation from starting.
+import('./sound-drive.js').then(({ install }) => install(() => ({
+  world: surfaceAtlas.name(),
+  speed: helm.v / TOP,
+  accelerating: helm.gas > helm.v / TOP,
+  moving: play,
+  choosing: $('atlantic').open && $('atlantic').classList.contains('map')
+}))).catch(() => {});
