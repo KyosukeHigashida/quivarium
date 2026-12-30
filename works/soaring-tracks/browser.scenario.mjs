@@ -48,6 +48,10 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   const history = await page.evaluate(() => window.history.length);
   await el('worldButton').click();
   assert.equal(await frame.locator('#starChart button').count(), 9);
+  // Music is opt-out in the chart, never another overlay on the road.
+  await el('driveMusic').waitFor({state:'visible'})
+  assert.equal(await el('driveMusic').evaluate(b=>b.closest('header').querySelector('#atClose') !== null),true)
+  assert(await el('driveMusic').evaluate(b=>b.getBoundingClientRect().right <= document.getElementById('atClose').getBoundingClientRect().left))
   // Keep the actual thumbnails across dialog replacements, including an intervening guide.
   const previews = await stage.evaluateHandle(() => new Map(
     [...document.querySelectorAll('#starChart [data-dest]')].map(b => [b.dataset.dest, b.querySelector('canvas')])
