@@ -125,3 +125,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 五角形の潮目（2026-12-30）
 
 [五角形の潮目 v1.0](production/ideas/pentagon-tide/prototype/) の dist/ を HTTP で開く。金の点を左右に引き、半回転で隣と重ねる。基点 190c0b6。検証は node --test test.mjs。試作限定。
+
+
+## 天翔ける轍 · Sound Drive（2026-12-30）
+
+[音楽試作 v1](production/ideas/skyward-drive/prototype/) の dist/index.html を開き、アクセル・ブレーキを長押しする。離すと定速。A は星空と Liquid DnB、B は山脈と Eurobeat。音源は Web Audio でリアルタイム合成。試作ディレクトリで node test.mjs。320 / 375px 表示と 375px での加減速を確認。実機での聴感は未確認。基点 3d93c67、実装 42b5b9a。既存の展示には未統合。
