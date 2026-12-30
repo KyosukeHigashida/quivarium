@@ -57,6 +57,17 @@ const Model=(()=>{
   }
   return {board:a,path}
  }
- return {goal,swap,near,hole,neighbours,solved,loops,shade,cards,solvable,table,distance,best,mix}
+ // Relabel two pieces so the requested destination reads as the identity.
+ function remaining(a,x,y){
+  if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<8)||x===y||solvable(3,a))throw Error('invalid pair')
+  let b=a.map(v=>v===x?y:v===y?x:v)
+  const path=[]
+  while(!solved(b)){
+   const i=best(3,3,b)
+   path.push(i);b=swap(b,i,hole(b))
+  }
+  return path
+ }
+ return {remaining,goal,swap,near,hole,neighbours,solved,loops,shade,cards,solvable,table,distance,best,mix}
 })()
 if(typeof module!=='undefined')module.exports=Model

@@ -13,6 +13,7 @@ function help(q,a){$('help').hidden=!q;$('help').open=false;$('help').firstEleme
 
 /* ---- 遊ぶ: 必ずそろう盤 ---- */
 const SHAPES=[[2,2,[3,5,6]],[3,2,[4,8,13,18]],[3,3,[4,7,11,16,22,28]],[4,4,[12,26,45,80]]]
+let lastArt=0
 const play={
  shape:2,level:[0,0,0,0],wins:[],done:false,round:0,
  enter(given){
@@ -36,9 +37,9 @@ const play={
   say('message',given?'裏から持ち帰った盤。自分の手でそろえてみよう。':this.wins.length?'つぎの絵は、もう少し混ざっています。':'あと少しで、絵がつながります。');this.side()
  },
  side(){
-  const {w,h}=board,s=this.wins.slice(-6)
-  $('extra').innerHTML='<div class="goal"><svg viewBox="0 0 '+w*S+' '+h*S+'" role="img" aria-label="完成した絵">'+artwork(this.art,w,h)+'</svg><p>完成した絵</p>'+(s.length?'<div class="shelf" role="img" aria-label="そろえた絵 '+this.wins.length+' 枚">'+s.map(([w,h,k])=>'<svg viewBox="0 0 '+w*S+' '+h*S+'">'+artwork(k,w,h)+'</svg>').join('')+'</div>':'')+'</div>'
-  if(this.done)actions(button('つぎの盤',()=>this.deal(),{main:true}),board.door&&button('扉の向こうへ',()=>cross(true)))
+  const {w,h}=board,s=this.wins.slice(-3)
+  $('extra').innerHTML='<div class="goal"><svg viewBox="0 0 '+w*S+' '+h*S+'" role="img" aria-label="完成した絵">'+artwork(this.art,w,h)+'</svg><p>完成した絵</p>'+('<div class="shelf" role="img" aria-label="そろえた絵 '+this.wins.length+' 枚">'+s.map(([w,h,k])=>'<svg viewBox="0 0 '+w*S+' '+h*S+'">'+artwork(k,w,h)+'</svg>').join('')+'<i></i>'.repeat(3-s.length)+'</div>')+'</div>'
+  if(this.done)actions(board.door&&button('扉の向こうへ',board.door,{main:true}),button('つぎの盤',()=>this.deal(),{main:!board.door}))
   else actions(button('ヒント',()=>this.hint()),button('ほかの盤',()=>this.deal()))
  },
  hint(){
@@ -47,9 +48,9 @@ const play={
  },
  moved(){
   if(!Model.solved(board.a)||this.done)return
-  this.done=true;this.level[this.shape]++;this.wins.push([board.w,board.h,this.art])
+  this.done=true;lastArt=this.art;this.level[this.shape]++;this.wins.push([board.w,board.h,this.art])
   // 三枚そろえると、最後の一枚が扉になる
-  if(this.wins.length>=3||found){board.door=()=>cross(true);found=true;try{localStorage.setItem('invariant-door','1')}catch{}}
+  if(this.wins.length>=3||found){board.door=()=>cross(true);found=true;$('gate').hidden=false;try{localStorage.setItem('invariant-door','1')}catch{}}
   board.locked=true;board.refresh();board.finish()
   say('message',board.door?'そろった！　……最後の一枚が、開いている。':'そろった！');this.side()
  }
@@ -60,36 +61,61 @@ const swapping={
  enter(){
   halt();this.count=0;this.record={};this.auto=false
   $('shapes').replaceChildren();board.lift=true;board.strings=false;board.ontap=null
-  board.set(3,3,Model.goal(9),{art:0});board.lock(false)
+  board.set(3,3,Model.goal(9),{art:lastArt});board.lock(false)
   say('title','裏では、駒をつまめる');say('lead','二枚を順に押すか、重ねて入れかえよう。隣から空きへは、駒、空きの順に押しても動かせます。')
   say('message','まずは一回、好きな二枚を入れかえよう。')
-  help('自分ではそろえられないときは？','「おまかせ」を押すと、いちばん短い道ですべらせます。どうしてもそろわない盤では、いちばん近いところで止まります。')
+  help('自分ではそろえられないときは？','「おまかせ」を押すと、いちばん短い道ですべらせます。どうしてもそろわない盤では、7 と 8 が逆の盤を目指します。')
   this.show()
  },
  show(){
   const n=Math.max(4,this.count);let h=''
   for(let i=Math.max(1,n-7);i<=n;i++){const r=this.record[i];h+='<li class="'+(i===this.count?'now':'')+'"><b>'+(r===undefined?'':r?'○':'×')+'</b><span>'+i+'</span></li>'}
   $('extra').innerHTML='<div class="tally"><p>入れかえた回数と、そろったかどうか</p><ol>'+h+'</ol></div>'
-  const got=Object.values(this.record),both=got.includes(true)&&got.includes(false)
-  actions(button('おまかせでそろえる',()=>this.solve(),{main:!!this.count&&this.record[this.count]===undefined,disabled:!this.count||this.record[this.count]!==undefined}),
-   button('はじめから',()=>this.enter()),both&&button('なぜ？　→',()=>open('why'),{main:true}))
+  const odd=this.record[this.count]===false
+  actions(button('おまかせでそろえる',()=>this.solve(),{main:!!this.count&&!odd,disabled:!this.count||Model.solved(board.a)||odd}),
+   odd&&button('残す二枚を選ぶ',()=>this.choose(),{main:true}),
+   odd&&button('二枚の札へ',()=>open('why')),
+   button('はじめから',()=>this.enter()))
+ },
+ choose(){
+  board.picked=-1
+  board.ontap=i=>{
+   const v=board.a[i]
+   if(v===8)return
+   if(board.picked<0||board.picked===v){
+    board.picked=board.picked===v?-1:v;board.draw()
+    say('message',board.picked<0?'逆に残す二枚を押そう。':(v+1)+' と、もう一枚は？')
+    return
+   }
+   const path=Model.remaining(board.a,board.picked,v)
+   this.release();this.solve(path)
+  }
+  board.refresh();board.draw()
+  say('message','逆に残す二枚を押そう。')
+  actions(button('選ぶのをやめる',()=>{this.release();this.result()}))
+ },
+ release(){
+  board.ontap=null;board.picked=-1;board.refresh();board.draw()
  },
  result(){
   const ok=Model.solved(board.a);this.record[this.count]=ok
   if(ok)board.finish()
-  const got=Object.keys(this.record).length
-  say('message',got>=3?(ok?'そろった！　':'また、あと二枚で止まった。　')+'表と裏が、一回ごとに入れかわるみたい。':ok?this.count+' 回入れかえた盤は、そろった！　もう一回入れかえたら？':'あと二枚なのに、7 と 8 が逆のまま止まった。もう一回、好きな二枚を入れかえたら？')
+  const pair=board.a.flatMap((v,i)=>i===v?[]:[i+1])
+  say('message',ok?'そろった！　もう一回入れかえたら？':pair.join(' と ')+' が逆。残る二枚を変えてみよう。すべらせて消せるか、札で調べよう。')
   this.show()
  },
- async solve(){
-  const t=halt();this.auto=true;board.el.classList.remove('done');for(const b of $('actions').children)b.disabled=true
-  this.tried=true;await board.play(t,Model.distance(3,3,board.a)?0:8);if(!t.stop){this.auto=false;this.result()}
+ async solve(path){
+  const t=halt();this.auto=true;board.el.classList.remove('done')
+  for(const b of $('actions').children)b.disabled=true
+  say('message','すべらせています。')
+  await board.play(t,path)
+  if(!t.stop){this.auto=false;this.result()}
  },
  moved({type,before,after}){
   if(this.auto)return
   board.el.classList.remove('done')
   if(type==='lift'){this.count++;this.tried=false;say('message','すべらせるだけで、元の絵に戻せる？　自分で試しても、おまかせでもいい。');this.show()}
-  if(type==='slide')this.tried=true
+  if(type==='slide'){delete this.record[this.count];this.show()}
   if(this.count&&Model.solved(after.a))this.result()
  }
 }
@@ -108,7 +134,7 @@ function showCards(a,{open=true,names=true,was=''}={}){
 const why={
  enter(){
   halt();this.seen={};this.inside=false;this.last=null;$('shapes').replaceChildren()
-  board.lift=true;board.strings=false;board.ontap=null;board.set(3,3,Model.goal(9),{art:0});board.lock(false)
+  board.lift=true;board.strings=false;board.ontap=null;board.set(3,3,Model.goal(9),{art:lastArt});board.lock(false)
   say('title','盤についた、二枚の札');say('lead','駒を押して、次に空きか別の駒を押そう。二枚の札はどうなる？')
   say('message','まず、8 を空きへすべらせよう。');help('','')
   board.hinted=7;board.draw();showCards(board.a,{names:false});this.show()
@@ -120,19 +146,25 @@ const why={
   actions(all&&!this.inside&&button('札のしくみをのぞく',()=>this.look(),{main:true}),all&&button('見ぬいてみる　→',()=>open('judge'),{main:this.inside}),button('そろった盤に戻す',()=>this.back()))
  },
  look(){
+  const old=board.svg.cloneNode(true)
   this.inside=true;board.strings=true;this.redraw(board.a)
+  if(!quiet){
+   old.querySelector('defs').remove();old.classList.add('fading')
+   board.el.append(old)
+   old.animate([{opacity:1},{opacity:0}],{duration:520}).finished.then(()=>old.remove())
+  }
   say('title','札が見ているもの');say('lead','駒と、帰る席とを紐で結びました。紐をたどって一周すると、一つの輪。左の札は輪の数を、右の札は空きのいるマスの明るさを見ています。')
   say('message','もう一度、駒を動かして、輪と札をいっしょに見てみよう。')
-  help('なぜ、輪の数が変わるの？','二枚を入れかえると、二本の紐の端が入れかわります。別々の輪どうしなら、つながって一つ減ります。同じ輪の中なら、分かれて一つ増えます。すべらせるのは、駒と空きの入れかえ。だから空きにも、金色の紐がついています。')
+  help('なぜ、輪の数が変わるの？','二枚を入れかえると、二本の紐の端が入れかわります。別々の輪どうしなら、つながって一つ減ります。同じ輪の中なら、分かれて一つ増えます。すべらせるのは、駒と空きの入れかえ。空きの帰る席は右下。金色の紐で結んであります。')
   scrollTo(0,0);this.show()
  },
- redraw(a){board.set(3,3,a,{look:this.inside?'plain':'art',art:0});board.lock(false);showCards(board.a,{names:this.inside});this.last=board.a.slice()},
+ redraw(a){board.set(3,3,a,{look:this.inside?'plain':'art',art:lastArt});board.lock(false);showCards(board.a,{names:this.inside});this.last=board.a.slice()},
  back(){this.redraw(Model.goal(9));say('message','二枚とも「表」。ここから好きに動かしてみよう。')},
  moved({type,before,after}){
   const x=before.count,y=after.count
   this.last=board.a.slice();this.seen[type]=(this.seen[type]||0)+1;showCards(board.a,{names:this.inside});this.show()
   const c=after,same=c.loops===c.hole
-  if(this.inside)say('message','輪が '+x+' 個から '+y+' 個になって、左の札が返った。'+(type==='slide'?'空きは'+(c.hole?'明るい':'暗い')+'マスへ移って、右の札も返った。':'空きは動いていないので、右の札はそのまま。'))
+  if(this.inside)say('message','輪が '+x+' 個から '+y+' 個になって、左の札が返った。'+(type==='slide'?'駒と空きが交代。空きは'+(c.hole?'明るい':'暗い')+'マスへ移って、右の札も返った。':'空きは動いていないので、右の札はそのまま。'))
   else if(this.seen.slide&&this.seen.lift)say('message',same?'札は同じ向き。すべらせるだけで、そろった盤まで行ける。':'札がばらばら。すべらせると必ず二枚いっしょに返るので、「二枚とも表」にはもう戻れない。')
   else if(type==='slide')say('message',this.seen.slide<3?'二枚いっしょに返った。もう何手か、すべらせてみよう。':'何度すべらせても、いつもいっしょ。こんどは、つまんで入れかえてみよう。')
   else say('message','左の札だけが返った。ここから、すべらせてみよう。')
@@ -152,7 +184,7 @@ const judge={
  deal(){
   halt();this.round++;this.answer=null;this.found=[]
   // 一回めはそろわない盤、二回めはそろう盤。そのあとは、どちらか
-  const swaps=this.round<3?this.round:1+Math.floor(Math.random()*(this.round>3?4:2)),slides=this.round>1?Math.floor(Math.random()*(this.round>3?14:4)):0
+  const swaps=this.round<3?this.round:1+Math.floor(Math.random()*(this.round>3?4:2)),slides=this.round===2?1: this.round>1?Math.floor(Math.random()*(this.round>3?14:4)):0
   let a
   do{a=Model.goal(9);for(let i=0;i<swaps;i++){const p=Math.floor(Math.random()*8),q=(p+1+Math.floor(Math.random()*7))%8;a=Model.swap(a,p,q)}
    let last=-1;for(let i=0;i<slides;i++){const z=Model.hole(a),j=pick(Model.neighbours(3,a).filter(x=>x!==last));a=Model.swap(a,z,j);last=z}
@@ -167,7 +199,7 @@ const judge={
  count(i){
   if(this.answer!==null)return
   const c=Model.loops(board.a).find(c=>c.includes(i));if(!this.found.some(f=>f.includes(i)))this.found.push(c)
-  const lit={};this.found.forEach((f,k)=>f.forEach(p=>lit[board.a[p]]=f.some(q=>board.a[q]===8)?GOLDEN:HUES[k]));board.lit=lit;board.draw()
+  const lit={};this.found.forEach((f,k)=>f.forEach(p=>lit[board.a[p]]=f.some(q=>board.a[q]===8)?GOLDEN:HUES[k]));board.lit=lit;board.draw();board.trace(i)
   if(this.found.flat().length===9){showCards(this.start);say('message','札が開いた。さて、そろう？')}
   this.show()
  },
@@ -211,7 +243,12 @@ function open(name,given){
  for(const b of document.querySelector('nav').children)b.setAttribute('aria-current',b.dataset.tab===name)
  if(fresh)stages[name].enter(given)
  else if(name==='judge'&&judge.pending)judge.run(job,Model.solvable(3,judge.start),judge.answer)
- else if(name==='swap'&&swapping.auto){swapping.auto=false;board.lock(false);swapping.show()}
+ else if(name==='swap'&&swapping.auto){swapping.auto=false;board.lock(false);delete swapping.record[swapping.count];say('message','途中の盤から、もう一度試そう。');swapping.show()}
+ if(back&&board.kind==='art'&&board.art!==lastArt){
+  const done=board.el.classList.contains('done')
+  board.set(3,3,board.a,{art:lastArt})
+  if(done)board.finish()
+ }
  if(back&&!mini.a)small()
  scrollTo(0,0);history.replaceState?.(null,'','#'+name)
 }

@@ -84,3 +84,8 @@ nav:empty{display:none}#gate{border:1px solid var(--ink);border-radius:99px;padd
  #actions button{font-size:14px;padding:2px 8px}
  .turn{width:32px;height:40px}
 }
+.shelf i{width:36px;height:36px;border:1px solid var(--rule);border-radius:3px}
+.shelf svg{max-width:48px}
+.fading{position:absolute;inset:0;pointer-events:none}
+#board:has(.fading) .fading{z-index:1}
+[data-tab=swap] #actions button:disabled:not(:only-child){display:none}

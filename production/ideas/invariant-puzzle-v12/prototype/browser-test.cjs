@@ -62,6 +62,11 @@ const jobs={
    const truth=await p.evaluate(()=>Model.solvable(3,judge.start))
    if(n===0){for(let i=0;i<9;i++)await p.click('#board button:nth-child('+(i+1)+')');assert.equal(await p.evaluate(()=>judge.found.length),await p.evaluate(()=>Model.loops(board.a).length))}
    await p.click('#actions button:nth-child('+(truth?1:2)+')');await p.waitForFunction(n=>judge.streak.length===n+1,n)
+   if(n===1){
+    assert.deepEqual(await p.evaluate(()=>Model.cards(3,judge.start)),{loops:false,hole:false})
+    assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.card')].map(c=>c.dataset.side)),['front','front'])
+    assert.match(await p.innerText('#cards'),/9 個/);assert.match(await p.innerText('#cards'),/明るい/)
+   }
    assert((await p.textContent('#message')).startsWith('当たり'));if(n<3)await p.click('#actions .main')
   }
   return '輪を数える・4問の判定と結果'

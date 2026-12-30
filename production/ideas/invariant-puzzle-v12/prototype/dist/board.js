@@ -61,7 +61,7 @@ class Board{
  // look: 'art' 絵 / 'plain' 無地に丸い番号
  set(w,h,a,{art=0,look='art',trail=[]}={}){
   const {INK,PAPER,BLUE,light,dark,hole,tile,edge,blank}=this.look
-  this.cancel();this.art=art;this.w=w;this.h=h;this.state=snapshot(w,a);this.a=this.state.a;this.n=w*h;this.kind=look;this.trail=trail.slice();this.open=false;this.picked=-1;this.hinted=-1;this.drag=null;this.lit=null
+  this.emphasis=null;this.cancel();this.art=art;this.w=w;this.h=h;this.state=snapshot(w,a);this.a=this.state.a;this.n=w*h;this.kind=look;this.trail=trail.slice();this.open=false;this.picked=-1;this.hinted=-1;this.drag=null;this.lit=null
   const id=this.id,pic=artwork(art,w,h,this.look);let cells='',tiles='',tops=''
   for(let i=0;i<this.n;i++){
    const x=i%w*S,y=Math.floor(i/w)*S,black=look==='plain'&&Model.shade(w,i,this.n)
@@ -123,11 +123,28 @@ class Board{
    for(let v=0;v<this.n;v++){
     const o=this.at(v),home=[o[0]+50,o[1]+50],e=[this.p[v][0]+50,this.p[v][1]+50],q=cord(home,e),d='M'+q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')
     const c=this.lit?.[v]??(v===this.n-1?blank:INK),far=Math.hypot(home[0]-e[0],home[1]-e[1])
-    s+='<path d="'+d+'" stroke="'+PAPER+'" stroke-width="5.5"/><path d="'+d+'" stroke="'+c+'" stroke-width="2.4"/>'
+    const hot=this.emphasis?.includes(v)
+    s+='<g opacity="'+(this.emphasis&&!hot?.16:1)+'"><path d="'+d+'" stroke="'+PAPER+'" stroke-width="5.5"/><path d="'+d+'" stroke="'+c+'" stroke-width="'+(hot?4:2.4)+'"/>'
     if(far>30){const k=q.find(p=>Math.hypot(p[0]-home[0],p[1]-home[1])>22)||home;s+='<circle cx="'+k[0]+'" cy="'+k[1]+'" r="3.6" fill="'+PAPER+'" stroke="'+c+'" stroke-width="1.8"/>'}
+    s+='</g>'
    }
   }
   if(s||this.cordLayer.firstChild)this.cordLayer.innerHTML=s
+ }
+ // Follow the strand from each piece back to its own seat.
+ trace(start){
+  const points=[]
+  let i=start
+  do{
+   const v=this.a[i],center=k=>this.at(k).map(x=>x+50)
+   points.push(...cord(center(v),center(i)).reverse())
+   i=v
+  }while(i!==start)
+  const d='M'+points.map(p=>p.join(' ')).join('L')
+  const color=this.lit[this.a[start]]
+  const path='<path d="'+d+'" stroke="'+color+'" stroke-width="5" pathLength="1" stroke-dasharray="1" class="trace"/>'
+  this.cordLayer.insertAdjacentHTML('beforeend',path)
+  if(!quiet)this.cordLayer.lastChild.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:Math.max(800,points.length*8),iterations:1})
  }
  go(v,to,ms){this.tween[v]={from:this.p[v].slice(),to,t:performance.now(),ms:quiet?1:ms};if(!this.raf)this.raf=requestAnimationFrame(t=>this.frame(t))}
  frame(now){
@@ -144,6 +161,8 @@ class Board{
   const record=moveRecord(this.w,this.state,i,j,type),{v,u}=record
   this.state=record.after;this.a=this.state.a;this.picked=-1;this.hinted=-1
   this.go(v,this.at(j),ms);this.go(u,this.at(i),ms);this.refresh()
+  if(this.strings&&this.lift)this.emphasis=[v,u]
+  this.draw()
   this.onmove(record)
   if(focus)(this.cells.querySelector('button:not(:disabled)')||this.el).focus({preventScroll:true})
  }
@@ -209,11 +228,11 @@ class Board{
  }
  // 自動でそろえる。着いたら resolve
  step(i){return new Promise(r=>{this.change(i,Model.hole(this.a),'slide',quiet?1:125);this.landed=r})}
- async play(token,wander=0){
+ async play(token,path=null){
   this.lock(true)
-  for(let k=0;k<wander&&!token.stop;k++){const c=Model.neighbours(this.w,this.a).filter(i=>i!==this.trail.at(-1));await this.step(c[k%c.length])}
   while(!token.stop){
-   const i=Model.best(this.w,this.h,this.a);if(i<0||token.stop)break
+   const i=path?path.shift():Model.best(this.w,this.h,this.a)
+   if(i==null||i<0)break
    await this.step(i)
   }
   if(!token.stop)this.lock(false)
