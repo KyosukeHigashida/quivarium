@@ -264,6 +264,7 @@ export default async function ({page,work,assert,perform,width}) {
     const before=await outer.boundingBox();
     const child=board.locator('[data-node=n4]');
     const inside=await child.boundingBox();
+    const glyph=await child.locator('.sd-art').elementHandle();
     await perform(async()=>{
       const x=before.x+before.width/2,y=before.y+before.height/2;
       await page.mouse.move(x,y);
@@ -272,6 +273,10 @@ export default async function ({page,work,assert,perform,width}) {
       await page.mouse.up();
     });
     assert((await child.boundingBox()).x-inside.x>100);
+    assert(await child.evaluate((node,original)=>node.querySelector('.sd-art')===original,glyph),
+      'moving a box must preserve its nested artwork');
+    await glyph.dispose();
+    assert.equal(await board.locator('[data-edge][data-verified=false]').count(),0);
     await done(true);
     await perform(()=>cmd('undo').click());
     assert.equal(Math.round((await child.boundingBox()).x),Math.round(inside.x));
