@@ -66,6 +66,7 @@ Claude・Codex 共通の保存先は [`work/quivarium-prototypes`](https://githu
 | 改名と制作・検証環境の更新 | `chore/quivarium-rename` | [#228](https://github.com/KyosukeHigashida/quivarium/pull/228) · [`dabfe00`](https://github.com/KyosukeHigashida/quivarium/commit/dabfe0011103509e6515bbfe58db370446306493) |
 | 改名に伴う報告リンクと見出し | `claude/project-thread-47dh0x` | [#227](https://github.com/KyosukeHigashida/quivarium/pull/227) · [`c399ec1`](https://github.com/KyosukeHigashida/quivarium/commit/c399ec13235e1e0383d6169599c693ebed006f43) |
 | 曲面をひらく（`surface-cuts`） | `claude/project-thread-incyje` | [#226](https://github.com/KyosukeHigashida/quivarium/pull/226) · [`b7f9b7b`](https://github.com/KyosukeHigashida/quivarium/commit/b7f9b7b39ff6f6dbf9f1903baa6e61ad74f1fbf8) |
+| 天翔ける轍（`soaring-tracks`） 走行音楽 [#247](https://github.com/KyosukeHigashida/quivarium/pull/247) の A を八宇宙の幾何に連動。双曲山脈は B を維持。Codex、2026-12-30 JST 統合済み、実機聴感は未確認 | `codex/soaring-tracks-geometric-music` [`f4e9532`](https://github.com/KyosukeHigashida/quivarium/commit/f4e9532009232d358349c115ab8f515137bf8b6e) | [#249](https://github.com/KyosukeHigashida/quivarium/pull/249) · [`422f209`](https://github.com/KyosukeHigashida/quivarium/commit/422f209f95f5de579115eea7c51a8fefc60aaea3) |
 
 ## 更新方法
 
