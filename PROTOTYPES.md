@@ -116,7 +116,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 点と線の双対性（2026-12-30）
 
-[点と線の双対性 v1](production/ideas/point-line-polar/prototype/) は dist/index.html を開く。1点から接線、弦から交点、共線から共点へ。円に関する極と極線を扱い、途中は対応を示す演出。Playwright を用意し試作ディレクトリで CHROME=/path/to/chromium node test.mjs を実行。main 190c0b6 を参照。問題の森とは別の導入試作。
+[点と線の双対性 v2](production/ideas/point-line-polar/prototype/) は dist/index.html を開く。#1〜#4 で各幕へ。点と線、束と列、座標の変更と重ね合わせ、パスカルとブリアンション。v1 は dist/one.html に保存。Playwright と Chromium を用意し、試作ディレクトリで CHROME=/path/to/chromium node test.mjs を実行。main 190c0b6 参照。問題の森とは別の試作。
 
 ## 消えない三色（2026-12-30）
 
