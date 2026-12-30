@@ -2900,39 +2900,53 @@ function whiteHole(c,r){
  c.globalAlpha=1;c.fillStyle='#fff';c.beginPath();c.arc(0,0,r,0,TAU);c.fill();
  c.setLineDash([13,10]);c.lineWidth=4;c.beginPath();c.arc(0,0,r*1.75,0,TAU);c.stroke();c.restore()
 }
-// 描画は WebGL2。頂点の計算を GPU に任せ、毎コマ送るのは轍と弦だけにする。
-let gl=null;
+// 描画は WebGL2。頂点の計算を GPU に任せ、膜は見える区画の頂点番号だけを送り直す。
+let gl=null,buildingGL=null,preparedGL=null,glScheduled=false;
 const bulk=document.createElement('canvas');bulk.id='bulk';bulk.setAttribute('aria-hidden','true');
-bulk.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=false});
+bulk.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=false;buildingGL=preparedGL=null});
 bulk.addEventListener('webglcontextrestored',()=>{gl=null;dirty=true});
 land.after(bulk);
 // 速さは100 m/sを1とする走行座標。停止・動きの軽減時には点だけ残す。
 function trailLength(speed,onboard){
  return speed*(.034+.106*smooth(clamp(speed/(TOP*PACE/100))))*(onboard?1:.25)
 }
-function setupGL(){
+function* setupGL(){
  // 細い格子はフラグメント側で平滑化。小画面では多重サンプルを避ける。
  const compact=innerWidth<760;
  const g=bulk.getContext('webgl2',{antialias:!compact,alpha:false,powerPreference:'high-performance'});
  if(!g)return null;
+ yield;
  const head='#version 300 es\nprecision highp float;\nuniform vec3 uP,uR,uU,uZ;uniform vec2 uLens;uniform float uT;const float H='+GAP.toFixed(3)+',PI=3.14159265;\n';
  const see='vec4 see(vec3 p){vec3 d=p-uP;float z=dot(d,uZ);return vec4(dot(d,uR)*uLens.x,dot(d,uU)*uLens.y,z*1.0012-.06,z);}\n';
  const tone='const vec3 TEAL=vec3(.36,.80,.76),VIO=vec3(.72,.58,.98),GOLD=vec3(1.,.80,.46);float line(float x,float w){float d=fwidth(x);return (1.-smoothstep(w-.5,w+.5,abs(fract(x-.5)-.5)/max(d,1e-5)))*(1.-smoothstep(.22,.55,d));}\n';
- const make=(vs,fs)=>{
+ // 先に全プログラムのリンクを依頼し、個々のコンパイル完了を待たない。
+ const link=(vs,fs)=>{
   const p=g.createProgram();
-  for(const [t,src] of [[g.VERTEX_SHADER,see+vs],[g.FRAGMENT_SHADER,fs]]){const h=g.createShader(t);g.shaderSource(h,head+src);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));g.attachShader(p,h)}
-  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
-  const at={};for(let i=0;i<g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i++){const n=g.getActiveUniform(p,i).name;at[n.replace('[0]','')]=g.getUniformLocation(p,n)}
-  return {p,at,fs}
+  for(const [t,src] of [[g.VERTEX_SHADER,see+vs],[g.FRAGMENT_SHADER,fs]]){
+   const h=g.createShader(t);g.shaderSource(h,head+src);g.compileShader(h);g.attachShader(p,h);g.deleteShader(h)
+  }
+  g.linkProgram(p);
+  return {p,fs}
  };
- const sky=make('in vec2 a;out vec3 ray;void main(){gl_Position=vec4(a,.9999,1.);ray=uZ+uR*a.x/uLens.x+uU*a.y/uLens.y;}',
+ const finish=pr=>{
+  const {p}=pr;
+  if(!g.getProgramParameter(p,g.LINK_STATUS)){
+   const logs=g.getAttachedShaders(p).map(h=>g.getShaderInfoLog(h)).join('\n');
+   throw Error(g.getProgramInfoLog(p)+logs)
+  }
+  const at=pr.at={},count=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);
+  for(let i=0;i<count;i++){const n=g.getActiveUniform(p,i).name;at[n.replace('[0]','')]=g.getUniformLocation(p,n)}
+  return pr
+ };
+ const make=(vs,fs)=>finish(link(vs,fs));
+ const sky=link('in vec2 a;out vec3 ray;void main(){gl_Position=vec4(a,.9999,1.);ray=uZ+uR*a.x/uLens.x+uU*a.y/uLens.y;}',
  `in vec3 ray;out vec4 o;void main(){vec3 r=normalize(ray);float h=abs(r.z),a=atan(r.y,r.x);
   float w=.5+.5*sin(a*2.+.7*sin(a*3.+uT*.03)),b=.5+.5*sin(a*3.-1.3);
   vec3 c=vec3(.012,.018,.035)+mix(vec3(.13,.42,.44),vec3(.42,.24,.58),w)*(.50*exp(-h*11.)+.13*exp(-h*3.))+vec3(.95,.52,.30)*.22*b*exp(-h*26.);
   o=vec4(c,1.);}`);
  // 空間に固定した光。目と光の距離によって、同じ速さでも残光の長さが変わる。
  // 手前と奥の端をそれぞれ透視投影し、見回しても車の本当の進行方向を使う。
- const grains=make(`in vec4 seed;uniform vec2 uPixels;uniform vec3 uTrail;
+ const grains=link(`in vec4 seed;uniform vec2 uPixels;uniform vec3 uTrail;
  out vec2 local;out vec3 tint;out float shine;
  void main(){
   vec3 p=seed.xyz*vec3(10.,10.,H);
@@ -2960,7 +2974,7 @@ function setupGL(){
   float glow=exp(-y*y*5.)*smoothstep(0.,.12,x)*(1.-x)*(1.-x);
   o=vec4(tint*glow*shine,0.);
  }`);
- const sheet=make(`in vec2 a;uniform vec2 uC;uniform float uB;uniform vec4 uWell[5];uniform vec4 uWave[6];uniform float uSize[6];uniform vec4 uHole[14];uniform vec3 uCar;uniform vec3 uTint[5];uniform highp int uCount;out vec3 warm;out vec2 q;out float dist,deep,rip;
+ const sheet=link(`in vec2 a;uniform vec2 uC;uniform float uB;uniform vec4 uWell[5];uniform vec4 uWave[6];uniform float uSize[6];uniform vec4 uHole[14];uniform vec3 uCar;uniform vec3 uTint[5];uniform highp int uCount;out vec3 warm;out vec2 q;out float dist,deep,rip;
  vec2 wrap(vec2 d){return d-vec2(${WX}.,${WY}.)*floor(d/vec2(${WX}.,${WY}.)+.5);}
  void main(){q=uC+a;deep=0.;warm=vec3(0.);for(int i=0;i<5;i++){vec2 d=wrap(q-uWell[i].xy);warm+=uTint[i]*.34*exp(-dot(d,d)/max(.01,uWell[i].z*uWell[i].z*.32));float k=max(0.,1.-dot(d,d)/max(1e-4,uWell[i].z*uWell[i].z));deep+=uWell[i].w*k*k*k*k;}
   rip=0.;for(int i=0;i<6;i++){vec4 v=uWave[i];if(v.z<0.)continue;vec2 d=q-v.xy;float r=length(d),x=r-v.z*1.7;rip+=uSize[i]*.13*exp(-v.z*.42)*exp(-x*x*2.2)*sin(x*7.)*cos(2.*atan(d.y,d.x));}
@@ -2985,7 +2999,7 @@ function setupGL(){
   float st=stars(s,2.3)+.55*stars(s+4.7,4.9);c+=mix(vec3(1.),t,.4)*st*.94;
   c+=GOLD*rim*.55+mix(vec3(1.,.42,.16),vec3(.62,.50,1.),uB)*hot*.8+GOLD*min(1.,abs(rip)*9.)*a*1.3;
   float body=.40+.25*smoothstep(0.,.3,deep);o=vec4(c*fog,body*fog);}`);
- const tube=make(`in vec3 aC,aE,aN;in vec2 aS;uniform vec4 uForm;uniform float uLam,uFrom,uLen,uPinch,uSnap;uniform vec3 uShift;uniform vec2 uYaw;uniform float uB;out vec3 n,wp;out vec2 sv;out float dist,cutA;
+ const tube=link(`in vec3 aC,aE,aN;in vec2 aS;uniform vec4 uForm;uniform float uLam,uFrom,uLen,uPinch,uSnap;uniform vec3 uShift;uniform vec2 uYaw;uniform float uB;out vec3 n,wp;out vec2 sv;out float dist,cutA;
  void main(){float r=length(aE),x=aS.x/uLen,thin=.10*(1.+.16*sin(3.*aS.y+uT*9.+uForm.x)+.10*sin(2.*aS.y-uT*13.));
   float k=mix(min(thin,r),r,uForm.y);float mid=(x-.5)*uLen;k*=1.-uPinch*exp(-mid*mid*1.6)*(uPinch>.99?1.:.985);
   vec3 p=aC+aE/max(r,1e-5)*k;mat2 m=mat2(uYaw.x,uYaw.y,-uYaw.y,uYaw.x);p.xy=m*p.xy;p+=uShift;n=vec3(m*aN.xy,aN.z);if(uB>.5){p=vec3(p.x,-p.y,H-p.z);n.yz=-n.yz;}wp=p;sv=aS;float y=uFrom>.5?1.-x:x;cutA=uLam-y;if(uSnap>0.)cutA=min(cutA,abs(x-.5)-.5*uSnap);dist=length(p-uP);gl_Position=see(p);}`,
@@ -2999,10 +3013,13 @@ function setupGL(){
   float head=exp(-cutA*uLen*7.)*(1.-uForm.y)*step(uLam,1.2);
   vec3 c=t*(l*.85+edge*1.15+.05)+GOLD*(head*1.6+(1.-uForm.y)*.16)+GOLD*exp(-max(0.,cutA)*uLen*5.)*step(.001,uSnap);
   c+=GOLD*.34*uForm.y*exp(-min(sv.x,uLen-sv.x)*6.);float body=mix(.18,.52,uForm.y);o=vec4(c*fog,body*fog)*smoothstep(.12,.9,dist)*uVeil;}`);
- const ribbon=make('in vec3 a;in vec4 b;in float c;out vec4 k;out float x;void main(){k=b;x=c;gl_Position=see(a);}',
+ const ribbon=link('in vec3 a;in vec4 b;in float c;out vec4 k;out float x;void main(){k=b;x=c;gl_Position=see(a);}',
  'in vec4 k;in float x;out vec4 o;void main(){float s=k.a>=2.?exp(-x*x*5.):smoothstep(1.,.75,abs(x));float a=k.a>=2.?k.a-2.:k.a;o=vec4(k.rgb*s*a,k.a>=2.?0.:s*a);}');
- const card=make('in vec2 a;uniform vec3 uO;uniform float uSize;out vec2 t;void main(){t=a*.5+.5;vec4 c=see(uO),e=see(uO+normalize(uP-uO)*min(uSize*.217,length(uP-uO)*.6));c.xy+=a*uSize*uLens;c.z=e.z/e.w*c.w;gl_Position=c;}',
+ const card=link('in vec2 a;uniform vec3 uO;uniform float uSize;out vec2 t;void main(){t=a*.5+.5;vec4 c=see(uO),e=see(uO+normalize(uP-uO)*min(uSize*.217,length(uP-uO)*.6));c.xy+=a*uSize*uLens;c.z=e.z/e.w*c.w;gl_Position=c;}',
  'in vec2 t;uniform sampler2D uTex,uTex2;uniform float uMix,uA;out vec4 o;void main(){vec2 q=vec2(t.x,1.-t.y);o=mix(texture(uTex,q),texture(uTex2,q),uMix)*uA;}');
+ yield;
+ for(const pr of [sky,grains,sheet,tube,ribbon,card])finish(pr);
+ yield;
  const array=(data,prog,parts,use=g.STATIC_DRAW)=>{
   const vao=g.createVertexArray(),buf=g.createBuffer();g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,buf);if(data)g.bufferData(g.ARRAY_BUFFER,data,use);
   const step=parts.reduce((a,[,n])=>a+n,0)*4;let off=0;
@@ -3022,24 +3039,96 @@ function setupGL(){
  }
  const fieldStars=indexed(array(seeds,grains,[['seed',4]]),faces);
  // 車の足元ほど細かく、遠くほど粗い円盤。
+ yield;
  const platter=(rings,spokes)=>{const disc=[];for(let i=0;i<=rings;i++){const t=i/rings,r=7*t+33*t**4;for(let j=0;j<=spokes;j++)disc.push(r*cos(j*TAU/spokes),r*sin(j*TAU/spokes))}
-  return indexed(array(new Float32Array(disc),sheet,[['a',2]]),lattice(rings,spokes))};
+  // 円盤を小区画に分け、曲げる前の全頂点を囲う。隣の区画と境界を共有する。
+  const patches=[],indices=lattice(rings,spokes),block=8;
+  for(let i=0;i<rings;i+=block){
+   const end=min(i+block,rings),row=[];
+   for(let j=0;j<spokes;j+=block){
+    const right=min(j+block,spokes),slices=[];
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for(let u=i;u<=end;u++)for(let v=j;v<=right;v++){
+     const k=2*(u*(spokes+1)+v),x=disc[k],y=disc[k+1];
+     x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)
+    }
+    for(let u=i;u<end;u++)slices.push(indices.subarray(6*(u*spokes+j),6*(u*spokes+right)));
+    row.push({x0,x1,y0,y1,slices,skip:false})
+   }
+   patches.push({i,end,row})
+  }
+  const mesh=array(new Float32Array(disc),sheet,[['a',2]]);
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());
+  return {...mesh,patches,visible:new Uint16Array(indices.length)}
+ };
+ // see() と同じ視錐台。箱が一つの面の外に完全に出るときだけ省く。
+ const clipPlanes=c=>[c.Z,V(c.Z,c.R,lens[0]),V(c.Z,c.R,-lens[0]),V(c.Z,c.U,lens[1]),V(c.Z,c.U,-lens[1])];
+ const outside=(planes,x0,x1,y0,y1,z0,z1)=>{
+  for(const [x,y,z] of planes){
+   if(x*(x<0?x0:x1)+y*(y<0?y0:y1)+z*(z<0?z0:z1)<-.01)return true
+  }
+  return false
+ };
+ const depths=membranes.map(ms=>ms.reduce((sum,m)=>sum+m[3],0));
+ function drawPlate(plate,planes,b,sizes){
+  // くぼみの各係数は [0,1]、波の振幅は最大 .13 × size。膜1は y,z を反転。
+  const rip=sizes.reduce((sum,r)=>sum+.13*abs(r),0),z=(b?GAP:0)-W.view.p[2];
+  const low=z-rip-(b?0:depths[b]),high=z+rip+(b?depths[b]:0);
+  const {patches,visible}=plate;
+  let count=0;
+  for(const {i,end,row} of patches){
+   for(const p of row)p.skip=outside(planes,p.x0,p.x1,b?-p.y1:p.y0,b?-p.y0:p.y1,low,high);
+   // 半透明なので、残す三角形の順番も元の格子のままにする。
+   for(let u=i;u<end;u++){
+    for(const p of row)if(!p.skip){
+     const part=p.slices[u-i];visible.set(part,count);count+=part.length
+    }
+   }
+  }
+  if(!count)return;
+  g.bufferData(g.ELEMENT_ARRAY_BUFFER,visible,g.STREAM_DRAW,0,count);
+  g.drawElements(g.TRIANGLES,count,g.UNSIGNED_SHORT,0)
+ }
  // 小さなミラーには、目の粗い面で足りる。
- const wideplate=platter(132,120),smallplate=platter(64,64);
+ const wideplate=platter(132,120);
+ yield;
+ const smallplate=platter(64,64);
+ yield;
  const NU=compact?44:88,NV=compact?20:40,tubeIdx=lattice(NU,NV),tubeParts=[['aC',3],['aE',3],['aN',3],['aS',2]];
  const tubeMesh=(chart,centre,u0,u1,pitch=t=>t)=>{
-  const d=[];for(let i=0;i<=NU;i++){const u=mix(u0,u1,pitch(i/NU)),c=centre(u);for(let j=0;j<=NV;j++){const v=j*TAU/NV,[p,a,b]=chart(u,v),n=unit(cross(a,b));d.push(...c,...V(p,c,-1),...n,u,v)}}
-  return indexed(array(new Float32Array(d),tube,tubeParts),tubeIdx)
+  const d=new Float32Array((NU+1)*(NV+1)*11);
+  let k=0;
+  for(let i=0;i<=NU;i++){
+   const u=mix(u0,u1,pitch(i/NU)),c=centre(u);
+   for(let j=0;j<=NV;j++){
+    const v=j*TAU/NV,[p,a,b]=chart(u,v),n=unit(cross(a,b));
+    for(let h=0;h<3;h++){d[k+h]=c[h];d[k+h+3]=p[h]-c[h];d[k+h+6]=n[h]}
+    d[k+9]=u;d[k+10]=v;k+=11
+   }
+  }
+  return indexed(array(d,tube,tubeParts),tubeIdx)
  };
  // 筒の形は数種類しかない。最初に作り、動かして使い回すので、生まれる瞬間にも止まらない。
  const model=makeThroat(0,0),throatMesh=tubeMesh(model.chart,model.centre,0,model.S);
- const archMeshes=new Map(SPANS.map(D=>{const o=makeArch(0,0,0,0,D);return [D,tubeMesh(o.chart,o.centre,0,o.S)]}));
+ const archMeshes=new Map();
+ for(const D of SPANS){
+  yield;
+  const o=makeArch(0,0,0,0,D);
+  archMeshes.set(D,tubeMesh(o.chart,o.centre,0,o.S))
+ }
+ yield;
  // 入口側の座標で、出口まで一本につないだ喉。両端の口の丸みに、輪を多く割り当てる。
  const pit0=makePit(0,0),down=p=>lift(p,-HOP),pitChart=(u,v)=>{const q=pit0.chart(u,v);if(u>DEEP/2)q[0]=down(q[0]);return q};
  const pitMesh=tubeMesh(pitChart,u=>{const z=-pitFlare.at(min(u,DEEP-u))[1];return [0,0,u>DEEP/2?GAP-HOP-z:z]},0,DEEP,t=>t<.4?t*.3125:t>.6?1-(1-t)*.3125:mix(.125,.875,(t-.4)*5));
+ yield;
  const strip=array(null,ribbon,[['a',3],['b',4],['c',1]]);
  const texture=paintIt=>{const c=document.createElement('canvas');c.width=c.height=640;paintIt(c.getContext('2d'));const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,c);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);for(const w of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,w,g.CLAMP_TO_EDGE);return t};
- const skin=[0,1,2,3,4].map(k=>texture(c=>orb(c,320,320,69.5,k,1,null))),white=texture(c=>whiteHole(c,69.5));
+ const skin=[];
+ for(let k=0;k<5;k++){
+  skin.push(texture(c=>orb(c,320,320,69.5,k,1,null)));
+  yield
+ }
+ const white=texture(c=>whiteHole(c,69.5));
  g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
  const tints=halo.map(h=>h.split(',').map(x=>x/255));
  // 帯の頂点は、使い回す一つの配列に直に書く。毎コマ新しい配列を作らないので、掃除の引っかかりが出ない。
@@ -3222,7 +3311,12 @@ function setupGL(){
    const near=pitNear(car.now.p[0],car.now.p[1]);
    const seenThrough=veil();
    // 口は床と天井に一つずつ。どちらから見ても同じ喉につながっている。
-   for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])for(const z of [0,HOP])drawTube(pitMesh,{...base,len:DEEP,shift:[near.x+i*WX,near.y+j*WY,z]});
+   const planes=clipPlanes(c);
+   for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])for(const z of [0,HOP]){
+    const shift=[near.x+i*WX,near.y+j*WY,z],[x,y,h]=V(shift,c.p,-1);
+    // pitChart の半径は最大 1。出口側を HOP だけ下げた一本の筒を囲う。
+    if(!outside(planes,x-1,x+1,y-1,y+1,h+GAP-HOP,h))drawTube(pitMesh,{...base,len:DEEP,shift})
+   }
    g.depthMask(false);
    const plate=box||quality<=.84?smallplate:wideplate,a=use(sheet);g.bindVertexArray(plate.vao);
    for(const b of [0,1]){
@@ -3232,7 +3326,7 @@ function setupGL(){
     g.uniform1i(a.uCount,holes.length/4);while(holes.length<56)holes.push(0,0,0,0);
     for(let i=0;i<6;i++){const v=W.waves[i];if(v&&v.b===b){waves.push(v.x,v.y,v.t,0);sizes.push(v.size)}else{waves.push(0,0,-1,0);sizes.push(0)}}
     g.uniform2f(a.uC,q[0],q[1]);g.uniform1f(a.uB,b);g.uniform4fv(a.uWell,wells);g.uniform3fv(a.uTint,tint);g.uniform4fv(a.uHole,holes);g.uniform4fv(a.uWave,waves);g.uniform1fv(a.uSize,sizes);g.uniform2f(a.uPit,PIT[0],b?-PIT[1]:PIT[1]);g.uniform1f(a.uVeil,seenThrough);g.uniform3f(a.uCar,car.q[0],car.q[1],+(car.site===sheets[b]));
-    g.drawElements(g.TRIANGLES,plate.n,g.UNSIGNED_SHORT,0)
+    drawPlate(plate,planes,b,sizes)
    }
    g.depthMask(true);
    // 轍。消えたワームホールの上に残っていた分は、一緒に消える。
@@ -3598,8 +3692,35 @@ function windowDraw(){
  W.view=keep;
  cab.dataset.drawn=(+cab.dataset.drawn||0)+1
 }
+// 一覧で走行が止まっている間だけ、プログラム・曲面・天体を順に準備する。
+// 途中で選ばれたら同じ位置から同期的に完了し、最新の穴にだけメッシュを割り当てる。
+function advanceGL(){
+ try{
+  const step=(buildingGL??=setupGL()).next();
+  if(!step.done)return;
+  preparedGL=step.value||false
+ }catch(e){console.error(e);preparedGL=false}
+ buildingGL=null
+}
+function warmGL(dialog){
+ const paused=()=>gl===null&&preparedGL===null&&dialog.open&&dialog.classList.contains('map')&&!document.hidden;
+ if(glScheduled||!paused())return;
+ glScheduled=true;
+ setTimeout(()=>{
+  glScheduled=false;
+  if(!paused())return;
+  const start=performance.now();
+  do{advanceGL()}while(preparedGL===null&&performance.now()-start<4);
+  warmGL(dialog)
+ },4)
+}
 function readyGL(){
- if(gl===null){try{gl=setupGL()||false}catch(e){console.error(e);gl=false}if(gl)for(const o of W.sites)gl.upload(o);layoutDirty=true}
+ if(gl===null){
+  while(preparedGL===null)advanceGL();
+  gl=preparedGL;
+  if(gl)for(const o of W.sites)gl.upload(o);
+  layoutDirty=true
+ }
  return gl
 }
 mirrorBar.onclick=()=>sit(false);seatBtn.onclick=()=>sit(true);
@@ -5712,6 +5833,7 @@ const surfaceAtlas=(()=>{
    }
    b.onclick=()=>change(id)
   }
+  warmGL(dialog)
  }
 
 
