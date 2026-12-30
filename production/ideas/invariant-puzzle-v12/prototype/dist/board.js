@@ -1,240 +1,767 @@
 'use strict'
 // 盤の絵と手ざわり。駒はすべらせるか、(許されていれば)つまんで別の駒に重ねる。
-const S=100
-const FRONT={INK:'#22231f',RED:'#d34025',BLUE:'#224fc5',PAPER:'#f9f8f3',GOLD:'#e5a93c',SKY:'#a9bdf0',hole:'#e9e7df',mark:'#d34025',light:'#ecebe3',dark:'#6b6e68',tile:'#fffefa',edge:'#a9aba3',blank:'#224fc5'}
-// 裏の盤は、表の絵を裏返した色
-const BACK={INK:'#f1eee2',RED:'#5fc3b4',BLUE:'#e9a860',PAPER:'#1b1c25',GOLD:'#4b5fa8',SKY:'#7a4a66',hole:'#0a0b0f',mark:'#ffcf6b',light:'#b9b7ab',dark:'#3c3e49',tile:'#1b1c25',edge:'#6f7180',blank:'#ffcf6b'}
-const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
-function artwork(kind,w,h,look=FRONT){
- const {INK,RED,BLUE,PAPER,GOLD,SKY}=look
- const X=w*S,Y=h*S,R=Math.hypot(X,Y);let g=''
- if(kind===0){
-  const c=[PAPER,BLUE,PAPER,RED,GOLD,PAPER,INK,PAPER,BLUE,SKY],n=11
-  g='<rect width="'+X+'" height="'+Y+'" fill="'+SKY+'"/>'
-  for(let i=n;i>0;i--)g+='<circle cx="'+X*.6+'" cy="'+Y*.42+'" r="'+R*.72*i/n+'" fill="'+c[i%c.length]+'"/>'
- }else if(kind===1){
-  g='<rect width="'+X+'" height="'+Y+'" fill="'+PAPER+'"/><circle cx="'+X*.7+'" cy="'+Y*.27+'" r="'+Y*.17+'" fill="'+RED+'"/>'
-  const c=[SKY,BLUE,GOLD,INK]
-  c.forEach((f,i)=>{let d='M0 '+Y;for(let x=0;x<=X;x+=4)d+='L'+x+' '+(Y*(.42+.15*i)+Y*.075*Math.sin(x/X*7+i*1.9));g+='<path d="'+d+'L'+X+' '+Y+'Z" fill="'+f+'"/>'})
- }else if(kind===2){
-  g='<rect width="'+X+'" height="'+Y+'" fill="'+INK+'"/>'
-  for(let i=0;i<12;i++)g+='<ellipse cx="'+X/2+'" cy="'+(Y/2-Math.min(X,Y)*.27)+'" rx="'+Math.min(X,Y)*.085+'" ry="'+Math.min(X,Y)*.215+'" fill="'+[GOLD,RED,PAPER][i%3]+'" transform="rotate('+i*30+' '+X/2+' '+Y/2+')"/>'
-  g+='<circle cx="'+X/2+'" cy="'+Y/2+'" r="'+Math.min(X,Y)*.09+'" fill="'+SKY+'"/>'
- }else if(kind===3){
-  g='<rect width="'+X+'" height="'+Y+'" fill="'+SKY+'"/><circle cx="'+X*.27+'" cy="'+Y*.26+'" r="'+Y*.13+'" fill="'+PAPER+'"/>'
-  ;[[.1,.86,.5,GOLD],[.52,.98,.33,RED],[.0,.45,.62,BLUE],[.4,.8,.66,INK]].forEach(([a,b,t,c])=>{const m=(a+b)/2;g+='<path d="M'+X*a+' '+Y+'L'+X*m+' '+Y*t+'L'+X*b+' '+Y+'Z" fill="'+c+'"/><path d="M'+X*mix(a,m,.72)+' '+Y*mix(1,t,.72)+'L'+X*m+' '+Y*t+'L'+X*mix(b,m,.72)+' '+Y*mix(1,t,.72)+'L'+X*m+' '+Y*mix(1,t,.62)+'Z" fill="'+PAPER+'"/>'})
- }else if(kind===4){
-  g='<rect width="'+X+'" height="'+Y+'" fill="'+BLUE+'"/>'
-  const c=[GOLD,PAPER,RED,INK,SKY,PAPER,GOLD],n=16
-  for(let k=0;k<n;k++){let d='M'+X*.44+' '+Y*.56;for(let i=0;i<=18;i++){const t=i/18,w0=k*2*Math.PI/n+t*2.3;d+='L'+(X*.44+R*.9*t*Math.cos(w0))+' '+(Y*.56+R*.9*t*Math.sin(w0))}for(let i=18;i>=0;i--){const t=i/18,w0=(k+.62)*2*Math.PI/n+t*2.3;d+='L'+(X*.44+R*.9*t*Math.cos(w0))+' '+(Y*.56+R*.9*t*Math.sin(w0))}g+='<path d="'+d+'Z" fill="'+c[k%c.length]+'"/>'}
-  g+='<circle cx="'+X*.44+'" cy="'+Y*.56+'" r="'+Y*.09+'" fill="'+INK+'"/>'
- }else{
-  g='<rect width="'+X+'" height="'+Y+'" fill="'+GOLD+'"/>'
-  for(let i=0;i<9;i++){const y=Y*(i+.5)/8;let d='M-20 '+y;for(let x=0;x<=X+20;x+=5)d+='L'+x+' '+(y+Y*.055*Math.sin(x/X*9+i*.8)*(1+Math.cos(x/X*3)));g+='<path d="'+d+'" fill="none" stroke="'+[PAPER,BLUE,RED][i%3]+'" stroke-width="'+Y*.052+'"/>'}
- }
- return g
+const S = 100
+const ease = (x) => {
+    x = Math.max(0, Math.min(1, x))
+    return x * x * (3 - 2 * x)
+  },
+  mix = (a, b, u) => a + (b - a) * u
+const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches
+function artwork(kind, w, h, look = FRONT) {
+  const { INK, RED, BLUE, PAPER, GOLD, SKY } = look
+  const X = w * S,
+    Y = h * S,
+    R = Math.hypot(X, Y)
+  let g = ''
+  if (kind === 0) {
+    const c = [PAPER, BLUE, PAPER, RED, GOLD, PAPER, INK, PAPER, BLUE, SKY],
+      n = 11
+    g = '<rect width="' + X + '" height="' + Y + '" fill="' + SKY + '"/>'
+    for (let i = n; i > 0; i--)
+      g +=
+        '<circle cx="' +
+        X * 0.6 +
+        '" cy="' +
+        Y * 0.42 +
+        '" r="' +
+        (R * 0.72 * i) / n +
+        '" fill="' +
+        c[i % c.length] +
+        '"/>'
+  } else if (kind === 1) {
+    g =
+      '<rect width="' +
+      X +
+      '" height="' +
+      Y +
+      '" fill="' +
+      PAPER +
+      '"/><circle cx="' +
+      X * 0.7 +
+      '" cy="' +
+      Y * 0.27 +
+      '" r="' +
+      Y * 0.17 +
+      '" fill="' +
+      RED +
+      '"/>'
+    const c = [SKY, BLUE, GOLD, INK]
+    c.forEach((f, i) => {
+      let d = 'M0 ' + Y
+      for (let x = 0; x <= X; x += 4)
+        d += 'L' + x + ' ' + (Y * (0.42 + 0.15 * i) + Y * 0.075 * Math.sin((x / X) * 7 + i * 1.9))
+      g += '<path d="' + d + 'L' + X + ' ' + Y + 'Z" fill="' + f + '"/>'
+    })
+  } else if (kind === 2) {
+    g = '<rect width="' + X + '" height="' + Y + '" fill="' + INK + '"/>'
+    for (let i = 0; i < 12; i++)
+      g +=
+        '<ellipse cx="' +
+        X / 2 +
+        '" cy="' +
+        (Y / 2 - Math.min(X, Y) * 0.27) +
+        '" rx="' +
+        Math.min(X, Y) * 0.085 +
+        '" ry="' +
+        Math.min(X, Y) * 0.215 +
+        '" fill="' +
+        [GOLD, RED, PAPER][i % 3] +
+        '" transform="rotate(' +
+        i * 30 +
+        ' ' +
+        X / 2 +
+        ' ' +
+        Y / 2 +
+        ')"/>'
+    g +=
+      '<circle cx="' + X / 2 + '" cy="' + Y / 2 + '" r="' + Math.min(X, Y) * 0.09 + '" fill="' + SKY + '"/>'
+  } else if (kind === 3) {
+    g =
+      '<rect width="' +
+      X +
+      '" height="' +
+      Y +
+      '" fill="' +
+      SKY +
+      '"/><circle cx="' +
+      X * 0.27 +
+      '" cy="' +
+      Y * 0.26 +
+      '" r="' +
+      Y * 0.13 +
+      '" fill="' +
+      PAPER +
+      '"/>'
+    ;[
+      [0.1, 0.86, 0.5, GOLD],
+      [0.52, 0.98, 0.33, RED],
+      [0.0, 0.45, 0.62, BLUE],
+      [0.4, 0.8, 0.66, INK],
+    ].forEach(([a, b, t, c]) => {
+      const m = (a + b) / 2
+      g +=
+        '<path d="M' +
+        X * a +
+        ' ' +
+        Y +
+        'L' +
+        X * m +
+        ' ' +
+        Y * t +
+        'L' +
+        X * b +
+        ' ' +
+        Y +
+        'Z" fill="' +
+        c +
+        '"/><path d="M' +
+        X * mix(a, m, 0.72) +
+        ' ' +
+        Y * mix(1, t, 0.72) +
+        'L' +
+        X * m +
+        ' ' +
+        Y * t +
+        'L' +
+        X * mix(b, m, 0.72) +
+        ' ' +
+        Y * mix(1, t, 0.72) +
+        'L' +
+        X * m +
+        ' ' +
+        Y * mix(1, t, 0.62) +
+        'Z" fill="' +
+        PAPER +
+        '"/>'
+    })
+  } else if (kind === 4) {
+    g = '<rect width="' + X + '" height="' + Y + '" fill="' + BLUE + '"/>'
+    const c = [GOLD, PAPER, RED, INK, SKY, PAPER, GOLD],
+      n = 16
+    for (let k = 0; k < n; k++) {
+      let d = 'M' + X * 0.44 + ' ' + Y * 0.56
+      for (let i = 0; i <= 18; i++) {
+        const t = i / 18,
+          w0 = (k * 2 * Math.PI) / n + t * 2.3
+        d += 'L' + (X * 0.44 + R * 0.9 * t * Math.cos(w0)) + ' ' + (Y * 0.56 + R * 0.9 * t * Math.sin(w0))
+      }
+      for (let i = 18; i >= 0; i--) {
+        const t = i / 18,
+          w0 = ((k + 0.62) * 2 * Math.PI) / n + t * 2.3
+        d += 'L' + (X * 0.44 + R * 0.9 * t * Math.cos(w0)) + ' ' + (Y * 0.56 + R * 0.9 * t * Math.sin(w0))
+      }
+      g += '<path d="' + d + 'Z" fill="' + c[k % c.length] + '"/>'
+    }
+    g += '<circle cx="' + X * 0.44 + '" cy="' + Y * 0.56 + '" r="' + Y * 0.09 + '" fill="' + INK + '"/>'
+  } else {
+    g = '<rect width="' + X + '" height="' + Y + '" fill="' + GOLD + '"/>'
+    for (let i = 0; i < 9; i++) {
+      const y = (Y * (i + 0.5)) / 8
+      let d = 'M-20 ' + y
+      for (let x = 0; x <= X + 20; x += 5)
+        d += 'L' + x + ' ' + (y + Y * 0.055 * Math.sin((x / X) * 9 + i * 0.8) * (1 + Math.cos((x / X) * 3)))
+      g +=
+        '<path d="' +
+        d +
+        '" fill="none" stroke="' +
+        [PAPER, BLUE, RED][i % 3] +
+        '" stroke-width="' +
+        Y * 0.052 +
+        '"/>'
+    }
+  }
+  return g
 }
 // 席から駒までの紐。重なっていれば小さな輪、離れれば弓なり。
-function cord(home,end){
- const dx=end[0]-home[0],dy=end[1]-home[1],d=Math.hypot(dx,dy)
- const h=d<95?mix(50,17,ease(d/95)):mix(17,30,ease((d-95)/190)),r=h/2+d*d/(8*h),phi=2*Math.atan2(2*h,d)
- let angle=Math.PI
- if(d>.01){const to=Math.atan2(dy,dx);angle=Math.PI+Math.atan2(Math.sin(to-Math.PI),Math.cos(to-Math.PI))*ease(d/42)}
- const c=Math.cos(angle),s=Math.sin(angle),n=40,q=[]
- for(let k=0;k<=n;k++){const f=(2*k/n-1)*phi,x=d/2+r*Math.sin(f),y=h-r+r*Math.cos(f);q.push([home[0]+x*c-y*s,home[1]+x*s+y*c])}
- // 紐の向きをならした分だけ、終点を駒へ寄せる
- const ex=end[0]-q[n][0],ey=end[1]-q[n][1]
- return q.map(([x,y],k)=>[x+ex*k/n,y+ey*k/n])
+function cord(home, end) {
+  const dx = end[0] - home[0],
+    dy = end[1] - home[1],
+    d = Math.hypot(dx, dy)
+  const h = d < 95 ? mix(50, 17, ease(d / 95)) : mix(17, 30, ease((d - 95) / 190)),
+    r = h / 2 + (d * d) / (8 * h),
+    phi = 2 * Math.atan2(2 * h, d)
+  let angle = Math.PI
+  if (d > 0.01) {
+    const to = Math.atan2(dy, dx)
+    angle = Math.PI + Math.atan2(Math.sin(to - Math.PI), Math.cos(to - Math.PI)) * ease(d / 42)
+  }
+  const c = Math.cos(angle),
+    s = Math.sin(angle),
+    n = 40,
+    q = []
+  for (let k = 0; k <= n; k++) {
+    const f = ((2 * k) / n - 1) * phi,
+      x = d / 2 + r * Math.sin(f),
+      y = h - r + r * Math.cos(f)
+    q.push([home[0] + x * c - y * s, home[1] + x * s + y * c])
+  }
+  // 紐の向きをならした分だけ、終点を駒へ寄せる
+  const ex = end[0] - q[n][0],
+    ey = end[1] - q[n][1]
+  return q.map(([x, y], k) => [x + (ex * k) / n, y + (ey * k) / n])
 }
-let serial=0
-class Board{
- constructor(el,{onmove=()=>{},ontap=null}={}){
-  this.el=el;el.tabIndex=-1;this.onmove=onmove;this.ontap=ontap;this.id='b'+serial++;this.lift=false;this.locked=false;this.strings=false;this.picked=-1;this.lit=null;this.door=null;this.look=FRONT
-  el.innerHTML='<svg aria-hidden="true"></svg><div class="cells"></div>'
-  this.svg=el.firstChild;this.cells=el.lastChild
-  const c=this.cells
-  c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('pointermove',e=>this.move(e))
-  for(const n of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(n,e=>this.up(e))
-  c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(e.detail===0)this.tap(+b.dataset.at)})
- }
- // look: 'art' 絵 / 'plain' 無地に丸い番号
- set(w,h,a,{art=0,look='art',trail=[]}={}){
-  const {INK,PAPER,BLUE,light,dark,hole,tile,edge,blank}=this.look
-  this.emphasis=null;this.cancel();this.art=art;this.w=w;this.h=h;this.state=snapshot(w,a);this.a=this.state.a;this.n=w*h;this.kind=look;this.trail=trail.slice();this.open=false;this.picked=-1;this.hinted=-1;this.drag=null;this.lit=null
-  const id=this.id,pic=artwork(art,w,h,this.look);let cells='',tiles='',tops=''
-  for(let i=0;i<this.n;i++){
-   const x=i%w*S,y=Math.floor(i/w)*S,black=look==='plain'&&Model.shade(w,i,this.n)
-   cells+='<rect x="'+(x+1)+'" y="'+(y+1)+'" width="98" height="98" fill="'+(black?dark:look==='plain'?light:hole)+'"/>'
+let serial = 0
+class Board {
+  constructor(el, { onmove = () => {}, ontap = null } = {}) {
+    this.el = el
+    el.tabIndex = -1
+    this.onmove = onmove
+    this.ontap = ontap
+    this.id = 'b' + serial++
+    this.lift = false
+    this.locked = false
+    this.strings = false
+    this.picked = -1
+    this.lit = null
+    this.door = null
+    this.look = FRONT
+    el.innerHTML = '<svg aria-hidden="true"></svg><div class="cells"></div>'
+    this.svg = el.firstChild
+    this.cells = el.lastChild
+    const c = this.cells
+    c.addEventListener('pointerdown', (e) => this.down(e))
+    c.addEventListener('pointermove', (e) => this.move(e))
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      c.addEventListener(n, (e) => this.up(e))
+    c.addEventListener('click', (e) => {
+      const b = e.target.closest('button')
+      if (!b) return
+      if (e.detail === 0) this.tap(+b.dataset.at)
+    })
   }
-  for(let v=0;v<this.n;v++){
-   const x=v%w*S,y=Math.floor(v/w)*S,last=v===this.n-1
-   tiles+='<g class="tile" data-v="'+v+'"'+(last?' opacity="0"':'')+'>'+(last&&look==='art'?'<g class="beyond" opacity="0"><rect x="1.5" y="1.5" width="97" height="97" rx="3" fill="'+BACK.hole+'"/>'+[40,30,21,13,6].map((q,k)=>'<circle cx="55" cy="50" r="'+q+'" fill="none" stroke="'+[BACK.SKY,BACK.GOLD,BACK.RED,BACK.BLUE,BACK.mark][k]+'" stroke-width="'+(1.2+k*.45)+'"/>').join('')+'</g>':'')+'<g class="leaf">'+(look==='art'
-    ?'<g clip-path="url(#'+id+'c)"><g transform="translate('+-x+' '+-y+')">'+pic+'</g></g>'+(last?'':'<circle cx="17" cy="17" r="12.5" fill="'+(this.look===BACK?INK:PAPER)+'"/><text x="17" y="22.2" font-size="15" fill="'+(this.look===BACK?PAPER:INK)+'">'+(v+1)+'</text>')
-    :last?'':'<rect x="10" y="10" width="80" height="80" rx="5" fill="'+tile+'" stroke="'+edge+'"/>')+'</g></g>'
-   tops+='<g class="top" data-v="'+v+'">'+(look==='plain'?last?'<circle cx="50" cy="50" r="6" fill="'+blank+'"/>':'<circle class="disc" cx="50" cy="50" r="17" fill="'+INK+'"/><text x="50" y="56.6" font-size="19" fill="'+PAPER+'">'+(v+1)+'</text>':'')+'</g>'
+  // look: 'art' 絵 / 'plain' 無地に丸い番号
+  set(w, h, a, { art = 0, look = 'art', trail = [], lifts = 0 } = {}) {
+    const { INK, PAPER, BLUE, light, dark, hole, tile, edge, blank } = this.look
+    this.emphasis = null
+    this.cancel()
+    this.art = art
+    this.w = w
+    this.h = h
+    this.state = snapshot(w, a, lifts)
+    this.a = this.state.a
+    this.n = w * h
+    this.kind = look
+    this.trail = trail.slice()
+    this.open = false
+    this.picked = -1
+    this.hinted = -1
+    this.drag = null
+    this.lit = null
+    const id = this.id,
+      pic = artwork(art, w, h, this.look)
+    let cells = '',
+      tiles = '',
+      tops = ''
+    for (let i = 0; i < this.n; i++) {
+      const x = (i % w) * S,
+        y = Math.floor(i / w) * S,
+        black = look === 'plain' && Model.shade(w, i, this.n)
+      cells +=
+        '<rect x="' +
+        (x + 1) +
+        '" y="' +
+        (y + 1) +
+        '" width="98" height="98" fill="' +
+        (black ? dark : look === 'plain' ? light : hole) +
+        '"/>'
+    }
+    for (let v = 0; v < this.n; v++) {
+      const x = (v % w) * S,
+        y = Math.floor(v / w) * S,
+        last = v === this.n - 1
+      tiles +=
+        '<g class="tile" data-v="' +
+        v +
+        '"' +
+        (last ? ' opacity="0"' : '') +
+        '>' +
+        (last && look === 'art'
+          ? '<g class="beyond" opacity="0"><rect x="1.5" y="1.5" width="97" height="97" rx="3" fill="' +
+            BACK.hole +
+            '"/>' +
+            [40, 30, 21, 13, 6]
+              .map(
+                (q, k) =>
+                  '<circle cx="55" cy="50" r="' +
+                  q +
+                  '" fill="none" stroke="' +
+                  [BACK.SKY, BACK.GOLD, BACK.RED, BACK.BLUE, BACK.mark][k] +
+                  '" stroke-width="' +
+                  (1.2 + k * 0.45) +
+                  '"/>',
+              )
+              .join('') +
+            '</g>'
+          : '') +
+        '<g class="leaf">' +
+        (look === 'art'
+          ? '<g clip-path="url(#' +
+            id +
+            'c)"><g transform="translate(' +
+            -x +
+            ' ' +
+            -y +
+            ')">' +
+            pic +
+            '</g></g>' +
+            (last
+              ? ''
+              : '<circle cx="17" cy="17" r="12.5" fill="' +
+                (this.look === BACK ? INK : PAPER) +
+                '"/><text x="17" y="22.2" font-size="15" fill="' +
+                (this.look === BACK ? PAPER : INK) +
+                '">' +
+                (v + 1) +
+                '</text>')
+          : last
+            ? ''
+            : '<rect x="10" y="10" width="80" height="80" rx="5" fill="' +
+              tile +
+              '" stroke="' +
+              edge +
+              '"/>') +
+        '</g></g>'
+      tops +=
+        '<g class="top" data-v="' +
+        v +
+        '">' +
+        (look === 'plain'
+          ? last
+            ? '<circle cx="50" cy="50" r="6" fill="' + blank + '"/>'
+            : '<circle class="disc" cx="50" cy="50" r="17" fill="' +
+              INK +
+              '"/><text x="50" y="56.6" font-size="19" fill="' +
+              PAPER +
+              '">' +
+              (v + 1) +
+              '</text>'
+          : '') +
+        '</g>'
+    }
+    this.svg.setAttribute('viewBox', '-2 -2 ' + (w * S + 4) + ' ' + (h * S + 4))
+    this.svg.innerHTML =
+      '<defs><clipPath id="' +
+      id +
+      'c"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/></clipPath></defs><g>' +
+      cells +
+      '</g><g class="tiles">' +
+      tiles +
+      '</g><g class="hint"></g><g class="cords"></g><g class="tops">' +
+      tops +
+      '</g>'
+    const q = (s) => [...this.svg.querySelectorAll(s)]
+    this.tiles = q('.tile')
+    this.tops = q('.top')
+    this.cordLayer = q('.cords')[0]
+    this.hintLayer = q('.hint')[0]
+    this.p = this.a.map(() => [0, 0])
+    this.tween = []
+    this.a.forEach((v, i) => {
+      this.p[v] = this.at(i)
+    })
+    this.el.style.setProperty('--w', w)
+    this.el.style.setProperty('--h', h)
+    this.el.classList.remove('done')
+    this.cells.innerHTML = ''
+    for (let i = 0; i < this.n; i++) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.dataset.at = i
+      this.cells.append(b)
+    }
+    this.refresh()
+    this.draw()
   }
-  this.svg.setAttribute('viewBox','-2 -2 '+(w*S+4)+' '+(h*S+4))
-  this.svg.innerHTML='<defs><clipPath id="'+id+'c"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/></clipPath></defs><g>'+cells+'</g><g class="tiles">'+tiles+'</g><g class="hint"></g><g class="cords"></g><g class="tops">'+tops+'</g>'
-  const q=s=>[...this.svg.querySelectorAll(s)]
-  this.tiles=q('.tile');this.tops=q('.top');this.cordLayer=q('.cords')[0];this.hintLayer=q('.hint')[0]
-  this.p=this.a.map(()=>[0,0]);this.tween=[]
-  this.a.forEach((v,i)=>{this.p[v]=this.at(i)})
-  this.el.style.setProperty('--w',w);this.el.style.setProperty('--h',h);this.el.classList.remove('done')
-  this.cells.innerHTML='';for(let i=0;i<this.n;i++){const b=document.createElement('button');b.type='button';b.dataset.at=i;this.cells.append(b)}
-  this.refresh();this.draw()
- }
- cancel(){
-  cancelAnimationFrame(this.raf);this.raf=0;this.drag=null;this.tween=[]
-  const resolve=this.landed;this.landed=null;resolve?.()
-  if(this.a){this.a.forEach((v,i)=>this.p[v]=this.at(i));this.draw()}
- }
- at(i){return [i%this.w*S,Math.floor(i/this.w)*S]}
- refresh(){
-  const z=Model.hole(this.a)
-  for(const b of this.cells.children){
-   const i=+b.dataset.at,can=i!==z&&Model.near(this.w,i,z)
-   b.classList.toggle('grab',!this.locked&&!this.ontap&&(can||this.lift&&i!==z))
-   b.setAttribute('aria-label',i===z?'空き':this.lift?(this.a[i]+1)+' を選ぶ':(this.a[i]+1)+(this.ontap?' の輪を数える':can?' を空きへすべらせる':this.lift?' をつまむ':''))
-   const row=this.kind==='art'&&!this.lift&&i!==z&&this.between(i).length>0,door=this.open&&i===this.n-1
-   b.classList.toggle('door',door);if(door)b.setAttribute('aria-label','扉の向こうへ')
-   b.disabled=!door&&(this.locked||!this.ontap&&!(can||row||this.lift&&(i!==z||this.picked>=0)))
+  cancel() {
+    cancelAnimationFrame(this.raf)
+    this.raf = 0
+    this.drag = null
+    this.tween = []
+    const resolve = this.landed
+    this.landed = null
+    resolve?.()
+    if (this.a) {
+      this.a.forEach((v, i) => (this.p[v] = this.at(i)))
+      this.draw()
+    }
   }
- }
- draw(){
-  const {INK,PAPER,BLUE,mark,blank}=this.look
-  const dragged=this.drag?.v
-  for(let v=0;v<this.n;v++){
-   const [x,y]=this.p[v],up=v===dragged&&this.lift||v===this.picked,t='translate('+x+' '+y+')'+(up?' translate(50 50) scale(1.07) translate(-50 -50)':'')
-   this.tiles[v].setAttribute('transform',t);this.tops[v].setAttribute('transform',t);this.tiles[v].classList.toggle('up',up)
+  at(i) {
+    return [(i % this.w) * S, Math.floor(i / this.w) * S]
   }
-  const h=this.hinted>=0&&!this.drag?this.a[this.hinted]:-1
-  if(h>=0){
-   const [x,y]=this.p[h],z=this.at(Model.hole(this.a)),r=Math.atan2(z[1]-y,z[0]-x)*180/Math.PI
-   this.hintLayer.innerHTML='<g transform="translate('+(x+50)+' '+(y+50)+')"><rect x="-47" y="-47" width="94" height="94" rx="3" fill="none" stroke="'+mark+'" stroke-width="4"/><g transform="rotate('+r+')"><circle cx="34" r="13" fill="'+mark+'"/><path d="M28 0H40M35 -5L40 0L35 5" stroke="'+PAPER+'" stroke-width="2.4" fill="none"/></g></g>'
-  }else if(this.hintLayer.firstChild)this.hintLayer.innerHTML=''
-  const j=this.drag?.target
-  if(this.lift&&j>=0&&j!==this.drag.i&&(j!==this.drag.z||Model.near(this.w,j,this.drag.i))){
-   const [x,y]=this.at(j)
-   this.hintLayer.innerHTML='<rect x="'+(x+3)+'" y="'+(y+3)+'" width="94" height="94" rx="4" stroke="'+mark+'" fill="none" stroke-width="5"/>'
+  refresh() {
+    const z = Model.hole(this.a)
+    for (const b of this.cells.children) {
+      const i = +b.dataset.at,
+        can = i !== z && Model.near(this.w, i, z)
+      b.classList.toggle('grab', !this.locked && !this.ontap && (can || (this.lift && i !== z)))
+      b.setAttribute(
+        'aria-label',
+        i === z
+          ? Copy.board1
+          : this.lift
+            ? this.a[i] + 1 + Copy.board2
+            : this.a[i] + 1 + (this.ontap ? Copy.board3 : can ? Copy.board4 : this.lift ? Copy.board5 : ''),
+      )
+      const row = this.kind === 'art' && !this.lift && i !== z && this.between(i).length > 0,
+        door = this.open && i === this.n - 1
+      b.classList.toggle('door', door)
+      if (door) b.setAttribute('aria-label', Copy.board6)
+      if (this.ontap && this.lift)
+        b.setAttribute('aria-label', i === z ? Copy.board1 : this.a[i] + 1 + Copy.board2)
+      if (this.ontap && this.allowed) b.setAttribute('aria-label', i + 1 + Copy.board7 + (this.a[i] + 1))
+      b.disabled =
+        (this.allowed && !this.allowed.includes(i)) ||
+        (!door &&
+          (this.locked || (!this.ontap && !(can || row || (this.lift && (i !== z || this.picked >= 0))))))
+    }
   }
-  let s=''
-  if(this.strings){
-   for(let v=0;v<this.n;v++){
-    const o=this.at(v),home=[o[0]+50,o[1]+50],e=[this.p[v][0]+50,this.p[v][1]+50],q=cord(home,e),d='M'+q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')
-    const c=this.lit?.[v]??(v===this.n-1?blank:INK),far=Math.hypot(home[0]-e[0],home[1]-e[1])
-    const hot=this.emphasis?.includes(v)
-    s+='<g opacity="'+(this.emphasis&&!hot?.16:1)+'"><path d="'+d+'" stroke="'+PAPER+'" stroke-width="5.5"/><path d="'+d+'" stroke="'+c+'" stroke-width="'+(hot?4:2.4)+'"/>'
-    if(far>30){const k=q.find(p=>Math.hypot(p[0]-home[0],p[1]-home[1])>22)||home;s+='<circle cx="'+k[0]+'" cy="'+k[1]+'" r="3.6" fill="'+PAPER+'" stroke="'+c+'" stroke-width="1.8"/>'}
-    s+='</g>'
-   }
+  draw() {
+    const { INK, PAPER, BLUE, mark, blank } = this.look
+    const dragged = this.drag?.v
+    for (let v = 0; v < this.n; v++) {
+      const [x, y] = this.p[v],
+        up = (v === dragged && this.lift) || v === this.picked,
+        t =
+          'translate(' + x + ' ' + y + ')' + (up ? ' translate(50 50) scale(1.07) translate(-50 -50)' : '')
+      this.tiles[v].setAttribute('transform', t)
+      this.tops[v].setAttribute('transform', t)
+      this.tiles[v].classList.toggle('up', up)
+    }
+    const h = this.hinted >= 0 && !this.drag ? this.a[this.hinted] : -1
+    if (h >= 0) {
+      const [x, y] = this.p[h],
+        z = this.at(Model.hole(this.a)),
+        r = (Math.atan2(z[1] - y, z[0] - x) * 180) / Math.PI
+      this.hintLayer.innerHTML =
+        '<g transform="translate(' +
+        (x + 50) +
+        ' ' +
+        (y + 50) +
+        ')"><rect x="-47" y="-47" width="94" height="94" rx="3" fill="none" stroke="' +
+        mark +
+        '" stroke-width="4"/><g transform="rotate(' +
+        r +
+        ')"><circle cx="34" r="13" fill="' +
+        mark +
+        '"/><path d="M28 0H40M35 -5L40 0L35 5" stroke="' +
+        PAPER +
+        '" stroke-width="2.4" fill="none"/></g></g>'
+    } else if (this.hintLayer.firstChild) this.hintLayer.innerHTML = ''
+    const j = this.drag?.target
+    if (
+      this.lift &&
+      j >= 0 &&
+      j !== this.drag.i &&
+      (j !== this.drag.z || Model.near(this.w, j, this.drag.i))
+    ) {
+      const [x, y] = this.at(j)
+      this.hintLayer.innerHTML =
+        '<rect x="' +
+        (x + 3) +
+        '" y="' +
+        (y + 3) +
+        '" width="94" height="94" rx="4" stroke="' +
+        mark +
+        '" fill="none" stroke-width="5"/>'
+    }
+    let s = ''
+    if (this.strings) {
+      for (let v = 0; v < this.n; v++) {
+        const o = this.at(v),
+          home = [o[0] + 50, o[1] + 50],
+          e = [this.p[v][0] + 50, this.p[v][1] + 50],
+          q = cord(home, e),
+          d = 'M' + q.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')
+        const c = this.lit?.[v] ?? (v === this.n - 1 ? blank : INK),
+          far = Math.hypot(home[0] - e[0], home[1] - e[1])
+        const hot = this.emphasis?.includes(v)
+        s +=
+          '<g opacity="' +
+          (this.emphasis && !hot ? 0.16 : 1) +
+          '"><path d="' +
+          d +
+          '" stroke="' +
+          PAPER +
+          '" stroke-width="5.5"/><path d="' +
+          d +
+          '" stroke="' +
+          c +
+          '" stroke-width="' +
+          (hot ? 4 : 2.4) +
+          '"/>'
+        if (far > 30) {
+          const k = q.find((p) => Math.hypot(p[0] - home[0], p[1] - home[1]) > 22) || home
+          s +=
+            '<circle cx="' +
+            k[0] +
+            '" cy="' +
+            k[1] +
+            '" r="3.6" fill="' +
+            PAPER +
+            '" stroke="' +
+            c +
+            '" stroke-width="1.8"/>'
+        }
+        s += '</g>'
+      }
+    }
+    if (s || this.cordLayer.firstChild) this.cordLayer.innerHTML = s
   }
-  if(s||this.cordLayer.firstChild)this.cordLayer.innerHTML=s
- }
- // Follow the strand from each piece back to its own seat.
- trace(start){
-  const points=[]
-  let i=start
-  do{
-   const v=this.a[i],center=k=>this.at(k).map(x=>x+50)
-   points.push(...cord(center(v),center(i)).reverse())
-   i=v
-  }while(i!==start)
-  const d='M'+points.map(p=>p.join(' ')).join('L')
-  const color=this.lit[this.a[start]]
-  const path='<path d="'+d+'" stroke="'+color+'" stroke-width="5" pathLength="1" stroke-dasharray="1" class="trace"/>'
-  this.cordLayer.insertAdjacentHTML('beforeend',path)
-  if(!quiet)this.cordLayer.lastChild.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:Math.max(800,points.length*8),iterations:1})
- }
- go(v,to,ms){this.tween[v]={from:this.p[v].slice(),to,t:performance.now(),ms:quiet?1:ms};if(!this.raf)this.raf=requestAnimationFrame(t=>this.frame(t))}
- frame(now){
-  this.raf=0;let more=false
-  this.tween.forEach((w,v)=>{if(!w)return;const u=(now-w.t)/w.ms,k=ease(u);this.p[v]=[mix(w.from[0],w.to[0],k),mix(w.from[1],w.to[1],k)];if(u>=1){this.p[v]=w.to;delete this.tween[v]}else more=true})
-  this.draw()
-  if(more)this.raf=requestAnimationFrame(t=>this.frame(t))
-  else{const f=this.landed;this.landed=null;f?.()}
- }
- change(i,j,type,ms=type==='slide'?170:340){
-  this.el.classList.remove('done')
-  if(type==='slide'){if(this.trail.at(-1)===i)this.trail.pop();else this.trail.push(j)}
-  const focus=this.cells.contains(document.activeElement)
-  const record=moveRecord(this.w,this.state,i,j,type),{v,u}=record
-  this.state=record.after;this.a=this.state.a;this.picked=-1;this.hinted=-1
-  this.go(v,this.at(j),ms);this.go(u,this.at(i),ms);this.refresh()
-  if(this.strings&&this.lift)this.emphasis=[v,u]
-  this.draw()
-  this.onmove(record)
-  if(focus)(this.cells.querySelector('button:not(:disabled)')||this.el).focus({preventScroll:true})
- }
- // 同じ列か行なら、空きまでの駒をまとめて押せる
- between(i){
-  const z=Model.hole(this.a),w=this.w,step=Math.floor(i/w)===Math.floor(z/w)?Math.sign(i-z):i%w===z%w?w*Math.sign(i-z):0,q=[]
-  if(step)for(let k=z+step;;k+=step){q.push(k);if(k===i)break}
-  return q
- }
- slide(i,ms){const z=Model.hole(this.a);if(!Model.near(this.w,i,z))return false;this.change(i,z,'slide',ms);return true}
- tap(i){
-  if(this.open&&i===this.n-1){this.door();return}
-  if(this.locked)return
-  if(this.ontap){this.ontap(i);return}
-  const z=Model.hole(this.a)
-  if(this.picked>=0){const j=this.a.indexOf(this.picked);if(i===z&&this.slide(j))return;if(i!==j&&i!==z)this.change(j,i,'lift');else{this.picked=-1;this.refresh();this.draw()}return}
-  if(!this.lift&&this.slide(i))return
-  if(!this.lift&&this.kind==='art'){for(const k of this.between(i))this.slide(k);return}
-  if(this.lift&&i!==z){this.picked=this.a[i];this.refresh();this.draw()}
- }
- down(e){
-  const b=e.target.closest('button');if(!b||this.locked&&!b.classList.contains('door')||this.drag||e.button!==0||!e.isPrimary)return
-  const i=+b.dataset.at,z=Model.hole(this.a)
-  b.setPointerCapture(e.pointerId);this.drag={id:e.pointerId,i,v:this.a[i],x:e.clientX,y:e.clientY,moved:false,z,can:!this.locked&&!this.ontap&&i!==z&&(this.lift||Model.near(this.w,i,z)),k:this.w*S/this.cells.getBoundingClientRect().width}
- }
- target(e){
-  const r=this.cells.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
-  return x>=0&&x<1&&y>=0&&y<1?Math.floor(x*this.w)+this.w*Math.floor(y*this.h):-1
- }
- move(e){
-  const d=this.drag;if(!d||d.id!==e.pointerId||!d.can)return
-  let x=(e.clientX-d.x)*d.k,y=(e.clientY-d.y)*d.k
-  if(!d.moved){if(Math.hypot(x,y)<(e.pointerType==='touch'?11:6))return;d.moved=true;this.picked=-1;this.hinted=-1;const n=this.tiles[d.v];n.parentNode.append(n);this.tops[d.v].parentNode.append(this.tops[d.v])}
-  const o=this.at(d.i)
-  if(!this.lift){const q=this.at(d.z),ux=(q[0]-o[0])/S,uy=(q[1]-o[1])/S,p=Math.max(0,Math.min(S,x*ux+y*uy));x=ux*p;y=uy*p;d.p=p}
-  else{x=Math.max(-o[0]-30,Math.min(this.w*S-o[0]-70,x));y=Math.max(-o[1]-30,Math.min(this.h*S-o[1]-70,y))}
-  d.target=this.target(e);delete this.tween[d.v];this.p[d.v]=[o[0]+x,o[1]+y];this.draw()
- }
- up(e){
-  const d=this.drag;if(!d||d.id!==e.pointerId)return
-  this.drag=null
-  const j=this.target(e);this.draw();this.refresh()
-  if(!d.moved){if(e.type==='pointerup'&&j===d.i)this.tap(d.i);return}
-  const [x,y]=this.p[d.v],back=()=>this.go(d.v,this.at(d.i),160)
-  if(e.type!=='pointerup'||j<0)return back()
-  if(!this.lift)return d.p>42?this.change(d.i,d.z,'slide',120):back()
-  if(j===d.i)return back()
-  if(j===d.z)return Model.near(this.w,d.i,d.z)?this.change(d.i,j,'slide',120):back()
-  this.change(d.i,j,'lift',220)
- }
- lock(on){if(on&&this.drag)this.cancel();this.locked=on;this.refresh()}
- // そろうと最後の一枚が現れる。door があれば、その一枚が扉になって開く
- finish(){
-  this.el.classList.add('done');if(!this.door)return
-  const tile=this.tiles[this.n-1],leaf=tile.querySelector('.leaf'),t0=performance.now()+(quiet?0:900),me=this.a
-  const swing=now=>{
-   if(this.a!==me||!this.el.classList.contains('done'))return
-   const u=quiet?1:ease((now-t0)/1100)
-   if(u>0){tile.querySelector('.beyond').setAttribute('opacity',1);leaf.setAttribute('transform','matrix('+mix(1,.3,u)+' '+mix(0,.17,u)+' 0 1 0 0)')}
-   if(u<1)requestAnimationFrame(swing);else{this.open=true;this.refresh()}
+  // Follow the strand from each piece back to its own seat.
+  trace(start) {
+    const points = []
+    let i = start
+    do {
+      const v = this.a[i],
+        center = (k) => this.at(k).map((x) => x + 50)
+      points.push(...cord(center(v), center(i)).reverse())
+      i = v
+    } while (i !== start)
+    const d = 'M' + points.map((p) => p.join(' ')).join('L')
+    const color = this.lit[this.a[start]]
+    const path =
+      '<path d="' +
+      d +
+      '" stroke="' +
+      color +
+      '" stroke-width="5" pathLength="1" stroke-dasharray="1" class="trace"/>'
+    this.cordLayer.insertAdjacentHTML('beforeend', path)
+    if (!quiet)
+      this.cordLayer.lastChild.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: Math.max(800, points.length * 8),
+        iterations: 1,
+      })
   }
-  requestAnimationFrame(swing)
- }
- // 自動でそろえる。着いたら resolve
- step(i){return new Promise(r=>{this.change(i,Model.hole(this.a),'slide',quiet?1:125);this.landed=r})}
- async play(token,path=null){
-  this.lock(true)
-  while(!token.stop){
-   const i=path?path.shift():Model.best(this.w,this.h,this.a)
-   if(i==null||i<0)break
-   await this.step(i)
+  go(v, to, ms) {
+    this.tween[v] = { from: this.p[v].slice(), to, t: performance.now(), ms: quiet ? 1 : ms }
+    if (!this.raf) this.raf = requestAnimationFrame((t) => this.frame(t))
   }
-  if(!token.stop)this.lock(false)
- }
+  frame(now) {
+    this.raf = 0
+    let more = false
+    this.tween.forEach((w, v) => {
+      if (!w) return
+      const u = (now - w.t) / w.ms,
+        k = ease(u)
+      this.p[v] = [mix(w.from[0], w.to[0], k), mix(w.from[1], w.to[1], k)]
+      if (u >= 1) {
+        this.p[v] = w.to
+        delete this.tween[v]
+      } else more = true
+    })
+    this.draw()
+    if (more) this.raf = requestAnimationFrame((t) => this.frame(t))
+    else {
+      const f = this.landed
+      this.landed = null
+      f?.()
+    }
+  }
+  change(i, j, type, ms = type === 'slide' ? 170 : 340) {
+    this.el.classList.remove('done')
+    if (type === 'slide') {
+      if (this.trail.at(-1) === i) this.trail.pop()
+      else this.trail.push(j)
+    }
+    const focus = this.cells.contains(document.activeElement)
+    const record = moveRecord(this.w, this.state, i, j, type),
+      { v, u } = record
+    this.state = record.after
+    this.a = this.state.a
+    this.picked = -1
+    this.hinted = -1
+    this.go(v, this.at(j), ms)
+    this.go(u, this.at(i), ms)
+    this.refresh()
+    if (this.strings && this.lift) this.emphasis = [v, u]
+    this.draw()
+    this.onmove(record)
+    if (focus) (this.cells.querySelector('button:not(:disabled)') || this.el).focus({ preventScroll: true })
+  }
+  // 同じ列か行なら、空きまでの駒をまとめて押せる
+  between(i) {
+    const z = Model.hole(this.a),
+      w = this.w,
+      step =
+        Math.floor(i / w) === Math.floor(z / w)
+          ? Math.sign(i - z)
+          : i % w === z % w
+            ? w * Math.sign(i - z)
+            : 0,
+      q = []
+    if (step)
+      for (let k = z + step; ; k += step) {
+        q.push(k)
+        if (k === i) break
+      }
+    return q
+  }
+  slide(i, ms) {
+    const z = Model.hole(this.a)
+    if ((this.allowed && !this.allowed.includes(i)) || !Model.near(this.w, i, z)) return false
+    this.change(i, z, 'slide', ms)
+    return true
+  }
+  tap(i) {
+    if (this.open && i === this.n - 1) {
+      this.door()
+      return
+    }
+    if (this.locked || (this.allowed && !this.allowed.includes(i))) return
+    if (this.ontap) {
+      this.ontap(i)
+      return
+    }
+    const z = Model.hole(this.a)
+    if (this.picked >= 0) {
+      const j = this.a.indexOf(this.picked)
+      if (i === z && this.slide(j)) return
+      if (i !== j && i !== z) this.change(j, i, 'lift')
+      else {
+        this.picked = -1
+        this.refresh()
+        this.draw()
+      }
+      return
+    }
+    if (!this.lift && this.slide(i)) return
+    if (!this.lift && this.kind === 'art') {
+      for (const k of this.between(i)) this.slide(k)
+      return
+    }
+    if (this.lift && i !== z) {
+      this.picked = this.a[i]
+      this.refresh()
+      this.draw()
+    }
+  }
+  down(e) {
+    const b = e.target.closest('button')
+    if (
+      !b ||
+      b.disabled ||
+      (this.locked && !b.classList.contains('door')) ||
+      this.drag ||
+      e.button !== 0 ||
+      !e.isPrimary
+    )
+      return
+    const i = +b.dataset.at,
+      z = Model.hole(this.a)
+    b.setPointerCapture(e.pointerId)
+    this.drag = {
+      id: e.pointerId,
+      i,
+      v: this.a[i],
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      z,
+      can: !this.locked && !this.ontap && i !== z && (this.lift || Model.near(this.w, i, z)),
+      k: (this.w * S) / this.cells.getBoundingClientRect().width,
+    }
+  }
+  target(e) {
+    const r = this.cells.getBoundingClientRect(),
+      x = (e.clientX - r.left) / r.width,
+      y = (e.clientY - r.top) / r.height
+    return x >= 0 && x < 1 && y >= 0 && y < 1
+      ? Math.floor(x * this.w) + this.w * Math.floor(y * this.h)
+      : -1
+  }
+  move(e) {
+    const d = this.drag
+    if (!d || d.id !== e.pointerId || !d.can) return
+    let x = (e.clientX - d.x) * d.k,
+      y = (e.clientY - d.y) * d.k
+    if (!d.moved) {
+      if (Math.hypot(x, y) < (e.pointerType === 'touch' ? 11 : 6)) return
+      d.moved = true
+      this.picked = -1
+      this.hinted = -1
+      const n = this.tiles[d.v]
+      n.parentNode.append(n)
+      this.tops[d.v].parentNode.append(this.tops[d.v])
+    }
+    const o = this.at(d.i)
+    if (!this.lift) {
+      const q = this.at(d.z),
+        ux = (q[0] - o[0]) / S,
+        uy = (q[1] - o[1]) / S,
+        p = Math.max(0, Math.min(S, x * ux + y * uy))
+      x = ux * p
+      y = uy * p
+      d.p = p
+    } else {
+      x = Math.max(-o[0] - 30, Math.min(this.w * S - o[0] - 70, x))
+      y = Math.max(-o[1] - 30, Math.min(this.h * S - o[1] - 70, y))
+    }
+    d.target = this.target(e)
+    delete this.tween[d.v]
+    this.p[d.v] = [o[0] + x, o[1] + y]
+    this.draw()
+  }
+  up(e) {
+    const d = this.drag
+    if (!d || d.id !== e.pointerId) return
+    this.drag = null
+    const j = this.target(e)
+    this.draw()
+    this.refresh()
+    if (!d.moved) {
+      if (e.type === 'pointerup' && j === d.i) this.tap(d.i)
+      return
+    }
+    const [x, y] = this.p[d.v],
+      back = () => this.go(d.v, this.at(d.i), 160)
+    if (e.type !== 'pointerup' || j < 0) return back()
+    if (!this.lift) return d.p > 42 ? this.change(d.i, d.z, 'slide', 120) : back()
+    if (j === d.i) return back()
+    if (j === d.z) return Model.near(this.w, d.i, d.z) ? this.change(d.i, j, 'slide', 120) : back()
+    this.change(d.i, j, 'lift', 220)
+  }
+  lock(on) {
+    if (on && this.drag) this.cancel()
+    this.locked = on
+    this.refresh()
+  }
+  // そろうと最後の一枚が現れる。door があれば、その一枚が扉になって開く
+  finish() {
+    this.el.classList.add('done')
+    if (!this.door) return
+    const tile = this.tiles[this.n - 1],
+      leaf = tile.querySelector('.leaf'),
+      t0 = performance.now() + (quiet ? 0 : 900),
+      me = this.a
+    const swing = (now) => {
+      if (this.a !== me || !this.el.classList.contains('done')) return
+      const u = quiet ? 1 : ease((now - t0) / 1100)
+      if (u > 0) {
+        tile.querySelector('.beyond').setAttribute('opacity', 1)
+        leaf.setAttribute('transform', 'matrix(' + mix(1, 0.3, u) + ' ' + mix(0, 0.17, u) + ' 0 1 0 0)')
+      }
+      if (u < 1) requestAnimationFrame(swing)
+      else {
+        this.open = true
+        this.refresh()
+      }
+    }
+    requestAnimationFrame(swing)
+  }
+  // 自動でそろえる。着いたら resolve
+  step(i, ms = 125) {
+    return new Promise((r) => {
+      this.change(i, Model.hole(this.a), 'slide', quiet ? 1 : ms)
+      this.landed = r
+    })
+  }
+  async play(token, path = null) {
+    this.lock(true)
+    while (!token.stop) {
+      const i = path ? path.shift() : Model.best(this.w, this.h, this.a)
+      if (i == null || i < 0) break
+      await this.step(i)
+    }
+    if (!token.stop) this.lock(false)
+  }
 }

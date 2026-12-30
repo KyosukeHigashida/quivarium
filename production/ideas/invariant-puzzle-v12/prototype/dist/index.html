@@ -1,35 +1,41 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>不変量パズル — Quivarium</title>
-<link rel="stylesheet" href="style.css">
-<main>
-<header><h1 id="name"></h1><nav aria-label="裏の場面を選ぶ"></nav><button type="button" id="gate" hidden></button></header>
-<section id="stage">
-<div class="say"><h2 id="title"></h2><p id="lead"></p></div>
-<figure><div id="board"></div></figure>
-<aside>
-<div id="shapes"></div>
-<div id="cards" hidden></div><ul id="key" hidden><li>輪が奇数 → <b>表</b>　偶数 → <b class="b">裏</b></li><li>空きが明るいマス → <b>表</b>　暗いマス → <b class="b">裏</b></li><li>同じ向きなら、そろう</li></ul>
-<p id="message" aria-live="polite"></p>
-<div id="extra"></div>
-<div id="actions"></div>
-<details id="help"><summary></summary><p></p></details>
-</aside>
-</section>
-<article id="story" hidden>
-<h2>そろう盤と、そろわない盤</h2>
-<p>表の世界のパズルは、どんなに混ざっても、すべらせて混ぜたものなら必ず元に戻せます。ところが、駒を二枚だけつまんで入れかえると、もうそろいません。がんばりが足りないのではなく、道そのものがないのです。</p>
-<p>十六マスの盤で遊ぶ「15 パズル」は、1880 年ごろに欧米で大流行しました。みんなを夢中にさせたのは、14 と 15 だけが逆になった盤です。あと二枚。それなのに、だれにもそろえられませんでした。</p>
-<p>裏の世界では、盤に二枚の札がついています。すべらせると、札は必ず二枚いっしょにひっくり返ります。つまんで入れかえると、片方だけがひっくり返ります。完成した盤では、二枚とも表。だから札がばらばらになった盤は、いくらすべらせても、完成した盤にはなれません。</p>
-<h3>もっと知りたい人へ</h3>
-<p>札の一枚目は、輪の数を見ています。駒と自分の席とを紐で結び、紐をたどって一周すると、一つの輪になります。二つの駒を入れかえるのは、二本の紐の端を取りかえること。別々の輪にいた二つなら、輪はつながって一つ減ります。同じ輪にいた二つなら、輪は分かれて一つ増えます。変わらないことはないので、輪の数の偶数と奇数は、毎回入れかわります。</p>
-<p>すべらせる一手も、じつは駒と「空き」の入れかえです。だから輪の数は、やはり一つ変わります。札の二枚目は、空きのマスの色を見ています。空きは隣のマスへ移るので、明るいマスと暗いマスも必ず入れかわります。二つの変化がいつも同時に起こるので、「二枚の札が同じ向きかどうか」だけは、何手すべらせても変わりません。このように、動かしても変わらないものを<b>不変量</b>と呼びます。</p>
-<p>では、札が同じ向きなら、なぜ必ずそろうのでしょう。鍵は、三枚だけを回す動きです。下の盤で、空きを小さく一周させてみてください。</p>
-<figure class="small"><div id="mini"></div><button type="button" id="turn">空きを一周させる</button></figure>
-<p>空きは元の場所に戻り、三枚だけが一つずつずれました。離れた駒も、この三枚のところへ運んで、回して、来た道を戻れば、ほかの駒を乱さずに動かせます。こうして一枚ずつ席へ帰していくと、最後に残るのは二枚だけ。その二枚が逆なら札はばらばらのはずなので、札が同じ向きの盤では、二枚も必ず正しく並びます。</p>
-<h3>さらに踏み込みたい人へ</h3>
-<p>空きも一つの駒とみなすと、盤は <i>N</i> 個のものの置換 <i>σ</i> です。紐の輪は、その巡回置換への分解にあたります。輪の数を、長さ 1 のものも含めて <i>c</i> とすると、符号は sgn <i>σ</i> = (−1)<sup><i>N</i> − <i>c</i></sup>。互換を一つほどこすたびに、符号は反転します。</p>
-<p>マスを市松に塗り、右下を明るい色とします。空きが明るいマスにいれば <i>d</i> = 0、暗いマスにいれば <i>d</i> = 1 と置くと、一手ごとに <i>d</i> の偶奇も変わるので、(−1)<sup><i>d</i></sup> sgn <i>σ</i> は一手で変わりません。完成した盤では 1 です。一枚目の札は sgn <i>σ</i>、二枚目の札は (−1)<sup><i>d</i></sup> を表しています。</p>
-<p>逆に、この値が 1 の盤は必ずそろいます。空きを右下に固定すると、「どれか一席と、決まった二席」を回す三つ組の巡回がすべて作れ、それらは残りの駒の偶置換全体、すなわち交代群を生成するからです。3 × 3 の盤の並びは 9! = 362,880 通り。そのうちそろうのは、ちょうど半分の 181,440 通りで、いちばん遠い盤でも 31 手でそろいます。15 パズルについては、1879 年にジョンソンが不可能であることを、ストーリーが残りは必ずそろうことを発表しました。</p>
-</article></main><div id="veil" hidden></div>
-<script src="model.js"></script><script src="state.js"></script><script src="board.js"></script><script src="app.js"></script></html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>不変量パズル — Quivarium</title>
+  <link rel="stylesheet" href="style.css" />
+  <main>
+    <header>
+      <h1 id="name"></h1>
+      <nav></nav>
+      <button type="button" id="deepGate" hidden></button><button type="button" id="gate" hidden></button>
+    </header>
+    <section id="stage">
+      <div class="say">
+        <h2 id="title"></h2>
+        <p id="lead"></p>
+      </div>
+      <figure><div id="board"></div></figure>
+      <aside>
+        <div id="shapes"></div>
+        <div id="cards" hidden></div>
+        <ul id="key" hidden></ul>
+        <p id="message" aria-live="polite"></p>
+        <div id="extra"></div>
+        <div id="actions"></div>
+        <details id="help">
+          <summary></summary>
+          <p></p>
+        </details>
+      </aside>
+    </section>
+    <article id="story" hidden></article>
+  </main>
+  <div id="veil" hidden></div>
+  <script src="palette.js"></script>
+  <script src="copy.js"></script>
+  <script src="model.js"></script>
+  <script src="state.js"></script>
+  <script src="board.js"></script>
+  <script src="deep.js"></script>
+  <script src="app.js"></script>
+</html>
