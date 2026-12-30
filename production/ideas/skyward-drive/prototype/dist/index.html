@@ -1,0 +1,203 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#060819"><title>天翔ける轍 — Sound Drive</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{background:#060819;color:#f8faff;margin:0;overflow:hidden;font:14px system-ui,sans-serif;--ink:#80edff;touch-action:none}
+body.b{--ink:#ffad72}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+main{display:flex;flex-direction:column;align-items:center;padding:max(15px,env(safe-area-inset-top)) 16px max(15px,env(safe-area-inset-bottom))}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 1vw}
+h1{font-size:17px;letter-spacing:.17em;font-weight:550;margin:0}small{font:10px monospace;letter-spacing:.28em;color:var(--ink)}
+button{font:inherit;color:inherit;border:1px solid #ffffff38;border-radius:50px;background:#0b1122b0;touch-action:none;cursor:pointer;min-height:44px}
+#sound{padding:0 16px;display:flex;align-items:center;gap:9px;font-size:12px}#bars{display:flex;gap:2px;align-items:center;height:18px}i{background:var(--ink);height:3px;width:2px}.on i{animation:bar .55s ease-in-out infinite alternate}.on i:nth-child(even){animation-delay:-.4s}.on i:nth-child(3){animation-delay:-.23s}@keyframes bar{to{height:15px}}
+nav{display:flex;border:1px solid #fff3;border-radius:30px;background:#070b1dcc;padding:3px;margin-top:10px}
+nav button{border:0;min-width:130px;background:transparent;font-size:13px;letter-spacing:.06em}
+[aria-pressed=true]{background:var(--ink);color:#071221;font-weight:700}
+section{margin-top:auto;width:min(100%,540px);text-align:center}
+article{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+#genre{font:500 clamp(19px,5vw,28px) Arial;letter-spacing:-.035em}
+#speed{font:italic 600 32px Arial;font-variant-numeric:tabular-nums}em{color:var(--ink);font:11px monospace;margin-left:5px}
+#track{margin:9px 0 12px;height:7px;background:#ffffff26;mask:repeating-linear-gradient(90deg,black 0 1.55%,transparent 1.55% 2%)}
+#fill{height:100%;background:var(--ink);width:0}
+footer{display:flex;gap:14px}footer button{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;height:clamp(72px,11svh,100px);border-radius:22px;font-size:16px;letter-spacing:.06em;font-weight:600;background:#171d32}
+#gas{color:#07101e;background:var(--ink)}
+svg{width:22px;height:26px;stroke:currentColor;fill:none;stroke-width:2.3}
+footer button.down{transform:scale(.96);background:white;color:#0a1224;box-shadow:0 0 28px #ffffff50}
+#hint{height:23px;font-size:12px;color:#d6dbea;letter-spacing:.035em;margin:0;text-shadow:0 1px 4px black}
+@media(min-width:740px){nav{position:absolute;top:20px;margin:0}main{padding:23px 25px}section{width:min(72%,640px)}}
+@media(max-height:540px){main{padding:6px max(16px,env(safe-area-inset-left)) 9px}nav{position:absolute;top:5px;margin:0}nav button{min-width:100px;font-size:12px}section{width:38%}footer button{position:absolute;bottom:15px;width:23%;height:67px}#gas{right:5%}#brake{left:5%}#hint{font-size:10px}#genre{font-size:16px}#speed{font-size:23px}#track{margin-bottom:0}h1{font-size:13px}small{display:none}}
+</style>
+<canvas></canvas><main>
+<header><div><h1>天翔ける轍</h1><small>SOUND DRIVE</small></div><button id="sound"><span id="bars"><i></i><i></i><i></i><i></i><i></i></span><span id="label">音を出す</span></button></header>
+<nav><button id="a" aria-pressed="true">A　星の海</button><button id="b" aria-pressed="false">B　双曲山脈</button></nav>
+<section><p id="hint">アクセルを長押しして、音を走らせる</p>
+<article><span id="genre">Ambient</span><div><span id="speed">0</span><em>km/h</em></div></article>
+<div id="track"><div id="fill"></div></div>
+<footer><button id="brake"><svg viewBox="0 0 24 26"><path d="M4 4l8 8 8-8M4 14l8 8 8-8"/></svg>ブレーキ</button><button id="gas"><svg viewBox="0 0 24 26"><path d="M4 12l8-8 8 8M4 22l8-8 8 8"/></svg>アクセル</button></footer></section>
+</main><script>
+'use strict'
+const $=s=>document.getElementById(s),cl=x=>Math.max(0,Math.min(1,x)),smooth=(x,a,b)=>{let y=cl((x-a)/(b-a));return y*y*(3-2*y)},pi=Math.PI,TAU=2*pi
+let v=0,world=0,mix=0,ctx,master,delay,noise,step=0,next=0,muted=false,started=false,voices=[],bus=[],filter=[],pulse=0
+const styles=[['Ambient','Trip Hop','Future Garage','Atmospheric Jungle','Liquid DnB'],['Ambient','Chillwave','Synthwave','Outrun','Super Eurobeat']]
+const held=[new Set(),new Set()]
+function release(){held.forEach((h,i)=>{h.clear();$(i?'gas':'brake').classList.remove('down')})}
+function pedal(i,id,on){advance();let h=held[i];if(on){h.add(id);start()}else h.delete(id);$(i?'gas':'brake').classList.toggle('down',!!h.size)}
+;['brake','gas'].forEach((k,i)=>{let el=$(k)
+ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pedal(i,e.pointerId,true)}
+ el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>pedal(i,e.pointerId,false)
+ el.onclick=e=>{if(ctx&&ctx.state!=='running')start();if(!e.detail&&!e.pointerType){start();v=cl(v+(i?.1:-.1))}}
+})
+document.addEventListener('touchend',()=>{if(ctx&&ctx.state!=='running')ctx.resume().then(updateLabel).catch(updateLabel)})
+window.oncontextmenu=e=>e.preventDefault()
+window.onkeydown=window.onkeyup=e=>{let i=['ArrowDown','ArrowUp'].indexOf(e.code);if(i<0)return;e.preventDefault();if(!e.repeat)pedal(i,'key',e.type==='keydown')}
+window.onblur=release
+document.onvisibilitychange=()=>{release();if(document.hidden&&ctx){ctx.suspend();updateLabel()}}
+function field(w){advance();world=w;document.body.classList.toggle('b',!!w);$('a').setAttribute('aria-pressed',!w);$('b').setAttribute('aria-pressed',!!w);start()}
+$('a').onclick=()=>field(0);$('b').onclick=()=>field(1)
+function updateLabel(){let on=ctx&&ctx.state==='running'&&!muted;$('label').textContent=on?'消音':'音を出す';$('bars').classList.toggle('on',!!on)}
+$('sound').onclick=()=>{muted=!!ctx&&ctx.state==='running'&&!muted;start();updateLabel()}
+function gain(dest,n=1){let g=ctx.createGain();g.gain.value=n;g.connect(dest);return g}
+function start(){
+ if(!ctx){
+ ctx=new (window.AudioContext||window.webkitAudioContext)()
+ let comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=5;comp.attack.value=.006;comp.connect(ctx.destination)
+ master=gain(comp,0);delay=ctx.createDelay();delay.delayTime.value=.348;delay.connect(gain(master,.28));delay.connect(gain(delay,.31))
+ noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+ let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1
+ for(let w=0;w<2;w++){let f=ctx.createBiquadFilter();f.frequency.value=2000;f.Q.value=.35;f.connect(master);f.connect(gain(delay,.32));filter.push(f);bus.push(gain(master,w===world?1:0));voices.push(gain(f,w===world?1:0))}
+ mix=world;started=true;ctx.onstatechange=updateLabel;next=ctx.currentTime+.035;setInterval(schedule,24);schedule()
+ }
+ if(ctx.state!=='running')ctx.resume().then(updateLabel).catch(updateLabel)
+ master.gain.setTargetAtTime(muted?0:.81,ctx.currentTime,.045);updateLabel()
+}
+function hit(dest,t,hz,len,amp,type='sine',attack=.006,end=0){
+ if(amp<.00045)return
+ let o,g=gain(dest,0)
+ if(type==='noise'){o=ctx.createBufferSource();o.buffer=noise;let hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=hz;o.connect(hp);hp.connect(g)}
+ else{o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(hz,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+.055);o.connect(g)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.005)
+}
+const freq=m=>440*2**((m-69)/12)
+function play(w,s,t,d){
+ let j=s%16,k=(s>>4)%8,root=[38,34,41,36,38,34,36,33][k],third=k===0||k===4?3:4
+ let notes=[root+12,root+19,root+24+third,root+31,root+(w?36:38)]
+ if((w?mix:1-mix)===0 && j!==0)return;let ch=voices[w],out=bus[w],lo=smooth(v,.04,.27),mid=smooth(v,.25,.6),fast=smooth(v,.52,.86),top=smooth(v,.72,.98)
+ const tone=(m,len,vol,shape,attack,offset=0)=>hit(ch,t+offset,freq(m),len,vol,shape,attack)
+ if(!j)notes.forEach((m,i)=>{tone(m,d*30,.092-.033*fast,w?'triangle':'sine',.35);tone(m+.09,d*29,.043,'sine',.46)})
+ if(j===0||j===6||j===12){let m=notes[[3,2,4,2,3,4,2,1][(k+(j>>1))%8]];tone(m,2.5,.119-.05*fast,'sine',.009);tone(m+12,.56,.028,'sine',.005)}
+ if((w?mix:1-mix)===0)return; if(!j||j===10){tone(root,1.5,.205*(1-mid)*lo,'triangle');tone(root+12,1.4,.09*(1-mid)*lo,'sine')}
+ if(w){
+ if(j%4===2||j%4===3||j%4===1){let m=root+(j%4===1?12:0);tone(m,d*2,.20*mid,'triangle');tone(m,d*1.7,.081*fast,'sawtooth')}
+ if(j%2===0)tone(notes[[0,1,2,3,4,3,2,1][j/2]]+12,d*4,.083*mid,'square')
+ if([0,3,6,8,10,12,15].includes(j)){
+ let m=12+notes[[2,3,4,3,2,1,2,3][(j+k)%8]]
+ for(let det of [-.13,0,.13])tone(m+det,d*(j%4?2.7:4),.064*top,'sawtooth',.012)
+ }
+ }else{
+ if([0,3,6,9,10,14].includes(j)){let m=root+(j===9?12:0);tone(m,d*4,.28*mid,'sine');tone(m+.12,d*3.5,.12*mid,'triangle')}
+ if([2,7,11,14].includes(j))notes.slice(1,4).forEach(m=>tone(m,d*4,.081*mid,'triangle',.008,.017))
+ if([0,5,7,10,13].includes(j))tone(notes[[3,2,1,3,2][(j+k)%5]]+12,.68,.096*fast,'triangle')
+ }
+ let kick=(a)=>{hit(out,t,154,.34,a*.59,'sine',.002,48);hit(out,t,2300,.032,a*.09,'noise')}
+ let snare=(a)=>{hit(out,t,211,.19,a*.24,'triangle',.002,169);hit(out,t,1250,.27,a*.23,'noise',.002);hit(out,t+.013,3700,.15,a*.11,'noise')}
+ if(!j)kick(lo)
+ if(j===8)snare(lo*(1-mid))
+ if(j===11||j===6)kick(.73*lo*(1-mid))
+ if(w){if(j&&j%4===0)kick(mid);if(j%4===2)hit(out,t,7200,.24,.12*mid,'noise')}
+ else{if(j===10||j===((k%2)?7:6))kick(mid);if([3,9,15].includes(j))snare(.32*fast);if(j===13&&k%2)kick(.65*fast)}
+ if(j===4||j===12)snare(mid)
+ let hat=j%4===2?.095*lo:j%2===0?.053*mid:.052*fast
+ hit(out,t+(j%2?.025*(1-fast):0),6400,j%4===2?.133:.065,hat,'noise',.002)
+ if(k%4===3&&j>12)snare((j-12)*.17*top)
+}
+let stamp=performance.now()
+function advance(){
+ const now=performance.now(),dt=(now-stamp)/1000;stamp=now
+ v=cl(v+dt*(held[0].size?-.115:held[1].size?.083:0))
+ mix+=Math.sign(world-mix)*Math.min(Math.abs(world-mix),dt*.56)
+}
+function schedule(){
+ advance()
+ if(ctx.state!=='running')return
+ let now=ctx.currentTime;if(next<now)next=now+.018
+ for(let w=0;w<2;w++){let a=w?mix:1-mix
+ for(let g of [voices[w],bus[w]])g.gain.setTargetAtTime(a,now,.048)
+ filter[w].frequency.setTargetAtTime(980+7200*v*v+(held[1].size?600:0),now,.1)}
+ while(next<now+.135){let d=15/(174-18*mix);play(0,step,next,d);play(1,step,next,d);next+=d;step++}
+}
+</script>
+<script>
+const cv=document.querySelector('canvas'),c=cv.getContext('2d')
+let W,H,Y,X,travel=0,last=performance.now(),time=0,scale,base
+function resize(){W=innerWidth;H=innerHeight;let r=Math.min(devicePixelRatio,2);cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);X=W/2;base=document.querySelector('section').getBoundingClientRect().top;Y=base*.62;scale=Math.min(W*.29,base*.245,175)}
+resize();window.onresize=resize
+function path(points,col,line=0){c.beginPath();for(let p of points)c.lineTo(...p);if(line){c.strokeStyle=col;c.lineWidth=line;c.stroke()}else{c.fillStyle=col;c.fill()}}
+function grad(y,z,...cols){let g=c.createLinearGradient(0,y,0,z);cols.forEach((a,i)=>g.addColorStop(i/(cols.length-1),a));return g}
+function glow(x,y,r,rgb,a){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+rgb+','+a+')');g.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+function ellipse(x,y,r,h,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,r,h,0,0,TAU);c.fill()}
+let stars=Array.from({length:540},()=>[Math.random()*TAU,Math.random(),Math.random()])
+function sky(w){
+ c.fillStyle=grad(0,Y,'#060819',w?'#261639':'#101432',w?'#98385c':'#242866',w?'#ff9860':'#6485bb');c.fillRect(0,0,W,Y+2)
+ for(let [a,z,h] of stars){
+ let p=(z+travel*.022+time*.0009)%1,r=p*p*Math.hypot(X,Y),x=X+Math.cos(a)*r,y=Y+Math.sin(a)*r
+ if(y>Y||x<0||x>W)continue
+ let l=1+v*v*22*p*p;c.globalAlpha=(w?.42:.89)*(.27+h*.73)*Math.min(p*5,1)
+ path([[x,y],[x+Math.cos(a)*l,y+Math.sin(a)*l]],'#eefaff',h*1.5+.45)
+ }c.globalAlpha=1
+ let R=Math.min(W*.145,Y*.216,Math.max(24,(Y-110)*.45)),y=Y-R*1.09
+ glow(X,y,R*2.6,w?'255,104,72':'96,177,255',.55)
+ if(w){c.save();c.beginPath();c.arc(X,y,R,0,TAU);c.clip();c.fillStyle=grad(y-R,y+R,'#fff8bd','#ffad49','#ff476f');c.fillRect(X-R,y-R,R*2,R);for(let i=0;i<10;i++)c.fillRect(X-R,y+i*R/10,2*R,R*(.089-i*.007));c.restore()}
+ else{c.save();c.translate(X,y);c.rotate(-.27)
+ function ring(a,b){for(let [r,breadth,col] of [[1.88,1,'#dbf3ff'],[1.75,4,'#b3eaff88'],[1.59,.8,'#ffffff80']]){c.strokeStyle=col;c.lineWidth=breadth;c.beginPath();c.ellipse(0,0,R*r,R*r*.144,0,a,b);c.stroke()}}
+ ring(pi,TAU);ellipse(0,0,R,R,grad(-R,R,'#ecfcff','#8ac9fc','#5365bc','#242857','#171f47'));ring(0,pi);c.restore()}
+}
+function hills(w){
+ let h=base-Y
+ c.fillStyle=grad(Y,base,w?'#a14161':'#31386a','#11142d','#050819');c.fillRect(0,Y,W,H-Y)
+ for(let n=0;n<(w?16:9);n++){
+ let z=(n+(travel*.36)%1)/(w?16:9),pts=[],y=Y+z*z*h
+ for(let i=-65;i<=65;i++){let u=i/65,x=X+X*u,f=Math.abs(u)
+ let t=u*6+travel*.056-z*.62
+ let peak=w?(.58+.26*Math.sin(t*2)+.12*Math.cos(8*t)+.08*Math.sin(15*t))*Math.min(1,1.65*f):.13*(.9+Math.cos(t*2))*f
+ pts.push([x,y-h*peak*(1-z*.43)])}
+ path([...pts,[W,H],[0,H]],w?'#21132e':'#121530');path(pts,w?'#ff8c9166':'#8589ff77',1)}
+}
+function road(w){
+ let h=base-Y,sw=Math.min(W*.67,h*1.39)
+ function pt(z,u){return [X+sw*(u*z+.115*Math.sin(travel*.2)*Math.sin(pi*z)),Y+h*z]}
+ let edge=u=>Array.from({length:51},(_,i)=>pt(i/50,u))
+ path([...edge(-1),...edge(1).reverse()],grad(Y,base,w?'#913c52':'#50689b','#181932','#080c1b'))
+ for(let side of [-1,1]){
+ for(let l of [1,.955,.48])path(edge(side*l),l===1?(w?'#ffc55d':'#7dfaef'):l===.48?'#ffffff30':'#ffffff94',l===1?2:1)
+ for(let i=0;i<19;i++){let z=(i+travel*.82)%19/19;let p=z**3
+ path([pt(p,.52*side),pt((z+.022)**3,.52*side)],'#e2eaffbb',.3+3*p)
+ let [x,y]=pt(p,1.09*side)
+ path([[x,y],[x,y-32*p]],w?'#ffa788':'#96edff',.6+3*p)
+ if(p>.03)glow(x,y-32*p,16*p,w?'255,97,39':'106,219,255',.72)
+ }
+ }
+ c.fillStyle=grad(base-h*.28,base+10,'#07091a00','#07091a');c.fillRect(0,base-h*.28,W,H)
+}
+function car(w){
+ c.save();c.translate(X,Y+.603*(base-Y));c.scale(scale/120,scale/120)
+ glow(0,19,92,w?'236,60,76':'37,182,255',.38)
+ ellipse(0,21,64,8,'#040718')
+ for(let s of [-1,1]){c.fillStyle='#050716';c.fillRect(s*46-10,6,20,19);path([[s*43,0],[s*57,-8],[s*62,-7],[s*62,-3]],'#c8def0')
+ path([[s*42,16],[s*53,16],[s*85,100],[s*64,100]],grad(16,100,'#ff345f99','#ff345f00'))}
+ path([[-58,12],[-59,-2],[-48,-8],[-33,-26],[30,-26],[47,-9],[59,-1],[57,14],[47,19],[-49,19]],grad(-26,19,'white','#7e9dc2','#e7f6ff','#526288','#111733'))
+ path([[-42,-8],[-30,-23],[29,-23],[42,-8]],grad(-23,-8,'#3c5279','#090f21'))
+ path([[-54,-1],[54,-1],[52,11],[-52,11]],'#07091a')
+ c.fillStyle='#dbeeff';c.fillRect(-9,6,18,5)
+ for(let s of [-1,1]){let x=s*36;glow(x,4,27,'255,2,55',.84);c.fillStyle='#ff2954';c.fillRect(x-15,1,30,6);c.fillStyle='#ffdfd4';c.fillRect(x-14,2,28,2)}
+ c.restore()
+}
+function frame(now){
+ let dt=Math.min(.08,(now-last)/1000);last=now;time+=dt
+ advance();travel+=dt*(v*(1+v*5))
+ let w=world;sky(w);hills(w);road(w);car(w)
+ let title=styles[w][[.106,.336,.596,.796].filter(n=>v>=n).length]
+ $('genre').textContent=title;$('speed').textContent=Math.round(v*240);$('fill').style.width=v*100+'%'
+ if(started)$('hint').textContent=ctx.state!=='running'?'タップして音を再開':muted?'消音中':v===1?'ブレーキを長押しして減速':v===0?'アクセルを長押しして加速':'離すと速度をキープ'
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
