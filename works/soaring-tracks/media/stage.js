@@ -2911,6 +2911,14 @@ land.after(bulk);
 function trailLength(speed,onboard){
  return speed*(.034+.106*smooth(clamp(speed/(TOP*PACE/100))))*(onboard?1:.25)
 }
+function sizeBulk(el,quality){
+ const w=el.clientWidth,h=el.clientHeight;
+ if(!w||!h)return;
+ const k=min(window.devicePixelRatio||1,1.75,2600/w)*quality;
+ const width=round(w*k),height=round(h*k);
+ if(bulk.width!==width)bulk.width=width;
+ if(bulk.height!==height)bulk.height=height
+}
 function* setupGL(){
  // 細い格子はフラグメント側で平滑化。小画面では多重サンプルを避ける。
  const compact=innerWidth<760;
@@ -3133,7 +3141,7 @@ function* setupGL(){
  g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
  const tints=halo.map(h=>h.split(',').map(x=>x/255));
  // 帯の頂点は、使い回す一つの配列に直に書く。毎コマ新しい配列を作らないので、掃除の引っかかりが出ない。
- let vb=new Float32Array(8*24000),vn=0,quality=1,lens=[1,1];
+ let vb=new Float32Array(8*24000),vn=0,quality=1,qualityChanged=false,lens=[1,1];
  const sampleFrame=membraneSampler(),watch={was:0,from:0,done:false};
  const use=pr=>{const c=W.view;g.useProgram(pr.p);const a=pr.at;a.uP&&g.uniform3fv(a.uP,c.p);a.uR&&g.uniform3fv(a.uR,c.R);a.uU&&g.uniform3fv(a.uU,c.U);a.uZ&&g.uniform3fv(a.uZ,c.Z);a.uLens&&g.uniform2fv(a.uLens,lens);a.uT&&g.uniform1f(a.uT,W.clock);return a};
  const band=(pts,widthOf,sideOf,color)=>{
@@ -3288,13 +3296,16 @@ function* setupGL(){
    if(m.done)return;
    const mean=sampleFrame(document.hidden?0:ms);
    if(mean===undefined)return;
-   if(m.from){if(mean>m.was*.94){quality=m.from;m.done=true;layoutDirty=true;return}m.from=0}
-   if(mean>18.7&&quality>.7){m.from=quality;m.was=mean;quality=max(.7,quality*.8);if(quality===m.from){m.done=true;return}sampleFrame.reset();layoutDirty=true}
+   if(m.from){if(mean>m.was*.94){quality=m.from;m.done=true;qualityChanged=true;return}m.from=0}
+   if(mean>18.7&&quality>.7){m.from=quality;m.was=mean;quality=max(.7,quality*.8);if(quality===m.from){m.done=true;return}sampleFrame.reset();qualityChanged=true}
   },
   get quality(){return quality},
-  fit(){
-   this.box=null;
-   const el=seated?cab:land,k=min(window.devicePixelRatio||1,1.75,2600/el.clientWidth)*quality,ww=round(el.clientWidth*k),h=round(el.clientHeight*k);if(bulk.width!==ww||bulk.height!==h){bulk.width=ww;bulk.height=h}
+  fit(layout=true){
+   // 画質だけの変更なら、画面全体や運転席の重ね描きは同じ寸法を保つ。
+   if(!layout&&!qualityChanged)return;
+   this.box=null;qualityChanged=false;
+   sizeBulk(seated?cab:land,quality);
+   if(!layout)return;
    if(!seated){bulk.style.cssText='left:'+land.offsetLeft+'px;top:'+land.offsetTop+'px;width:'+land.offsetWidth+'px;height:'+land.offsetHeight+'px';return}
    bulk.style.cssText='';const d=min(window.devicePixelRatio||1,2),gw=round(cab.clientWidth*d),gh=round(cab.clientHeight*d);if(glass.width!==gw||glass.height!==gh){glass.width=gw;glass.height=gh}
    seat.wide=444*cab.clientWidth/cab.clientHeight;seat.foot=444*document.querySelector('#run .stage aside').offsetHeight/cab.clientHeight;
@@ -3459,7 +3470,10 @@ function openLook(on){
  if($('sheet').hidden!==on)return;
  if(on&&surfaceAtlas.active()){surfaceAtlas.help();return}
  if(on){resume=play;play=false;letGo();$('here').innerHTML=HERE[s.cars[0].site.kind];$('tryBend').value=0;tryLadder(0)}else play=resume;
- $('sheet').hidden=!on;for(const e of $('run').children)if(e.id!=='sheet')e.inert=on;dirty=true;if(on)$('sheetMore').append(guide,$('cosmo'));else shelve();$(on?'shutLook':'look').focus({preventScroll:true})
+ $('sheet').hidden=!on;for(const e of $('run').children)if(e.id!=='sheet')e.inert=on;
+ // 停止中の膜宇宙では解説だけが変わる。サイズ変更などの描画予約は残す。
+ if(resume||ch!==5||terrainKey!==WILD)dirty=true;
+ if(on)$('sheetMore').append(guide,$('cosmo'));else shelve();$(on?'shutLook':'look').focus({preventScroll:true})
 }
 // くわしい解説は一つだけ持ち、ポップを開いている間はその中へ移す。
 function shelve(){$('gloveBody').append(guide,$('cosmo'))}
@@ -3793,7 +3807,7 @@ function paper(){
 function draw(){
  dirty=false;let sized=layoutDirty;if(layoutDirty){layoutDirty=false;reframe()}
  if(!surfaceAtlas.active()&&seated&&!readyGL()){seated=false;furnish();seatBtn.hidden=true;reframe()}
- if(!surfaceAtlas.active()&&gl&&(sized||layoutDirty))gl.fit();
+ if(!surfaceAtlas.active()&&gl)gl.fit(sized||layoutDirty);
  // 窓は毎コマ、ミラーは二コマに一度描く。
  const wildNow=ch===5&&terrainKey===WILD,skip=seated&&!wildNow&&play&&(mirrorBeat^=1);
  if(seated&&!wildNow)windowDraw();

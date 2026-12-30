@@ -124,10 +124,18 @@ export default async function ({ page, work, assert, width, checkBackground }) {
       await el('atClose').click();
     }
     if (key === 'branes') {
+      // The reduced-motion scene is stationary. Let layout and the next draw settle.
+      const settledFrame = () => stage.evaluate(async () => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return document.getElementById('cab').dataset.drawn;
+      });
+      const paused = await settledFrame();
       await el('look').click();
       assert(await el('sheet').isVisible());
+      assert.equal(await settledFrame(), paused, 'opening the guide repainted the paused cockpit');
       await el('shutLook').click();
       assert(await el('sheet').isHidden());
+      assert.equal(await settledFrame(), paused, 'closing the guide repainted the paused cockpit');
     }
   }
   const after = await box();
