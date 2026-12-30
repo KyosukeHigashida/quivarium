@@ -95,14 +95,14 @@ async function journey(b, width, height, reduce) {
     for (const i of [7, 4, 5, 8, 5, 4, 7, 8]) await tap(cell(i))
     await tap('離れた駒も回す')
     await tap(cell(0))
-    await tap('行き')
-    await key('一周').waitFor()
+    await tap('1 を運ぶ')
+    await key('一周まわす').waitFor()
     await shot('carry')
     await el('input').focus()
     await p.keyboard.press('ArrowLeft')
     await p.keyboard.press('ArrowRight')
-    await tap('一周')
-    await tap('帰り')
+    await tap('一周まわす')
+    await tap('来た道を戻る')
     await tap('この技で、そろえてみる')
     for (let round = 0; round < 2; round++) {
       for (let n = 0; n < 7; n++) {

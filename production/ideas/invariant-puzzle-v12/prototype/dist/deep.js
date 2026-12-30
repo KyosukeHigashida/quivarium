@@ -70,7 +70,7 @@ const circle = {
               : Copy.circleAgain,
     )
     actions(
-      this.turns && button(Copy.circle6, () => open('carry'), { main: true }),
+      this.turns && button(Copy.circle6, () => open('carry'), { main: this.turns > 2 }),
       this.turns && button(Copy.circle7, () => this.enter()),
     )
   },
@@ -149,6 +149,7 @@ const carry = {
     this.range = range
     this.route = route
     this.last = null
+    say('lead', Copy.carryScrub)
     this.trail()
     this.show()
   },
@@ -171,11 +172,14 @@ const carry = {
       const m = tape.moves[tape.index++],
         k = tape.index - from
       // 行きは探るように、一周はゆっくり、帰りはだんだん軽やかに
-      const ms = turn ? 440 : home ? Math.max(210, 380 - k * 26) : Math.max(230, 360 - k * 26)
+      const ms = turn ? 440 : home ? Math.max(250, 380 - k * 24) : Math.max(260, 370 - k * 22)
       const done = board.step(m.i, ms)
       this.trail()
       await done
       if (turn && !t.stop) await rest(60)
+      // 帰りは、一枚灯るたびに、ひと呼吸
+      const v = board.a[m.z]
+      if (home && v === m.z && v !== 8 && !t.stop) await rest(110)
     }
     if (!t.stop) this.show()
   },
@@ -201,7 +205,11 @@ const carry = {
     }
     actions(
       next
-        ? button(next.name, () => this.advance(), { main: true })
+        ? button(
+            next === parts[0] ? n + Copy.carryGo : next === parts[1] ? Copy.carryTurn : Copy.carryBack,
+            () => this.advance(),
+            { main: true },
+          )
         : button(Copy.carry10, () => open('repair'), { main: true }),
       button(Copy.carry11, () => this.enter()),
     )
@@ -213,12 +221,22 @@ const repair = {
     const a = given || this.start || this.source || [2, 0, 3, 4, 6, 5, 1, 7, 8]
     this.x = null
     this.start = a.slice()
-    this.initial = Model.cards(3, a)
+    this.initial = null
+    this.runs = 0
     this.tape = null
     this.revealed = false
     prepare(a)
     say('title', Copy.repair1)
     say('lead', Copy.repair2)
+    const path = Model.home(a)
+    if (path.length) {
+      this.tape = new Tape(a, [[Copy.repair3, path]])
+      this.advance(650)
+    } else this.show()
+  },
+  // 空きを右下へ戻したところの札。向きが同じかどうかは、何手動かしても変わらない
+  tell() {
+    this.initial = Model.cards(3, board.a)
     const same = this.initial.loops === this.initial.hole
     $('extra').innerHTML =
       '<div class="first"><span>' +
@@ -230,19 +248,21 @@ const repair = {
       '<span>' +
       (same ? Copy.repairSame : Copy.repairDiffer) +
       '</span></div>'
-    const path = Model.home(a)
-    if (path.length) {
-      this.tape = new Tape(a, [[Copy.repair3, path]])
-      this.advance(650)
-    } else this.show()
   },
   choose(x) {
     this.x = x
     this.last = null
     this.trips = Model.repair(board.a, x)
     this.tape = new Tape(board.a, this.trips.flatMap(phases))
+    this.before = this.left()
+    // この往復で六枚が帰り終えるなら、6 と 8 を伏せて、行方を予想に残す
+    let end = board.a
+    for (const { i, z } of this.tape.moves) end = Model.swap(end, i, z)
+    this.final = Model.seats.every((i) => end[i] === i)
+    this.runs++
     this.advance()
   },
+  left: () => Model.seats.filter((i) => board.a[i] !== i),
   async advance(wait = 0) {
     const t = halt(),
       tape = this.tape
@@ -251,24 +271,40 @@ const repair = {
     board.offer()
     board.lock(true)
     actions()
-    say('message', this.x == null ? Copy.repair3 : this.x + 1 + Copy.repair4)
+    say(
+      'message',
+      this.x == null
+        ? Copy.repair3
+        : this.x + 1 + Copy.repair4 + (this.x + 1) + Copy.repair4b + (this.final ? Copy.repairHide : ''),
+    )
     if (this.x != null) {
-      board.star({ [this.x]: CAST[0] })
-      // 最後の往復では 6 と 8 を伏せて、行方を予想に残す
-      if (Model.seats.filter((i) => board.a[i] !== i).length <= 2) board.cover(WORK, true)
+      board.star(trio(this.x))
+      if (this.final) board.cover(WORK, true)
     }
     if (wait) await rest(wait)
+    // はじめの一枚だけは、取り出す・入れるを、言葉を添えてゆっくり見せる
+    const lesson = this.x != null && this.runs === 1 && this.trips.length === 2,
+      half = lesson && phases(this.trips[0]).reduce((n, p) => n + p[1].length, 0)
+    if (lesson && tape.index < half) {
+      say('message', this.x + 1 + Copy.repairOut)
+      await rest(700)
+    }
     while (!t.stop && tape.next) {
+      if (lesson && tape.index === half) {
+        say('message', Copy.repairIn + (this.x + 1) + Copy.repairIn2)
+        await rest(1300)
+        if (t.stop) break
+      }
       const { end } = tape.next,
         from = tape.index
       while (!t.stop && tape.index < end) {
         const { i } = tape.moves[tape.index++],
           k = tape.index - from
-        const done = board.step(i, Math.max(105, 190 - k * 18))
+        const done = board.step(i, Math.max(this.runs > 1 ? 85 : 130, 230 - k * 22))
         this.trail()
         await done
       }
-      if (!t.stop && tape.next) await rest(90)
+      if (!t.stop && tape.next) await rest(this.runs > 1 ? 60 : 160)
     }
     if (!t.stop) {
       this.tape = null
@@ -297,7 +333,8 @@ const repair = {
       this.advance(300)
       return
     }
-    const left = Model.seats.filter((i) => board.a[i] !== i)
+    if (!this.initial) this.tell()
+    const left = this.left()
     board.star()
     if (!left.length) {
       board.offer()
@@ -314,10 +351,20 @@ const repair = {
     board.allowed = left
     board.ontap = (i) => this.choose(i)
     board.lock(false)
-    board.offer(left)
+    board.offer(left, Copy.repairSeat)
+    // 作業の途中で、思いがけず席に着いた駒
+    const also = this.x == null ? [] : this.before.filter((i) => i !== this.x && !left.includes(i))
     say(
       'message',
-      this.x == null ? Copy.repair14 : left.length === 1 ? Copy.repairLast : this.x + 1 + Copy.repair15,
+      this.x == null
+        ? Copy.repair14
+        : left.length === 1
+          ? Copy.repairLast
+          : this.x +
+            1 +
+            Copy.repair15a +
+            (also.length ? also.map((i) => i + 1).join('・') + Copy.repairAlso : '') +
+            Copy.repair15,
     )
     actions(this.x != null && button(Copy.circle7, () => this.enter()))
   },
@@ -355,12 +402,14 @@ const repair = {
     this.end(g, ok)
   },
   end(g, ok) {
-    const el = scenes.get('repair').el,
+    ok ? (this.sawTrue = true) : (this.sawFalse = true)
+    const both = this.sawTrue && this.sawFalse,
+      el = scenes.get('repair').el,
       put = () => {
         say('message', (ok === g ? Copy.judge10 : Copy.repair16) + (ok ? Copy.repair17 : Copy.repair18))
         actions(
-          button(Copy.repair19, () => this.leave(), { main: ok }),
-          button(ok ? Copy.repair20 : Copy.repairOther, () => this.another(ok), { main: !ok }),
+          button(Copy.repair19, () => this.leave(), { main: both }),
+          button(ok ? Copy.repair20 : Copy.repairOther, () => this.another(ok), { main: !both }),
         )
       }
     if (el.isConnected) put()
@@ -368,17 +417,20 @@ const repair = {
   },
   another(ok) {
     let a
+    // 二つ目からは、離れた駒が三枚だけの盤。同じ作業を長くくり返さない
     do {
-      a = Model.mix(3, 3, 18).board
-    } while (Model.solved(a) || Model.seats.filter((i) => a[i] !== i).length < 3)
-    if (ok) a = Model.swap(a, a.indexOf(WORK[0]), a.indexOf(WORK[1]))
+      a = Model.goal(9)
+      for (let k = 0; k < (ok ? 5 : 4); k++) {
+        const p = Math.floor(Math.random() * 8)
+        a = Model.swap(a, p, (p + 1 + Math.floor(Math.random() * 7)) % 8)
+      }
+    } while (Model.seats.filter((i) => a[i] !== i).length !== 3)
     this.enter(a)
   },
   leave() {
     lastDeep = 'circle'
     cross(false, null, 'play', () => {
-      play.deal()
-      say('message', Copy.playHome)
+      play.homecoming()
     })
   },
 }

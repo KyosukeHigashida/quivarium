@@ -20,11 +20,15 @@ try {
 } catch {}
 const template = $('stage').cloneNode(true)
 let board
+let pressed = null // 最後に押したボタンの場所。扉のない移動は、ここから広がる
 function button(text, fn, { main = false, disabled = false } = {}) {
   const b = document.createElement('button')
   b.type = 'button'
   b.textContent = text
-  b.onclick = fn
+  b.onclick = () => {
+    pressed = b.getBoundingClientRect()
+    fn()
+  }
   b.disabled = disabled
   if (main) b.className = 'main'
   return b
@@ -171,6 +175,37 @@ const play = {
     this.side()
     this.collect()
   },
+  // 裏の裏から帰る。そろった絵が、目の前ですべって混ざり、つぎの盤になる
+  async homecoming() {
+    this.shape = 2
+    this.shapes()
+    this.deal()
+    const t = job,
+      art = (this.art = lastArt),
+      { board: a, path } = Model.mix(3, 3, 17),
+      way = [...path.slice(1), Model.hole(a)]
+    this.done = this.mixing = true
+    board.set(3, 3, Model.goal(9), { art })
+    board.lock(true)
+    this.side()
+    actions()
+    say('message', Copy.playHome)
+    await new Promise((r) => setTimeout(r, quiet ? 1 : 1900))
+    for (const i of way) {
+      if (t.stop) break
+      await board.step(i, 135)
+    }
+    if (t.stop) return
+    this.settle()
+  },
+  // 混ざり終えたら、遊べるようにする。途中で離れた時は、戻ってきた時に
+  settle() {
+    this.mixing = false
+    this.done = false
+    if (Model.solved(board.a)) return this.deal()
+    board.lock(false)
+    this.side()
+  },
   // そろえた絵が、盤から棚へ飛んでいく
   collect() {
     const slot = document.querySelector('.shelf svg:last-of-type')
@@ -236,7 +271,6 @@ const swapping = {
     say('title', Copy.swapping1)
     say('lead', Copy.swapping2)
     say('message', Copy.swapping3)
-    help(Copy.swapping4, Copy.swapping5)
     this.show()
   },
   show() {
@@ -254,15 +288,20 @@ const swapping = {
         '</span></li>'
     }
     $('extra').innerHTML = Copy.swapping8 + h + '</ol></div>'
+    if (!this.count || this.auto) help('', '')
+    else if ($('help').hidden) help(Copy.swapping4, Copy.swapping5)
+    const got = Object.values(this.record),
+      both = got.includes(true) && got.includes(false),
+      next = this.chase || both
     const odd =
       this.record[this.count] === false && board.a[8] === 8 && board.a.filter((v, i) => v !== i).length === 2
     actions(
       button(Copy.swapping9, () => this.solve(), {
-        main: !!this.count && !odd,
+        main: !!this.count && !odd && !Model.solved(board.a),
         disabled: !this.count || Model.solved(board.a) || odd,
       }),
-      odd && button(Copy.swapping10, () => this.choose(), { main: !this.chase }),
-      odd && this.chase && button(Copy.swapping11, () => open('why'), { main: true }),
+      odd && button(Copy.swapping10, () => this.choose(), { main: !next }),
+      next && button(Copy.swapping11, () => open('why'), { main: this.chase > 1 || this.count > 2 }),
       button(Copy.swapping12, () => this.enter()),
     )
   },
@@ -309,10 +348,16 @@ const swapping = {
     say(
       'message',
       ok
-        ? Copy.swapping16
+        ? this.count === 2
+          ? Copy.swap2
+          : this.count > 2
+            ? Copy.swapEven
+            : Copy.swapping16
         : this.chase
           ? Copy.chase1 + names + Copy.chase2
-          : Copy.swapping18a + names + Copy.swapping18,
+          : this.count > 2
+            ? Copy.swapOdd
+            : Copy.swapping18a + names + Copy.swapping18,
     )
     this.show()
   },
@@ -373,6 +418,7 @@ const why = {
   enter() {
     halt()
     this.seen = {}
+    this.stuck = 0
     this.inside = false
     $('shapes').replaceChildren()
     board.lift = true
@@ -423,7 +469,7 @@ const why = {
     const old = board.svg.cloneNode(true)
     this.inside = true
     board.strings = true
-    this.redraw(board.a)
+    this.redraw(Model.goal(9))
     if (!quiet) {
       // 番号は隅から中央へ。続いて、紐が伸びる
       for (const el of board.svg.querySelectorAll('.num'))
@@ -494,8 +540,13 @@ const why = {
           Copy.why21 +
           (type === 'slide' ? Copy.why22 : Copy.why23),
       )
-    else if (this.seen.slide && this.seen.lift) say('message', same ? Copy.why24 : Copy.why25)
-    else if (type === 'slide') say('message', this.seen.slide < 3 ? Copy.why26 : Copy.why27)
+    else if (this.seen.slide && this.seen.lift) {
+      this.stuck = same || type === 'lift' ? 0 : this.stuck + 1
+      say(
+        'message',
+        same ? Copy.why24 : type === 'lift' ? Copy.why25 : this.stuck < 2 ? Copy.whyStill : Copy.whyNever,
+      )
+    } else if (type === 'slide') say('message', this.seen.slide < 3 ? Copy.why26 : Copy.why27)
     else say('message', Copy.why28)
   },
 }
@@ -523,8 +574,14 @@ const judge = {
     const swaps = this.round < 3 ? this.round : 1 + Math.floor(Math.random() * (this.round > 3 ? 4 : 2)),
       slides =
         this.round === 2 ? 1 : this.round > 1 ? Math.floor(Math.random() * (this.round > 3 ? 14 : 4)) : 0
+    // 二つ目の扉がまだなら、そろう盤は、持ち帰って自分でそろえられる手数にする
+    const gentle = swaps % 2 === 0 && !doorRule.unlocked
     let a
     do {
+      if (gentle) {
+        a = Model.mix(3, 3, 13).board
+        continue
+      }
       a = Model.goal(9)
       for (let i = 0; i < swaps; i++) {
         const p = Math.floor(Math.random() * 8),
@@ -538,7 +595,10 @@ const judge = {
         a = Model.swap(a, z, j)
         last = z
       }
-    } while (!Model.distance(3, 3, a) || (this.round === 2 && Model.distance(3, 3, a) < 5))
+    } while (
+      !Model.distance(3, 3, a) ||
+      (gentle && (Model.distance(3, 3, a) < 7 || Model.distance(3, 3, a) > 13))
+    )
     this.start = a
     board.ontap = (i) => this.count(i)
     board.set(3, 3, a, { look: 'plain' })
@@ -558,6 +618,10 @@ const judge = {
                 '<i style="border-color:' + (_.some((q) => board.a[q] === 8) ? GOLDEN : HUES[i]) + '"></i>',
             )
             .join('') +
+          '<span>' +
+          this.found.length +
+          Copy.judgeCount +
+          '</span>' +
           '</div>') +
       (this.streak.length
         ? Copy.judge5 + this.streak.filter(Boolean).length + ' / ' + this.streak.length + '</p>'
@@ -621,7 +685,11 @@ const judge = {
     const right = g === truth
     this.streak.push(right)
     this.show()
-    say('message', (right ? Copy.judge10 : Copy.judge11) + (truth ? Copy.judge12 : Copy.judge13))
+    say(
+      'message',
+      (right ? Copy.judge10 : Copy.judge11) +
+        (truth ? Copy.judge12 + (doorRule.unlocked ? '' : Copy.judgeInvite) : Copy.judge13),
+    )
     actions(
       button(
         Copy.play10,
@@ -692,6 +760,7 @@ function open(name, given) {
     }),
   )
   if (fresh) stages[name].enter(given)
+  else if (name === 'play' && play.mixing) play.settle()
   else if (deep) stages[name].show()
   else if (name === 'judge' && judge.pending) judge.run(job, Model.solvable(3, judge.start), judge.answer)
   else if (name === 'swap' && swapping.auto) {
@@ -715,7 +784,7 @@ function open(name, given) {
 // 扉をくぐる。最後の一枚のあったところから、もう一つの世界が広がる。
 // 古い世界は写しを残して後ろに置き、新しい世界を円く切り抜いて重ねる。
 let crossing = false
-function cross(inward, given, dest = inward ? 'swap' : 'play', after) {
+function cross(inward, given, dest = inward ? 'swap' : 'play', after, byGate) {
   if (crossing) return
   halt()
   const go = () => {
@@ -727,7 +796,10 @@ function cross(inward, given, dest = inward ? 'swap' : 'play', after) {
     return
   }
   const world = $('world'),
-    r = (board.open ? board.cells.lastElementChild : $('gate')).getBoundingClientRect(),
+    r =
+      board.open && !byGate
+        ? board.cells.lastElementChild.getBoundingClientRect()
+        : byGate || pressed || document.body.getBoundingClientRect(),
     x = r.x + r.width / 2,
     y = r.y + r.height / 2,
     ghost = world.cloneNode(true),
@@ -780,8 +852,12 @@ function cross(inward, given, dest = inward ? 'swap' : 'play', after) {
       crossing = false
     })
 }
-$('deepGate').onclick = () => cross(true, null, lastDeep)
-$('gate').onclick = () => (beyond.includes(tab) ? cross(false, null, 'judge') : cross(tab === 'play'))
+$('deepGate').onclick = (e) => cross(true, null, lastDeep, null, e.currentTarget.getBoundingClientRect())
+$('gate').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect()
+  if (beyond.includes(tab)) cross(false, null, 'judge', null, r)
+  else cross(tab === 'play', null, undefined, null, r)
+}
 addEventListener('keydown', (e) => {
   const k = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: board.w, ArrowDown: -board.w }[e.key]
   if (!k || board.drag || board.locked || board.ontap || !e.target.closest?.('#board')) return

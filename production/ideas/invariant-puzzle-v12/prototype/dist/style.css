@@ -38,6 +38,7 @@
 html {
   background: var(--paper);
   -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;
@@ -145,6 +146,7 @@ nav:not([hidden]) ~ #gate {
 }
 
 /* ---- 盤と、かたわらの言葉 ---- */
+/* 帰る扉が、盤の外へ少しはみ出しても文に重ならない */
 #stage {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
@@ -601,6 +603,12 @@ details p {
 .star .frame {
   stroke-width: 6;
 }
+.star .rim,
+.offer .rim {
+  stroke: var(--DEEP-hole);
+  stroke-width: 11;
+  animation: none;
+}
 .badge circle {
   fill: var(--DEEP-INK);
 }
@@ -611,17 +619,28 @@ details p {
   fill: var(--star);
   r: 15px;
 }
-.done .star .frame {
+.done .star .frame,
+.done .star .rim {
   stroke-width: 0;
 }
-.offer .frame {
+.offer .frame:not(.rim) {
   stroke: var(--DEEP-mark);
   stroke-width: 4;
   animation: blink 1.9s ease-in-out infinite;
 }
+.seat {
+  fill: var(--DEEP-INK);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--DEEP-plate);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
 @keyframes blink {
   50% {
-    opacity: 0.2;
+    opacity: 0.35;
   }
 }
 .cover {
@@ -654,12 +673,12 @@ details p {
 }
 .cords .thread {
   stroke: var(--DEEP-blank);
-  stroke-width: 3;
+  stroke-width: 2.2;
 }
 .cords .casing {
   stroke: var(--DEEP-hole);
-  stroke-width: 7.5;
-  opacity: 0.75;
+  stroke-width: 5.5;
+  opacity: 0.7;
 }
 .route {
   position: relative;
@@ -890,7 +909,7 @@ nav,
     padding: 4px 13px;
   }
   .goal {
-    margin: 2px 0 4px;
+    margin: 9px 0 4px;
     gap: 10px;
   }
   .goal > svg {

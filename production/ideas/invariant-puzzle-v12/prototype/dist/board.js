@@ -367,7 +367,7 @@ class Board {
               .join('') +
             (last
               ? ''
-              : '<rect class="frame" x="3" y="3" width="94" height="94" rx="3"/><g class="badge"><circle cx="17" cy="17" r="12.5"/><text x="17" y="22.2" font-size="15">' +
+              : '<rect class="frame rim" x="3" y="3" width="94" height="94" rx="3"/><rect class="frame" x="3" y="3" width="94" height="94" rx="3"/><g class="badge"><circle cx="17" cy="17" r="12.5"/><text x="17" y="22.2" font-size="15">' +
                 (v + 1) +
                 '</text></g><g class="cover"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/><path d="M50 22L74 64H26Z"/><text x="50" y="59" font-size="22">？</text></g>')
           : look === 'art'
@@ -634,8 +634,19 @@ class Board {
     })
   }
   // 選べる席を、静かに明滅させる
-  offer(seats = []) {
-    this.tiles.forEach((el, v) => el.classList.toggle('offer', seats.includes(this.a.indexOf(v))))
+  // 押せる席を点滅させる。label があれば、だれの席かも書く
+  offer(seats = [], label) {
+    this.tiles.forEach((el, v) => {
+      const i = this.a.indexOf(v),
+        on = seats.includes(i)
+      el.classList.toggle('offer', on)
+      el.querySelector('.seat')?.remove()
+      if (on && label)
+        el.querySelector('.leaf').insertAdjacentHTML(
+          'beforeend',
+          '<text class="seat" x="50" y="84">' + (i + 1) + label + '</text>',
+        )
+    })
   }
   cover(list, on) {
     for (const v of list) this.tiles[v].classList.toggle('covered', on)
@@ -969,7 +980,7 @@ class Board {
         w = inner ? ease((t - 1750) / 800) : 1
       if (t > 0) {
         beyond.setAttribute('opacity', 1)
-        leaf.setAttribute('transform', 'matrix(' + mix(1, 0.24, u) + ' ' + mix(0, 0.17, u) + ' 0 1 0 0)')
+        leaf.setAttribute('transform', 'matrix(' + mix(1, 0.24, u) + ' ' + mix(0, 0.1, u) + ' 0 1 0 0)')
         inner?.setAttribute(
           'transform',
           'translate(37 0) matrix(' + mix(1, 0.2, w) + ' ' + mix(0, 0.16, w) + ' 0 1 0 0) translate(-37 0)',
