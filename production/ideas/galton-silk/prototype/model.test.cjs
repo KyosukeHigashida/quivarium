@@ -28,3 +28,38 @@ for(let n=4;n<=1024;n*=2){
  if(n===1024)assert.ok(Math.abs(law[n/2]*16-phi(0))<.0001)
 }
 console.log('PASS: 1024 paths, 11 bins, network weights, 9 depths, location / scale')
+
+const {ROWS,BINS,LIMIT,law32,Trial,path32,pathTo,reached,startAt,timeAt,flight}=require('./dist/model.js')
+for(let k=0;k<BINS;k++){
+ near(law32[k],choose(32,k)/2**32)
+ assert.equal(pathTo(k)[32],k)
+}
+for(let i=1;i<=LIMIT;i++){
+ assert.equal(reached(timeAt(i)),i)
+ assert.equal(reached(timeAt(i)-1e-6),i-1)
+ assert.equal(reached(startAt(i),startAt),i)
+ near(startAt(i)+flight(i),timeAt(i))
+}
+assert.ok(startAt(2)>timeAt(1))
+assert.ok(timeAt(20)>11&&timeAt(20)<12)
+let seed=475,calls=0
+const run=new Trial(()=>{calls++;seed=seed*48271%2147483647;return seed/2147483647})
+run.seek(timeAt(LIMIT))
+assert.equal(calls,32*LIMIT)
+const final=Array.from(run.counts)
+for(let n of [1,10,20,100,9999,17,0,412,10000]){
+ run.seek(timeAt(n))
+ const oracle=Array(33).fill(0)
+ for(const path of run.paths.slice(1,n+1)){
+  for(let j=1;j<=32;j++)assert.ok([0,1].includes(path[j]-path[j-1]))
+  oracle[path[32]]++
+ }
+ assert.deepEqual(Array.from(run.counts),oracle)
+}
+assert.equal(calls,32*LIMIT)
+assert.deepEqual(Array.from(run.counts),final)
+for(const q of [0,1]){
+ const extreme=new Trial(()=>q?0:.99)
+ extreme.seek(timeAt(20));assert.equal(extreme.counts[q*32],20)
+}
+console.log('PASS: 32 rows, all 10k landing times, path replay, extreme samples retained')

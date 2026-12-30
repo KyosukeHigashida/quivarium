@@ -93,3 +93,42 @@ main{grid-template-columns:50% 46%;column-gap:4%;padding:5px 0;grid-template-row
  #panel section:first-child{padding-top:5px}
 }
 @media(max-height:730px) and (orientation:portrait){#intro{min-height:100px}}
+
+/* The scrubber uses the same nonlinear clock as the falling beads. */
+#total{margin-right:auto;font:22px/1.1 Georgia,var(--serif);white-space:nowrap}
+#guessKey{font:14px sans-serif}
+.meter{gap:12px}
+#previous,#overlay{flex:none;border:0;color:var(--light);min-width:48px;max-width:none}
+#previous[aria-pressed=true]{color:#e0beff}
+#previous[aria-pressed=true]:before,#overlay[aria-pressed=true]:before{content:"";display:inline-block;width:13px;border-bottom:2px dashed currentColor;margin-right:4px;vertical-align:middle}
+#overlay[aria-pressed=true]{color:var(--ink)}
+#overlay[aria-pressed=true]:before{border-bottom-style:dotted}
+#previous:disabled{font-size:12px;opacity:.76}
+#experiment .actions{margin-top:12px}
+#reset{font-size:14px;color:var(--light)}
+#experiment{position:relative}
+#panel:has(#experiment:not([hidden])) #next{float:right;margin-top:-44px;font-size:14px}
+.scrub{height:53px}
+#time{display:block;height:36px}
+.ticks{position:relative;margin-inline:9px;color:var(--light);font:13px Georgia;pointer-events:none}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{left:7.296%}
+.ticks span:nth-child(2){left:28.01%}
+.ticks span:nth-child(3){left:51.75%}
+.ticks span:nth-child(4){left:75.85%}
+.ticks span:last-child{right:-8px;transform:none}
+@media(max-width:840px) and (orientation:portrait), (max-width:680px){
+ #panel{min-height:202px}
+ #intro{min-height:104px}
+ canvas{height:clamp(260px,min(calc(100svh - 480px),111vw),620px)}
+ #experiment .actions{margin-top:6px}
+ #panel section:first-child{padding-top:0}
+ #prediction{padding-top:16px}
+}
+@media(max-width:360px){.meter{gap:6px}#total{font-size:17px}}
+@media(orientation:landscape) and (max-height:610px) and (min-width:681px){
+ #experiment .actions{margin-top:5px}
+ #experiment .actions button{min-height:42px}
+ .scrub{height:48px}
+ #time{height:30px}
+}

@@ -1,83 +1,56 @@
-<!doctype html><meta charset="utf-8"><style>body{background:#333;color:white;margin:0;display:flex;gap:8px}iframe{border:0}pre{white-space:pre-wrap;width:320px}</style><iframe></iframe><pre>検査中</pre>
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;color:white;display:flex}iframe{border:0}pre{white-space:pre-wrap;width:290px}</style>
+<iframe></iframe><pre></pre>
 <script>
-const frame=document.querySelector('iframe'),log=document.querySelector('pre')
-let [w,h,action]=location.search.slice(1).split('x')
-frame.width=+w;frame.height=+h
-frame.onload=async()=>{
-const d=frame.contentDocument,win=frame.contentWindow,find=q=>d.querySelector(q),cv=find('canvas'),buttons=d.querySelectorAll('nav button')
-const rect=()=>cv.getBoundingClientRect(),next=()=>new Promise(r=>win.requestAnimationFrame(r))
-const write=t=>log.textContent+='\n'+t
-const press=i=>buttons[i].click()
-const sample=()=>[d.documentElement.scrollWidth,Math.round(rect().y),Math.round(find('.actions:not([hidden])')?.y||find('#panel').getBoundingClientRect().bottom)]
-const act=(type,x,y)=>cv.dispatchEvent(new win.PointerEvent(type,{isPrimary:true,button:0,pointerType:'touch',clientX:rect().x+x*rect().width,clientY:rect().y+y*rect().height,bubbles:true,pointerId:1}))
-try{
+const f=document.querySelector('iframe'),report=document.querySelector('pre')
+const [width,height,scene,amount]=location.search.slice(1).split('x')
+f.width=Number(width);f.height=Number(height)
+const log=s=>report.textContent+=s+'\n'
+f.onload=async()=>{
+ const w=f.contentWindow,d=f.contentDocument,q=s=>d.querySelector(s)
+ const next=()=>new Promise(r=>w.requestAnimationFrame(r))
+ const rect=()=>q('canvas').getBoundingClientRect()
+ function pointer(type,x,y){
+  const r=rect()
+  q('canvas').dispatchEvent(new w.PointerEvent(type,{pointerId:1,pointerType:'touch',button:0,isPrimary:true,bubbles:true,clientX:r.x+r.width*x,clientY:r.y+r.height*y}))
+ }
+ function assert(b,msg){if(!b)throw Error(msg)}
+ const jump=n=>{const t=q('#time');t.value=Math.ceil((n===0?0:2.4+3.45*Math.log1p((n-1)/1.45))*1000);t.dispatchEvent(new w.Event('input',{bubbles:true}))}
+ const go=i=>d.querySelectorAll('nav button')[i].click()
+ try{
  await next()
- log.textContent='画面 '+w+' × '+h
- if(action==='load'){
-  press(2)
-  const src=await (await fetch('./interaction-quality.mjs')).text()
-  let script=d.createElement('script');script.textContent=src.replaceAll('export function','function').replaceAll('export async function','async function')
-  d.body.appendChild(script)
-  await next()
-  const watch=win.installSampler({marker:'#board',expected:1})
-  let times=[]
-  act('pointerdown',.95,.5)
-  for(let j=0;j<14;j++){
-   let t=performance.now();act('pointermove',.971+.02*Math.cos(j),.5);times.push((performance.now()-t).toFixed(1));await next()
-  }
-  act('pointerup',.95,.5)
-  write('最大 '+find('#n').textContent+' '+JSON.stringify(win.summarizeInteraction(watch.take())))
-  write('処理 ms '+times.join(', '))
+ const y=rect().y
+ if(scene==='check'){
+  const code=await (await fetch('interaction-quality.mjs')).text()
+  const s=d.createElement('script');s.textContent=code.replaceAll('export ','');d.body.append(s)
+  const watch=w.installSampler({marker:'#board',expected:1})
+  pointer('pointerdown',.1,.90)
+  for(let i=0;i<10;i++){pointer('pointermove',.1+i*.08,.89-.3*Math.sin(i*Math.PI/9));await next()}
+  pointer('pointermove',1.2,.95);pointer('pointercancel',1.2,.95)
+  log('draw '+JSON.stringify(w.summarizeInteraction(watch.take())))
+  q('#drop').click();q('#more').click()
+  const saved=q('#time').value;await next();assert(saved===q('#time').value,'pause')
+  q('#more').click();await next();assert(saved!==q('#time').value,'resume')
+  jump(20);const first=q('canvas').ariaLabel
+  jump(10000);jump(20);assert(q('canvas').ariaLabel===first,'replay')
+  go(1);q('#pascal').click();assert(q('#lead').textContent.includes('252'),'coins')
+  go(2);go(3);go(0);assert(q('canvas').ariaLabel===first,'tab')
+  jump(10000);q('#repeat').click();jump(10000)
+  q('#overlay').click();assert(!q('#previous').hidden,'outline')
+  watch.take()
+  for(let n=0;n<12;n++){jump(9950-n*100);await next()}
+  log('seek '+JSON.stringify(w.summarizeInteraction(watch.take())))
   watch.stop()
- }else if(action==='result'){
-  let script=d.createElement('script')
-  script.textContent="setMode(0);guess=[1,32,79,120,150,210,180,120,78,35,1];runBatch();for(let i=0;i<4;i++){while(arrived<target)rain(.03);if(i<3)runBatch()}showTheory=true;status();draw()"
-  d.body.appendChild(script)
-  write(find('#total').textContent)
-  press(1);find('#pascal').click();write(find('#lead').textContent);press(0)
- }else if(action==='full'||action==='fast'){
-  let dims=[]
-  for(let i=0;i<4;i++){press(i);await next();dims.push(sample())}
-  write('幅 / 盤の上端 / 操作部の下端 '+JSON.stringify(dims))
-  press(0)
-  const src=await (await fetch('./interaction-quality.mjs')).text()
-  let script=d.createElement('script');script.textContent=src.replaceAll('export function','function').replaceAll('export async function','async function')
-  d.body.appendChild(script)
-  const watch=win.installSampler({marker:'#board',expected:1})
-  const top=rect().y;let baseTiming=performance.now();for(let i=0;i<6;i++)await next();write('idle '+Math.round((performance.now()-baseTiming)/6));watch.take()
-  act('pointerdown',.5,.8);act('pointerup',.5,.8)
-  write(find('#lead').textContent)
-  act('pointerdown',.03,.89)
-  for(let j=0;j<=10;j++){
-    act('pointermove',.03+.94*j/10,.56+.33*Math.abs(j-5)/5)
-    await next()
-  }
-  act('pointermove',1.2,.88);act('pointercancel',1.2,.88)
-  write('上端の差 '+(rect().y-top)+'px')
-  write('描画 '+JSON.stringify(win.summarizeInteraction(watch.take())))
-  find('#drop').click();await next();find('#more').click();await next();find('#more').click()
-  let t=performance.now()
-  if(action==='fast'){let sc=d.createElement('script');sc.textContent='while(arrived<target)rain(.03); draw()';d.body.appendChild(sc)};while(!find('#total').textContent.startsWith('1,024')&&performance.now()-t<45000)await next()
-  write('集計 '+find('#total').textContent)
-  write('落下 '+JSON.stringify(win.summarizeInteraction(watch.take())))
-  press(1);find('#pascal').click();await next()
-  write(find('#lead').textContent)
-  press(2);act('pointerdown',.95,.52)
-  for(let j=0;j<10;j++){act('pointermove',.96+.03*Math.sin(j),.5);await next()}
-  act('pointerup',.96,.5)
-  write('最大 '+find('#n').textContent+' '+JSON.stringify(win.summarizeInteraction(watch.take())))
-  press(3);find('#machine').click();act('pointerdown',.5,.42)
-  for(let j=0;j<10;j++){act('pointermove',.5+.17*Math.sin(j*.2),.42);await next()}
-  act('pointerup',.45,.5)
-  write('平均 '+find('#mv').textContent+' '+JSON.stringify(win.summarizeInteraction(watch.take())))
-  watch.stop()
-  press(0);find('#overlay').click()
- }else if(action==='pin'){press(1);find('#pascal').click()}
- else if(action==='many'){press(2);find('#depth').value=8;find('#depth').oninput()}
- else if(action==='curve'){press(3)}
- else if(action==='reset'){find('#drop').click();find('#reset').click()}
- write('完了 '+sample())
-}catch(err){write(err.stack)}
+  jump(10000);q('#reset').click();assert(!q('#prediction').hidden,'reset')
+  q('#drop').click();jump(20)
+ }else if(scene==='view'||scene==='compare'){
+  q('#drop').click()
+  if(scene==='compare'){jump(10000);q('#repeat').click()}
+  jump(Number(amount))
+ }
+ await next()
+ log('screen '+width+' / '+d.documentElement.scrollWidth+' top '+y+' / '+rect().y+' bottom '+q('#panel').getBoundingClientRect().bottom)
+ log('DONE '+q('#total').textContent)
+ }catch(e){log('FAIL '+e.stack)}
 }
-frame.src='./index.html'
+f.src='./index.html'
 </script>

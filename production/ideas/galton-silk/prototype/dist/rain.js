@@ -1,0 +1,309 @@
+'use strict'
+let trial=null,prior=null,stopped=false,theory=false,compare=true
+let forecast=Array(BINS).fill(0),ratios=null,selected=null,probe=null
+let sample=path32(),demoTime=1.4,retinaLayer=null
+const lilac='#e0beff',endTime=timeAt(LIMIT)
+const field=()=>{
+ const floor=H-27,entry=H*.086,lip=H*.525
+ const pitch=(W-8)/BINS,step=(lip-entry)/ROWS,r=Math.min(pitch*.325,step*.69)
+ return {floor,entry,lip,pitch,step,r,depth:floor-lip-3,x:k=>mid+(k-16)*pitch}
+}
+function baseLayer(f){
+ const key=[W,H,D].join('/')
+ if(retinaLayer?.key!==key){
+  const c=document.createElement('canvas')
+  c.width=cv.width;c.height=cv.height
+  const g=c.getContext('2d')
+  g.scale(D,D)
+  const {floor,entry,lip,pitch,step,r,x}=f
+  const shade=g.createLinearGradient(0,lip,0,floor)
+  shade.addColorStop(0,'#132e2e00');shade.addColorStop(1,'#02141380')
+  g.fillStyle=shade;g.fillRect(4,lip,W-8,floor-lip)
+  for(let k=0;k<=BINS;k++){
+   const u=x(k-.5)
+   g.strokeStyle='#c0eae230';g.beginPath();g.moveTo(u,lip);g.lineTo(u,floor);g.stroke()
+   g.fillStyle='#dfc58e94';g.beginPath();g.arc(u,lip,Math.min(pitch*.085,1.5),0,7);g.fill()
+  }
+  g.strokeStyle='#d5cba88f';g.beginPath();g.moveTo(4,floor);g.lineTo(W-4,floor);g.stroke()
+  const R=Math.max(1.02,Math.min(step*.244,pitch*.144))
+  for(let i=0;i<ROWS;i++)for(let j=0;j<=i;j++){
+   const u=mid+(j-i*.5)*pitch,v=entry+i*step
+   g.drawImage(brass,u-R,v-R,R*2,R*2)
+  }
+  for(let s of [-1,1]){
+   const u=mid+s*r*1.35
+   g.strokeStyle='#e8bf79';g.lineWidth=1.5;g.beginPath()
+   g.moveTo(mid+s*pitch*1.55,3)
+   g.quadraticCurveTo(u,entry*.18,u,entry*.55)
+   g.stroke()
+  }
+  const fill=g.createLinearGradient(0,lip,0,floor)
+  fill.addColorStop(0,'#c3f7e6');fill.addColorStop(.55,'#75cdbd');fill.addColorStop(1,'#3c9c99')
+  retinaLayer={key,c,fill}
+ }
+ ctx.drawImage(retinaLayer.c,0,0,W,H)
+}
+function fraction(k){return ratios?ratios[k]:0}
+function marked(y,k,f){
+ const u=f.x(k)
+ line(u-f.pitch*.36,y,u+f.pitch*.36,y,white,1.2)
+}
+function profile(f,height,colour,dashes=[],thick=1.55){
+ ctx.beginPath()
+ for(let k=0;k<BINS;k++){
+  let x=f.x(k),y=f.floor-clamp(height(k),0,f.depth)
+  if(!k)ctx.moveTo(x,y);else ctx.lineTo(x,y)
+ }
+ ctx.setLineDash(dashes);stroke('#032523be',thick+1.8);stroke(colour,thick);ctx.setLineDash([])
+}
+function slotLabel(f,k){
+ let x=f.x(k)
+ if(k===null){
+  for(let j=0;j<BINS;j+=4)label(j,f.x(j),f.floor+15,dim,13,'center','Georgia')
+  return
+ }
+ const info=trial?'右 '+k+' 回   ·   '+trial.counts[k].toLocaleString('en-US')+' 粒':'左 '+(ROWS-k)+' 回   ·   右 '+k+' 回'
+ label(info,clamp(x,76,W-76),f.floor+15,gold,13)
+}
+function stepPoint(f,path,i){
+ return [mid+(path[i]-.5*i)*f.pitch,f.entry+i*f.step-f.r*1.15]
+}
+// A different rebound at every contact. All segments end on the chosen peg.
+function hop(f,path,i,q,id){
+ const [x,y]=stepPoint(f,path,i)
+ const turn=path[i+1]-path[i]-.5
+ const bounce=.65+.32*Math.sin(id*7.71+i*4.19+path[i])
+ return [x+turn*q*f.pitch,y+f.step*(q*q-bounce*q*(1-q))]
+}
+function trace(f,path,u,id,alpha,full=false){
+ ctx.save()
+ ctx.globalAlpha=alpha
+ ctx.beginPath()
+ const start=full?0:Math.max(0,Math.floor(u)-6)
+ ctx.moveTo(...stepPoint(f,path,start))
+ for(let j=start;j<u&&j<ROWS;j++){
+  const q=Math.min(u-j,1),a=stepPoint(f,path,j),b=hop(f,path,j,q,id),m=hop(f,path,j,q*.5,id)
+  ctx.quadraticCurveTo(m[0],2*m[1]-(a[1]+b[1])*.5,...b)
+ }
+ stroke(gold,Math.max(1.25,f.r*.47));ctx.restore()
+}
+function moving(f,path,id,t,landing,solo){
+ const u=(t-.055)/.785*ROWS
+ let x=mid,y
+ const r=f.r*(solo?1:.83)
+ if(u<0)y=2+(f.entry-f.r*1.15-2)*(t/.055)**1.5
+ else if(u<ROWS){
+  const i=Math.floor(u),v=u-i
+  ;[x,y]=hop(f,path,i,v+.2*Math.sin(id*1.7+i*2.89)*v*(1-v),id)
+ }else{
+  x=f.x(path[ROWS])
+  const a=f.lip-f.r*1.15
+  y=a+(landing-a)*clamp((t-.84)/.16,0,1)**2
+ }
+ if(solo){
+  if(u>0)trace(f,path,Math.min(ROWS,u),id,.88,true)
+  if(u>=ROWS)line(x,f.lip-f.r*1.15,x,y,gold,1.4)
+  ctx.shadowColor=gold;ctx.shadowBlur=9
+ }
+ gem(x,y,Math.min(r,Math.max(1.5,(f.floor-y)+.5)),solo?sun:pearl)
+ ctx.shadowBlur=0
+}
+function beforeTrial(f){
+ const k=selected
+ if(k!==null){
+  ctx.fillStyle='#f7ca8025';ctx.fillRect(f.x(k-.5),f.lip,f.pitch,f.floor-f.lip)
+  line(f.x(k-.5),f.floor,f.x(k+.5),f.floor,gold,2)
+ }
+ const t=Math.min(1,demoTime/2.4)
+ moving(f,sample,1,t,f.floor-f.r,true)
+ if(forecast.some(Boolean))profile(f,k=>forecast[k]*f.depth,gold,[],2)
+ else{
+  const y=(f.lip+f.floor)*.5
+  ctx.setLineDash([2,5]);line(5,y,mid-65,y,'#bedfd955');line(mid+65,y,W-5,y,'#bedfd955');ctx.setLineDash([])
+  label('ここに山を描く',mid,y,'#c4dad1',14)
+ }
+ slotLabel(f,k)
+}
+function inTrial(f){
+ const {n,counts,time,paths}=trial
+ const previous=compare&&prior&&prior.seen>=n&&n>0
+ if(previous)prior.setCount(n)
+ // One vertical scale throughout the board, also for the two optional curves.
+ const cap=Math.max(7,n*.172,...counts,previous?Math.max(...prior.counts):0)
+ const pitchY=f.depth/cap,w=f.pitch*.84
+ const discrete=clamp((pitchY-2.5)/3,0,1)
+ for(let k=0;k<BINS;k++){
+  const count=counts[k]
+  if(!count)continue
+  const x=f.x(k),y=f.floor-count*pitchY
+  ctx.globalAlpha=1-discrete*.57;ctx.fillStyle=retinaLayer.fill
+  ctx.fillRect(x-w/2,y,w,f.floor-y)
+  if(discrete>0){
+   ctx.globalAlpha=discrete
+   const r=Math.min(w*.49,pitchY*.44)
+   for(let i=0;i<count;i++)gem(x,f.floor-(i+.5)*pitchY,r)
+  }
+  ctx.globalAlpha=1;marked(y,k,f)
+ }
+ if(previous)profile(f,k=>prior.counts[k]*pitchY,lilac,[5,3],1.7)
+ if(theory)profile(f,k=>law32[k]*n*pitchY,white,[1,4],2.15)
+ if(ratios&&n){
+  profile(f,k=>fraction(k)*n*pitchY,gold,[],1.9)
+  for(let i=0;i<BINS;i++)if(fraction(i)*n>cap)label('▲',f.x(i),f.lip-6,gold,10)
+ }
+ if(probe!==null){
+  ctx.fillStyle='#ffe4a236';ctx.fillRect(f.x(probe-.5),f.lip,f.pitch,f.floor-f.lip)
+ }
+ slotLabel(f,probe)
+ if(!reduced&&n!==LIMIT){
+  const last=reached(time,startAt)
+  if(n>0&&n<12){
+   const fade=clamp(1-(time-timeAt(n))/.84,0,1)
+   if(fade)trace(f,paths[n],ROWS,n,fade*.45,true)
+  }
+  ctx.globalAlpha=clamp(1-(last-n)/600,.32,1)
+  for(let i=n+1;i<=last;i++){
+   const p=paths[i],k=p[ROWS]
+   const landing=Math.max(f.lip+1,f.floor-(counts[k]+.5)*pitchY)
+   moving(f,p,i,(time-startAt(i))/flight(i),landing,i<=12)
+  }
+  ctx.globalAlpha=1
+ }
+}
+function fieldDraw(){
+ const f=field()
+ baseLayer(f)
+ if(trial)inTrial(f)
+ else beforeTrial(f)
+}
+
+function trialUI(){
+ const running=!!trial, finished=running&&trial.n===LIMIT
+ $('#prediction').hidden=running
+ $('#experiment').hidden=!running
+ $('#motion').hidden=running
+ $('#next').hidden=!finished
+ $('#eyebrow').textContent=running?'The shape of chance':'A little prediction'
+ $('h1').innerHTML=running?'一粒ずつ、<br>どんな山になる？':'どんな山が<br>できるだろう？'
+ if(running){
+  $('#lead').textContent='初めの数粒はどこに集まった？　下のつまみを戻すと、同じ順番でもう一度見られます。'
+  $('#more').textContent=finished?'同じ順で再生':stopped?'再開':'一時停止'
+  $('#overlay').setAttribute('aria-pressed',theory)
+  $('#previous').hidden=!prior
+  $('#previous').setAttribute('aria-pressed',compare)
+  $('#guessKey').hidden=!ratios
+  metrics()
+ }else{
+  const k=selected
+  $('#lead').textContent=k===null?'釘に当たるたび、左か右へ。端の箱と真ん中の箱をタップして、そこまでの道を比べよう。':
+   k===0||k===ROWS?'端に着く道は一本だけ。32回とも同じ向きに跳ねる。真ん中の箱はどうだろう？':
+   k===16?'右へ16回、左へ16回。順番が違っても、真ん中に着く。では、その間の箱は？':
+   '右へ'+k+'回、左へ'+(ROWS-k)+'回。この箱に着く道の一例です。順番を変えても、着く箱は同じ。'
+  cv.setAttribute('aria-label','32段の盤。左右キーで箱を選び、上下キーで山を描く。'+(k===null?'':'右に'+k+'回の箱。'))
+ }
+ dirty=true
+}
+function metrics(){
+ const n=trial.n
+ const count=n.toLocaleString('en-US')+' 粒'
+ $('#total').textContent=count
+ $('#time').value=Math.round(trial.time*1000)
+ $('#time').setAttribute('aria-valuetext',count)
+ $('#previous').disabled=!!prior&&n>prior.seen
+ $('#previous').textContent=prior&&n>prior.seen?'前回 '+prior.seen+'粒まで':'前回'
+ cv.setAttribute('aria-label','落ちた球 '+count+'。左右キーで各箱の粒数を確認。'+(probe===null?'':'右に'+probe+'回の箱に'+trial.counts[probe]+'粒。'))
+}
+function startTrial(){
+ if(trial?.seen)prior=trial
+ trial=new Trial()
+ theory=false;compare=true;probe=null
+ const sum=forecast.reduce((a,b)=>a+b,0)
+ ratios=sum?forecast.map(y=>y/sum):null
+ stopped=false;stamp=performance.now()
+ trial.seek(0)
+ trialUI();draw()
+}
+function resetTrial(){
+ if(trial?.seen)prior=trial
+ trial=null;probe=selected=null;forecast.fill(0)
+ sample=path32();demoTime=reduced?2.4:1.4
+ paused=reduced;status();draw()
+}
+function seekTrial(t,stop=true){
+ if(!trial)return
+ const n=trial.n,wasStopped=stopped
+ trial.seek(t)
+ stopped=stop||trial.n===LIMIT
+ if(wasStopped!==stopped||(n===LIMIT)!==(trial.n===LIMIT))trialUI()
+ else if(n!==trial.n)metrics()
+ else $('#time').value=Math.round(trial.time*1000)
+ dirty=true
+}
+function advance(dt){
+ if(!trial){
+  if(paused)return
+  demoTime+=dt
+  if(demoTime>3.02){
+   demoTime=0;sample=selected===null?path32():pathTo(selected)
+  }
+  dirty=true
+ }else if(!stopped)seekTrial(trial.time+dt,false)
+}
+function showPath(k){
+ selected=k;sample=pathTo(k)
+ demoTime=paused?2.4:0;trialUI()
+}
+function pickBin(x){return clamp(Math.floor((x-4)/field().pitch),0,ROWS)}
+function interact(e,x,y,first){
+ const f=field(),k=pickBin(x),h=clamp((f.floor-y)/f.depth,0,1)
+ if(trial){probe=k;metrics();draw();return}
+ if(first){
+  Object.assign(pointer,{x,y,k,h,sketch:y>f.lip-5&&y<f.floor-3,paint:false})
+  if(!pointer.sketch)showPath(k)
+ }else if(pointer.sketch){
+  if(!pointer.paint&&Math.hypot(pointer.x-x,pointer.y-y)<4)return
+  pointer.paint=true
+  const a=pointer.k
+  for(let j=Math.min(k,a);j<=Math.max(k,a);j++)
+   forecast[j]=k===a?h:pointer.h+(h-pointer.h)*(j-a)/(k-a)
+  pointer.k=k;pointer.h=h
+ }else if(selected!==k)showPath(k)
+ draw()
+}
+function endField(e){
+ if(e.type==='pointerup'&&!trial&&pointer.sketch&&!pointer.paint)showPath(pointer.k)
+ draw()
+}
+function trialKey(x,y){
+ if(trial){
+  if(x){probe=clamp((probe??16)+x,0,ROWS);metrics()}
+  if(y)seekTrial(timeAt(clamp(trial.n+y,0,LIMIT)))
+ }else{
+  if(x||selected===null)showPath(clamp((selected??16)+x,0,ROWS))
+  if(y)forecast[selected]=clamp(forecast[selected]+.05*y,0,1)
+ }
+ draw()
+}
+function bindTrial(){
+ $('#time').max=Math.ceil(endTime*1000)
+ $('#time').oninput=e=>{
+  seekTrial(+e.target.value/1000);draw()
+ }
+ $('#time').onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return
+  e.preventDefault()
+  const next=trial.n+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1)
+  seekTrial(timeAt(clamp(next,0,LIMIT)));draw()
+ }
+ $('#drop').onclick=startTrial
+ $('#more').onclick=()=>{
+  stamp=performance.now()
+  if(trial.n===LIMIT)seekTrial(0,false)
+  else{stopped=!stopped;trialUI()}
+ }
+ $('#repeat').onclick=startTrial
+ $('#clear').onclick=()=>{forecast.fill(0);selected=null;sample=path32();demoTime=paused?2.4:1.4;trialUI()}
+ $('#reset').onclick=resetTrial
+ $('#previous').onclick=()=>{compare=!compare;trialUI()}
+ $('#overlay').onclick=()=>{theory=!theory;trialUI()}
+}
