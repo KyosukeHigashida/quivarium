@@ -22,7 +22,7 @@ for(const w of [0,1]){
   let drum=0,tune=0,beats=0
   events(v,w,(out,t,hz,len,amp,type,attack,end,hold)=>{
    if(hold)assert.ok(hold>attack&&hold<len)
-   if(out===2&&hz===172&&amp>0)beats++
+   if(out===2&&hz===(w?172:127)&&amp>0)beats++
    if(out===1&&type!=='noise')tune+=amp*amp
    if(out===2&&hz<400)drum+=amp*amp
   })
@@ -30,7 +30,17 @@ for(const w of [0,1]){
  }
  const mid=pressure(.80),full=pressure(1)
  assert.equal(mid.beats,0)
- assert.equal(full.beats,w?32:22)
+ assert.equal(full.beats,w?32:16)
  assert.ok(full.drum>mid.drum*1.5)
  assert.ok(full.tune<mid.tune*.03)
+}
+const kicks=[],subs=[]
+events(1,0,(dest,t,f,len,a,type,attack,end,hold)=>{
+ if(dest!==2||a<.00045)return
+ if(f===127&&end===48)kicks.push(Math.round(t/.09))
+ if(type==='sine'&&f<70&&hold)subs.push(Math.round(t/.09))
+})
+for(let k=0;k<8;k++){
+ assert.deepEqual(kicks.slice(2*k,2*k+2),[16*k,16*k+10])
+ assert.deepEqual(subs.slice(3*k,3*k+3),[16*k+2,16*k+6,16*k+12])
 }
