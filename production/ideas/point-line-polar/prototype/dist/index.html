@@ -1,258 +1,377 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>点と線の双対性 ｜ Quivarium</title>
 <style>
-*{box-sizing:border-box}body{background:#f8f6ef;color:#252d33;font:14px system-ui,sans-serif;margin:0}main{width:min(100% - 28px,1100px);margin:auto;text-align:center}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between}
-header{height:62px;border-bottom:1px solid #cdcfc9}h1,h2{font:normal 21px 'Yu Mincho',serif;letter-spacing:.05em}small{font:11px Georgia;letter-spacing:.2em}button,input,select{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button{border:0;background:none;min-height:44px;padding:0 6px}nav button{flex:1;border-bottom:2px solid transparent;color:#727777;white-space:nowrap}nav button[aria-pressed=true]{color:#202b33;border-color:#202b33}nav i{font:italic 15px Georgia;margin-right:7px}h2{margin:14px 0 5px;font-size:clamp(17px,3vw,23px)}canvas{display:block;width:100%;height:clamp(315px,calc(100svh - 324px),610px);touch-action:none;cursor:crosshair;outline-offset:1px}#hint{margin:0;min-height:38px;font-size:13px;color:#47565e;display:grid;place-items:center}footer,.row,details{max-width:620px;margin:auto}footer{gap:12px}footer button{width:42px;min-height:42px;border-radius:50%;border:1px solid #b4b9b7;flex:none;font-size:18px}#play{background:#232e36;color:white}input{width:100%;min-width:50px;accent-color:#26323b;height:40px;touch-action:none}.row{min-height:51px;font-size:13px}.row button{color:#194f88}.row button:disabled{color:#8b908f}#state{font-size:12px;color:#626764;font-variant-numeric:tabular-nums}details{text-align:left;line-height:1.85;padding-bottom:20px;border-top:1px solid #c8cbc5;font-size:14px}summary{cursor:pointer;padding:10px 0}p{margin:0 0 12px}a{color:#255179}button:hover{color:#ad441f}
-@media(max-width:620px){header{height:48px}nav button{font-size:13px;padding:0}nav i{margin-right:4px;font-size:12px}canvas{height:clamp(320px,calc(100svh - 295px),580px)}h2{margin:10px 0 0}#hint{font-size:12px;min-height:40px}.row{min-height:45px}h1{font-size:18px}}
-@media(max-height:540px) and (orientation:landscape){header{display:none}canvas{height:55svh;min-height:170px}h2{font-size:16px;margin:3px}#hint{min-height:20px}nav button{min-height:34px}}
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#222f38;font:14px system-ui,sans-serif}main{margin:auto;width:min(1120px,100% - 32px);text-align:center}
+header,nav,footer,.bar,.chap{display:flex;align-items:center;justify-content:space-between}
+header{height:58px;border-bottom:1px solid #c7cbc7}h1,h2{font-family:Georgia,'Yu Mincho',serif;letter-spacing:.045em;font-weight:400;margin:0}h1{font-size:20px}small{font:11px Georgia;letter-spacing:.24em}button,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}button{background:none;border:0;min-height:44px;padding:0 8px}button:disabled{opacity:.35;cursor:auto}nav button{flex:1;color:#697373;border-bottom:2px solid transparent;white-space:nowrap}nav button[aria-current=true]{color:#202931;border-color:currentColor}nav i{font:italic 15px Georgia;margin-right:7px}
+h2{font-size:clamp(18px,2.6vw,25px);margin:14px 0 4px}#hint{min-height:36px;display:grid;align-items:center;font-size:14px;color:#47545a}
+canvas{display:block;width:100%;height:clamp(305px,calc(100svh - 350px),650px);touch-action:none;cursor:crosshair;outline-offset:2px}canvas:focus:not(:focus-visible){outline:none}
+#status{min-height:29px;display:grid;place-items:center;font-size:13px;color:#7f5514;font-variant-numeric:tabular-nums;line-height:1.4}
+.bar,footer,details{max-width:680px;margin:auto}.bar{gap:10px;min-height:48px;justify-content:center}.bar button{color:#245691;white-space:nowrap}#reset{font-size:20px;color:#465257;min-width:42px}
+input{width:min(45%,270px);height:38px;accent-color:#283640;touch-action:none}
+footer{border-top:1px solid #d4d5cb;min-height:60px;gap:8px}#next{background:#25333e;border-radius:30px;color:white;padding:0 19px;min-width:92px}
+#back{min-width:66px}.chap{gap:6px}.chap button{padding:0;position:relative;width:28px;font:15px Georgia;color:#54626c}.chap button[aria-current=true]{font-weight:bold;color:#be421f}.chap button[aria-current=true]:after{content:"";position:absolute;left:25%;bottom:4px;width:50%;height:2px;background:currentColor}
+details{text-align:left;border-top:1px solid #d4d5cb;line-height:1.85;padding:0 4px 32px}summary{cursor:pointer;padding:11px 0}p{margin:0 0 10px}a{color:#28527b}#note{max-width:44em}#note b{color:#9b411e}button:hover{color:#bd4824}
+@media(max-width:650px){main{width:calc(100% - 20px)}header{height:44px}h1{font-size:17px}nav button{font-size:12px;padding:0}nav i{font-size:12px;margin-right:4px}h2{font-size:17px;margin:8px 0 0}#hint{min-height:39px;font-size:12px;text-wrap:balance}#status{font-size:12px;min-height:32px}canvas{height:clamp(230px,calc(100svh - 308px),650px)}.bar{font-size:13px;gap:2px;min-height:44px}.bar button{padding:0 5px}footer{min-height:54px;font-size:13px}#back{min-width:54px;padding:0}#next{padding:0 11px;min-width:76px}.chap{gap:2px}.chap button{width:27px}input{width:37%}}
+@media(max-height:530px) and (orientation:landscape){header{display:none}nav button{min-height:32px}h2{margin:2px;font-size:16px}#hint{min-height:20px;font-size:12px}canvas{height:max(166px,calc(100svh - 206px))}#status{min-height:24px}.bar{min-height:44px}footer{min-height:50px}}
 </style>
 <main><header><h1>点と線の双対性</h1><small>QUIVARIUM</small></header>
-<nav><button><i>I</i>点と線</button><button><i>II</i>束と列</button><button><i>III</i>重ねる</button><button><i>IV</i>二つの定理</button></nav>
-<h2></h2><canvas tabindex="0" aria-label="点をドラッグ。矢印キーで移動、空白キーで再生停止、Enterで次の点"></canvas>
-<div id="hint"></div>
-<footer><button id="play"></button><input aria-label="巻き戻す・進める" type="range" min="0" max="1000" value="0"><button id="reset" aria-label="この幕を最初から">↺</button></footer>
-<div class="row"><button id="special"></button><span id="state"></span><button id="next"></button></div>
-<details><summary>図のしくみ</summary><div id="note"></div><a href="one.html">初版を見る · 接線と弦</a></details></main>
+<nav><button><i>I</i>向きと距離</button><button><i>II</i>並ぶ・集まる</button><button><i>III</i>出会う場所</button><button><i>IV</i>図形の双対</button></nav>
+<h2></h2><div id="hint"></div>
+<canvas tabindex="0" aria-label="図形の操作。矢印キーで移動、Enterで次の点、空白で中央の操作"></canvas>
+<div id="status"></div>
+<div class="bar"><button id="action"></button><input hidden type="range" min="0" max="1000" value="0" aria-label="変形を行き来する"><button id="alt"></button><button id="reset" aria-label="この段階をリセット">↺</button></div>
+<footer><button id="back">← 戻る</button><div class="chap" aria-label="この幕の段階"></div><button id="next">次へ →</button></footer>
+<details><summary>いま見ている図のしくみ</summary><div id="note"></div><p><a href="four.html">四幕版</a>　<a href="one.html">初版</a></p></details></main>
 <script>
-const $=q=>document.querySelector(q),cv=$('canvas'),ctx=cv.getContext('2d'),tabs=[...document.querySelectorAll('nav button')],bar=$('input'),play=$('#play'),extra=$('#special'),next=$('#next')
-const paper='#f8f6ef',ink='#222f38',red='#cf4227',blue='#2159ac',green='#008477',gold='#b37613',pal=[red,blue,green],tau=Math.PI*2
-const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(x,y,t)=>x+(y-x)*t,ease=x=>(x=clamp(x),x*x*(3-2*x)),phase=(x,a,b)=>ease((x-a)/(b-a)),vec=a=>[Math.cos(a),Math.sin(a)],mul=([x,y],s)=>[x*s,y*s],add=([x,y],[u,v],s=1)=>[x+u*s,y+v*s],length2=p=>Math.hypot(...p),dist=(a,b)=>length2(add(a,b,-1)),rot=([x,y])=>[-y,x],lerp=(a,b,k)=>add(a,add(b,a,-1),k)
-let w,h,vertical,panels,act,t,running,drag,handles,selected,pts,num,rev,pivot,manual,marks,theta,focus,last=0,manualMode
-const durations=[10,9,19,12],seed=[2.74733,4.92544,.81169,.07706,5.75706,1.6818]
-function set(el,v){if(el.textContent!==v)el.textContent=v}
-function info(title,hint,state,action){set($('h2'),title);set($('#hint'),hint);set($('#state'),state);set(extra,action)}
-function path(a,b,c,width=1,alpha=1){ctx.globalAlpha=alpha;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=c;ctx.lineWidth=width;ctx.stroke();ctx.globalAlpha=1}
-function dot(p,r,c,alpha=1,stroke=0){if(r<=0)return;ctx.globalAlpha=alpha;ctx.beginPath();ctx.arc(...p,r,0,tau);ctx.fillStyle=ctx.strokeStyle=c;if(stroke){ctx.lineWidth=stroke;ctx.stroke()}else ctx.fill();ctx.globalAlpha=1}
-function label(p,str,c=ink,alpha=1){ctx.globalAlpha=alpha;ctx.fillStyle=c;ctx.textAlign='center';ctx.font='12px system-ui';ctx.fillText(str,...p);ctx.globalAlpha=1}
-function panel(o,W,H,range){return {o,W,H,s:Math.min(W,H)/2/range}}
-function layout(k=0,range=1.65){
- vertical=w<Math.min(660,h*1.26)
- let gap=vertical?16:22,W=vertical?w-6:(w-gap)/2-3,H=vertical?(h-gap)/2-4:h-12
- panels=[-1,1].map(d=>panel([w/2+(vertical?0:d*(W+gap)*(1-k)/2),h/2+(vertical?d*(H+gap)*(1-k)/2:0)],mix(W,w-6,k),mix(H,h-12,k),range))
- for(let P of panels){P.H-=21*(1-k);P.o[1]+=10.5*(1-k);P.s=Math.min(P.W,P.H)/2/range}
-}
-const screen=(P,p)=>[P.o[0]+P.s*p[0],P.o[1]-P.s*p[1]],world=(P,p)=>[(p[0]-P.o[0])/P.s,(P.o[1]-p[1])/P.s]
-function within(P,fn){ctx.save();ctx.beginPath();ctx.rect(P.o[0]-P.W/2,P.o[1]-P.H/2,P.W,P.H);ctx.clip();fn();ctx.restore()}
-function frame(P,name,c,a=1,grid=true){
- let [x,y]=P.o,X=x-P.W/2,Y=y-P.H/2
- ctx.globalAlpha=a;ctx.strokeStyle=c+'48';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+.5,P.W-1,P.H-1);ctx.globalAlpha=1
- if(grid){path([X,y],[X+P.W,y],c,1,a*.17);path([x,Y],[x,Y+P.H],c,1,a*.17)
- for(let i of [-1,1]){let [u,v]=screen(P,[i,i]);path([u,y-3],[u,y+3],c,1,a*.38);path([x-3,v],[x+3,v],c,1,a*.38)}}
- if(name)label([x,Y-5],name,c,a)
-}
-function line(P,[a,b,c],color,width=1.8,alpha=1,k=1,base){
- let n=Math.hypot(a,b);if(n<1e-9)return
- let p=base||[-a*c/n/n,-b*c/n/n],v=mul([-b,a],(P.W+P.H)*k/P.s/n)
- path(screen(P,add(p,v,-1)),screen(P,add(p,v)),color,width,alpha)
-}
-function mark(P,p,c,i,r=5){let q=screen(P,p);if(i>=0){handles.push({P,p,q,i});dot(q,r+5,c,.38,1);if(cv===document.activeElement&&selected===i&&cv.matches(':focus-visible'))dot(q,r+9,c,.65,1)}
- dot(q,r+1.6,paper);dot(q,r,c)}
-function dual([a,b]){return [a,-1,-b]}
-function first(){
- layout(0,1.55);let [L,D]=panels
- frame(L,'点',red);frame(D,'直線',blue)
- let z=t*tau/10,ps=pts.map(p=>p.slice())
- if(!manualMode){
- ps[1]=[.84,.48];ps[0]=[-.68+.22*Math.sin(z),.1+.48*Math.sin(2*z)]
- num=t<3.1?1:t<5.5?2:3
- ps[2][1]=mix(-.86,(ps[0][1]+ps[1][1])/2,phase(t,6,8))
- ps[2][0]=(ps[0][0]+ps[1][0])/2
- }
- current=ps
- let [a,b,c]=ps,m=(b[1]-a[1])/(b[0]-a[0]),v=m*a[0]-a[1],aligned=Math.abs(c[1]-(m*c[0]-v))<1e-6
- within(L,()=>{if(num>1)line(L,[m,-1,-v],gold,1.6);ps.slice(0,num).forEach((p,i)=>mark(L,p,pal[i],i))})
- within(D,()=>{ps.slice(0,num).forEach((p,i)=>line(D,dual(p),pal[i],2));if(num>1)mark(D,[m,v],gold,-1,4.5)})
- info(['','点を動かすと、線はどう動く？','二点を結ぶ線と、二直線の交点',aligned?'三点が並ぶと、三本が一点に集まる':'緑の線も、金色の点を通せる？'][num],num===3?'緑の点を金色の線に乗せたり、離したりしよう。':'色の点を左右、上下に動かして、同じ色の線を見よう。',num+' 点　↔　'+num+' 直線',num===3?'一点に戻す':'点を増やす')
-}
-let current
-function second(){
- layout(0,1.75);let [L,D]=rev?[panels[1],panels[0]]:panels
- let n=Math.floor(54*clamp(t/7)),[m,v]=pivot
- frame(L,'一直線に並ぶ点',red);frame(D,'一点を通る直線',blue)
- let at=x=>[x,m*x-v],x=1.34*Math.sin(t*1.57)
- within(L,()=>{line(L,[m,-1,-v],ink,1.2,.6)
- for(let i=0;i<n;i++)dot(screen(L,at(2.68*((i*.618034)%1)-1.34)),2.7,blue,.78)
- mark(L,at(x),red,-1,4.6)})
- within(D,()=>{for(let i=0;i<n;i++)line(D,dual(at(2.68*((i*.618034)%1)-1.34)),blue,1.1,.39)
- line(D,dual(at(x)),red,2);mark(D,pivot,gold,0)})
- info(rev?'一点を通る線を、点に変える':'一直線上の点を、線に変える','金色の点を動かすと、点の列はどう傾く？',n+1+' 組',rev?'点から線へ':'線から点へ')
-}
-const angle0=-.53
-// Find the zero of B(p,p) on a ray, without drawing a reference circle.
-function contact(a){let d=vec(a),lo=.43,hi=1.58
- for(let i=0;i<32;i++){let r=(lo+hi)/2,[x,y]=mul(d,r);if(x*x+y*y<1)lo=r;else hi=r}return mul(d,(lo+hi)/2)}
-let samples=[],live,shown,overlay
-for(let i=0;i<180;i++)samples.push(contact(angle0+tau*i/180))
-function track(a,b){
- let [x,y]=a,[u,v]=add(b,a,-1),A=u*u+v*v,B=x*u+y*v,C=x*x+y*y-1,F=B*B-A*C
- if(F<0||A<1e-12)return
- for(let z of [(-B-Math.sqrt(F))/A,(-B+Math.sqrt(F))/A])if(z>=0&&z<=1){let p=add(a,[u,v],z);if(marks.every(q=>dist(p,q)>.018))marks.push(p)}
-}
-function third(){
- let change=phase(t,.65,2.45)*Math.PI/2,k=phase(t,2.65,4.7)
- overlay=k;layout(k,1.66);let [L,D]=panels
- frame(L,'点の平面',red,1-k);frame(D,'直線の平面',blue,1-k)
- if(k>0)frame(L,'',ink,k)
- let a=angle0,r=.7,count=0
- if(t>=5&&t<11){
- let z=(t-5)/1.5,i=Math.floor(z),f=z-i
- a+=tau/18*(i+phase(f,.7,1))
- r=1+(i%2?1:-1)*.3*Math.cos(Math.PI*clamp(f/.7))
- count=i+(f>=.35?1:0)
- }else if(t>=11){a+=tau*4/18;r=mix(.7,1,phase(t,11,11.8));count=4}
- let positions=Array.from({length:count},(_,i)=>samples[i*10])
- if(t>=11.8){
- let f=phase(t,11.8,18.6)
- a+=tau*f;let n=Math.floor(f*180)
- positions=Array.from(new Set([...positions,...Array.from({length:n},(_,i)=>samples[(i+40)%180])]))
- }
- live=manual||mul(vec(a),r);shown=manual?marks:positions
- let [x,y]=live,d=length2(live),co=Math.cos(change),si=Math.sin(change)
- // [u:v:w] → [u:v cos θ − w sin θ:v sin θ + w cos θ]
- let eq=[x,-co+y*si,-si-y*co],q=mul(live,1/(d*d)),near=Math.abs(d-1)<.014
- within(D,()=>line(D,eq,blue,2.1))
- if(k===1){
- let O=L.o,U=screen(L,live),V=screen(L,q)
- path(O,screen(L,mul(live,1.54/d)),ink,1,.19);dot(O,2,ink,.65)
- path(U,V,gold,2.1,.85);dot(V,3.5,blue)
- for(let p of shown)dot(screen(L,p),Math.max(1.85,Math.min(3.2,L.s*.023)),gold,.94)
- if(near)dot(U,15,gold,.58,1.5)
- }
- mark(L,live,red,0,5.6)
- if(!manual&&t>=5&&t<11){
- let u=(t-5)/1.5,age=(u%1-.35)/.56
- if(age>=0&&age<1)dot(screen(L,samples[Math.floor(u)*10]),7+14*ease(age),gold,.95*(1-age),1.6)
- }
- let title=t<.65?'別々の平面にある、点と直線':t<2.65?'直線の平面の座標を取り直す':t<4.7?'二つの平面を重ねる':!manual&&shown.length>=170?'出会った場所が、円になった':near?'点が自分の直線に乗った':'点は、いつ自分の直線に乗る？'
- let hint=k<1?'赤い点に対応する青い直線を追ってみよう。':manual?'赤い点で青い線を横切ると、金色の跡が残ります。':t<11.8?'赤い点と青い直線が出会う場所に、金色の跡が残ります。':t<18.5?'今度は、点が直線に乗ったまま一周します。':'赤い点を動かして、円の内と外で比べよう。'
- info(title,hint,k<1?'座標と重ね合わせ':'記録　'+shown.length+' 点',manual?'跡を消す':k<1?'重ねる':'自分で探す')
-}
-const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],polar=([x,y,z])=>[x,y,-z],aff=([x,y,z])=>[x/z,y/z]
-function six(angles){
- let p=angles.map(a=>[...vec(a),1]),s=p.map((u,i)=>cross(u,p[(i+1)%6])),X=s.slice(0,3).map((u,i)=>cross(u,s[i+3])),L=cross(X[0],X[1])
- return {p,s,X,L,V:s.map(u=>aff(polar(u))),Q:aff(polar(L))}
-}
-function safe(g){return [...g.V,...g.X.map(aff),g.Q].every(p=>length2(p)<2.43)&&g.p.every((p,i)=>g.p.every((q,j)=>i===j||dist(p,q)>.28))&&g.X.every((p,i)=>g.X.every((q,j)=>i===j||dist(aff(p),aff(q))>.26))}
-let angles
-function fourth(){
- layout(0,2.65);let [A,B]=panels
- frame(A,'パスカル',ink,1,false);frame(B,'ブリアンション',ink,1,false)
- angles=theta.slice();if(!manualMode)angles[3]+=.12*Math.sin(t*1.47)
- let g=six(angles),{p,s,X,L,V,Q}=g
- let n=focus<0?Math.min(3,1+Math.floor(t/2.5)):3,end=focus<0?phase(t,7.5,8.65):1
- for(let P of panels)dot(P.o,P.s,ink,.53,1.2)
- within(A,()=>{
- for(let i=0;i<6;i++){let j=i%3
- path(screen(A,p[i]),screen(A,p[(i+1)%6]),ink,1,.26)
- if(j<n)line(A,s[i],pal[j],1.45,focus<0||focus===j?.85:.11)}
- if(end)line(A,L,ink,2,end,end,aff(X[1]))
- for(let i=0;i<n;i++)if(focus<0||focus===i)mark(A,aff(X[i]),pal[i],-1,4)
- p.forEach((u,i)=>mark(A,u,ink,i,3.8))
- })
- within(B,()=>{
- p.forEach((u,i)=>{line(B,polar(u),ink,1.1,.46);dot(screen(B,u),2.6,ink,.75)})
- for(let i=0;i<n;i++){let on=focus<0||focus===i;let reveal=focus<0?phase(t,2.5*i+.66,2.5*i+1.99):1;line(B,polar(X[i]),pal[i],1.8,on?.94:.12,reveal,V[i])
- if(on)for(let j of [i,i+3])mark(B,V[j],pal[i],-1,3.7)}
- if(end)mark(B,Q,ink,-1,5*end)
- })
- info(end?'三点が並び、三本が一点で交わる': '向かい合う辺を、一組ずつ','パスカルの円周上の黒い点を少し動かそう。',focus<0?n+' / 3 組':['赤の組','青の組','緑の組'][focus],focus===2?'全部見る':'一組ずつ')
-}
+'use strict'
+const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),tabs=[...document.querySelectorAll('nav button')],bar=$('input'),act=$('#action'),alt=$('#alt'),next=$('#next'),back=$('#back')
+const ink='#24333c',red='#d24327',blue='#235ca8',green='#008575',gold='#af7410',paper='#f8f6ef',colors=[red,blue,green],tau=2*Math.PI,eps=1e-9
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(x,y,t)=>x+(y-x)*t,ease=x=>(x=clamp(x),x*x*(3-2*x)),add=([x,y],[a,b],k=1)=>[x+a*k,y+b*k],mul=([x,y],k)=>[k*x,k*y],lerp=(p,q,k)=>add(p,add(q,p,-1),k),dot=([x,y],[a,b])=>x*a+y*b,len=([x,y])=>Math.hypot(x,y),dist=(p,q)=>len(add(p,q,-1)),rot=([x,y])=>[-y,x],unit=p=>mul(p,1/(len(p)||1)),vec=a=>[Math.cos(a),Math.sin(a)],ang=([x,y])=>Math.atan2(y,x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const H=([x,y])=>[x,y,1],dual=([x,y,z=1])=>[x,y,-z],cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],aff=([x,y,z])=>[x/z,y/z],foot=p=>mul(p,1/(dot(p,p)||1)),join=(p,q)=>cross(H(p),H(q)),valid=p=>Math.hypot(...p)>eps,project=(p,l)=>add(p,l,-(dot(p,l)+l[2])/dot(l,l))
 const notes=[
-'<p>点 (a, b) に、もう一方の平面の直線 v = au − b を対応させます。a は傾き、−b は縦軸との交点です。</p><p>二点を結ぶ直線が y = mx − c なら、どちらの点でも c = ma − b。だから、対応する二直線は (m, c) で交わります。縦の直線に対応する無限遠点はこの画面では省いています。</p>',
-'<p>直線 y = mx − c の上を点 (a, b) が走ると、対応する直線 v = au − b はどれも (m, c) を通ります。逆に一点を通る直線の束は、一直線上の点の列になります。ここではそのうち有限本を取り出しています。</p><p>射影平面の点は三次元空間の一次元部分空間です。その上でゼロになる一次形式は二次元の空間をなし、双対射影平面で一本の直線になります。包含関係が逆になるので、結ぶことと交わることが入れ替わります。</p>',
-'<p>最初の二幕と同じ座標で重ねると b = a² − b となり、出会う場所は放物線です。ここでは双対側の同次座標を [u : v : w] から [u : −w : v] に取り直して重ねます。回転の途中は射影座標の変化を表しています。</p><p>これで赤い点 (a, b) に対応する青い直線は ax + by = 1。赤い点がその線に乗る条件は a² + b² = 1 です。出会った場所では青い線は円の接線になります。</p><p>中心から赤い点までの距離が r なら、直線までの距離は 1/r。中心は無限遠直線に対応します。図では両方を追える範囲に距離を限っています。自動再生の後半は、方向ごとに二つの距離が等しくなる位置を探して記録します。</p>',
-'<p>パスカルの定理。円周上の六点を順に結びます。辺が交差する順番でも構いません。向かい合う二辺を延ばした交点は、三組とも一本の黒い直線に乗ります。</p><p>ブリアンションの定理。六点を六本の接線に移すと、隣り合う二点を結ぶ辺は二接線の交点になります。向かい合う辺の交点は、向かい合う頂点を結ぶ対角線に移ります。三本は一つの黒い点で交わります。</p><p>同じ色が対応する組です。両方の図が収まるよう、交点が遠くへ逃げる配置や頂点の重なりを避けています。</p>']
-function draw(){
- ctx.clearRect(0,0,w,h);handles=[]
- ;[first,second,third,fourth][act]()
- bar.value=Math.round(t/durations[act]*1000)
- set(play,running?'Ⅱ':manualMode||t>=durations[act]?'↻':'▶')
- play.setAttribute('aria-label',running?'一時停止':manualMode||t>=durations[act]?'自動再生を最初から':'再生')
+'どちらの平面にも同じ中心があります。中心から点へ向かう向きに進み、そこで直角に曲がると、対応する直線の向きになります。<b>点の方向が、線に垂直な方向を決めます。</b>',
+'中心から点までを r、中心から直線までの最短距離を s とします。長方形の面積が 1 のまま変わらないように決めると、<b>r × s = 1</b>。点を倍の距離に動かすと、線までの距離は半分になります。<br>この作品で選んだ対応は、点 (a, b) に直線 ax + by = 1 を割り当てるものです。この規則は一つの選択です。射影双対性そのものには中心も距離も必要ありません。',
+'赤い点を A、青い点を B、二直線の交点を Q とします。A·Q = B·Q = 1。内積は順番を交換しても同じなので Q·A = Q·B = 1 です。つまり <b>Q に対応する直線は A と B を結ぶ線</b>です。二線が平行なら交点は無限遠にあります。',
+'左の金色の線上にある点 P は、どれも Q·P = 1 を満たします。P·Q = 1 でもあるので、<b>P に対応する線は金色の点 Q を通ります。</b> 金色の線が中心を通るときは平行線の束になります。',
+'点をいくつ増やしても同じです。一つの直線上の点の列は、一点を通る直線の束に対応します。逆に、束の中で直線を選ぶと列の中の一点が決まります。<br>射影平面では、三次元空間の一次元部分空間が点です。その上でゼロになる一次形式全体は二次元で、双対射影平面の直線です。包含関係が逆転します。',
+'二つの平面を同じ中心、同じ目盛りで重ねます。第一幕から一貫して同じ対応を使っています。手前にあった点が線の向こうに出るなら、その途中で必ず線を通るはずです。',
+'点までの距離 r と線までの距離 1/r が入れ替わるとき、r = 1/r。距離は正なので <b>どの方向でも、出会う距離は 1</b> です。ドラッグの途中で通り過ぎても出会った位置を計算して残します。',
+'点 (a, b) が自分の直線 ax + by = 1 に乗る条件は <b>a² + b² = 1</b>。だから跡は円になります。直線は半径に垂直なので、その点で円に接します。重ね方を変えると別の二次曲線が現れる場合もあります。',
+'円周の点を接線に変えると、二点を結ぶ辺は二接線の交点に変わります。辺の両端が接線の上を滑る様子は、前後の対応を追うための演出です。対蹠点では接線が平行になり、頂点は無限遠に移ります。',
+'点の並び順を保って辺を結びます。円周上の順番と違っても構いません。隣り合う二点の接線を交わらせると、外接する図形の頂点になります。辺が交差する六角形でも次の法則が成り立ちます。',
+'六角形の第1辺と第4辺、第2辺と第5辺、第3辺と第6辺をそれぞれ延長します。<b>三つの交点は一直線上に並びます。</b> これがパスカルの定理です。交点が画面外や無限遠にあっても射影平面では同じです。',
+'一対の向かい合う辺は、一対の向かい合う頂点に変わります。辺の交点は、その頂点を結ぶ対角線に変わります。三交点をのせた線は一点になり、<b>三本の対角線はその一点に集まります。</b> これがブリアンションの定理です。第二幕の「並ぶ」と「集まる」が六角形の定理をつないでいます。']
+const titles=['点を回すと、線はどう回る？','点を遠ざけると、線はどこへ？','二点を結ぶ線は、何に変わる？','緑の線も、金色の点を通せる？','点をいくつ増やしても？','近い方が入れ替わる、その途中は？','点と線はどこで出会う？','出会ったまま、一周すると？','三つの点を、三本の接線に','頂点を一つずつ増やす','三つ目の交点はどこに来る？','この直線を、点に変えたら？']
+const seeds=[2.74733,4.92544,.81169,.07706,5.75706,1.6818]
+let W,Ht,step,panels,points,handle,selected,drag,anim,clock,ratio,overlay,trace,marks,spin,angles,count,reveal,reverse,flags,placed,showGuide,pass,prevAngle,orbitStart,auto,base,firstVisit,seen,oldTime=0
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+function set(el,s){if(el.textContent!==s)el.textContent=s}
+function path(p,q,c,w=1,a=1){ctx.globalAlpha=a;ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();ctx.globalAlpha=1}
+function disk(p,r,c,a=1,b=0){if(!(r>0))return;ctx.globalAlpha=a;ctx.beginPath();ctx.arc(...p,r,0,tau);ctx.fillStyle=ctx.strokeStyle=c;if(b){ctx.lineWidth=b;ctx.stroke()}else ctx.fill();ctx.globalAlpha=1}
+function txt(p,s,c=ink,a=1,size=12){ctx.fillStyle=c;ctx.font=size+'px system-ui';ctx.globalAlpha=a;ctx.textAlign='center';ctx.fillText(s,...p);ctx.globalAlpha=1}
+function panel(o,w,h,range){return {o,w,h,s:Math.min(w,h)/(2*range)}}
+function layout(k=0,range=1.95){
+ let v=W<Math.min(690,Ht*1.26),gap=v?23:28,w=v?W-4:(W-gap)/2-3,h=v?(Ht-gap)/2-2:Ht-6
+ panels=[-1,1].map(d=>panel([W/2+(v?0:d*(w+gap)*(1-k)/2),Ht/2+(v?d*(h+gap)*(1-k)/2:0)],mix(w,W-4,k),mix(h,Ht-6,k),range))
 }
-function resize(){
- w=cv.clientWidth;h=cv.clientHeight;let r=Math.min(2,devicePixelRatio)
- cv.width=Math.round(w*r);cv.height=Math.round(h*r);ctx.setTransform(r,0,0,r,0,0)
- ctx.lineCap='round';draw()
+const screen=(P,[x,y])=>[P.o[0]+x*P.s,P.o[1]-y*P.s],world=(P,[x,y])=>[(x-P.o[0])/P.s,(P.o[1]-y)/P.s],inside=(P,[x,y],gap=0)=>Math.abs(x-P.o[0])<=P.w/2-gap&&Math.abs(y-P.o[1])<=P.h/2-gap
+function limit(P,[x,y]){return [clamp(x,P.o[0]-P.w/2,P.o[0]+P.w/2),clamp(y,P.o[1]-P.h/2,P.o[1]+P.h/2)]}
+function clip(P,f){ctx.save();ctx.beginPath();ctx.rect(P.o[0]-P.w/2,P.o[1]-P.h/2,P.w,P.h);ctx.clip();f();ctx.restore()}
+function frame(P,s='',a=1){
+ let [x,y]=P.o,l=x-P.w/2,t=y-P.h/2
+ ctx.strokeStyle='#ced0c8';ctx.lineWidth=1;ctx.globalAlpha=a;ctx.strokeRect(l+.5,t+.5,P.w-1,P.h-1);ctx.globalAlpha=1
+ if(s)txt([l+25,t+18],s,'#6b777c',a,11)
+ for(let i of [-1,1]){let [u,v]=screen(P,[i,i]);path([u,y-3],[u,y+3],ink,1,.32*a);path([x-3,v],[x+3,v],ink,1,.32*a)}
+ disk(P.o,2.4,ink,.66*a)
 }
-function init(i){
- act=i;t=0;running=!matchMedia('(prefers-reduced-motion: reduce)').matches;drag=null;selected=0;manualMode=false
- pts=[[-.68,.1],[.84,.48],[.11,-.86]];num=1;rev=false;pivot=[.37,.14];manual=null;marks=[];theta=seed.slice();focus=-1
- tabs.forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
- set(next,i===3?'第一幕へ ↺':'次の幕へ →')
- $('details').open=false;$('#note').innerHTML=notes[i]
- if(location.hash!=='#'+(i+1))historyReplace(i)
- resize()
+function edge(P,p,c,inf=false,a=1){
+ let v=unit([p[0],-p[1]]),m=Math.min((P.w/2-9)/Math.abs(v[0]||eps),(P.h/2-9)/Math.abs(v[1]||eps)),q=add(P.o,v,m)
+ for(let i of [-1,1])path(q,add(add(q,v,-7),rot(v),i*3.5),c,1.8,a)
+ if(inf)txt(add(add(q,v,-18),[0,4]),'∞',c,a,15)
 }
-function historyReplace(i){try{window.history.replaceState(null,'','#'+(i+1))}catch{}}
-function jump(){init(clamp((parseInt(location.hash.slice(1))||1)-1,0,3))}
-window.onhashchange=jump
-tabs.forEach((b,i)=>b.onclick=()=>init(i));next.onclick=()=>init((act+1)%4)
-$('#reset').onclick=()=>init(act)
-function stop(){running=false
- if(act===0)pts=current.map(p=>p.slice())
- if(act===3)theta=angles.slice()
- manualMode=true
+function note(s){if(!flags.includes(s))flags.push(s)}
+function straight(P,l,c,w=1.9,a=1,warn=true){
+ if(a<=0)return
+ let n=len(l);if(n<eps){if(warn&&valid(l)){note('無限遠直線');ctx.save();ctx.setLineDash([3,5]);ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.strokeRect(P.o[0]-P.w/2+3,P.o[1]-P.h/2+3,P.w-6,P.h-6);ctx.restore()}return}
+ let f=mul(l,-l[2]/n/n),v=mul(rot(l),(P.w+P.h)/n/P.s)
+ if(Math.abs(l[2])*P.s>(Math.abs(l[0])*P.w+Math.abs(l[1])*P.h)/2){if(warn){edge(P,f,c,false,a);note('線は矢印の先')}return}
+ clip(P,()=>path(screen(P,add(f,v,-1)),screen(P,add(f,v)),c,w,a))
 }
-function take(){manual=live.slice();marks=shown.slice()}
-extra.onclick=()=>{
- stop()
- if(act===0){num=num%3+1;if(num===3)pts[2]=[(pts[0][0]+pts[1][0])/2,-1];selected=num-1}
- if(act===1){rev=!rev;running=!matchMedia('(prefers-reduced-motion: reduce)').matches;t=running?0:7;manualMode=false}
- if(act===2){if(overlay<1){t=5;manualMode=false;running=!matchMedia('(prefers-reduced-motion: reduce)').matches}else if(manual)marks=[];else{take();marks=[]}}
- if(act===3){focus=focus===2?-1:focus+1;t=9}
- draw()
+function point(P,p,c,i=-1,r=5,a=1){
+ let q=screen(P,p)
+ if(!inside(P,q,-.05)){edge(P,p,c,false,a);note('点は矢印の先');if(i>=0)handle.push({P,p,q:limit(P,q),i});return}
+ if(i>=0){handle.push({P,p,q,i});disk(q,r+5,c,.38*a,1);if(cv.matches(':focus-visible')&&i===selected)disk(q,r+9,c,.68,1)}
+ disk(q,r+1.6,paper,a);disk(q,r,c,a)
 }
-play.onclick=()=>{
- if(!running&&(manualMode||t>=durations[act])){let backwards=rev;init(act);rev=backwards;running=true}
- else running=!running
- draw()
+function projPoint(P,p,c,r=5,a=1){
+ if(!valid(p)||a<=0)return
+ if(Math.abs(p[2])<eps){edge(P,p,c,true,a);edge(P,mul(p,-1),c,true,a);note('平行 · 無限遠点');return}
+ point(P,aff(p),c,-1,r,a)
 }
-bar.oninput=()=>{t=+bar.value*durations[act]/1000;manualMode=false;manual=null;focus=-1;running=false;drag=null;draw()}
-function change(i,p){
- if(act===0){
- let [a,b,c]=pts
- p[0]=clamp(p[0],i===0?-1.15:i===1?.46:-1.15,i===0?-.46:1.15)
- p[1]=clamp(p[1],i===2?-1.2:-.61,i===2?1.2:.61)
- if(i===2){let v=add(b,a,-1),d=add(p,a,-1),q=add(a,v,(v[0]*d[0]+v[1]*d[1])/length2(v)**2);if(dist(q,p)*panels[0].s<13)p=q}
- pts[i]=p
- }else if(act===1)pivot=[clamp(p[0],-.81,.81),clamp(p[1],-.56,.56)]
- else if(act===2){
- if(!manual)take()
- let d=length2(p);if(d<.001)return
- let q=mul(p,(Math.abs(d-1)*panels[0].s<3.5?1:clamp(d,.65,1.49))/d)
- track(manual,q);manual=q;if(Math.abs(length2(q)-1)<1e-8&&marks.every(u=>dist(q,u)>.018))marks.push(q)
- }else{
- let a=Math.atan2(p[1],p[0]),d=a-theta[i];d=Math.atan2(Math.sin(d),Math.cos(d))
- let from=theta[i],test=theta.slice(),steps=Math.ceil(Math.abs(d)/.018)
- for(let j=1;j<=steps;j++){test[i]=from+d*j/steps;if(!safe(six(test)))break;theta[i]=test[i]}
+function guide(P,p,c,angle=false){
+ if(!len(p))return
+ let v=unit([p[0],-p[1]]),q=screen(P,p),t=rot(v)
+ clip(P,()=>{path(P.o,q,c,1.25,.68);if(angle){let u=add(q,v,-10),w=add(q,t,10),s=add(u,t,10);path(u,s,c,1,.8);path(w,s,c,1,.8)}})
+}
+function area(P,p){
+ let r=len(p),s=1/r;if(!r)return
+ let scale=Math.min(49,P.h*.177,P.w*.177),w=r*scale,h=s*scale
+ let q=add(P.o,[P.w/2-16,P.h/2-16])
+ clip(P,()=>{ctx.fillStyle='#c892271c';ctx.fillRect(...q,-w,-h);path(q,add(q,[-w,0]),red,2);path(q,add(q,[0,-h]),blue,2);path(add(q,[-w,0]),add(q,[-w,-h]),ink,1,.38);path(add(q,[0,-h]),add(q,[-w,-h]),ink,1,.38)})
+}
+function single(){
+ let k=step===6?overlay:step>=7?1:0
+ layout(k,step>=6?1.74:1.85);let [L,D]=panels,p=points[0],r=len(p),q=foot(p)
+ if(k<1){frame(L,'点',1-k);frame(D,'直線',1-k)}if(k>0)frame(L,'',k)
+ if(step===2)area(D,p)
+ if(k===1){
+ for(let m of marks)disk(screen(L,m),2.4,gold,.95)
+ if(step===8){for(let i=0;i<360;i++)if(trace[i])path(screen(L,vec(i*tau/360)),screen(L,vec((i+1)*tau/360)),gold,2.4)}
  }
+ if(showGuide||step>=6){guide(L,p,red);if(r>eps)guide(D,q,blue,true)}
+ straight(D,dual(p),blue,2.2)
+ if(r>eps&&inside(D,screen(D,q)))disk(screen(D,q),3.8,blue)
+ if(k===1&&r>eps){clip(L,()=>path(screen(L,p),screen(D,q),gold,2,.8));if(Math.abs(r-1)<.001)disk(screen(L,p),15,gold,.62,1.5)}
+ point(L,p,red,0,5.8)
+ let status=r<eps?'中心に対応するのは無限遠直線':step===1?'中心から伸びる二本の細い線を見比べよう':step===2?'点まで '+r.toFixed(2)+'　×　線まで '+(1/r).toFixed(2)+'　≈　1':step===6&&k<1?'同じ中心、同じ目盛りで重ねる':step===8?(trace.every(Boolean)?'円ができた。青い線はいつも円に接する。':'たどった角度　'+trace.filter(Boolean).length+'°'):Math.abs(r-1)<.001?'点が自分の線に乗った':(r<1?'点の方が近い':'線の方が近い')+(step===7?'　·　記録 '+marks.length+' 点':'')
+ return status
+}
+function pair(){
+ layout();let [L,D]=panels
+ frame(L,'点');frame(D,'直線')
+ let [a,b,c]=points,l=join(a,b),ok=len(l)>eps,Q=dual(l),passNow=ok&&placed>=3&&Math.abs(dot(l,c)+l[2])<eps
+ if(step===5&&ok){
+ for(let u of marks){let p=lerp(a,b,u);if(inside(L,screen(L,p)))disk(screen(L,p),2.5,blue,.75);straight(D,dual(p),blue,1.1,.34,false)}
+ }
+ if(placed>=2&&ok)straight(L,l,gold,1.7)
+ let n=step===3?Math.min(placed,2):placed
+ for(let i=0;i<n;i++){straight(D,dual(points[i]),colors[i],2.05);point(L,points[i],colors[i],i,5.4)}
+ if(placed>=2&&ok)projPoint(D,Q,gold,5.2)
+ if(step===5){let P=reverse?D:L;ctx.strokeStyle='#b47a284f';ctx.lineWidth=1.5;ctx.strokeRect(P.o[0]-P.w/2+1,P.o[1]-P.h/2+1,P.w-2,P.h-2)}
+ if(placed>=2&&!ok)return '二点が重なると、結ぶ線は一本に決まらない'
+ if(step===5)return marks.length+' 点を記録　·　'+(Math.abs(l[2])<eps?'すべて平行':'どの線も同じ一点を通る')
+ if(placed<step-1)return step===3?'二つ目の点を置こう':'三つ目の点を置こう'
+ if(step===3)return '金色の線　↔　金色の交点'
+ return passNow?(Math.abs(l[2])<eps?'三点が並んだ。三本の線は平行。':'三点が並んだ。三本の線も一点に集まる。'):'緑の線を、赤と青の交点へ'
+}
+function polygon(as){
+ let A=as.map(vec),S=A.map((p,i)=>join(p,A[(i+1)%A.length])),V=S.map(dual)
+ let X=A.length===6?S.slice(0,3).map((u,i)=>cross(u,S[i+3])):[]
+ let l=X.length?cross(X[0],X[1]):[0,0,0]
+ return {A,S,V,X,l}
+}
+function fourth(){
+ let k=step===11?0:ratio,n=step===9?3:step===10?count:6
+ let P=panel([W/2,Ht/2],W-6,Ht-6,step===9?2.28:2.52);panels=[P]
+ let {A,S,V,X,l}=polygon(angles.slice(0,n)),deg=A.some((a,i)=>A.some((b,j)=>j<i&&dist(a,b)<eps))
+ let u=ease(k/.53),v=ease((k-.35)/.65),focus=step===11?reveal:step===12?3:0
+ disk(P.o,P.s,ink,.65,1.35)
+ for(let i=0;i<n;i++){
+ let j=i%3,on=j<focus,c=on?colors[j]:ink,p=A[i],q=A[(i+1)%n],h=V[i]
+ if(u>0)straight(P,dual(p),step===9?colors[i]:ink,step===9?2:1.3,(step===9?.95:.55)*u,false)
+ if(!valid(h)){continue}
+ if(on&&v<1)straight(P,S[i],c,1.45,(1-v)*.69)
+ if(v<1){
+ let endpoint=Math.abs(h[2])>eps?aff(h):null
+ let a=endpoint?lerp(p,endpoint,v):p,b=endpoint?lerp(q,endpoint,v):q
+ clip(P,()=>path(screen(P,a),screen(P,b),c,on?2.35:1.65,endpoint?.95:1-v))
+ }
+ if(v>.68)projPoint(P,h,c,4.4,ease((v-.68)/.32))
+ }
+ if(deg)flags.unshift('頂点が重なった · 辺が未定')
+ if(!deg){
+ for(let j=0;j<focus;j++){
+ let h=X[j],c=colors[j]
+ if(!valid(h)){note('辺が重なり交点が未定');continue}
+ if(k<.79)projPoint(P,h,c,5,1-ease((k-.46)/.33))
+ if(k>.33)straight(P,dual(h),c,2,ease((k-.33)/.5))
+ }
+ if(focus>=2){
+ if(valid(l)){
+ if(k<1)straight(P,l,gold,2.7,1-v)
+ if(v>0)projPoint(P,dual(l),gold,6,v)
+ }else note('二交点が重なり、線が未定')
+ }}
+ A.forEach((p,i)=>point(P,p,step===9?colors[i]:ink,i,4.8-1.5*k))
+ if(step===11)return ['六つの頂点を動かしてみよう','赤い二辺が交わった','金色の線の上に、三つ目も来る？','パスカルの定理　·　三つの交点は一直線上'][reveal]
+ if(step===12)return k===1?'ブリアンションの定理　·　三本の対角線が一点に集まる':k===0?'三つの交点をのせた金色の線に注目':'交点が対角線に、金色の線が一点に'
+ return n+' 頂点　·　'+(k===0?'円の上の点を動かそう':k===1?'辺は接線の交点に変わった':step===9?'同じ色の点と接線を見比べよう':'辺の両端が接線を滑る')
+}
+function draw(){
+ ctx.clearRect(0,0,W,Ht);handle=[];flags=[]
+ let s=step<=2||step>=6&&step<=8?single():step<=5?pair():fourth()
+ set($('#status'),step===4&&s.startsWith('三点が')?s:flags.length?(step>=11&&reveal===3?(step===11?'パスカル　·　':ratio===1?'ブリアンション　·　':''):'')+flags.slice(0,2).join('　·　'):s)
+ bar.value=Math.round(1000*(step===6?overlay:ratio))
+ let hint=['','赤い点を中心のまわりで回して、青い線の向きを見よう。','赤い点を中心に近づけて、長方形の形を見よう。',placed<2?'点の平面をタップして、青い点を置こう。':'赤と青を自由に動かして、二つの金色を追おう。',placed<3?'点の平面をタップして、緑の点を置こう。':'緑の点を動かして、三本の線を集めよう。',reverse?'直線の平面をなぞって、金色の点のまわりに線を引こう。':'金色の線を指でなぞって、点を増やそう。',overlay<1?'二つの平面を重ねてから、点を動かそう。':'赤い点を中心から遠ざけたり、近づけたりしよう。','赤い点で青い線を横切ると、金色の跡が残る。','赤い点を中心のまわりで回して、跡をつなごう。','色の点を動かし、つまみで辺と頂点を入れ替えよう。','円周をタップして頂点を追加。黒い点は円周を一周できる。','向かい合う二辺を、一組ずつ延ばしてみよう。','金色の線と三つの交点がどう入れ替わるか見よう。'][step]
+ if(step===10&&count===6)hint='六角形ができた。つまみで接線の六角形に変えよう。'
+ if(step===4&&placed===3&&Math.abs(join(...points)[2])<eps&&dist(points[0],points[1])>eps)hint='二本は平行。緑の線も平行にできる？'
+ set($('#hint'),hint)
+ let label=['',auto?'止める':'回して見る',showGuide?'補助線を隠す':'補助線を表示',placed<2?'青を置く':'青を置き直す',placed<3?'緑を置く':'緑を置き直す',reverse?'点から線へ':'線から点へ',overlay>=1?'離す':'重ねる','跡を消す',auto?'止める':'一周する','',count<6?'＋ 頂点':'− 頂点',['一組目を延ばす','二組目を延ばす','三組目を延ばす','もう一度'][reveal],''][step]
+ if(step===9||step===12)label=ratio===1?'元に戻す':'入れ替える'
+ if(anim)label='止める'
+ set(act,label)
+ let other=step<=2||step===7?'中心へ':step===4&&placed===3?'線に乗せる':step===5?'跡を消す':step===8?'跡を消す':step===10?(ratio===1?'戻す':'入れ替え'):''
+ alt.hidden=!other;set(alt,other)
+ next.disabled=step===3&&placed<2||step===4&&placed<3||step===6&&overlay<1||step===10&&count<6||step===11&&reveal<3
+ set(next,step===12?'最初へ ↺':step===1?'距離へ →':step===2?'二点へ →':step===5?'重ねる →':step===7?'一周へ →':'次へ →')
+}
+function fresh(){
+ points=[[.86,.53],[-.74,.97],[.31,-.86]];placed=1;angles=seeds.slice();count=3;reveal=0
+ overlay=ratio=0;marks=[];trace=Array(360).fill(false);reverse=false;showGuide=true;prevAngle=-.53;seen=0
+}
+function enter(s,carry=false){
+ let old=step
+ if(!carry)fresh()
+ step=s;anim=drag=null;auto=s===1&&!reduced&&!carry;selected=0;clock=0
+ if(s===1)base=points[0].slice()
+ if(s===3||s===4){if(!carry||old===s-1)placed=s-2;selected=s-2}
+ if(s===5){layout();placed=3;marks=[];reverse=false;let l=join(...points);if(len(l)>eps){let q=project(points[2],l);points[2]=inside(panels[0],screen(panels[0],q))?q:lerp(points[0],points[1],.5)}}
+ if(s===6){overlay=0;marks=[];}
+ if(s===7){overlay=1;marks=[];if(!carry)points[0]=[.56,-.36]}
+ if(s===8){trace=Array(360).fill(false);prevAngle=marks.length?ang(marks[marks.length-1]):ang(points[0]);points[0]=vec(prevAngle)}
+ if(s>=9){ratio=0;if(s===10&&(!carry||old===9))count=3;if(s>10)count=6;reveal=s===12?3:0}
+ if(s===9&&carry&&old===8){let off=prevAngle-seeds[0];angles=seeds.map(a=>a+off)}
+ let section=s<=2?0:s<=5?1:s<=8?2:3
+ tabs.forEach((el,j)=>el.setAttribute('aria-current',section===j))
+ $('.chap').replaceChildren()
+ for(let i=[1,3,6,9][section];i<=[2,5,8,12][section];i++){let b=document.createElement('button');b.textContent=String(i).padStart(2,'0');b.setAttribute('aria-current',i===s);b.setAttribute('aria-label',i+' '+titles[i-1]);b.onclick=()=>enter(i);$('.chap').append(b)}
+ set($('h2'),titles[s-1]);$('details').open=false;$('#note').innerHTML='<p>'+notes[s-1]+'</p>'
+ back.disabled=s===1;bar.hidden=![6,9,10,12].includes(s)
+ try{window.history.replaceState(null,'','#s'+s)}catch{}
  draw()
+}
+function go(){let id=location.hash.slice(1);let s=id[0]==='s'?Number(id.slice(1)):[1,1,3,6,9][Number(id)];enter(Number.isInteger(s)&&s>=1&&s<=12?s:1)}
+window.onhashchange=go
+tabs.forEach((b,i)=>b.onclick=()=>enter([1,3,6,9][i]))
+back.onclick=()=>enter(step-1,true)
+next.onclick=()=>step===12?enter(1):enter(step+1,true)
+$('#reset').onclick=()=>enter(step)
+function stop(){anim=null;auto=false}
+function tween(){
+ if(anim){anim=null;draw();return}
+ let from=step===6?overlay:ratio
+ anim={from,to:from>=1?0:1,t:0};if(reduced){if(step===6)overlay=anim.to;else ratio=anim.to;anim=null}
+ draw()
+}
+function place(i,p){points[i]=p;placed=i+1;selected=i}
+function addVertex(a){if(count<6){angles[count]=a;count++}}
+act.onclick=()=>{
+ if(anim||[6,9,12].includes(step)){tween();return}
+ if(step===1){if(!len(points[0]))points[0]=[.86,.53];base=points[0].slice();clock=0;auto=!auto}
+ if(step===2)showGuide=!showGuide
+ if(step===3||step===4){let i=step-2;if(placed>i)placed=i;else place(i,i===1?[-.74,.97]:[.31,-.86])}
+ if(step===5){reverse=!reverse}
+ if(step===7)marks=[]
+ if(step===8){auto=!auto;clock=0;orbitStart=ang(points[0])}
+ if(step===10){if(count===6)count--;else addVertex(angles[0]+seeds[count]-seeds[0])}
+ if(step===11)reveal=(reveal+1)%4
+ draw()
+}
+alt.onclick=()=>{if(step===10)tween();else if(step===4){let l=join(...points);if(len(l)>eps){let p=project(points[2],l);points[2]=inside(panels[0],screen(panels[0],p))?p:lerp(points[0],points[1],.5);draw()}}else if(step<=2||step===7){stop();move(0,[0,0]);draw()}else{stop();marks=[];trace.fill(false);draw()}}
+bar.oninput=()=>{stop();if(step===6)overlay=bar.value/1000;else ratio=bar.value/1000;draw()}
+function collect(p){if(marks.every(q=>dist(p,q)>.024))marks.push(p)}
+function crossings(p,q){
+ let d=add(q,p,-1),a=dot(d,d),b=dot(p,d),c=dot(p,p)-1,f=b*b-a*c
+ if(f>=0&&a>eps)for(let sign of [-1,1]){let u=(-b+sign*Math.sqrt(f))/a;if(u>=0&&u<=1)collect(add(p,d,u))}
+ if(Math.abs(len(q)-1)<1e-7)collect(q)
+}
+function orbit(a){
+ let b=prevAngle*360/tau,e=b+wrap(a-prevAngle)*360/tau
+ for(let i=Math.round(Math.min(b,e));i<Math.round(Math.max(b,e));i++)trace[(i%360+360)%360]=true
+ prevAngle=a;points[0]=vec(a)
+}
+function stamp(p){
+ let l=join(...points);if(len(l)<eps)return
+ let q=project(p,l)
+ let [a,b]=points,d=add(b,a,-1),u=dot(add(q,a,-1),d)/dot(d,d);points[2]=q
+ if(marks.some(v=>Math.abs(u-v)*len(d)*panels[0].s<6))return
+ marks.push(u);if(marks.length>360)marks.shift()
+}
+function move(i,p){
+ if(step>=9){if(len(p)>eps)angles[i]=ang(p);return}
+ if(step===8){if(len(p)>eps)orbit(ang(p));return}
+ if(step===7)crossings(points[0],p)
+ 
+ if(step===5&&i<2){
+ let [a,b,c]=points,d=add(b,a,-1),u=len(d)>eps?dot(add(c,a,-1),d)/dot(d,d):.5
+ points[i]=p;points[2]=lerp(points[0],points[1],u);return
+ }
+ points[i]=p
 }
 function pos(e){let r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function respond(q){
+ let {P,i,mode,offset}=drag
+ let desired=add(q,offset)
+ for(let j of [0,1])if(Math.abs(q[j]-P.o[j])>=(j?P.h:P.w)/2-1)desired[j]=P.o[j]+Math.sign(q[j]-P.o[j])*(j?P.h:P.w)/2
+ let p=world(P,limit(P,desired))
+ if(mode==='stamp')stamp(p)
+ else if(mode==='beam'){
+ let l=join(...points),Q=dual(l),line=cross(Q,H(p))
+ if(Math.abs(line[2])>eps)stamp(aff(dual(line)))
+ }else if(mode==='line'){if(len(p)>eps)move(0,foot(p))}
+ else move(i,p)
+ draw()
+}
 cv.onpointerdown=e=>{
  if(drag)return
- let q=pos(e),z=handles.slice().sort((a,b)=>dist(a.q,q)-dist(b.q,q))[0]
- if(!z||dist(z.q,q)>32)return
- stop();selected=z.i
- if(act===2){if(overlay<1){manualMode=false;running=true;draw();return}take()}
- drag={id:e.pointerId,z,offset:add(z.q,q,-1)};cv.setPointerCapture(e.pointerId);draw()
+ let wasMoving=auto;let q=pos(e),P=panels.find(p=>inside(p,q));if(!P)return
+ stop()
+ let hits=handle.filter(h=>h.P===P&&dist(h.q,q)<24).sort((a,b)=>dist(a.q,q)-dist(b.q,q))
+ let z=hits.find(h=>h.i!==selected&&dist(h.q,q)<=(hits[0]?dist(hits[0].q,q):0)+.01)||hits[0]
+ let i=z?.i??0,mode='normal',offset=[0,0]
+ if(step>=9){
+ if(step===10&&count<6&&!z){addVertex(ang(world(P,q)));i=count-1}
+ else if(!z)i=angles.slice(0,handle.length).map(a=>Math.abs(wrap(ang(world(P,q))-a))).reduce((best,x,j,arr)=>x<arr[best]?j:best,0)
+ }else if(step===5){
+ reverse=P===panels[1];if(reverse)mode='beam'
+ else if(!z||i===2)mode='stamp'
+ }else if(P===panels[1]&&step<=6){
+ if(step<=2||step===6)mode='line';else return
+ }else if((step===3||step===4)&&placed<step-1&&!z){i=step-2;place(i,world(P,q))}
+ else if(!z&&(step===3||step===4))i=placed-1
+ if(z&&!wasMoving&&mode==='normal'&&step<8&&inside(P,screen(P,z.p)))offset=add(z.q,q,-1)
+ selected=i;drag={id:e.pointerId,P,i,mode,offset};cv.setPointerCapture(e.pointerId);respond(q)
 }
-cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let {z,offset}=drag;change(z.i,world(z.P,add(pos(e),offset)))}
-cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+cv.onpointermove=e=>{if(drag?.id===e.pointerId)respond(pos(e))}
+cv.onpointerup=e=>{
+ if(drag?.id!==e.pointerId)return
+ let {i,mode,P}=drag
+ if(mode==='normal'&&step<=7&&i<points.length&&step!==5){
+ let p=points[i]
+ if(len(p)*P.s<2.3)move(i,[0,0])
+ else if((step===3||step===4)&&i<2&&placed>=2){
+ let other=points[1-i],v=unit(other),q=mul(v,dot(p,v))
+ if(dist(p,other)*P.s<2.1)move(i,other.slice())
+ else if(len(other)>eps&&dist(p,q)*P.s<1.7&&inside(P,screen(P,q)))move(i,q)
+ }else if(step===7&&Math.abs(len(p)-1)*P.s<2.3)move(0,unit(p))
+ }
+ if(step>=9){
+ let n=step===9?3:step===10?count:6,best=2.1/P.s,chosen=angles[i]
+ for(let j=0;j<n;j++)if(i!==j)for(let a of [angles[j],angles[j]+Math.PI]){
+ let d=Math.abs(wrap(a-angles[i]));if(d<best){best=d;chosen=a}}
+ angles[i]=chosen
+ }
+ if(step===4&&drag.i===2){
+ let l=join(...points);if(len(l)>eps){let p=project(points[2],l);if(dist(p,points[2])*panels[0].s<4&&inside(panels[0],screen(panels[0],p)))points[2]=p}}
+ drag=null;draw()
+}
+cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 cv.onkeydown=e=>{
- if(e.key===' '){e.preventDefault();play.click();return}
- if(e.key==='Enter'){selected=(selected+1)%handles.length;draw();return}
+ if(e.key===' '){e.preventDefault();act.click();return}
+ if(e.key==='Enter'){selected=(selected+1)%handle.length;draw();return}
  let d={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowRight:[1,0],ArrowLeft:[-1,0]}[e.key];if(!d)return
- e.preventDefault();stop();let z=handles[selected]||handles[0]
- if(act===2&&overlay<1){t=5;manualMode=false;draw();return}
- if(act===3)d=mul(rot(z.p),d[0]+d[1])
- change(z.i,add(z.p,d,e.shiftKey?.12:.04))
+ e.preventDefault();stop();let z=handle[selected]||handle[0],v=e.shiftKey?.15:.045
+ if(step>=8)move(z.i,vec(ang(z.p)+(d[0]+d[1])*v))
+ else if(step===5&&z.i===2)stamp(add(z.p,unit(rot(join(...points))),(d[0]+d[1])*.16))
+ else move(z.i,world(z.P,limit(z.P,screen(z.P,add(z.p,d,v)))))
+ draw()
 }
-function tick(now){let dt=Math.min(.065,(now-last)/1000);last=now
- if(running&&!document.hidden){
- t+=dt
- if(t>=durations[act]){t=durations[act];running=false}
+// A fast tap after a canvas drag can lose the compatibility click.
+let tap
+document.addEventListener('touchstart',e=>{
+ let b=e.target.closest('button'),t=e.touches[0]
+ tap=b&&!b.disabled&&e.touches.length===1?{b,x:t.clientX,y:t.clientY}:null
+},{passive:true})
+document.addEventListener('touchmove',e=>{
+ let t=e.touches[0];if(tap&&Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>10)tap=null
+},{passive:true})
+document.addEventListener('touchcancel',()=>tap=null)
+document.addEventListener('touchend',e=>{
+ let current=tap;tap=null
+ if(!current||!e.cancelable||e.touches.length)return
+ let t=e.changedTouches[0],b=current.b
+ if(!b.contains(document.elementFromPoint(t.clientX,t.clientY)))return
+ e.preventDefault();b.click()
+},{passive:false})
+function tick(now){
+ let dt=Math.min(.06,(now-oldTime)/1000);oldTime=now
+ if(!document.hidden&&(anim||auto)){
+ if(anim){anim.t+=dt/(step===6?2.4:3.4);let f=mix(anim.from,anim.to,ease(anim.t));if(step===6)overlay=f;else ratio=f;if(anim.t>=1)anim=null}
+ else if(step===1){clock+=dt;points[0]=mul(vec(ang(base)+.68*Math.sin(clock*.84)),len(base))}
+ else if(step===8){clock+=dt;orbit(orbitStart+tau*ease(clock/6));if(clock>=6)auto=false}
  draw()}
  requestAnimationFrame(tick)}
-jump();new ResizeObserver(resize).observe(cv);requestAnimationFrame(tick)
+function size(){W=cv.clientWidth;Ht=cv.clientHeight;let r=Math.min(devicePixelRatio,2);cv.width=Math.round(W*r);cv.height=Math.round(Ht*r);ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';drag=null;if(step)draw()}
+size();go();new ResizeObserver(size).observe(cv);requestAnimationFrame(tick)
 </script></html>
