@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;color:white;display:flex}iframe{border:0}pre{white-space:pre-wrap;width:290px}</style>
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;color:white;display:flex}iframe{border:0;flex:none}pre{white-space:pre-wrap;width:290px}</style>
 <iframe></iframe><pre></pre>
 <script>
 const f=document.querySelector('iframe'),report=document.querySelector('pre')
@@ -14,7 +14,7 @@ f.onload=async()=>{
   q('canvas').dispatchEvent(new w.PointerEvent(type,{pointerId:1,pointerType:'touch',button:0,isPrimary:true,bubbles:true,clientX:r.x+r.width*x,clientY:r.y+r.height*y}))
  }
  function assert(b,msg){if(!b)throw Error(msg)}
- const jump=n=>{const t=q('#time');t.value=Math.ceil((n===0?0:2.4+3.45*Math.log1p((n-1)/1.45))*1000);t.dispatchEvent(new w.Event('input',{bubbles:true}))}
+ const jump=n=>{const t=q('#time');t.value=Math.ceil((n===0?0:2.4+3.45*Math.log1p((n-1)/1.45))*1000000);t.dispatchEvent(new w.Event('input',{bubbles:true}))}
  const go=i=>d.querySelectorAll('nav button')[i].click()
  try{
  await next()
@@ -30,14 +30,22 @@ f.onload=async()=>{
   q('#drop').click();q('#more').click()
   const saved=q('#time').value;await next();assert(saved===q('#time').value,'pause')
   q('#more').click();await next();assert(saved!==q('#time').value,'resume')
-  jump(20);const first=q('canvas').ariaLabel
-  jump(10000);jump(20);assert(q('canvas').ariaLabel===first,'replay')
+  jump(20);const first=q('canvas').ariaLabel, pic=q('canvas').toDataURL()
+  assert(q('#total').textContent==='20 粒','20th landing')
+  jump(10000);jump(20);assert(q('canvas').ariaLabel===first&&q('canvas').toDataURL()===pic,'replay')
   go(1);q('#pascal').click();assert(q('#lead').textContent.includes('252'),'coins')
   go(2);go(3);go(0);assert(q('canvas').ariaLabel===first,'tab')
-  jump(10000);q('#repeat').click();jump(10000)
+  jump(10000);q('#repeat').click();jump(10000);assert(q('#total').textContent==='10,000 粒','final landing')
   q('#overlay').click();assert(!q('#previous').hidden,'outline')
   watch.take()
-  for(let n=0;n<12;n++){jump(9950-n*100);await next()}
+  const costs=[]
+  for(let n=0;n<12;n++){
+    const start=performance.now()
+    jump(9950-n*100)
+    costs.push(Math.round(10*(performance.now()-start))/10)
+    await next()
+  }
+  log('handler ms '+costs.join(' '))
   log('seek '+JSON.stringify(w.summarizeInteraction(watch.take())))
   watch.stop()
   jump(10000);q('#reset').click();assert(!q('#prediction').hidden,'reset')

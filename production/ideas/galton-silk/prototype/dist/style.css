@@ -132,3 +132,12 @@ main{grid-template-columns:50% 46%;column-gap:4%;padding:5px 0;grid-template-row
  .scrub{height:48px}
  #time{height:30px}
 }
+@media(min-width:841px) and (min-height:611px){
+ main{grid-template-rows:auto auto}
+ #intro{align-self:end}
+ #panel{min-height:225px}
+ #lead{min-height:6em}
+}
+@media(min-width:841px) and (max-width:1120px) and (min-height:611px){
+ h1{font-size:30px}#lead{font-size:15px;line-height:1.8}
+}

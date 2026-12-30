@@ -39,7 +39,10 @@ function baseLayer(f){
   }
   const fill=g.createLinearGradient(0,lip,0,floor)
   fill.addColorStop(0,'#c3f7e6');fill.addColorStop(.55,'#75cdbd');fill.addColorStop(1,'#3c9c99')
-  retinaLayer={key,c,fill}
+  const bead=document.createElement('canvas')
+  bead.width=bead.height=10
+  bead.getContext('2d').drawImage(pearl,0,0,10,10)
+  retinaLayer={key,c,fill,bead}
  }
  ctx.drawImage(retinaLayer.c,0,0,W,H)
 }
@@ -90,7 +93,7 @@ function trace(f,path,u,id,alpha,full=false){
 function moving(f,path,id,t,landing,solo){
  const u=(t-.055)/.785*ROWS
  let x=mid,y
- const r=f.r*(solo?1:.83)
+ const r=f.r*(solo?1:.83*clamp(Math.sqrt(48/(f.density||1)),.36,1))
  if(u<0)y=2+(f.entry-f.r*1.15-2)*(t/.055)**1.5
  else if(u<ROWS){
   const i=Math.floor(u),v=u-i
@@ -101,11 +104,12 @@ function moving(f,path,id,t,landing,solo){
   y=a+(landing-a)*clamp((t-.84)/.16,0,1)**2
  }
  if(solo){
-  if(u>0)trace(f,path,Math.min(ROWS,u),id,.88,true)
+  if(u>0)trace(f,path,Math.min(ROWS,u),id,id<4?.95:.72,id<4)
   if(u>=ROWS)line(x,f.lip-f.r*1.15,x,y,gold,1.4)
   ctx.shadowColor=gold;ctx.shadowBlur=9
  }
- gem(x,y,Math.min(r,Math.max(1.5,(f.floor-y)+.5)),solo?sun:pearl)
+ if(f.density>125)ctx.drawImage(f.bead,x-r,y-r,2*r,2*r)
+ else gem(x,y,r,solo?sun:pearl)
  ctx.shadowBlur=0
 }
 function beforeTrial(f){
@@ -129,7 +133,7 @@ function inTrial(f){
  const previous=compare&&prior&&prior.seen>=n&&n>0
  if(previous)prior.setCount(n)
  // One vertical scale throughout the board, also for the two optional curves.
- const cap=Math.max(7,n*.172,...counts,previous?Math.max(...prior.counts):0)
+ const cap=Math.max(7,n*.172,...counts,prior&&prior.seen>=n?Math.max(...prior.counts):0)
  const pitchY=f.depth/cap,w=f.pitch*.84
  const discrete=clamp((pitchY-2.5)/3,0,1)
  for(let k=0;k<BINS;k++){
@@ -159,9 +163,10 @@ function inTrial(f){
   const last=reached(time,startAt)
   if(n>0&&n<12){
    const fade=clamp(1-(time-timeAt(n))/.84,0,1)
-   if(fade)trace(f,paths[n],ROWS,n,fade*.45,true)
+   if(fade)trace(f,paths[n],ROWS,n,fade*.45,n<4)
   }
-  ctx.globalAlpha=clamp(1-(last-n)/600,.32,1)
+  f.density=last-n;f.bead=retinaLayer.bead
+  ctx.globalAlpha=clamp(1-f.density/850,.54,1)
   for(let i=n+1;i<=last;i++){
    const p=paths[i],k=p[ROWS]
    const landing=Math.max(f.lip+1,f.floor-(counts[k]+.5)*pitchY)
@@ -186,7 +191,7 @@ function trialUI(){
  $('#eyebrow').textContent=running?'The shape of chance':'A little prediction'
  $('h1').innerHTML=running?'一粒ずつ、<br>どんな山になる？':'どんな山が<br>できるだろう？'
  if(running){
-  $('#lead').textContent='初めの数粒はどこに集まった？　下のつまみを戻すと、同じ順番でもう一度見られます。'
+  $('#lead').textContent='初めの数粒は、どこに集まった？　つまみを戻して、山の育ち方を見比べよう。'
   $('#more').textContent=finished?'同じ順で再生':stopped?'再開':'一時停止'
   $('#overlay').setAttribute('aria-pressed',theory)
   $('#previous').hidden=!prior
@@ -207,10 +212,10 @@ function metrics(){
  const n=trial.n
  const count=n.toLocaleString('en-US')+' 粒'
  $('#total').textContent=count
- $('#time').value=Math.round(trial.time*1000)
+ $('#time').value=Math.ceil(trial.time*1000000)
  $('#time').setAttribute('aria-valuetext',count)
  $('#previous').disabled=!!prior&&n>prior.seen
- $('#previous').textContent=prior&&n>prior.seen?'前回 '+prior.seen+'粒まで':'前回'
+ $('#previous').textContent=prior&&n>prior.seen?'前回分終了':'前回'
  cv.setAttribute('aria-label','落ちた球 '+count+'。左右キーで各箱の粒数を確認。'+(probe===null?'':'右に'+probe+'回の箱に'+trial.counts[probe]+'粒。'))
 }
 function startTrial(){
@@ -236,7 +241,7 @@ function seekTrial(t,stop=true){
  stopped=stop||trial.n===LIMIT
  if(wasStopped!==stopped||(n===LIMIT)!==(trial.n===LIMIT))trialUI()
  else if(n!==trial.n)metrics()
- else $('#time').value=Math.round(trial.time*1000)
+ else $('#time').value=Math.ceil(trial.time*1000000)
  dirty=true
 }
 function advance(dt){
@@ -285,9 +290,9 @@ function trialKey(x,y){
  draw()
 }
 function bindTrial(){
- $('#time').max=Math.ceil(endTime*1000)
+ $('#time').max=Math.ceil(endTime*1000000)
  $('#time').oninput=e=>{
-  seekTrial(+e.target.value/1000);draw()
+  seekTrial(+e.target.value/1000000);draw()
  }
  $('#time').onkeydown=e=>{
   if(!e.key.startsWith('Arrow'))return
