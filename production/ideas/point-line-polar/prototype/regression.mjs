@@ -12,9 +12,28 @@ for(let [width,height] of [[375,740],[1366,768],[320,568],[844,390]]){
   steps.push(step)
   if(!points.every(q=>q.every(Number.isFinite))||go.getBoundingClientRect().right>innerWidth+1||go.getBoundingClientRect().bottom>innerHeight+.1)throw Error('Bounds '+step)
   if(step===12&&ratio===1)break
+  if(step===6&&!verified){
+   ok.push(go.disabled&&!document.body.innerText.includes('円'))
+   let P=panels[0];slide({mode:'guess',P},screen(P,mul(vec(ray),.8)));draw()
+   ok.push(near(guess,.8))
+  }
+  if(step===6&&trace.every(Boolean)){
+   for(let a of [.25,1,2,4]){
+    area.value=a;area.oninput()
+    let r=len(points[0])
+    ok.push(near(r*r,a)&&near(dist(box.O,box.R)/box.scale,r)&&near(dist(box.O,box.B)/box.scale,r))
+   }
+  }
   go.click()
  }
  ok.push(new Set(steps).size===12&&ratio===1)
+ enter(3)
+ for(let r of [.2,.35,1,1.06,2,5]){
+  change(0,[r,0]);draw()
+  ok.push(near(dist(box.O,box.R)*dist(box.O,box.B)/box.scale**2,1))
+ }
+ enter(4);change(0,[1.06,0]);draw()
+ ok.push(dist(panels[0].o,panels[1].o)<eps&&dist(screen(panels[0],points[0]),screen(panels[1],foot(points[0])))>2)
  enter(3);let d={...pickup(box.R),q:box.R};slide(d,add(box.R,[-149,0]));draw();ok.push(!document.body.innerText.includes('NaN')&&len(points[0])>0)
  enter(4);d={...pickup(box.R),q:box.R};slide(d,add(box.O,[box.S,0]));draw()
  ok.push(near(len(points[0]),1)&&near(dist(box.B,box.O),dist(box.R,box.O))&&dist(panels[0].o,panels[1].o)<eps)
@@ -24,8 +43,8 @@ for(let [width,height] of [[375,740],[1366,768],[320,568],[844,390]]){
  if(i===8)go.click()
  if(i!==9)go.click()
  }
- enter(11);angles[3]=angles[0]+Math.PI-.04;fit.click();reveal=3;draw()
- let z=panels[0].s;go.click();ok.push(wide&&panels[0].s===z)
+ enter(11);angles[3]=angles[0]+Math.PI-.04;reveal=3;draw()
+ let z=panels[0].s;go.click();ok.push(wide&&panels[0].s<=z)
  let xs=[0,.2,.62,.9,1].map(k=>{ratio=k;draw();return seek.getBoundingClientRect().left})
  ok.push(Math.max(...xs)-Math.min(...xs)<.6)
  return {ok,steps,xs}

@@ -30,14 +30,14 @@ for(let [width,height] of [[375,740],[1366,768],[320,568],[844,390]]){
  await drag(r,[r[0]+dx,r[1]],15)
  assert(await ev(()=>near(len(points[0]),1)&&dist(panels[0].o,panels[1].o)<.1&&near(dist(box.R,box.O),dist(box.B,box.O))))
  await go(5);await go(5);await go(5);assert(await ev(()=>marks.length>=3&&marks.every(q=>near(len(q),1))))
- await go(6);await go(6);assert(await ev(()=>trace.every(Boolean)))
+ await go(6);assert(await ev(()=>go.disabled));await p.tap('canvas');await go(6);await go(6);assert(await ev(()=>trace.every(Boolean)))
  await go(7);await go(7);await go(8);await go(8);assert(await ev(()=>aligned()))
  await go(9);await go(9);assert(await ev(()=>marks.length>3))
  await go(10);await go(10);assert(await ev(()=>ratio===1))
  for(let i=0;i<3;i++)await go(10)
  await go(11)
  for(let j=1;j<=3;j++){await go(11);assert.equal(await ev(()=>reveal),j)}
- await go(12);await go(12)
+ await go(12);for(let j=1;j<=4;j++){await go(12);assert.equal(await ev(()=>ratio),j/4)}
  assert(await ev(()=>ratio===1))
  assert(await ev(()=>{for(let j=0;j<120;j++){
  let as=seeds.slice();as[0]+=j*.05

@@ -116,7 +116,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 点と線の双対性（2026-12-30）
 
-[点と線の双対性 v4](production/ideas/point-line-polar/prototype/) は dist/index.html を開く。#s1〜#s12 で各段階へ。距離から長方形を作り、正方形の成立と点・直線の一致を追う。円、共線と共点、六角形の双対へ進む。v3 は dist/twelve.html、v2 は dist/four.html、v1 は dist/one.html。Playwright と Chromium を用意し CHROME=/path/to/chromium node test.mjs および CHROME=/path/to/chromium node regression.mjs で検査。Sites v4 75215228efd3。
+[点と線の双対性 v5](production/ideas/point-line-polar/prototype/) は dist/index.html を開く。#s1〜#s12 に対応。⑥で出会いを予想して軌跡を描き、面積と半径を調整。⑫で三組を順に双対化。旧版は dist/v4.html、twelve.html、four.html、one.html。Playwright + Chromium で CHROME=/path/to/chromium node test.mjs と regression.mjs。初見検査中。
 
 ## 消えない三色（2026-12-30）
 

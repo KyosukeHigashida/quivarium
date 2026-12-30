@@ -101,4 +101,3 @@ export function checkBoundary(points, { maxTurnDeg, simple2D = false }) {
     last = unit;
   }
 }
-
