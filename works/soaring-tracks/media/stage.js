@@ -1,4 +1,5 @@
 import {splitAngle,separationMeters,ball,boy,bottle,ring,lap,PACE,RUNG} from '../model.js';
+import {membraneSampler} from './pace.js';
 
 const $=id=>document.getElementById(id),art=$('art'),panel=$('controls');
 const {sin,cos,asin,acos,atan2,abs,sqrt,hypot,min,max,PI,round,exp}=Math,TAU=2*PI;
@@ -3043,7 +3044,7 @@ function setupGL(){
  const tints=halo.map(h=>h.split(',').map(x=>x/255));
  // 帯の頂点は、使い回す一つの配列に直に書く。毎コマ新しい配列を作らないので、掃除の引っかかりが出ない。
  let vb=new Float32Array(8*24000),vn=0,quality=1,lens=[1,1];
- const watch={n:0,sum:0,skip:3,was:0,from:0,done:false};
+ const sampleFrame=membraneSampler(),watch={was:0,from:0,done:false};
  const use=pr=>{const c=W.view;g.useProgram(pr.p);const a=pr.at;a.uP&&g.uniform3fv(a.uP,c.p);a.uR&&g.uniform3fv(a.uR,c.R);a.uU&&g.uniform3fv(a.uU,c.U);a.uZ&&g.uniform3fv(a.uZ,c.Z);a.uLens&&g.uniform2fv(a.uLens,lens);a.uT&&g.uniform1f(a.uT,W.clock);return a};
  const band=(pts,widthOf,sideOf,color)=>{
   // 帯を三角形の列にする。切れ目は面積 0 の三角形でつなぐ。
@@ -3193,12 +3194,12 @@ function setupGL(){
   drop(o){o.mesh=null},
   // 重い端末では解像度を下げて、動きの滑らかさを守る。下げても速くならないなら原因は別にあるので、元に戻す。
   pace(ms){
-   // 長いフレームも測定に含める。非表示からの復帰や一度だけの遅れには反応しない。
-   const m=watch;if(m.done||ms>500||ms<3||document.hidden)return;if(m.skip>0){m.skip--;return}
-   m.sum+=min(300,ms);m.n++;if(m.n<12||(m.n<24&&m.sum<55*m.n))return;
-   const mean=m.sum/m.n;m.n=m.sum=0;
+   const m=watch;
+   if(m.done)return;
+   const mean=sampleFrame(document.hidden?0:ms);
+   if(mean===undefined)return;
    if(m.from){if(mean>m.was*.94){quality=m.from;m.done=true;layoutDirty=true;return}m.from=0}
-   if(mean>18.7&&quality>.7){m.from=quality;m.was=mean;quality=max(.7,quality*.8);if(quality===m.from){m.done=true;return}m.skip=5;layoutDirty=true}
+   if(mean>18.7&&quality>.7){m.from=quality;m.was=mean;quality=max(.7,quality*.8);if(quality===m.from){m.done=true;return}sampleFrame.reset();layoutDirty=true}
   },
   get quality(){return quality},
   fit(){
@@ -3606,7 +3607,7 @@ cab.onpointerdown=e=>{if(seat.drag||e.button)return;seat.drag={id:e.pointerId,x:
 cab.onpointermove=e=>{const d=seat.drag;if(!d||d.id!==e.pointerId)return;const f=2.6/cab.clientWidth;seat.yaw=clamp(d.yaw-(e.clientX-d.x)*f,-2.6,2.6);seat.pitch=clamp(d.pitch+(e.clientY-d.y)*f,-.9,.9);dirty=true};
 cab.onpointerup=cab.onpointercancel=cab.onlostpointercapture=e=>{if(seat.drag?.id===e.pointerId)seat.drag=null};
 function wildTick(dt,ms){
- if(gl&&play&&ms)gl.pace(ms);
+ if(gl)gl.pace(play?ms:0);
  wildCamera(dt);dirty=true
 }
 function cosmoNotes(on){

@@ -24,6 +24,7 @@ try {
     'media/stage.htm': await read('media/stage.htm'),
     'media/stage.css': await read('media/stage.css'),
     'model.js': model,
+    'media/pace.js': await read('media/pace.js'),
     'media/stage.js': stage.replace(hook, hook + 'window.initialTerrain=pairedTerrain;')
   };
   await page.route('**/*', route => {
