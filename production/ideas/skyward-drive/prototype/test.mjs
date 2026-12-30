@@ -18,14 +18,19 @@ for(let w of [0,1]){
 }
 console.log('Both drives OK')
 for(const w of [0,1]){
- function leads(v){
-  let held=[]
+ function pressure(v){
+  let drum=0,tune=0,beats=0
   events(v,w,(out,t,hz,len,amp,type,attack,end,hold)=>{
-   if(hold) {assert.ok(hold>attack&&hold<len);held.push(amp)}
+   if(hold)assert.ok(hold>attack&&hold<len)
+   if(out===2&&hz===172&&amp>0)beats++
+   if(out===1&&type!=='noise')tune+=amp*amp
+   if(out===2&&hz<400)drum+=amp*amp
   })
-  return held
+  return {drum,tune,beats}
  }
- assert.equal(leads(.80).length,0)
- assert.ok(leads(1).length>50)
- assert.ok(Math.max(...leads(.90))<Math.max(...leads(1)))
+ const mid=pressure(.80),full=pressure(1)
+ assert.equal(mid.beats,0)
+ assert.equal(full.beats,w?32:22)
+ assert.ok(full.drum>mid.drum*1.5)
+ assert.ok(full.tune<mid.tune*.03)
 }
