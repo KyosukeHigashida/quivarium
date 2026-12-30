@@ -8,8 +8,8 @@ function baseLayer(f){
  paintBoard(f)
  if(retinaLayer?.key!==f.key){
   const bead=document.createElement('canvas')
-  bead.width=bead.height=12
-  bead.getContext('2d').drawImage(pearl,0,0,12,12)
+  bead.width=bead.height=10
+  bead.getContext('2d').drawImage(pearl,0,0,10,10)
   retinaLayer={key:f.key,fill:jade(f.lip),bead}
  }
 }
@@ -38,7 +38,7 @@ function stepPoint(f,path,i){
 function hop(f,path,i,q,id){
  const [x,y]=stepPoint(f,path,i)
  const turn=path[i+1]-path[i]-.5
- const bounce=.65+.32*Math.sin(id*7.71+i*4.19+path[i])
+ const bounce=f.detail===1?.58:.65+.32*Math.sin(id*7.71+i*4.19+path[i])
  return [x+turn*q*f.pitch,y+f.step*(q*q-bounce*q*(1-q))]
 }
 function trace(f,path,u,id,alpha,full=false){
@@ -51,16 +51,16 @@ function trace(f,path,u,id,alpha,full=false){
   const q=Math.min(u-j,1),a=stepPoint(f,path,j),b=hop(f,path,j,q,id),m=hop(f,path,j,q*.5,id)
   ctx.quadraticCurveTo(m[0],2*m[1]-(a[1]+b[1])*.5,...b)
  }
- stroke(gold,Math.max(1.25,f.r*.47));ctx.restore()
+ if(f.detail){ctx.shadowColor='#e99539';ctx.shadowBlur=8*f.detail}
+ stroke(gold,f.detail?2.4:Math.max(1.25,f.r*.47));ctx.restore()
 }
 function moving(f,path,id,t,landing,solo){
  const u=clamp((t-.055)/.785,0,1)*f.n
- let x=f.cx,y,level=u
- const r=solo?f.r:f.r*clamp(Math.sqrt(48/(f.density||1)),.36,1)
+ let x=f.cx,y
+ const r=f.r*(solo?1:.83*clamp(Math.sqrt(48/(f.density||1)),.36,1))
  if(t<.055)y=2+(f.entry-f.off-2)*(t/.055)**1.5
  else if(u<f.n){
   const i=Math.floor(u),v=u-i,q=v+.2*Math.sin(id*1.7+i*2.89)*v*(1-v)
-  level=i+q
   ;[x,y]=hop(f,path,i,q,id)
  }else{
   x=f.x(path[f.n])
@@ -68,9 +68,9 @@ function moving(f,path,id,t,landing,solo){
   y=a+(landing-a)*clamp((t-.84)/.16,0,1)**2
  }
  if(solo){
-  if(u>0)trace(f,path,level,id,id<4?.95:.72,id<4&&f.n<=32)
-  if(u>=f.n)line(x,f.lip-f.off,x,y,gold,1.55)
-  lightBall(x,y,r)
+  if(u>0)trace(f,path,u,id,f.detail?1:id<4?.95:.72,id<4&&f.n<=ROWS)
+  if(u>=f.n)line(x,f.lip-f.off,x,y,gold,1.4+f.detail)
+  lightBall(x,y,f)
  }else if(f.density>125)ctx.drawImage(f.bead,x-r,y-r,2*r,2*r)
  else gem(x,y,r)
 }

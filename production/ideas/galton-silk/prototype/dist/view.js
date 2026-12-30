@@ -5,7 +5,7 @@ const gold='#f3c477',mint='#8ce6d3',white='#f6f6e9',dim='#b0d1c9'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const titles=['どんな山が<br>できるだろう？','真ん中には、<br>なぜ集まる？','段を増やすと、<br>どんな形に？','山の形を決める<br>二つの数']
 const mottos=['01　／　予想と実験','02　／　コインと道','03　／　二項分布','04　／　正規分布']
-let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,mode=0,paused=reduced,clock=0
+let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,ballR,mode=0,paused=reduced,clock=0
 let bin=10,path=route(toBin(bin)),net=edges(bin),showNumbers=false
 let bits=[1,0,1,0,0,1,1,0,1,0],coinTime=2.6
 let showLine=true,growing=false,stepClock=0,showMachine=true,mu=0,sd=1
@@ -34,7 +34,7 @@ function resize(){
  W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,2)
  cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);ctx.lineJoin=ctx.lineCap='round'
  mid=W*.5;dx=(W-8)/11;topY=.09*H;gate=.525*H;dy=(gate-topY)/10
- base=H-28;bh=base-gate;const plate=rig(10,mid,dx,gate);pinR=plate.pin
+ base=H-28;bh=base-gate;pinR=Math.min(dx*.12,dy*.21);ballR=pinR*1.6
  dirty=true;draw()
 }
 const node=(r,j)=>[mid+(j-r*.5)*dx,topY+r*dy]
@@ -75,21 +75,36 @@ function column(x,pitch,h,fill,alpha=1){
  ctx.globalAlpha=1
  line(x-w/2,base-h,x+w/2,base-h,white,1.12)
 }
-// One material, contact point and optical scale at every depth.
+// Keep the original 10-row and 32-row studies as the two size references.
+// Cropping, rescaling the horizontal axis and thinning the pins must never
+// rescale the balls or their highlights independently of the whole board.
+function openingStyle(){
+ const pitch=(W-8)/BINS,step=(gate-topY)/ROWS
+ return {pin:Math.max(1.02,Math.min(step*.244,pitch*.144)),r:Math.min(pitch*.325,step*.69)}
+}
 function rig(n,cx,pitch,lip){
  const step=(lip-topY)/n
- const stride=Math.max(1,Math.ceil(Math.max(4,(gate-topY)/32-.001)/step))
+ const stride=n<=ROWS&&lip===gate?1:Math.max(1,Math.ceil(Math.max(4,(gate-topY)/32-.001)/step))
  // Odd horizontal strides put a retained pin at the centre on even rows
  // and a retained gap there on odd rows. Every visible pin is a real pin.
  const skip=2*Math.floor(Math.max(9,(W-8)/33)/(2*pitch))+1
- const pin=clamp(Math.min(pitch*skip*.16,step*stride*.25),1.08,clamp(W*.0066,2.15,4))
- const r=clamp(pin*2.15,clamp(W*.009,2.85,4),7.5)
- return {n,cx,pitch,lip,step,pin,r,stride,skip,off:pin+r,entry:topY,floor:base,depth:base-lip-3,
+ const opening=openingStyle(),detail=clamp((ROWS-n)/(ROWS-10),0,1)
+ const pin=opening.pin+(pinR-opening.pin)*detail
+ const r=opening.r+(ballR-opening.r)*detail
+ const off=opening.r*1.15+(pinR+ballR-opening.r*1.15)*detail
+ return {n,cx,pitch,lip,step,pin,r,stride,skip,detail,off,entry:topY,floor:base,depth:base-lip-3,
   key:[W,H,D,n,cx,pitch,lip].join('/'),x:k=>cx+(k-n/2)*pitch}
 }
-function lightBall(x,y,r){
- ctx.shadowColor=gold;ctx.shadowBlur=8
- gem(x,y,r,sun);ctx.shadowBlur=0
+function lightBall(x,y,f){
+ ctx.shadowColor=f.detail?'#ffce6a':gold;ctx.shadowBlur=9+4*f.detail
+ gem(x,y,f.r,sun);ctx.shadowBlur=0
+}
+function brassPin(g,x,y,pin,detail){
+ if(detail){
+  g.globalAlpha=detail;g.fillStyle='#021e1c'
+  g.beginPath();g.arc(x,y+1,pin+1,0,7);g.fill();g.globalAlpha=1
+ }
+ g.drawImage(brass,x-pin,y-pin,2*pin,2*pin)
 }
 let still
 function paintBoard(f){
@@ -111,26 +126,32 @@ function paintBoard(f){
    const first=anchor+Math.ceil((left-anchor)/skip)*skip
    for(let j=first;j<=right;j+=skip){
     const x=cx+(j-i*.5)*pitch,y=entry+i*step
-    g.drawImage(brass,x-pin,y-pin,2*pin,2*pin)
+    brassPin(g,x,y,pin,f.detail)
    }
   }
   still={key:f.key,img}
  }
  ctx.drawImage(still.img,0,0,W,H);sill()
 }
-function network(f){
+function boardBase(){
+ rails(ctx,binX(0),dx,11,gate,base)
+ mouth(ctx,mid,topY,ballR);sill()
+}
+function curveEdge(r,j,b){
+ const [x,y]=node(r,j),[u,v]=node(r+1,j+b),offset=pinR+ballR
+ ctx.moveTo(x,y-offset);ctx.quadraticCurveTo((x+u)/2,y-offset-dy*.29,u,v-offset)
+}
+function network(){
  for(const [r,j,b,w] of net){
-  const [x,y]=node(r,j),[u,v]=node(r+1,j+b)
-  ctx.beginPath();ctx.moveTo(x,y-f.off)
-  ctx.quadraticCurveTo((x+u)/2,y-f.off-dy*.32,u,v-f.off)
-  stroke('rgba(250,194,100,'+(.24+.48*Math.sqrt(w))+')',1+pinR*.63*Math.sqrt(w))
+   ctx.beginPath();curveEdge(r,j,b)
+   stroke('rgba(250,194,100,'+(.24+.48*Math.sqrt(w))+')',1+pinR*.63*Math.sqrt(w))
  }
- const size=clamp(Math.min(14,dy*.48,dx*.38),9,14)
- for(let i=0;i<10;i++)for(let j=0;j<=i;j++){
-  const [x,y]=node(i,j)
-  // In short viewports keep the pegs, with totals still readable on the bins.
-  if(dy<15)continue
-  label(pegs[i][j],x,y+pinR+size*.55,gold,size,'center','Georgia')
+}
+function pins(numbers=false){
+ for(let r=0;r<10;r++)for(let j=0;j<=r;j++){
+  const [x,y]=node(r,j)
+  if(numbers){dot(x,y,Math.min(dx*.37,dy*.47),'#0d3938');label(pegs[r][j],x,y,gold,Math.min(15,dy*.68,dx*.4),'center','Georgia')}
+  else brassPin(ctx,x,y,pinR,1)
  }
 }
 function cases(){
@@ -145,16 +166,35 @@ function cases(){
   label(showNumbers?choose(10,k):k,x,base+15,on?gold:dim,Math.min(dx*.43,15),'center','Georgia')
  }
 }
+function pos(path,t){
+ const off=pinR+ballR
+ if(t<0)return [mid,topY-off+Math.max(-1,t)*topY*.55]
+ if(t>=10)return [binX(path[10]),gate-off+(bh+off)*Math.min(1,(t-10)**2)]
+ let i=Math.floor(t),s=t-i,[x,y]=node(i,path[i])
+ return [x+(path[i+1]-path[i]-.5)*dx*s,y-off+dy*(s*s-.58*s*(1-s))]
+}
+function track(path,t){
+ ctx.beginPath()
+ for(let i=0;i<Math.min(10,Math.floor(t));i++)curveEdge(i,path[i],path[i+1]-path[i])
+ if(t>=0&&t<10){
+  const i=Math.floor(t),s=t-i,[x,y]=node(i,path[i])
+  ctx.moveTo(x,y-pinR-ballR);ctx.quadraticCurveTo(x+(path[i+1]-path[i]-.5)*dx*s/2,y-pinR-ballR-dy*.29*s,...pos(path,t))
+ }
+ if(t>=10){ctx.moveTo(...pos(path,10));ctx.lineTo(binX(path[10]),Math.min(base-ballR,pos(path,t)[1]))}
+ ctx.shadowBlur=8;ctx.shadowColor='#e99539';stroke(gold,2.4);ctx.shadowBlur=0
+ const [x,y]=pos(path,t)
+ ctx.shadowColor='#ffce6a';ctx.shadowBlur=13;gem(x,Math.min(base-ballR,y),ballR,sun);ctx.shadowBlur=0
+}
 function slots(){
- const f=rig(10,mid,dx,gate)
- paintBoard(f)
- if(showNumbers)network(f)
+ boardBase()
+ if(showNumbers)network()
+ pins(showNumbers)
  cases()
- if(!showNumbers)moving(f,path,1,Math.min(1,coinTime/2.1),base-f.r,true)
+ if(!showNumbers)track(path,Math.min(11,coinTime*6.3-.4))
  else{
-  const x=f.x(bin),y=base-choose(10,bin)/252*(bh-9)
-  line(x,gate-f.off,x,y,gold,1.8)
-  lightBall(x,y,f.r)
+  const x=binX(bin)
+  line(x,gate-pinR-ballR,x,base-choose(10,bin)/252*(bh-9),gold,1.8)
+  gem(x,base-choose(10,bin)/252*(bh-9),ballR,sun)
  }
 }
 const axisX=z=>mid+z*W/10.8
@@ -260,7 +300,7 @@ function syncCoins(instant){
  reveal();status()
 }
 function reveal(){
- $$('#coins button').forEach((b,i)=>b.classList.toggle('future',!showNumbers&&(coinTime/2.1-.055)/.785*10<i))
+ $$('#coins button').forEach((b,i)=>b.classList.toggle('future',!showNumbers&&coinTime*6.3-.4<i))
 }
 function setMode(m){
  pointer=null;coinDrag=null

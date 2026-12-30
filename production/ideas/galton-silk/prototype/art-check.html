@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><style>body{background:#102323;color:white;margin:0}iframe{border:0;vertical-align:top}pre{margin:2px}</style>
+<pre></pre><iframe></iframe><iframe></iframe>
+<script>
+const [w,h]=location.search.slice(1).split('x').map(Number)
+const out=document.querySelector("pre")
+const boards=Array.from(document.querySelectorAll("iframe"))
+Promise.all(boards.map((b,i)=>new Promise(ready=>{
+ b.width=w;b.height=h
+ b.onload=()=>ready(b.contentWindow)
+ b.src=i?'index.html':'reference/index.html'
+}))).then(views=>{
+ try{
+ const render=views.map(win=>{
+ const s=win.document.createElement("script")
+ s.textContent=`window.sampleImage=function(test){
+  paused=stopped=true
+  if(!test){resize();return}
+  const rnd=()=>{let seed=42;return ()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)}
+  if(test==='idle'){mode=0;sample=path32(rnd());demoTime=1.35;trial=null}
+  if(typeof test==='number'){mode=0;trial=new Trial(rnd());trial.seek(timeAt(test)+.002)}
+  if(test==='path'||test==='counts'){mode=1;showNumbers=test==='counts';coinTime=2.2;syncCoins(true)}
+  draw()
+  return ctx.getImageData(0,0,cv.width,cv.height).data
+ }`
+ win.document.body.append(s);win.sampleImage()
+ return win.sampleImage
+ })
+ for(const test of ['idle',1,20,9000,10000,'path','counts']){
+ const a=render[0](test),b=render[1](test)
+ let count=0
+ for(let p=0;p<a.length;p+=4)if(a[p]!==b[p]||a[p+1]!==b[p+1]||a[p+2]!==b[p+2]||a[p+3]!==b[p+3])count++
+ out.textContent+=test+'='+count+' '
+ }
+ out.textContent+='DONE'
+ }catch(e){out.textContent='FAIL '+e.stack}
+})
+</script>
