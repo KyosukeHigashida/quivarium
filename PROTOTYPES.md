@@ -117,3 +117,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 点と線の双対性（2026-12-30）
 
 [点と線の双対性 v1](production/ideas/point-line-polar/prototype/) は dist/index.html を開く。1点から接線、弦から交点、共線から共点へ。円に関する極と極線を扱い、途中は対応を示す演出。Playwright を用意し試作ディレクトリで CHROME=/path/to/chromium node test.mjs を実行。main 190c0b6 を参照。問題の森とは別の導入試作。
+
+## 消えない三色（2026-12-30）
+
+[スペルナーの補題 v1](production/ideas/sperner-paths/prototype/) は dist/index.html を直接開く。9室の塗り替え、一室の扉、外同士を結ぶ道、36室の自由実験。試作ディレクトリで node test.mjs を実行。Codex / Claude 共有用、既存の森は保持。
