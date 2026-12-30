@@ -121,3 +121,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 消えない三色（2026-12-30）
 
 [スペルナーの補題 v1](production/ideas/sperner-paths/prototype/) は dist/index.html を直接開く。9室の塗り替え、一室の扉、外同士を結ぶ道、36室の自由実験。試作ディレクトリで node test.mjs を実行。Codex / Claude 共有用、既存の森は保持。
+
+## 五角形の潮目（2026-12-30）
+
+[五角形の潮目 v0.1](production/ideas/pentagon-tide/prototype/) の dist/ を HTTP で開く。金の点を左右に引き、半回転で隣と重ねる。基点 190c0b6。検証は node --test test.mjs。試作限定。
