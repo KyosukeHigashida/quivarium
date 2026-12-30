@@ -20,64 +20,113 @@ export function stereo(world,g){
  return .72
 }
 
-// Each event is a pitched upper partial or a short percussion voice.
-// The centered kick, sub and break patterns have their own unchanged bus.
+// The bass and all voicings follow one progression, including during handoffs.
+const roots=[38,34,41,36,38,34,36,33]
+// Relative amplitudes of harmonic partials. Cache one wavetable per voice.
+const partials={
+ haze:[1,.13,.09,.05], choir:[1,.06,.54,.05,.28,.03,.09],
+ reed:[1,.54,.24,.23,.13,.11], wood:[1,.18,.5,.06,.22],
+ keys:[1,.36,.12,.25,.09,.07], metal:[1,.12,.15,.54,.09,.19,.12],
+ horn:[1,.76,.57,.24,.12], grit:[1,.6,.67,.44,.27,.2,.16,.08],
+ wire:[1,.49,.09,.37,.19,.05,.18,.06,.12]
+}
+
+// Duration, attack, hold and delay are in sixteenths. At full speed
+// long chords contract into rhythmic accents in the gaps of the break.
 export function variation(world,g,s,v,emit){
- const j=s%16,root=[38,34,41,36,38,34,36,33][(s>>4)%8]
- const a=.098+.052*v,ring=1-.55*v
- const note=(side,interval,level,length,shape='sine',offset=0,bend=1)=>
-  emit(side,root+interval,a*level,length*ring,shape,offset,bend)
+ const j=s%16,k=(s>>4)%8,r=roots[k],third=k===0||k===4?3:4
+ const rush=smooth(v,.55,1),pace=smooth(v,.05,.68)
+ const level=(.119+.058*pace+.018*rush)*(1+.28*pace*(1-rush))
+ const play=(side,n,voice,amp,len,hold=.3,attack=.04,delay=0,bend=1)=>
+  emit(side,r+n,voice,amp*level,len,hold,attack,delay,bend)
+ const chord=(voice,ns,len,amp,attack=.05,hold=.32)=>{
+  ns.forEach((n,i)=>play(i%2,n,voice,amp*(i===0?1:.75),len,hold,attack))
+ }
+ const air=(steps,hz,duration,strength=1)=>{
+  if(steps.includes(j))emit(j>>1&1,hz,'noise',(.034+.075*pace)*strength,duration,.13,.015,0,1)
+ }
  switch(world){
- case 'rp':
- case 'klein':
-  // One steel strike versus two wooden taps, even at rest.
-  if(j===1||j===9){
-   note(0,43,1,.92)
-   note(0,57,.34,.36)
+ case 'flat': {
+  // Dub: a wide gap after a clipped off-beat chord. The well bends its echo.
+  const depth=g.near
+  if(j===2||j===10||j===14&&k%2){
+   chord('keys',[24,31,38],3-1.6*rush,.92)
+   play(1,31,'keys',.41+.46*depth,3,.21,.08,3,1-.057*depth)
   }
-  if(j===5||j===13){
-   note(1,31,1.28,.26,'triangle',0,.94)
-   note(1,31,.96,.22,'triangle',1,.94)
-  }
-  if(world==='klein'&&j===15)note(1,36,.4+.32*Math.cos(g.v),.27,'triangle')
-  if(world==='rp'&&j===15)note(0,48,.48*(1-g.pole*g.pole),.53)
+  if(j===6||j===14)play(0,24,'haze',.74,4,.48)
+  air([2,6,10,14],4300,2.8)
   break
+ }
  case 'sphere': {
+  // Slow, returning organ swells. The cars pull the voices apart.
   const far=(1-g.pole)/2
-  if(j===1||j===9){
-   note(0,36,1-far,1.6)
-   note(1,43,far,1.6)
-   note(1,48,.35+.48*g.spread,.91,'sine',2*g.spread)
+  if(j===0||j===8){
+   const len=12-6*rush
+   play(0,24,'choir',1-.52*far,len,.59,1.9-1.55*rush)
+   play(1,31,'choir',.5+.58*far,len,.62,1.9-1.55*rush,g.spread)
+   play(0,36+third,'haze',.53,len,.57,1.7-1.45*rush)
   }
+  if(j%4===2)play(1,24,'choir',.79*rush,1.45)
+  air([0,8],3300,5,.77)
   break
  }
  case 'torus':
-  if(j%4===1)note(0,31,.62+.45*Math.cos(g.u+j*Math.PI/8),.48,'triangle')
-  if(j%4===3)note(1,43,.67+.43*Math.sin(g.v+j*Math.PI/8),.47+.26*Math.cos(g.v))
+  // Two interlocking loops. Each direction changes its own accents.
+  if(j%4===0||j%4===3)play(0,24,'reed',.79+.37*Math.cos(g.u+j*Math.PI/8),1.55,.52)
+  if(j%4===2||j%4===1)
+   play(1,31,'wood',(.75+.32*Math.sin(g.v+j*Math.PI/8))*(j%4===1?pace:1),1.55+.57*Math.cos(g.v))
+  air([1,3,5,7,9,11,13,15],6800,.64)
   break
- case 'flat':
-  if(j===2||j===10){
-   note(0,43,.54,1.45)
-   note(1,43,.3+g.near,.98,'sine',1+2*g.near,1-.06*g.near)
+ case 'rp':
+  // A broad metallic chord answers a double wooden stroke on each half.
+  if(j%8===2){
+   play(0,31,'metal',1.04,5-2*rush,.37,.055)
+   play(0,24,'keys',.75,4-2*rush)
+   play(0,36,'haze',.58*(1-g.pole*g.pole),3)
   }
+  if(j%8===5||j%8===6)play(1,24,'wood',j%8===5?1.34:1.04,1.65,.4,.022,0,.98)
+  air([2,6,10,14],5100,1.45,.9)
   break
- case 'shell':
-  if(j%8===3){
-   note(0,31,1-g.layer,1.55,'triangle')
-   note(1,48,g.layer,.47)
-   note(1,43,4*g.layer*(1-g.layer),.72,'sine',1)
+ case 'klein':
+  // 3 + 3 + 2. Muted brass against hollow, pitched toms.
+  if(j%8===0||j%8===3){
+   play(0,24,'horn',1,2.58,.56,.19)
+   play(0,31,'horn',.74,2.26,.51,.13)
   }
+  if(j%8===6||j%8===7)play(1,27,'wood',j%8===6?1.46:1.06,1.96,.29,.02,0,2**(-3/12))
+  air([0,3,6,8,11,14],2550,1.2,1+.33*Math.cos(g.v))
   break
- case 'twin':
-  if(j%8===1)note(0,31,(1-.6*g.layer)*(.8+.32*Math.cos(g.u)),.58,'triangle')
-  if(j%8===2+g.neck%5)note(1,43,(.44+.7*g.layer)*(.8+.3*Math.cos(g.v)),.52)
-  if(j%8<g.count)note(j%2,48,.28,.14,'triangle')
+ case 'shell': {
+  // Two scales of the same resonator, with a common fifth in the neck.
+  const b=g.layer
+  if(j===0||j===6||j===12){
+   play(0,24,'horn',1.14*(1-b),6-2*rush,.6,.54)
+   play(1,36,'keys',1.05*b,3,.29)
+   play(1,31,'reed',.42+1.9*b*(1-b),4,.5,.32)
+  }
+  if(j===3||j===9||j===15)play(1,31,'keys',.93*b,1.6)
+  air([0,6,12],1820,2.6)
   break
+ }
+ case 'twin': {
+  // Staggered distorted chops, offset by the last connecting tube.
+  const b=g.layer
+  if([0,2,5,8,10,13].includes(j))
+   play(0,24,'grit',(1-.48*b)*(.93+.21*Math.cos(g.u)),1.33,.64)
+  if([1,4,7].includes((j+g.neck)%8))
+   play(1,31,'grit',(.59+.54*b)*(.95+.19*Math.cos(g.v)),1.14,.6)
+  air([2,5,7,10,13,15],3700,.75)
+  if(j%8<g.count)air([j],7900,.49,.66)
+  break
+ }
  case 'branes':
-  if(j%4===2){
-   note(g.sheet,36,.67+.29*Math.sin(g.phase+j),.85,'triangle')
-   note(1-g.sheet,43,g.tube?1:.39,.92,'sine',g.tube?0:2)
+  // Cross-sheet plucks in triplets over the straight break.
+  if(j%4===0){
+   play(g.sheet,24,'wire',1.08,3,.25)
+   play(1-g.sheet,31,'wire',.84,2.55,.2,.025,4/3)
+   play(g.sheet,g.tube?31:36,'wire',.59+.25*Math.sin(g.phase+j),2,.16,.025,8/3)
   }
+  air([3,7,11,15],5900,1.13)
   break
  }
 }
@@ -137,7 +186,14 @@ function hit(dest,t,hz,len,amp,type='sine',attack=.006,end=0,hold=0){
  if(amp<.00045)return
  let o,g=gain(dest,0)
  if(type==='noise'){o=ctx.createBufferSource();o.buffer=noise;let hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=hz;o.connect(hp);hp.connect(g)}
- else{o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(hz,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+.055);o.connect(g)}
+ else{o=ctx.createOscillator();if(partials[type]&&ctx.createPeriodicWave){
+   if(!waves.has(type)){
+    const im=Float32Array.of(0,...partials[type])
+    waves.set(type,ctx.createPeriodicWave(new Float32Array(im.length),im))
+   }
+   o.setPeriodicWave(waves.get(type))
+  }else o.type=partials[type]?'triangle':type
+  o.frequency.setValueAtTime(hz,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+.055);o.connect(g)}
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+attack);if(hold)g.gain.linearRampToValueAtTime(amp*.68,t+hold);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.005)
 }
 const freq=m=>440*2**((m-69)/12)
@@ -157,8 +213,8 @@ function driveBeat(w,j,k,t,d,p,out,wide,root){
   hit(out,t,1560,.108,(j===6?.12:.078)*p,'noise',.002,0,.014)
  }
  // Offbeat hats and alternating metal ticks; leave the kick transient alone.
- if(phase===2)hit(wide[(j>>2)%2],t,5800,w?.26:.19,.141*p,'noise',.002,0,.026)
- if(j%2)hit(wide[(j>>1)%2],t,7300,.062,(phase===1?.087:.124)*p,'noise',.001,0,.009)
+ if(w&&phase===2)hit(wide[(j>>2)%2],t,5800,.26,.141*p,'noise',.002,0,.026)
+ if(j%2)hit(wide[(j>>1)%2],t,7300,.062,(phase===1?.087:.124)*p*(w?1:.54),'noise',.001,0,.009)
  if(!j&&k%4===0)hit(out,t,4700,.72,.139*p,'noise',.004)
  // The bass locks to the kick gaps. Keep the harmonics audible on small speakers.
  const strength=[0,.64,1,.82][phase]
@@ -201,13 +257,13 @@ function driveBeat(w,j,k,t,d,p,out,wide,root){
  }
 }
 function play(w,s,t,d,prepareBoth){
- let j=s%16,k=(s>>4)%8,root=[38,34,41,36,38,34,36,33][k],third=k===0||k===4?3:4
+ let j=s%16,k=(s>>4)%8,root=roots[k],third=k===0||k===4?3:4
  let notes=[root+12,root+19,root+24+third,root+31,root+(w?36:38)]
  if(!prepareBoth&&(w?mix:1-mix)===0 && j!==0)return;let ch=voices[w],out=bus[w],lo=smooth(v,.04,.27),mid=smooth(v,.25,.6),fast=smooth(v,.52,.86),top=smooth(v,.72,.98)
  const lift=smooth(v,.80,.995), bed=1-.91*lift
  const tone=(m,len,vol,shape,attack,offset=0)=>hit(ch,t+offset,freq(m),len,vol*bed,shape,attack)
- if(!j)notes.forEach((m,i)=>{tone(m,d*30,.092-.033*fast,w?'triangle':'sine',.35);tone(m+.09,d*29,.043,'sine',.46)})
- if(j===0||j===6||j===12){let m=notes[[3,2,4,2,3,4,2,1][(k+(j>>1))%8]];tone(m,2.5,.119-.05*fast,'sine',.009);tone(m+12,.56,.028,'sine',.005)}
+ if(w&&!j)notes.forEach((m,i)=>{tone(m,d*30,.092-.033*fast,w?'triangle':'sine',.35);tone(m+.09,d*29,.043,'sine',.46)})
+ if(w&&(j===0||j===6||j===12)){let m=notes[[3,2,4,2,3,4,2,1][(k+(j>>1))%8]];tone(m,2.5,.119-.05*fast,'sine',.009);tone(m+12,.56,.028,'sine',.005)}
  if(!prepareBoth&&(w?mix:1-mix)===0)return; if(!j||j===10){tone(root,1.5,.205*(1-mid)*lo,'triangle');tone(root+12,1.4,.09*(1-mid)*lo,'sine')}
  if(lift>0)driveBeat(w,j,k,t,d,lift,out,wings[w],root)
  if(w){
@@ -219,8 +275,6 @@ function play(w,s,t,d,prepareBoth){
  }
  }else{
  if([0,3,6,9,10,14].includes(j)){let m=root+(j===9?12:0);tone(m,d*4,.28*mid,'sine');tone(m+.12,d*3.5,.12*mid,'triangle')}
- if([2,7,11,14].includes(j))notes.slice(1,4).forEach(m=>tone(m,d*4,.081*mid,'triangle',.008,.017))
- if([0,5,7,10,13].includes(j))tone(notes[[3,2,1,3,2][(j+k)%5]]+12,.68,.096*fast*(1-.85*lift),'triangle')
  }
  let kick=(a)=>{
   // Morph a single oscillator so the old and new kicks cannot cancel.
@@ -244,43 +298,58 @@ function play(w,s,t,d,prepareBoth){
  else{if(j===10||j===((k%2)?7:6))kick(mid);if([3,9,15].includes(j))snare(.32*fast);if(j===13&&k%2)kick(.65*fast)}
  if(j===4||j===12)snare(mid)
  let hat=j%4===2?.095*lo:j%2===0?.053*mid:.052*fast
- hit(out,t+(j%2?.025*(1-fast):0),6400,j%4===2?.133:.065,hat*(1-.8*lift),'noise',.002)
+ hit(out,t+(j%2?.025*(1-fast):0),6400,j%4===2?.133:.065,hat*(1-.8*lift)*(w?1:.43),'noise',.002)
  if(k%4===3&&j>12)snare((j-12)*.17*top)
 }
 
-// Short queue for steering, long queue for drums during texture uploads.
-// Old instruments finish their releases on their own panners.
-const pending=[],fields=new Map()
-let lastFlight,lastWave
+// The arrangement uses the same filter and room as A. A separate short
+// horizon follows steering even when the drums have been queued for a map.
+const pending=[],fields=new Map(),waves=new Map()
+let lastFlight,lastWave,current,previous,changedAt
 function arrange(state,now){
  const {world,geometry:g}=state
- let pair
  if(g&&world!=='hills'){
   const width=stereo(world,g)
-  pair=fields.get(world)
-  if(!pair){
-   pair=[-width,width].map(value=>{
-    if(!ctx.createStereoPanner)return bus[0]
+  if(!fields.has(world)){
+   const room=gain(voices[0])
+   const pair=[-width,width].map(value=>{
+    if(!ctx.createStereoPanner)return room
     const p=ctx.createStereoPanner()
-    p.pan.value=value;p.connect(bus[0]);return p
+    p.pan.value=value;p.connect(room);return p
    })
-   fields.set(world,pair)
+   fields.set(world,{world,pair,room})
   }
-  pair.forEach((p,i)=>p.pan?.setTargetAtTime(i?width:-width,now,.065))
+  const field=fields.get(world)
+  field.g=g
+  field.pair.forEach((p,i)=>p.pan?.setTargetAtTime(i?width:-width,now,.065))
+  if(field!==current){
+   previous=mix===1?null:current
+   current=field;changedAt=now
+   // Already sounding notes decay instead of cutting off at a world change.
+   for(const f of fields.values())f.room.gain.setTargetAtTime(f===current||f===previous?1:0,now,.14)
+  }
  }
- while(pending.length&&pending[0][1]<now+.16){
+ while(pending.length&&pending[0][1]<now+.19){
   const [s,t,d]=pending.shift()
-  if(!pair||t<now)continue
-  if(world==='branes'){
-   if(g.flight&&g.flight!==lastFlight)hit(pair[g.sheet],t,880,.72,.12,'triangle',.002,660,.05)
-   if(g.wave&&g.wave!==lastWave)hit(pair[1-g.sheet],t,660,.82,.095,'sine',.008,880,.06)
-   lastFlight=g.flight;lastWave=g.wave
-  }
-  variation(world,g,s,v,(side,m,level,len,shape,offset,bend)=>{
-   const hz=freq(m)
-   hit(pair[side],t+d*offset,hz,len,level,shape,.003,bend===1?0:hz*bend,Math.min(.09,len*.23))
-  })
+  if(!current||t<now||mix===1&&world==='hills')continue
+  const x=previous?smooth(t-changedAt,0,10*d):1
+  if(x===1)previous=null
+  if(previous)render(previous,s,t,d,Math.sqrt(1-x))
+  render(current,s,t,d,Math.sqrt(x))
  }
+}
+function render({world,pair,g},s,t,d,weight){
+ if(world==='branes'&&world===current.world){
+  // Articulate new strings in the same register and key as their accompaniment.
+  const base=roots[(s>>4)%8]
+  if(g.flight&&g.flight!==lastFlight)hit(pair[g.sheet],t,freq(base+36),d*5,.18*weight,'wire',.002,0,d)
+  if(g.wave&&g.wave!==lastWave)hit(pair[1-g.sheet],t,freq(base+31),d*6,.14*weight,'wire',.008,0,d)
+  lastFlight=g.flight;lastWave=g.wave
+ }
+ variation(world,g,s,v,(side,m,voice,a,len,hold,attack,offset,bend)=>{
+  const hz=voice==='noise'?m:freq(m)
+  hit(pair[side],t+d*offset,hz,len*d,a*weight,voice,attack*d,bend===1?0:hz*bend,hold*len*d)
+ })
 }
 function schedule(reserve=false){
  if(!audible||ctx.state!=='running')return
