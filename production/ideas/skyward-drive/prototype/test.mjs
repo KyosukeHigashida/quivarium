@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const html=readFileSync(new URL('./dist/index.html',import.meta.url),'utf8')
+const js=html.split('<script>')[1].split('</script>')[0]
+const held=[new Set(),new Set()]
+let now=0
+const drive=Function('performance','held','let v=0,mix=0,world=0;const cl=x=>Math.min(1,Math.max(0,x));'+js.slice(js.indexOf('let stamp='),js.indexOf('function schedule'))+';return w=>{world=w;advance();return [v,mix]}')({now:()=>now},held)
+for(let w of [0,1]){
+ held[1].add(1);now+=13000;assert.deepEqual(drive(w),[1,w])
+ held[1].clear();now+=2500;assert.deepEqual(drive(w),[1,w])
+ held[0].add(2);now+=4000;assert.ok(Math.abs(drive(w)[0]-.54)<1e-6)
+ now+=5000;assert.deepEqual(drive(w),[0,w]);held[0].clear()
+}
+const events=Function('v','w','hit',js.slice(js.indexOf('const $='),js.indexOf('let v='))+';let voices=[1,1],bus=[2,2],mix=w;'+js.slice(js.indexOf('const freq='),js.indexOf('let stamp='))+';for(let j=0;j<128;j++)play(w,j,j*.09,.09)')
+for(let w of [0,1]){
+ const count=v=>{let n=0;events(v,w,(out,t,f,len,a)=>{assert.ok([t,f,len,a].every(Number.isFinite));if(out===2&&a>.00045)n++});return n}
+ assert.equal(count(0),0);assert.ok(count(.3)>0);assert.ok(count(1)>count(.3))
+}
+console.log('Both drives OK')
