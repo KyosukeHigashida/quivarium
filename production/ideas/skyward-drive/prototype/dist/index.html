@@ -93,15 +93,8 @@ const freq=m=>440*2**((m-69)/12)
 function driveBeat(w,j,k,t,d,p,out,wide,root){
  const phase=j%4
  const bass=freq(root)
- const kick=w&&phase===0
  const back=j===4||j===12
- if(kick){
-  hit(out,t,116,.164,.21*p,'triangle',.0015,66,.066)
-  // Short beater, pitched body and a centred tail with headroom for the bass.
-  hit(out,t,172,.205,.76*p,'sine',.0015,51,.075)
-  hit(out,t,302,.097,.245*p,'triangle',.001,103,.019)
-  hit(out,t,3100,.042,.165*p,'noise',.001)
- }
+ if(w&&back)hit(wide[(j>>3)%2],t+.017,1800,.15,.134*p,'noise',.002,0,.024)
  if(back){
   const a=(w?.72:1)*p
   hit(out,t,224,.165,.42*a,'triangle',.0015,171,.029)
@@ -129,12 +122,27 @@ function driveBeat(w,j,k,t,d,p,out,wide,root){
    hit(out,t,sub*3,h+.041,.088*a,'sine',.018,0,h*.82)
   }
  }else if(strength){
-  const a=strength*p, f=bass*(w&&phase===3?2:1)
-  const sustain=d*.52
-  hit(out,t,bass,d*1.08,.34*a,'sine',.005,0,sustain)
-  hit(out,t,f,d*1.04,.245*a,'triangle',.004,0,sustain)
-  hit(out,t,f*2,d*.98,.125*a,'sawtooth',.004,0,d*.37)
-
+  // B: hold a single centred sub across the offbeat. Keep the sixteenths above it.
+  const sub=bass>70?bass*.5:bass
+  if(phase===2){
+   hit(out,t,sub,1.97*d,.62*p,'sine',.011,0,1.49*d)
+   hit(out,t,sub*2,1.78*d,.165*p,'sine',.009,0,1.16*d)
+  }
+  const a=p*strength
+  const f=bass*(phase===3?2:1)
+  hit(out,t,f*2,d*.94,.135*a,'sawtooth',.003,0,d*.455)
+  hit(out,t,f*3,d*.81,.091*a,'triangle',.003,0,d*.38)
+  // Short syncopated brass chords: small gaps ahead of the downbeat.
+  const accent=(k%2?[2,5,7,10,14]:[2,6,9,11,14]).includes(j)
+  if(accent){
+   const length=phase===2?1.30:.72
+   const third=k===0||k===4?3:4
+   for(const [idx,n] of [24,24+third,31].entries()){
+    hit(wide[idx%2],t,freq(root+n),d*length,.072*p,'sawtooth',.004,0,d*length*.48)
+   }
+   hit(wide[1],t+.005,freq(root+24.08),d*length,.056*p,'sawtooth',.005,0,d*length*.44)
+  }
+  if(j===15&&k%2)hit(out,t+d*.48,bass*4,d*.47,.14*p,'square',.002,0,.014)
  }
  if(k%4===3&&j>=14){
   hit(out,t+d*.5,1850,.082,(j===15?.185:.102)*p,'noise',.001,0,.012)
@@ -164,6 +172,12 @@ function play(w,s,t,d){
  }
  let kick=(a)=>{
   // Morph a single oscillator so the old and new kicks cannot cancel.
+  if(w&&lift>0&&j%4===0){
+   hit(out,t,154-22*lift,.34-.057*lift,a*(.59+.285*lift),'sine',.002,48,.002+.109*lift)
+   hit(out,t,2300,.032,a*.09,'noise')
+   hit(out,t,273,.076,.134*lift,'triangle',.001,111,.012)
+   return
+  }
   if(!w&&lift>0&&(j===0||j===10)){
    hit(out,t,154-27*lift,.34-.046*lift,a*(.59+.245*lift),'sine',.002,48, .002+.108*lift)
    hit(out,t,2300,.032,a*(.09-.028*lift),'noise')
@@ -194,7 +208,7 @@ function schedule(){
  for(let w=0;w<2;w++){let a=w?mix:1-mix
  for(let g of [voices[w],bus[w]])g.gain.setTargetAtTime(a,now,.048)
  filter[w].frequency.setTargetAtTime(980+7200*v*v+(-5100)*smooth(v,.80,.995)+(held[1].size?600:0),now,.1)}
- while(next<now+.135){let d=15/(174-18*mix);play(0,step,next,d);play(1,step,next,d);next+=d;step++}
+ while(next<now+.135){let d=15/(174-18*mix+8*mix*smooth(v,.8,.995));play(0,step,next,d);play(1,step,next,d);next+=d;step++}
 }
 </script>
 <script>
