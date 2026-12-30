@@ -39,29 +39,45 @@ test('the two lifts exchange steel and wood, a tube circuit does not',()=>{
   for(const u of [0,pi,2*pi]){
     const width=stereo('klein',{u})
     assert.equal(width,u===pi?-.96:.96)
-    const events=[]
-    for(let i=0;i<8;i++)variation('klein',{u,v:pi},i,1,(side,m,a,len,shape,offset)=>
-      events.push([side?width:-width,shape,i+offset]))
-    assert.deepEqual(events,[[-width,'sine',1],[-width,'sine',1],[width,'triangle',5],[width,'triangle',6]])
+    for(const world of ['rp','klein']){
+      const events=[]
+      for(let i=0;i<8;i++)variation(world,{u,v:pi,pole:Math.cos(u)},i,1,(side,m,voice,a)=>{
+        if(a&&voice!=='noise')events.push([side?width:-width,voice,i])
+      })
+      assert.deepEqual(events,world==='rp'
+        ? [[-width,'metal',2],[-width,'keys',2],[width,'wood',5],[width,'wood',6]]
+        : [[-width,'horn',0],[-width,'horn',0],[-width,'horn',3],[-width,'horn',3],[width,'wood',6],[width,'wood',7]])
+    }
   }
 })
 
-test('eight distinct upper layers leave the low end and hills to Sound Drive',()=>{
-  const patterns=new Set()
-  for(const world of Object.keys(worlds)){
-    const g={pole:.3,spread:.4,u:.3,v:.4,layer:.5,sign:-1,count:3,neck:1,near:.6,bend:.4,sheet:1,phase:0}
-    const pattern=[]
-    for(const speed of [0,.5,1])for(let i=0;i<128;i++){
-      variation(world,g,i,speed,(side,m,a,len,shape,offset,bend)=>{
-        assert.ok([0,1].includes(side)&&m>=64&&a>=0&&len>.01&&offset>=0&&bend>0)
-        pattern.push([i,side,m,a,len,shape,offset,bend])
-      })
+const start={pole:1,spread:0,u:0,v:Math.PI,layer:0,sign:1,count:3,neck:0,near:0,bend:0,sheet:0,phase:0}
+function bar(world,speed,g=start,k=0){
+  const events=[]
+  for(let i=0;i<16;i++)variation(world,g,i+k*16,speed,(side,m,voice,a,len,hold,attack,delay,bend)=>{
+    assert.ok([0,1].includes(side)&&a>=0&&len>0&&delay>=0&&bend>0)
+    assert.ok(attack<hold*len&&hold<1)
+    assert.ok(voice==='noise'?m>=1500:m>=57&&m<=81)
+    if(a>0&&voice!=='noise')events.push([i+delay,voice,side,m,a,len])
+  })
+  return events
+}
+test('each A world has a distinct first bar even without stereo, pitch or gain',()=>{
+  for(const speed of [0,.53,.86,1]){
+    const patterns=new Set()
+    for(const world of Object.keys(worlds)){
+      const events=bar(world,speed)
+      if(world==='hills'){assert.equal(events.length,0);continue}
+      assert.ok(events.length>0&&Math.abs(stereo(world,start))<=1)
+      patterns.add(JSON.stringify(events.map(([time,voice])=>[time,voice])))
+      for(let k=1;k<8;k++)bar(world,speed,{...start,layer:1,sign:-1,neck:2,near:1,spread:1,tube:true},k)
     }
-    if(world==='hills')assert.equal(pattern.length,0)
-    else{
-      assert.ok(pattern.length>0&&Math.abs(stereo(world,g))<=1)
-      patterns.add(JSON.stringify(pattern))
-    }
+    assert.equal(patterns.size,8)
   }
-  assert.equal(patterns.size,8)
+})
+
+test('triplets, offbeats and the two tube voices survive at full speed',()=>{
+  assert.deepEqual(bar('branes',1).slice(0,3).map(e=>e[0]),[0,4/3,8/3])
+  assert.deepEqual([...new Set(bar('flat',1).map(e=>e[0]))],[2,5,6,10,13,14])
+  for(const world of ['twin','shell'])assert.notDeepEqual(bar(world,1),bar(world,1,{...start,layer:1}))
 })
