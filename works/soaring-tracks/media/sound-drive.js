@@ -127,15 +127,15 @@ function driveBeat(w,j,k,t,d,p,out,wide,root){
   hit(out,t+d*.5,1850,.082,(j===15?.185:.102)*p,'noise',.001,0,.012)
  }
 }
-function play(w,s,t,d){
+function play(w,s,t,d,prepareBoth){
  let j=s%16,k=(s>>4)%8,root=[38,34,41,36,38,34,36,33][k],third=k===0||k===4?3:4
  let notes=[root+12,root+19,root+24+third,root+31,root+(w?36:38)]
- if((w?mix:1-mix)===0 && j!==0)return;let ch=voices[w],out=bus[w],lo=smooth(v,.04,.27),mid=smooth(v,.25,.6),fast=smooth(v,.52,.86),top=smooth(v,.72,.98)
+ if(!prepareBoth&&(w?mix:1-mix)===0 && j!==0)return;let ch=voices[w],out=bus[w],lo=smooth(v,.04,.27),mid=smooth(v,.25,.6),fast=smooth(v,.52,.86),top=smooth(v,.72,.98)
  const lift=smooth(v,.80,.995), bed=1-.91*lift
  const tone=(m,len,vol,shape,attack,offset=0)=>hit(ch,t+offset,freq(m),len,vol*bed,shape,attack)
  if(!j)notes.forEach((m,i)=>{tone(m,d*30,.092-.033*fast,w?'triangle':'sine',.35);tone(m+.09,d*29,.043,'sine',.46)})
  if(j===0||j===6||j===12){let m=notes[[3,2,4,2,3,4,2,1][(k+(j>>1))%8]];tone(m,2.5,.119-.05*fast,'sine',.009);tone(m+12,.56,.028,'sine',.005)}
- if((w?mix:1-mix)===0)return; if(!j||j===10){tone(root,1.5,.205*(1-mid)*lo,'triangle');tone(root+12,1.4,.09*(1-mid)*lo,'sine')}
+ if(!prepareBoth&&(w?mix:1-mix)===0)return; if(!j||j===10){tone(root,1.5,.205*(1-mid)*lo,'triangle');tone(root+12,1.4,.09*(1-mid)*lo,'sine')}
  if(lift>0)driveBeat(w,j,k,t,d,lift,out,wings[w],root)
  if(w){
  if(j%4===2||j%4===3||j%4===1){let m=root+(j%4===1?12:0);tone(m,d*2,.20*mid,'triangle');tone(m,d*1.7,.081*fast,'sawtooth')}
@@ -175,7 +175,7 @@ function play(w,s,t,d){
  if(k%4===3&&j>12)snare((j-12)*.17*top)
 }
 
-function schedule(){
+function schedule(reserve=false){
  if(!audible||ctx.state!=='running')return
  const now=ctx.currentTime,dt=Math.max(0,Math.min(.12,now-last))
  last=now
@@ -193,9 +193,12 @@ function schedule(){
   filter[w].frequency.setTargetAtTime(980+7200*v*v-5100*smooth(v,.8,.995)+(state.accelerating?600:0),now,.1)
  }
  // Both scores play the same sixteenth and harmony through the transition.
- while(next<now+.24){
+ // Prepare both parts before blocking texture uploads. Short queue during normal driving.
+ const prepareBoth=reserve||state.choosing
+ const horizon=prepareBoth?1.25:state.world==='branes'?.9:.31
+ while(next<now+horizon){
   const d=15/tempo(mix,v)
-  play(0,step,next,d);play(1,step,next,d)
+  play(0,step,next,d,prepareBoth);play(1,step,next,d,prepareBoth)
   next+=d;step++
  }
 }
@@ -233,13 +236,18 @@ button.onclick=()=>{
  else{muted=false;unlock()}
 }
 // Delegation survives rebuilding the instrument panel. No input is consumed.
+document.addEventListener('click',e=>{
+ if(audible&&e.target.closest?.('#worldButton,[data-dest]'))schedule(true)
+},{capture:true,passive:true})
 function gesture(e){
- if(e.target.closest?.('#pedal,#play')||(enabled&&ctx?.state!=='running'&&!e.target.closest?.('#driveMusic')))unlock()
+ if(e.target.closest?.('#pedal')||(enabled&&ctx?.state!=='running'&&!e.target.closest?.('#driveMusic')))unlock()
 }
 for(const event of ['pointerdown','pointerup','touchend','click'])
  document.addEventListener(event,gesture,{capture:true,passive:true})
-document.addEventListener('keydown',e=>{
- if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!map.open&&['ArrowUp','ArrowDown','w','s','W','S'].includes(e.key))unlock()
+document.getElementById('play').addEventListener('click',()=>{if(read().moving)unlock()})
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented&&!e.repeat&&!map.open&&
+    (['ArrowUp','ArrowDown','w','s','W','S'].includes(e.key)||(e.key===' '&&read().moving)))unlock()
 })
 new IntersectionObserver(entries=>{seen=entries.at(-1).intersectionRatio>0;sync()}).observe(document.getElementById('screen'))
 document.addEventListener('visibilitychange',sync)
