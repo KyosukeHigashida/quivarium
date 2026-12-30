@@ -1,43 +1,77 @@
 'use strict'
-// Each lesson has its own board and state. A tape contains only legal slides.
+// 裏の裏: 三枚を回す → 運んで、回して、戻る → 一枚ずつ席へ帰す。
+// 駒は線で彫られていて、自分の席に着くと表の絵が灯る。テープに入る手は、すべて正しい一手だけ。
+const WORK = [5, 7] // 作業に使う 6 と 8（0 始まり）
 function prepare(a) {
+  $('shapes').replaceChildren()
   board.strings = false
   board.lift = false
   board.ontap = null
   board.allowed = null
-  board.set(3, 3, a, { look: 'plain' })
+  board.set(3, 3, a, { look: 'deep', art: lastArt })
   board.lock(false)
   $('extra').replaceChildren()
   help('', '')
 }
-function mark(seats) {
-  board.tops.forEach((el, v) => el.classList.toggle('marked', seats.includes(board.a.indexOf(v))))
-}
+const trio = (x) => ({ [x]: CAST[0], [WORK[0]]: CAST[1], [WORK[1]]: CAST[2] })
+const showNet = (x) => board.net([x, ...WORK], CAST)
+const rest = (ms) => new Promise((r) => setTimeout(r, quiet ? 1 : ms))
+
 const circle = {
   enter() {
+    halt()
     prepare(Model.goal(9))
+    board.star(trio(4))
     this.path = []
+    this.loop = [8]
     this.turns = 0
     say('title', Copy.circle1)
     say('lead', Copy.circle2)
     this.show()
   },
   moved({ i }) {
-    if (!this.path.length) this.path = Model.trip(4, i === 5).turn
+    if (!this.path.length) {
+      this.path = Model.trip(4, i === 5).turn
+      this.loop = [8]
+    }
     this.path.shift()
-    if (!this.path.length) this.turns++
+    this.loop.push(i)
+    board.thread = { seats: [8], loop: this.loop }
+    if (!this.path.length) {
+      this.turns++
+      const t = job
+      board.landed = async () => {
+        await rest(160)
+        if (t.stop || this.path.length) return
+        board.thread = null
+        board.draw()
+        if (Model.solved(board.a)) board.netLayer.replaceChildren()
+        else showNet(4)
+      }
+    }
     this.show()
   },
   show() {
     board.allowed = this.path.length ? [this.path[0]] : [5, 7]
-    board.hinted = this.path[0] ?? -1
+    board.hinted = this.path[0] ?? (this.turns ? -1 : 7)
     board.refresh()
     board.draw()
-    mark(board.allowed)
-    say('message', this.path.length ? Copy.circle3 : this.turns ? Copy.circle4 : Copy.circle5)
+    const back = this.turns && Model.solved(board.a)
+    say(
+      'message',
+      this.path.length
+        ? Copy.circle3
+        : !this.turns
+          ? Copy.circle5
+          : back
+            ? Copy.circleBack
+            : this.turns === 1
+              ? Copy.circle4
+              : Copy.circleAgain,
+    )
     actions(
-      !this.path.length && this.turns && button(Copy.circle6, () => open('carry'), { main: true }),
-      button(Copy.circle7, () => this.enter()),
+      this.turns && button(Copy.circle6, () => open('carry'), { main: true }),
+      this.turns && button(Copy.circle7, () => this.enter()),
     )
   },
 }
@@ -48,10 +82,19 @@ function phases(t) {
     [Copy.circle10, t.back],
   ]
 }
-function seek(tape, to) {
-  tape.seek(to, (i) => {
-    if (!board.slide(i, 100)) throw Error('invalid route')
-  })
+// いま何手目かだけから、空きの道を描く
+function threadAt(t, k) {
+  const out = [8, ...t.out],
+    n = t.out.length
+  if (k <= n) return { seats: out.slice(0, k + 1) }
+  if (k < n + t.turn.length) return { seats: out, loop: [8, ...t.turn.slice(0, k - n)] }
+  return { seats: out.slice(0, out.length - (k - n - t.turn.length)) }
+}
+// 糸を引き戻す間は、戻りきるまで前の長さで描く
+function wind(owner, next) {
+  const last = owner.last
+  owner.last = next
+  return !next.loop && last && !last.loop && last.seats.length === next.seats.length + 1 ? last : next
 }
 const carry = {
   enter() {
@@ -64,16 +107,29 @@ const carry = {
     board.allowed = Model.seats.filter((i) => i !== 4)
     board.ontap = (i) => this.choose(i)
     board.refresh()
-    mark(board.allowed)
-    actions(button(Copy.carry4, () => open('circle')))
+    board.offer(board.allowed)
+    actions()
   },
   choose(i) {
     this.x = i
-    this.tape = new Tape(board.a, phases(Model.trip(i)))
+    this.trip = Model.trip(i)
+    this.tape = new Tape(board.a, phases(this.trip))
     board.ontap = null
     board.allowed = null
+    board.offer()
+    board.star(trio(i))
     board.lock(true)
-    const range = document.createElement('input')
+    const range = document.createElement('input'),
+      route = document.createElement('div')
+    route.className = 'route'
+    for (const { name, end } of this.tape.parts) {
+      const span = document.createElement('span')
+      span.textContent = name
+      span.dataset.end = end
+      route.append(span)
+    }
+    const { parts } = this.tape
+    route.style.gridTemplateColumns = parts.map((p, k) => p.end - (parts[k - 1]?.end || 0) + 'fr').join(' ')
     range.type = 'range'
     range.min = 0
     range.max = this.tape.moves.length
@@ -82,40 +138,67 @@ const carry = {
     range.oninput = () => {
       halt()
       board.cancel()
-      seek(this.tape, +range.value)
+      this.tape.seek(+range.value, (i) => {
+        if (!board.slide(i, 150)) throw Error('invalid route')
+      })
+      this.trail()
       this.show()
     }
-    $('extra').replaceChildren(range)
+    route.append(range)
+    $('extra').replaceChildren(route)
     this.range = range
+    this.route = route
+    this.last = null
+    this.trail()
     this.show()
+  },
+  trail() {
+    const k = this.tape.index
+    board.thread = wind(this, threadAt(this.trip, k))
+    this.range.value = k
+    this.route.style.setProperty('--at', k / this.tape.moves.length)
+    board.draw()
   },
   async advance() {
     const t = halt(),
       tape = this.tape,
-      end = tape.next.end
-    actions()
+      { end } = tape.next,
+      turn = end === tape.parts[1].end,
+      home = end === tape.parts[2].end,
+      from = tape.index
+    for (const b of $('actions').children) b.disabled = true
     while (tape.index < end && !t.stop) {
-      const m = tape.moves[tape.index++]
-      this.range.value = tape.index
-      await board.step(m.i, 230)
+      const m = tape.moves[tape.index++],
+        k = tape.index - from
+      // 行きは探るように、一周はゆっくり、帰りはだんだん軽やかに
+      const ms = turn ? 440 : home ? Math.max(210, 380 - k * 26) : Math.max(230, 360 - k * 26)
+      const done = board.step(m.i, ms)
+      this.trail()
+      await done
+      if (turn && !t.stop) await rest(60)
     }
     if (!t.stop) this.show()
   },
   show() {
     if (!this.tape) return
-    const { next, index, parts } = this.tape
-    mark([this.x, 5, 7].map((v) => board.a.indexOf(v)))
-    const n = this.x + 1
+    const { next, index, parts } = this.tape,
+      n = this.x + 1
     say(
       'message',
       !next
-        ? n + Copy.carry6
-        : index === parts[0].end
-          ? n + Copy.carry7
-          : index === parts[1].end
-            ? Copy.carry8
-            : next.name + Copy.carry9,
+        ? Copy.carry6a + n + Copy.carry6
+        : index >= parts[1].end
+          ? Copy.carry8
+          : index >= parts[0].end
+            ? n + Copy.carry7
+            : n + Copy.carry9,
     )
+    if (!next) {
+      board.thread = null
+      board.draw()
+      const show = () => showNet(this.x)
+      board.raf && !quiet ? (board.landed = show) : show()
+    }
     actions(
       next
         ? button(next.name, () => this.advance(), { main: true })
@@ -136,62 +219,89 @@ const repair = {
     prepare(a)
     say('title', Copy.repair1)
     say('lead', Copy.repair2)
+    const same = this.initial.loops === this.initial.hole
+    $('extra').innerHTML =
+      '<div class="first"><span>' +
+      Copy.repair5 +
+      '</span>' +
+      [this.initial.loops, this.initial.hole]
+        .map((v) => '<i class="' + (v ? 'front' : 'back') + '">' + (v ? Copy.repair6 : Copy.repair7) + '</i>')
+        .join('') +
+      '<span>' +
+      (same ? Copy.repairSame : Copy.repairDiffer) +
+      '</span></div>'
     const path = Model.home(a)
-    if (path.length) this.tape = new Tape(a, [[Copy.repair3, path]])
-    this.show()
+    if (path.length) {
+      this.tape = new Tape(a, [[Copy.repair3, path]])
+      this.advance(650)
+    } else this.show()
   },
   choose(x) {
     this.x = x
-    const trips = Model.repair(board.a, x)
-    this.tape = new Tape(board.a, trips.flatMap(phases))
+    this.last = null
+    this.trips = Model.repair(board.a, x)
+    this.tape = new Tape(board.a, this.trips.flatMap(phases))
     this.advance()
   },
-  async advance() {
+  async advance(wait = 0) {
     const t = halt(),
       tape = this.tape
     board.ontap = null
     board.allowed = null
+    board.offer()
     board.lock(true)
     actions()
-    mark([])
-    if (this.x != null) board.tops[this.x].classList.add('marked')
-    this.mask(Model.seats.filter((i) => board.a[i] !== i).length <= 2)
+    say('message', this.x == null ? Copy.repair3 : this.x + 1 + Copy.repair4)
+    if (this.x != null) {
+      board.star({ [this.x]: CAST[0] })
+      // 最後の往復では 6 と 8 を伏せて、行方を予想に残す
+      if (Model.seats.filter((i) => board.a[i] !== i).length <= 2) board.cover(WORK, true)
+    }
+    if (wait) await rest(wait)
     while (!t.stop && tape.next) {
-      const { name, end } = tape.next
-      say('message', name + '　' + (this.x == null ? '' : this.x + 1 + Copy.repair4))
+      const { end } = tape.next,
+        from = tape.index
       while (!t.stop && tape.index < end) {
-        const { i } = tape.moves[tape.index++]
-        await board.step(i, 115)
+        const { i } = tape.moves[tape.index++],
+          k = tape.index - from
+        const done = board.step(i, Math.max(105, 190 - k * 18))
+        this.trail()
+        await done
       }
+      if (!t.stop && tape.next) await rest(90)
     }
     if (!t.stop) {
       this.tape = null
+      board.thread = null
+      board.draw()
       this.show()
     }
   },
-  mask(on) {
-    for (const v of [5, 7]) board.tops[v].classList.toggle('covered', on)
+  trail() {
+    if (this.x == null) return
+    let k = this.tape.index
+    for (const trip of this.trips) {
+      const n = trip.out.length * 2 + trip.turn.length
+      if (k <= n) {
+        board.thread = wind(this, threadAt(trip, k))
+        return
+      }
+      k -= n
+    }
   },
   show() {
     if (this.revealed) return
     if (this.tape && !this.tape.next) this.tape = null
-    const c = this.initial
-    $('extra').textContent =
-      Copy.repair5 + [c.loops, c.hole].map((v) => (v ? Copy.repair6 : Copy.repair7)).join(Copy.repair8)
-    const restart = button(Copy.circle7, () => this.enter())
     if (this.tape) {
-      board.lock(true)
-      say('message', this.tape.next?.name || Copy.repair9)
-      actions(
-        button(this.tape.index ? Copy.repair10 : Copy.repair3, () => this.advance(), { main: true }),
-        restart,
-      )
+      // 途中で場面を離れた時は、続きから
+      this.advance(300)
       return
     }
     const left = Model.seats.filter((i) => board.a[i] !== i)
-    mark(left)
-    this.mask(!left.length)
+    board.star()
     if (!left.length) {
+      board.offer()
+      board.cover(WORK, true)
       board.lock(true)
       say('message', Copy.repair11)
       actions(
@@ -204,32 +314,71 @@ const repair = {
     board.allowed = left
     board.ontap = (i) => this.choose(i)
     board.lock(false)
-    say('message', this.x == null ? Copy.repair14 : this.x + 1 + Copy.repair15)
-    actions(restart)
-  },
-  guess(g) {
-    this.revealed = true
-    this.mask(false)
-    const ok = Model.solved(board.a)
-    say('message', (ok === g ? Copy.judge10 : Copy.repair16) + (ok ? Copy.repair17 : Copy.repair18))
-    if (ok) board.finish()
-    actions(
-      button(
-        Copy.repair19,
-        () => {
-          lastDeep = 'circle'
-          cross(false)
-        },
-        { main: true },
-      ),
-      button(Copy.repair20, () => {
-        let a
-        do {
-          a = Model.mix(3, 3, 18).board
-        } while (Model.solved(a))
-        if (ok) a = Model.swap(a, a.indexOf(5), a.indexOf(7))
-        this.enter(a)
-      }),
+    board.offer(left)
+    say(
+      'message',
+      this.x == null ? Copy.repair14 : left.length === 1 ? Copy.repairLast : this.x + 1 + Copy.repair15,
     )
+    actions(this.x != null && button(Copy.circle7, () => this.enter()))
+  },
+  // 伏せた二枚を、一枚ずつめくる
+  async unveil() {
+    for (const v of WORK) {
+      const leaf = board.tiles[v].querySelector('.leaf')
+      if (quiet) {
+        board.cover([v], false)
+        continue
+      }
+      await leaf.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+        duration: 230,
+        easing: 'ease-in',
+      }).finished
+      board.cover([v], false)
+      await leaf.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+        duration: 260,
+        easing: 'ease-out',
+      }).finished
+    }
+  },
+  async guess(g) {
+    halt()
+    const ok = Model.solved(board.a)
+    this.revealed = true
+    for (const b of $('actions').children) b.disabled = true
+    await rest(200)
+    await this.unveil()
+    if (ok) {
+      board.portal = 'front'
+      board.door = () => this.leave()
+      board.finish()
+    } else board.net(WORK, CAST.slice(1))
+    this.end(g, ok)
+  },
+  end(g, ok) {
+    const el = scenes.get('repair').el,
+      put = () => {
+        say('message', (ok === g ? Copy.judge10 : Copy.repair16) + (ok ? Copy.repair17 : Copy.repair18))
+        actions(
+          button(Copy.repair19, () => this.leave(), { main: ok }),
+          button(ok ? Copy.repair20 : Copy.repairOther, () => this.another(ok), { main: !ok }),
+        )
+      }
+    if (el.isConnected) put()
+    else this.pending = put
+  },
+  another(ok) {
+    let a
+    do {
+      a = Model.mix(3, 3, 18).board
+    } while (Model.solved(a) || Model.seats.filter((i) => a[i] !== i).length < 3)
+    if (ok) a = Model.swap(a, a.indexOf(WORK[0]), a.indexOf(WORK[1]))
+    this.enter(a)
+  },
+  leave() {
+    lastDeep = 'circle'
+    cross(false, null, 'play', () => {
+      play.deal()
+      say('message', Copy.playHome)
+    })
   },
 }

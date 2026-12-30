@@ -42,7 +42,24 @@ const HUES = [
     '#c9a27a',
   ],
   GOLDEN = '#ffcf6b'
+// 裏の裏。駒の線は表の絵を彫ったもので、席に帰ると表の色が灯る
+const DEEP = {
+  ...BACK,
+  INK: '#eef1ff',
+  PAPER: '#121d4f',
+  hole: '#0b1338',
+  line: '#7d94e4',
+  plate: '#1a2866',
+  blank: '#ffffff', // 空きと、その通り道の糸
+}
+// 追いかける三枚（選んだ駒、6、8）
+const CAST = ['#ffcf6b', '#ff8f73', '#7fe0cf']
+// 輪のつなぎ替えに使う二色
+const RINGS = ['#ffcf6b', '#5fc3b4']
 const World = {
+  deepPaper: '#121d4f',
+  deepSoft: '#b7c2ee',
+  deepRule: '#36458f',
   backPaper: '#14151c',
   shadow: '#0005',
   white: '#fff',
@@ -55,6 +72,6 @@ const World = {
   softInk: '#50534c',
   line: '#cfcec5',
 }
-for (const [group, values] of Object.entries({ World, FRONT, BACK }))
+for (const [group, values] of Object.entries({ World, FRONT, BACK, DEEP }))
   for (const [key, value] of Object.entries(values))
     document.documentElement.style.setProperty('--' + group + '-' + key, value)

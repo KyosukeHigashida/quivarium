@@ -100,10 +100,7 @@ const jobs = {
   async door(b) {
     const p = await start(b)
     assert.equal(await p.textContent('#name'), 'スライドパズル')
-    assert(
-      !/そろわない|裏|扉/.test(await p.evaluate(() => document.body.innerText)),
-      '表には裏の話が出ない',
-    )
+    assert(!/そろわない|裏|扉/.test(await p.evaluate(() => document.body.innerText)), '表には裏の話が出ない')
     for (let k = 0; k < 3; k++) {
       await p.evaluate(() => {
         play.shape = 0
@@ -182,7 +179,7 @@ const jobs = {
         assert.match(await p.innerText('#cards'), /明るい/)
       }
       assert((await p.textContent('#message')).startsWith('当たり'))
-      if (n < 3) await p.click('#actions .main')
+      if (n < 3) await p.getByRole('button', { name: 'つぎの盤' }).click()
     }
     return '輪を数える・4問の判定と結果'
   },

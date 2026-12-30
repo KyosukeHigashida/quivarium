@@ -16,9 +16,7 @@ function moveRecord(w, before, i, j, type) {
     a[i] == null ||
     a[j] == null ||
     a[i] === a.length - 1 ||
-    (type === 'slide'
-      ? j !== Model.hole(a) || !Model.near(w, i, j)
-      : type !== 'lift' || j === Model.hole(a))
+    (type === 'slide' ? j !== Model.hole(a) || !Model.near(w, i, j) : type !== 'lift' || j === Model.hole(a))
   )
     throw Error('invalid move')
   return Object.freeze({
@@ -44,7 +42,7 @@ function halt() {
 const doorRule = {
   unlocked: false,
   qualifies(given) {
-    return !!given && judge.answer === true && Model.solvable(3, given)
+    return !!given && Model.solvable(3, given)
   },
   unlock() {
     this.unlocked = true

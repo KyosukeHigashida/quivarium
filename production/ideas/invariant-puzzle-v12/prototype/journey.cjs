@@ -13,12 +13,12 @@ async function journey(b, width, height, reduce) {
   p.setDefaultTimeout(12000)
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
-  const el = (s) => p.locator(s)
+  const el = (s) => p.locator('#world ' + s) // 扉をくぐる間は、古い世界の写しも残っている
   const key = (name) => p.getByRole('button', { name, exact: true })
   const tap = async (item) => {
     const loc = typeof item === 'string' ? key(item) : item
-    await loc.waitFor()
     await p.waitForSelector('#veil', { state: 'hidden' })
+    await loc.waitFor()
     const rect = await loc.boundingBox(),
       board = await el('#board').boundingBox()
     const fits = (r) => r.y >= -1 && r.y + r.height <= height + 1
@@ -71,16 +71,17 @@ async function journey(b, width, height, reduce) {
     assert.match(await el('#message').innerText(), /1 と 3/)
     await shot('swap')
     await tap('二枚の札へ')
-    await tap(cell(7))
-    await tap(cell(8))
+    await tap(cell(7)) // 矢印の付いた駒は、一度でうごく
     await tap(cell(1))
     await tap(cell(2))
-    await tap('札のしくみをのぞく')
+    await p.waitForTimeout(700)
+    await shot('cards')
+    await tap('なぜ？　札のしくみをのぞく')
     await tap(cell(2))
     await tap(cell(1))
-    await p.waitForTimeout(550)
+    await p.waitForTimeout(1500)
     await shot('why')
-    await tap('見ぬいてみる　→')
+    await tap('見ぬいてみる')
     await tap(cell(1))
     await shot('judge')
     await tap('そろわない')
@@ -90,9 +91,9 @@ async function journey(b, width, height, reduce) {
     await key('ヒント').waitFor()
     await solve()
     await tap(el('#board .door'))
-    await key('やり直す').waitFor()
+    await p.getByText('小さな一周').waitFor()
     for (const i of [7, 4, 5, 8, 5, 4, 7, 8]) await tap(cell(i))
-    await tap('離れた駒を運ぶ')
+    await tap('離れた駒も回す')
     await tap(cell(0))
     await tap('行き')
     await key('一周').waitFor()
@@ -102,34 +103,43 @@ async function journey(b, width, height, reduce) {
     await p.keyboard.press('ArrowRight')
     await tap('一周')
     await tap('帰り')
-    await tap('一枚ずつ帰す')
-    await tap('空きを右下へ')
+    await tap('この技で、そろえてみる')
     for (let round = 0; round < 2; round++) {
       for (let n = 0; n < 7; n++) {
-        await p.waitForSelector('#actions button')
-        if (await key('正しい').count()) break
-        if (await key('空きを右下へ').count()) {
-          await tap('空きを右下へ')
-          continue
-        }
+        await p.waitForFunction(
+          () =>
+            document.querySelector('#veil').hidden &&
+            (document.querySelector('#board .offer') || document.querySelector('#board .covered')) &&
+            document.querySelector('#board button:not(:disabled), #actions .main'),
+          null,
+          { timeout: 15000 },
+        )
+        if (await key('そろっている').count()) break
         await tap(el('#board button:enabled').first())
       }
       await shot('repair')
-      await tap(round ? '逆' : '正しい')
+      await tap(round ? '逆になっている' : 'そろっている')
+      await key('表へ帰る').waitFor()
       assert.match(await el('#message').innerText(), /当たり/)
-      if (!round) await tap('別の盤')
+      await p.waitForTimeout(reduce ? 60 : 3000)
+      await shot('reveal' + round)
+      if (!round) await tap('食いちがった盤でも試す')
     }
     await tap('表へ帰る')
-    await key('奥へ').waitFor()
+    await key('裏の裏へ').waitFor()
+    await p.waitForSelector('#veil', { state: 'hidden' })
+    assert.match(await el('#message').innerText(), /理由を知っている/)
+    await shot('home')
     assert.deepEqual(errors, [])
     console.log('ok', width, height, reduce)
   } catch (e) {
     console.error(
       width,
       errors,
-      await el('body')
+      await p
+        .locator('body')
         .innerText()
-        .then((s) => s.slice(0, 270)),
+        .then((s) => s.slice(0, 500)),
     )
     await shot('fail')
     throw e

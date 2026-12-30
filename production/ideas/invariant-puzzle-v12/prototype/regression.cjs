@@ -18,7 +18,7 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
     await p.click('nav [data-tab=why]')
     await p.waitForTimeout(400)
     assert.deepEqual(await p.evaluate(() => why.seen), {})
-    await press(7, 8, 0, 1)
+    await press(7, 0, 1)
     await p.getByText('札のしくみをのぞく').click()
     await p.getByText('そろった盤に戻す').click()
     await press(7, 8, 8, 7)
