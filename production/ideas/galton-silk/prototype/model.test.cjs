@@ -69,3 +69,9 @@ for(const q of [0,1]){
  extreme.seek(timeAt(20));assert.equal(extreme.counts[q*32],20)
 }
 console.log('PASS: 32 rows, all 10k landing times, path replay, extreme samples retained')
+const {intervalMass}=require('./dist/model.js')
+for(const [l,r,m,s,p] of [[-1,1,0,1,.682689492137],[1,-1,0,1,.682689492137],[.8,3.2,2,.6,.9544997361],[-20,0,0,1,.5],[0,0,2,.6,0],[-7,7,0,.6,1]]){
+ assert.ok(Math.abs(intervalMass(l,r,m,s)-p)<1e-8)
+}
+for(let n=1;n<=10;n++)for(let k=0;k<=n;k++)assert.equal(choose(n,k),choose(n-1,k-1)+choose(n-1,k))
+console.log('PASS: interval probabilities and every Pascal sum')

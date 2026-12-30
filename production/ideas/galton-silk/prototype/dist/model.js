@@ -85,3 +85,14 @@ class Trial {
  }
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{ROWS,BINS,LIMIT,law32,Trial,path32,pathTo,reached,timeAt,startAt,flight})
+
+// Integrate the standard normal density on short intervals with Simpson's rule.
+// Beyond 9 standard deviations the omitted mass is below 3e-19 per tail.
+function intervalMass(a,b,m=0,s=1){
+ const l=clamp((Math.min(a,b)-m)/s,-9,9),r=clamp((Math.max(a,b)-m)/s,-9,9)
+ const n=2*Math.ceil((r-l)*20+1),h=(r-l)/n
+ let v=phi(l)+phi(r)
+ for(let i=1;i<n;i++)v+=(i%2?4:2)*phi(l+h*i)
+ return clamp(v*h/3,0,1)
+}
+if(typeof module!=='undefined')module.exports.intervalMass=intervalMass

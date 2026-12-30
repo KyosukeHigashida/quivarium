@@ -95,31 +95,36 @@ function inTrial(f){
  const previous=compare&&prior&&prior.seen>=n&&n>0
  if(previous)prior.setCount(n)
  // One vertical scale throughout the board, also for the two optional curves.
- const cap=Math.max(7,n*.172,...counts,previous?Math.max(...prior.counts):0)
+ const cap=Math.max(7,f.depth/(f.pitch*.81),n*.172,...counts,previous?Math.max(...prior.counts):0)
  const pitchY=f.depth/cap,w=f.pitch*.84
  const discrete=clamp((pitchY-2.5)/3,0,1)
  for(let k=0;k<BINS;k++){
   const count=counts[k]
   if(!count)continue
   const x=f.x(k)
-  column(x,f.pitch,count*pitchY,retinaLayer.fill,1-discrete*.7)
-  if(discrete>0){
-   ctx.globalAlpha=discrete
-   const r=Math.min(w*.49,pitchY*.44)
-   for(let i=0;i<count;i++)gem(x,f.floor-(i+.5)*pitchY,r)
-  }
-  ctx.globalAlpha=1
+  column(x,f.pitch,count*pitchY,retinaLayer.fill,1-discrete*.94,1-discrete)
  }
+ // Draw comparisons between the column fill and its individual pearls.
  if(previous)profile(f,k=>prior.counts[k]*pitchY,lilac,[5,3],1.7)
  if(theory)profile(f,k=>law32[k]*n*pitchY,white,[1,4],2.15)
  if(ratios&&n){
   profile(f,k=>fraction(k)*n*pitchY,gold,[],1.9)
   for(let i=0;i<BINS;i++)if(fraction(i)*n>cap)label('▲',f.x(i),f.lip-6,gold,10)
  }
- if(probe!==null){
-  ctx.fillStyle='#ffe4a236';ctx.fillRect(f.x(probe-.5),f.lip,f.pitch,f.floor-f.lip)
+ if(discrete>0){
+  ctx.globalAlpha=discrete
+  const radius=Math.min(w*.49,pitchY*.505)
+  for(let k=0;k<BINS;k++)for(let i=0;i<counts[k];i++)gem(f.x(k),f.floor-(i+.5)*pitchY,radius)
+  ctx.globalAlpha=1
  }
- slotLabel(f,probe)
+ if(probe!==null||theory){
+  const key=probe??16
+  ctx.fillStyle='#ffe4a236';ctx.fillRect(f.x(key-.5),f.lip,f.pitch,f.floor-f.lip)
+ }
+ if(theory){
+  const j=probe??16,avg=law32[j]*n
+  label((j===16?'中央':'右'+j+'回')+'　実測 '+counts[j]+'粒　理論値 '+(avg>0&&avg<.01?'0.01粒未満':avg.toFixed(2)+'粒'),mid,f.floor+15,gold,14)
+ }else slotLabel(f,probe)
  if(!reduced&&n!==LIMIT){
   const last=reached(time,startAt)
   if(n>0&&n<12){
@@ -179,6 +184,8 @@ const warp=(t,a,b)=>t<=a?t*b/a:t<twenty?b+(t-a)*(twenty-b)/(twenty-a):t
 const sliderTime=t=>warp(t,ten,tick10)
 const ticks=Array.from(document.querySelectorAll('.ticks button'))
 function observation(n){
+ if(theory&&n===LIMIT)return '白い点線は32段の全ての道から計算した平均粒数。箱を押して、実際の粒数と比べよう。'
+ if(theory)return '白い点線は32段の全ての道から計算した平均粒数。球を増やすと実測の山はどう変わる？'
  const joined=compare&&prior&&prior.seen>=n
  if(n<4)return '釘を通るたび、左右は半々。次の一粒も同じ箱に入るかな？　数字を押すとその粒数で止まる。'
  if(joined&&n===LIMIT){
@@ -189,7 +196,7 @@ function observation(n){
  if(joined)return n<100?'紫の破線は前回の同じ粒数。どの箱がいちばん違う？':'紫の破線は前回の同じ粒数。20粒と1万粒を押して、二つの山の違いを見比べよう。'
  if(n===20&&stopped)return '20粒で、球の入った箱は'+trial.counts.filter(Boolean).length+'個。次は「10,000」を押すと、この続きが見える。'
  if(n<40)return '同じ箱に続けて入った？　空いた箱はある？　20粒で止めるには下の「20」を押そう。'
- if(n<1000)return '山のいちばん高いところはどの箱？　箱を押すと粒数が分かる。「道の割合」を押すと、32段の道を数えた山が重なる。'
+ if(n<1000)return '山のいちばん高いところはどの箱？　箱を押すと粒数が分かる。「理論値」で全ての道から求めた山と比べよう。'
  if(n===LIMIT){
  const first20=trial.paths.slice(1,21).filter(p=>p[ROWS]===16).length
  return '真ん中の割合は最初の20粒で'+(first20*5)+'％、今は'+(trial.counts[16]/100).toFixed(1)+'％。「新しく落とす」で別の山と比べよう。'
@@ -307,5 +314,5 @@ function bindTrial(){
  $('#clear').onclick=()=>{forecast.fill(0);selected=null;sample=path32();demoTime=paused?2.4:1.4;trialUI()}
  $('#reset').onclick=resetTrial
  $('#previous').onclick=()=>{compare=!compare;trialUI()}
- $('#overlay').onclick=()=>{theory=!theory;trialUI()}
+ $('#overlay').onclick=()=>{theory=!theory;if(theory&&probe===null)probe=16;trialUI()}
 }

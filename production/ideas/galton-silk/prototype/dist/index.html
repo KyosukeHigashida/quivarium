@@ -25,7 +25,7 @@
 <div class="meter"><output id="total">0 粒</output>
 <span id="guessKey" hidden>予想</span>
 <button id="previous" hidden>前回</button>
-<button id="overlay">道の割合</button></div>
+<button id="overlay">理論値</button></div>
 <div class="scrub"><input id="time" aria-label="同じ実験を巻き戻す・進める" type="range" min="0" value="0" step="1">
 <div class="ticks"><button data-n="1" aria-label="1粒で止める">1</button><button data-n="10" aria-label="10粒で止める">10</button><button data-n="20" aria-label="20粒で止める">20</button><button data-n="100" aria-label="100粒で止める">100</button><button data-n="1000" aria-label="1000粒で止める">1,000</button><button data-n="10000" aria-label="10000粒で止める">10,000</button></div></div>
 <div class="actions"><button class="primary" id="more">一時停止</button><button id="repeat">新しく落とす</button></div>
@@ -33,39 +33,39 @@
 </div>
 </section>
 <section hidden>
-<div id="coinbar"><div id="coins"></div><div id="key"><span>裏 ＝ 左</span><span>ドラッグで交換</span><span>表 ＝ 右</span></div></div>
+<div id="addition" hidden><button id="recount">もう一度数える</button><output id="sum"></output></div><div id="coinbar"><div id="coins"></div><div id="key"><span>裏 ＝ 左</span><span>ドラッグで交換</span><span>表 ＝ 右</span></div></div>
 <div class="actions"><button class="primary" id="pascal">道を数える</button><button id="toss">投げ直す</button></div>
 </section>
 <section hidden>
-<label for="depth"><span>釘の段数</span><output id="n"></output></label>
+<label for="depth"><span>釘の段数　<small>棒は全ての道から計算</small></span><output id="n"></output></label>
 <input type="range" id="depth" value="2" min="0" max="9" step="1">
-<p id="depthNote" aria-live="polite"></p><div class="actions"><button id="grow" class="primary">段を増やす</button><button id="line">正規分布</button></div>
+<p id="depthNote" aria-live="polite"></p><button id="pair">4段と16段を比べる</button><div class="actions"><button id="grow" class="primary">段を増やす</button><button id="line">正規分布</button></div>
 </section>
 <section hidden>
 <div class="vars">
 <label for="mu">平均 <output id="mv"></output><input id="mu" type="range" min="-2" max="2" value="0" step=".01"></label>
 <label for="sd">標準偏差 <output id="sv"></output><input id="sd" type="range" min=".6" max="1.65" value="1" step=".01"></label>
 </div>
-<div class="actions"><button id="machine" class="primary">釘を戻す</button><button id="unit">元の形</button></div>
+<div id="measure"><output id="mass" aria-live="polite"></output><button id="center">両肩の間</button></div><div class="actions"><button id="machine" class="primary">釘を戻す</button><button id="unit">元の形</button></div>
 </section>
 <div class="links"><button id="reset" hidden>予想に戻る</button><button id="next" hidden></button></div>
 </div>
 </main>
 <footer><span>QUIVARIUM</span><span>PROBABILITY &nbsp; / &nbsp; GALTON BOARD</span></footer>
 <dialog><form method="dialog"><button aria-label="閉じる">×</button></form>
-<h2>偶然のかたち</h2>
+<div class="reading"><h2>偶然のかたち</h2>
 <h3>どの道も同じ確率なのに</h3>
 <p>「一粒の道」の10段の盤で考えよう。一番右の箱に入るには、10回とも右へ跳ねるしかない。一方、中央に入るには、右へ5回、左へ5回。どちらが先でもいい。右ばかりで始まっても、あとから左に戻ってこられる。では、端から一つだけ内側の箱はどうだろう。</p>
-<p>一度だけ左に跳ねればよい。その一度は、最初でも最後でも途中でもよく、全部で10通りある。二つ内側なら、左に跳ねる二つの段を選ぶので45通り。こうして一列ずつ数えた道の本数が、球の山の輪郭を決めている。</p>
+<p>一度だけ左に跳ねればよい。その一度は、最初でも最後でも途中でもよく、全部で10通りある。二つ内側なら、左に跳ねる二つの段を選ぶので45通り。中央に入る直前、左隣から来る道が126通り、右隣からも126通り。合わせて252通りだ。全1,024通りのうち、約4分の1。いちばん多い箱でも、残りの約4分の3はほかの箱に入る。こうして一列ずつ数えた道の本数が、球の山の輪郭を決めている。</p>
 <h3>球を増やすと、何に近づく？</h3>
 <p>最初の盤は32段。釘に当たるたび、それまでの道に関係なく左右を半々に選ぶ。公平なコインを32回投げて、表の回数で箱を決めるのと同じだ。釘の反発や球同士の衝突は省いた。下の目盛りは右に跳ねた回数を表す。</p>
 <p>「球を落とす」前に光る一粒は道の例。箱に触れたときだけ、その箱に着く道を選んで見せる。実験を始めると、結果は一粒ずつ新しく決まる。最初はゆっくり、次第に速く、1万粒まで。前半ほど時間をかけた目盛りなので、10粒の頃にも戻れる。</p>
 <p>一つの箱に何粒も入ったり、隣が空のままだったり。球が増えても凹凸は残る。それでも一つの箱に入った球の割合は、だんだんその箱に着く確率に近づく。これが大数の法則だ。</p>
-<p>箱の高さは入った粒数に比例し、山が収まるように全体の縮尺が変わる。この実験の薄い緑は実測。「道の割合」の白い点線は32段の道を数えて求めた平均の粒数。後の画面に出る白い実線は、段数を増やしていく先の正規分布。金の予想線は、描いた高さの比を保って今の合計粒数に換算する。描かなかった列はゼロ、上端の三角は表示範囲を超えた予想だ。</p>
+<p>箱の高さは入った粒数に比例し、山が収まるように全体の縮尺が変わる。この実験の薄い緑は実測。「理論値」の白い点線は32段の道を数えて求めた平均の粒数。後の画面に出る白い実線は、段数を増やしていく先の正規分布。金の予想線は、描いた高さの比を保って今の合計粒数に換算する。描かなかった列はゼロ、上端の三角は表示範囲を超えた予想だ。</p>
 <p>「新しく落とす」で新しい実験が始まる。紫の破線は前回、同じ粒数まで落ちたときの山。前回見たところまで重なる。「同じ順で再生」とつまみの操作では、この回の道をそのままたどる。</p>
 <h3>釘を増やすと、何に近づく？</h3>
-<p>「段を増やす」では、棒の面積がその箱に入る割合になる。棒を押すとその位置と割合が分かる。真ん中を0にそろえ、球の偶然のばらつきを取り除き、道を数えて求めた理論値を使う。横軸は中心からの距離を標準偏差を単位にして表したもの。例えば、−1は真ん中より左に標準偏差一つ分。一歩の幅を固定すると、釘の段数が4倍になると散らばりの目安は2倍になる。段数を4倍にするたび、一回の左右の移動を半分にする。山の中心と広がりをそろえて比べると、箱の幅は細くなり、なめらかな正規分布の形に近づく。</p>
-<p>段数が多いときは釘を間引いて描く。光る一粒は通り道の例。棒の計算には全段を使っている。</p><p>「山を動かす」では中心を動かして平均を、両側の印を動かして標準偏差を変える。裾を広げると山が低くなるのは、曲線の下の面積がいつも1だから。中心から片方の肩までの幅が標準偏差。「段を増やす」から移ると、最後に選んだ段数の盤を重ねる。画面の外にも裾は続く。</p>
+<p>球を何粒落としても、32段の箱は33個のまま。ここからは球の数を増やすのをやめて、釘の段数を変える。</p><p>「段を増やす」では、棒の面積がその箱に入る割合になる。棒を押すとその位置と割合が分かる。真ん中を0にそろえ、球の偶然のばらつきを取り除き、道を数えて求めた理論値を使う。横軸は中心からの距離を標準偏差を単位にして表したもの。例えば、−1は真ん中より左に標準偏差一つ分。一歩の幅を固定すると、釘の段数が4倍になると散らばりの目安は2倍になる。段数を4倍にするたび、一回の左右の移動を半分にする。山の中心と広がりをそろえて比べると、箱の幅は細くなり、なめらかな正規分布の形に近づく。</p>
+<p>10段なら一歩は1を√10で割った約0.316。右に6回、左に4回なら、中央から右へ2歩なので位置は約0.63だ。</p><p>「4段と16段を比べる」で中央の棒を見る。幅が1から0.5に半減すると、面積も37.50%から19.64%とほぼ半分になる。面積を幅で割った高さは、0.375から約0.393へ。だから頂上の高さはほとんど変わらない。</p><p>段数が多いときは釘を間引いて描く。光る一粒は通り道の例。棒の計算には全段を使っている。</p><p>「山を動かす」では中心を動かして平均を、両側の印を動かして標準偏差を変える。裾を広げると山が低くなるのは、曲線の下の面積がいつも1だから。中心から片方の肩までの幅が標準偏差。「段を増やす」から移ると、最後に選んだ段数の盤を重ねる。釘を隠すと、白い線の下に色の帯が現れる。帯の両端を決めるには山の下を横になぞる。白い線の高さそのものには確率の意味はなく、塗られた面積がその範囲に入る確率になる。両肩の間にはいつでも約68.27％が入る。範囲を自分で指定すると、山を動かしてもその範囲は固定される。画面の外にも裾は続く。</p>
 <details><summary>数学的な背景</summary>
 <p>右に進んだ回数を X とする。独立な n 回の公平なコイントスで、表が k 回出る確率は二項分布に従う。</p>
 <div class="eq">P(X = k) = C(n, k) / 2ⁿ</div>
@@ -76,8 +76,8 @@
 <p>μ + σZ の一歩の幅は σ/√n。平均 μ と標準偏差 σ &gt; 0 を決めると、極限の正規分布の密度がただ一つ決まる。</p>
 <div class="eq">f(x) = exp(−(x − μ)² / (2σ²)) / (σ√(2π))</div>
 </details>
-<details><summary>操作の手引き</summary><p>開始前に箱をタップして道を選ぶ。実験中は盤をなぞって箱の粒数を読む。下のつまみで好きな時点を選ぶと一時停止する。予想は空の箱を横になぞって描く。「一粒の道」ではコインをタップして反転、別のコインまで滑らせて交換。道を数えているときは、各箱の下に道の総数が出る。釘の位置には、そこまでの道の数が出る。「段を増やす」では釘の上を横になぞると段数が変わる。</p><p>盤にキーボードで移動したら左右キーで箱を選び、上下キーで予想を描く。実験中は上下キーで一粒ずつ進めたり戻したりできる。ほかの実験はコインのボタンや各スライダーでも操作できる。</p></details>
-</dialog>
+<details><summary>操作の手引き</summary><p>開始前に箱をタップして道を選ぶ。実験中は盤をなぞって箱の粒数を読む。下のつまみで好きな時点を選ぶと一時停止する。予想は空の箱を横になぞって描く。「一粒の道」ではコインをタップして反転、別のコインまで滑らせて交換。道を数えているときは、各箱の下に道の総数が出る。釘の位置には、そこまでの道の数が出る。「段を増やす」では釘の上を横になぞると段数が変わる。</p><p>盤にキーボードで移動したら左右キーで箱を選び、上下キーで予想を描く。実験中は上下キーで一粒ずつ進めたり戻したりできる。「山を動かす」では釘を隠し、盤にキーボードで移動すると、Shift＋左右キーで範囲の左端、Shift＋上下キーで右端を動かせる。ほかの実験はコインのボタンや各スライダーでも操作できる。</p></details>
+</div></dialog>
 <div id="fail">盤を準備しています。表示されない場合は <a href="">再読み込み</a></div>
 <script src="./model.js"></script><script src="./rain.js"></script><script src="./view.js"></script>
 </html>
