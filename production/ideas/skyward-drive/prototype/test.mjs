@@ -17,3 +17,15 @@ for(let w of [0,1]){
  assert.equal(count(0),0);assert.ok(count(.3)>0);assert.ok(count(1)>count(.3))
 }
 console.log('Both drives OK')
+for(const w of [0,1]){
+ function leads(v){
+  let held=[]
+  events(v,w,(out,t,hz,len,amp,type,attack,end,hold)=>{
+   if(hold) {assert.ok(hold>attack&&hold<len);held.push(amp)}
+  })
+  return held
+ }
+ assert.equal(leads(.80).length,0)
+ assert.ok(leads(1).length>50)
+ assert.ok(Math.max(...leads(.90))<Math.max(...leads(1)))
+}
