@@ -9,6 +9,79 @@ export function blend(current,target,dt) {
  return current + Math.sign(target-current)*Math.min(Math.abs(target-current),dt*.56)
 }
 
+// The deck transformations n -> -n and (u,v) -> (u+π,-v)
+// exchange the two sends. A full turn in v leaves them fixed.
+export function stereo(world,g){
+ const x=world==='rp'?g.pole:world==='klein'?Math.cos(g.u):null
+ if(x!==null)return .96*(2*smooth(x,-.53,.53)-1)
+ if(world==='sphere')return .22+.67*g.spread
+ if(world==='flat')return .55+.38*g.bend
+ if(world==='shell'||world==='twin')return .76*g.sign
+ return .72
+}
+
+// Each event is a pitched upper partial or a short percussion voice.
+// The centered kick, sub and break patterns have their own unchanged bus.
+export function variation(world,g,s,v,emit){
+ const j=s%16,root=[38,34,41,36,38,34,36,33][(s>>4)%8]
+ const a=.098+.052*v,ring=1-.55*v
+ const note=(side,interval,level,length,shape='sine',offset=0,bend=1)=>
+  emit(side,root+interval,a*level,length*ring,shape,offset,bend)
+ switch(world){
+ case 'rp':
+ case 'klein':
+  // One steel strike versus two wooden taps, even at rest.
+  if(j===1||j===9){
+   note(0,43,1,.92)
+   note(0,57,.34,.36)
+  }
+  if(j===5||j===13){
+   note(1,31,1.28,.26,'triangle',0,.94)
+   note(1,31,.96,.22,'triangle',1,.94)
+  }
+  if(world==='klein'&&j===15)note(1,36,.4+.32*Math.cos(g.v),.27,'triangle')
+  if(world==='rp'&&j===15)note(0,48,.48*(1-g.pole*g.pole),.53)
+  break
+ case 'sphere': {
+  const far=(1-g.pole)/2
+  if(j===1||j===9){
+   note(0,36,1-far,1.6)
+   note(1,43,far,1.6)
+   note(1,48,.35+.48*g.spread,.91,'sine',2*g.spread)
+  }
+  break
+ }
+ case 'torus':
+  if(j%4===1)note(0,31,.62+.45*Math.cos(g.u+j*Math.PI/8),.48,'triangle')
+  if(j%4===3)note(1,43,.67+.43*Math.sin(g.v+j*Math.PI/8),.47+.26*Math.cos(g.v))
+  break
+ case 'flat':
+  if(j===2||j===10){
+   note(0,43,.54,1.45)
+   note(1,43,.3+g.near,.98,'sine',1+2*g.near,1-.06*g.near)
+  }
+  break
+ case 'shell':
+  if(j%8===3){
+   note(0,31,1-g.layer,1.55,'triangle')
+   note(1,48,g.layer,.47)
+   note(1,43,4*g.layer*(1-g.layer),.72,'sine',1)
+  }
+  break
+ case 'twin':
+  if(j%8===1)note(0,31,(1-.6*g.layer)*(.8+.32*Math.cos(g.u)),.58,'triangle')
+  if(j%8===2+g.neck%5)note(1,43,(.44+.7*g.layer)*(.8+.3*Math.cos(g.v)),.52)
+  if(j%8<g.count)note(j%2,48,.28,.14,'triangle')
+  break
+ case 'branes':
+  if(j%4===2){
+   note(g.sheet,36,.67+.29*Math.sin(g.phase+j),.85,'triangle')
+   note(1-g.sheet,43,g.tube?1:.39,.92,'sine',g.tube?0:2)
+  }
+  break
+ }
+}
+
 export function install(read) {
  const Audio = window.AudioContext || window.webkitAudioContext
  if(!Audio)return
@@ -175,6 +248,40 @@ function play(w,s,t,d,prepareBoth){
  if(k%4===3&&j>12)snare((j-12)*.17*top)
 }
 
+// Short queue for steering, long queue for drums during texture uploads.
+// Old instruments finish their releases on their own panners.
+const pending=[],fields=new Map()
+let lastFlight,lastWave
+function arrange(state,now){
+ const {world,geometry:g}=state
+ let pair
+ if(g&&world!=='hills'){
+  const width=stereo(world,g)
+  pair=fields.get(world)
+  if(!pair){
+   pair=[-width,width].map(value=>{
+    if(!ctx.createStereoPanner)return bus[0]
+    const p=ctx.createStereoPanner()
+    p.pan.value=value;p.connect(bus[0]);return p
+   })
+   fields.set(world,pair)
+  }
+  pair.forEach((p,i)=>p.pan?.setTargetAtTime(i?width:-width,now,.065))
+ }
+ while(pending.length&&pending[0][1]<now+.16){
+  const [s,t,d]=pending.shift()
+  if(!pair||t<now)continue
+  if(world==='branes'){
+   if(g.flight&&g.flight!==lastFlight)hit(pair[g.sheet],t,880,.72,.12,'triangle',.002,660,.05)
+   if(g.wave&&g.wave!==lastWave)hit(pair[1-g.sheet],t,660,.82,.095,'sine',.008,880,.06)
+   lastFlight=g.flight;lastWave=g.wave
+  }
+  variation(world,g,s,v,(side,m,level,len,shape,offset,bend)=>{
+   const hz=freq(m)
+   hit(pair[side],t+d*offset,hz,len,level,shape,.003,bend===1?0:hz*bend,Math.min(.09,len*.23))
+  })
+ }
+}
 function schedule(reserve=false){
  if(!audible||ctx.state!=='running')return
  const now=ctx.currentTime,dt=Math.max(0,Math.min(.12,now-last))
@@ -199,8 +306,10 @@ function schedule(reserve=false){
  while(next<now+horizon){
   const d=15/tempo(mix,v)
   play(0,step,next,d,prepareBoth);play(1,step,next,d,prepareBoth)
+  pending.push([step,next,d])
   next+=d;step++
  }
+ arrange(state,now)
 }
 function sync(){
  if(!ctx)return
