@@ -116,7 +116,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 点と線の双対性（2026-12-30）
 
-[点と線の双対性 v5](production/ideas/point-line-polar/prototype/) は dist/index.html を開く。#s1〜#s12 に対応。⑥で出会いを予想して軌跡を描き、面積と半径を調整。⑫で三組を順に双対化。旧版は dist/v4.html、twelve.html、four.html、one.html。Playwright + Chromium で CHROME=/path/to/chromium node test.mjs と regression.mjs。初見検査中。
+[点と線の双対性 v5](production/ideas/point-line-polar/prototype/) は dist/index.html を開く。#s1〜#s12 に対応。⑥で出会いを予想して軌跡を描き、面積と半径を調整。⑫で三組を順に双対化。旧版は dist/v4.html、twelve.html、four.html、one.html。Playwright + Chromium で CHROME=/path/to/chromium node test.mjs と regression.mjs。Sites v5 fe40fc8293f4。
 
 ## 消えない三色（2026-12-30）
 

@@ -43,8 +43,13 @@ for(let [width,height] of [[375,740],[1366,768],[320,568],[844,390]]){
  if(i===8)go.click()
  if(i!==9)go.click()
  }
+ enter(7);place(mul(points[0],-1));draw()
+ ok.push(go.textContent==='交点を近くに戻す')
+ go.click();ok.push(step===7&&Math.abs(join(...points)[2])>eps)
+ enter(11);angles.splice(3,3,Math.PI/2,0,-Math.PI/4);reveal=2;draw()
+ ok.push(panels[0].s>Math.min(W,Ht)/7&&(!detail||polygon(angles).X.slice(0,2).every(x=>inside(detail,screen(detail,aff(x))))))
  enter(11);angles[3]=angles[0]+Math.PI-.04;reveal=3;draw()
- let z=panels[0].s;go.click();ok.push(wide&&panels[0].s<=z)
+ let z=panels[0].s;go.click();ok.push(wide&&(detail!==null||panels[0].s<=z))
  let xs=[0,.2,.62,.9,1].map(k=>{ratio=k;draw();return seek.getBoundingClientRect().left})
  ok.push(Math.max(...xs)-Math.min(...xs)<.6)
  return {ok,steps,xs}

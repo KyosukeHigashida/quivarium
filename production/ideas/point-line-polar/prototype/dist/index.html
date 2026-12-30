@@ -109,7 +109,7 @@ function polygon(as){
 const chapters=['向きと距離','出会いの跡','並ぶ・集まる','二つの定理']
 const names=['点を回すと、線はどう回る？','二つの距離で長方形を作る','横を伸ばすと、縦はどうなる？','正方形になるのは、どこ？','出会う場所を探そう','次は、どこで出会う？','二つの点を結ぶと？','緑の線も金の点を通せる？','点をいくつ増やしても？','三角形から六角形へ','三つ目の交点はどこに来る？','三つの交点を直線に変えたら？']
 const explain=[notes[0], '赤は中心から点までの長さ。青は中心から直線までのいちばん短い長さです。赤と青を移して、直角に組み合わせました。青い線のほかの場所へ行くには、そこからさらに横に進むぶん、斜めの道のりが長くなります。',notes[1], '横と縦が同じ長さになると正方形です。面積が1の正方形の一辺は1。二つの中心も重ねると、<b>赤い点が青い線にぴったり乗ります。</b> 中心から同じ向きに同じ距離だけ進んだからです。','中心から同じ向きに伸びる二本の長さが等しいときだけ、点は線に乗ります。別の向きでも、同じ広さの正方形の一辺は変わるでしょうか？',notes[7],notes[2],notes[3],notes[4],notes[8]+'<br>'+notes[9],notes[10],notes[11]]
-let merge=0,guess=null,ray=0,verified=false,radius=1
+let detail=null,merge=0,guess=null,ray=0,verified=false,radius=1
 const area=$('#area')
 function gapAngle(){
  let a=marks.map(ang).sort((a,b)=>a-b),best=0,out=.33
@@ -135,7 +135,7 @@ function dims(){
  let t=step===4?merge:merged?1:0
  let w=mix(sw,aw-6,t),h=sh
  let size=Math.min(sw/4.5,sh/3.9,rect.w/3.8,rect.h/3.8)
- if(step>=4)size=mix(size,Math.min(aw-14,ah-14)/(step===4?4.32:step===6&&trace.every(Boolean)?4.45:3.65),t)
+ if(step>=4)size=mix(size,Math.min(aw-14,ah-14)/(step===4?4.32:step===6?4.45:3.65),t)
  let target=Math.min((rect.w-45)/2.48,(rect.h-44)/2.05,step===6?110:172)
  let bsize=step===2?mix(size,target,ease((flight-.73)/.27)):target
  bsize=Math.max(13,bsize)
@@ -227,7 +227,7 @@ function first(){
  }
  straight(D,step===6?[p[0],p[1],-radius*radius]:dual(p),blue,2.3)
  if(step===6&&trace.every(Boolean)){
- let a=screen(L,p),v=rot(unit(add(a,L.o,-1))),b=add(a,v,L.s*.75)
+ let a=screen(L,p),v=rot(unit(add(a,L.o,-1))),b=add(a,v,L.s*Math.min(.75,radius*.8,.58))
  path(L.o,b,ink,1.35,.48);disk(b,4,blue)
  }
  if(r>eps){lengthBar(D,q,blue,true);lengthBar(L,p,red,false)}
@@ -238,13 +238,13 @@ function first(){
  let msg=r<eps?'点が中心に来ると、線は無限遠へ':flags.includes('点は矢印の先')?'赤い点は赤い矢印の先':flags.length?'青い線は青い矢印の先':''
  let cmp=equal?'同じ長さ':r>1?'赤の方が長い':'青の方が長い'
  if(step===1)ui('赤い点をつかんで回して、青い線の向きを見よう。',msg||'青い線は、中心から伸びる細い線と直角。','二つの長さへ →',auto?'止める':'回して見る')
- if(step===2)ui(flight<1?'赤と青の長さを、そのまま二辺に。':'赤い点を動かして、二辺の伸び縮みを見よう。',msg||'赤は点まで、青は直線までの最短距離。','辺を動かす →','もう一度見る')
- if(step===3)ui(cut?'広さを比べるため、長方形のコピーを切って重ねます。':'赤いつまみを左右に。点線の正方形と広さを比べよう。',cut?'同じ広さ。元の二辺は 2 と 0.5 のまま。':r<eps?msg:'面積を 1 に保つ約束　横 '+approximate(r)+'　縦 '+approximate(1/r),seen?'二つの図を重ねる →':'切って比べる',cut?'元に戻す':seen?'もう一度比べる':'')
+ if(step===2)ui(flight<1?'赤と青を二辺にして、同じ倍率で拡大。':'赤い点を動かして、二辺の伸び縮みを見よう。',msg||'赤は点まで、青は線までの最短距離。長方形は別縮尺。','辺を動かす →','もう一度見る')
+ if(step===3)ui(cut?'広さを比べるため、長方形のコピーを切って並べます。':'赤いつまみを左右に。点線の正方形と広さを比べよう。',cut?'2 × 0.5 と 1 × 1 は同じ広さ。元の二辺はそのまま。':r<eps?msg:'面積を 1 に保つ約束　横 '+approximate(r)+'　縦 '+approximate(1/r),seen?'二つの図を重ねる →':'切って比べる',cut?'元に戻す':seen?'もう一度比べる':'')
  if(step===4)ui(t<1?'二つの中心を合わせます。長さはそのまま。':equal?'同じ中心から、同じ向きに同じだけ進んだ。':'今度は切らずに、赤いつまみを点線に合わせよう。',equal&&t===1?'面積 1 の正方形。赤も青も長さ 1。':msg||cmp+'　·　'+approximate(r)+' と '+approximate(1/r),t<1?'中心を合わせる':equal?'別の向きで試す →':'同じ長さにする',equal&&t===1?'もう一度':'',equal&&t===1?'正方形になった瞬間、出会った！':names[3])
  if(step===5)ui(marks.length<3?'赤い点を中心に寄せ、別の向きで青い線を横切ろう。':'金の印を見比べよう。どの向きでも同じなのは？',marks.length+' か所　·　'+(equal?'ここでも正方形。':msg||'出会うと金の印が残る。'),marks.length<3?'次の向きを試す':'次を予想する →','跡を消す')
  if(step===6){
  let full=trace.every(Boolean),started=trace.some(Boolean)
- ui(full?'面積を変えてみよう。4 にすると半径は？':started?'赤い点を動かして、跡をつなごう。':'どこでも一辺は 1。出会いをつなぐと、どんな形？',full?'一辺 ＝ 半径 '+approximate(radius)+'　·　青い線は一か所で接する。':guess===null?'どの向きでも同じ長さ。':(Math.abs(guess-1)<.06?'ほぼぴったり！':'予想 '+approximate(guess))+'　出会った距離 1',full?'二つの点へ →':'跡をつなぐ',full?'面積を 1 に':started?'跡を消す':'予想し直す',full?'円が生まれた。':'どんな跡が残る？')
+ ui(full?'面積を変えてみよう。4 にすると半径は？':started?'赤い点を動かして、跡をつなごう。':'どこでも一辺は 1。出会いをつなぐと、どんな形？',full?'一辺 ＝ 半径 '+approximate(radius)+'　·　青い線のほかの点はもっと遠い。':guess===null?'どの向きでも同じ長さ。':(Math.abs(guess-1)<.06?'ほぼぴったり！':'予想 '+approximate(guess))+'　出会った距離 1',full?'二つの点へ →':'跡をつなぐ',full?'面積を 1 に':started?'跡を消す':'予想し直す',full?'円が生まれた。':'どんな跡が残る？')
  if(!started&&guess!==null)disk(screen(L,mul(vec(ray),guess)),10,green,.9,2)
  }
 
@@ -276,6 +276,10 @@ function pair(){
  let warn=flags.join(' · '),inf=Math.abs(l[2])<eps
  if(placed>=2&&!ok){ui('点を動かして、重なりをほどこう。','同じ点だけでは線は決まらない。','配置を整える');return}
  if(step===7)ui(placed<2?(L.o[0]===D.o[0]?'上の図をタップして、青い点を足そう。':'左の図を押して、青い点を足そう。'):'二点を動かして、金色の線と金色の交点を見比べよう。',placed<2?'今度は一組から二組へ。':warn||'二点を結ぶ線が、二直線の交点に変わる。',placed<2?'青い点を置く':'三本目へ →')
+ if((step===7&&placed===2||step===8||step===9)&&inf){
+ ui('赤か青を動かし、金の線を中心からずらそう。','中心を通ると、対応する線は平行。交点は無限遠。','交点を近くに戻す','','平行な線はどこで交わる？')
+ return
+ }
  if(step===8){let alignedNow=aligned();ui(alignedNow?'緑を離してから、もう一度集めてみよう。':inf?'緑を動かして、三本を平行にしよう。':'緑の点を動かして、緑の線を金の交点へ。',alignedNow?(inf?'三点が並び、三本は平行。':'三点が並ぶと、三本も一点に集まる。'):warn||'手を離すと、近くの金色の線にぴたりと重なる。',alignedNow?'点を増やす →':'お手本を見る','',alignedNow?'三つの点が一直線に並んだ':names[7])}
  if(step===9)ui(reverse?'直線の平面で、金色の点のまわりをなぞろう。':'金色の線をなぞり、点を増やそう。',marks.length?marks.length+' 点　·　'+(inf?'対応する線はすべて平行。':'何本でも同じ交点を通る。'):'赤と青の間から始めよう。',marks.length?'円と三角形へ →':'なぞってみる',reverse?'点から線へ':'線から点へ')
 }
@@ -285,21 +289,31 @@ function fourth(){
  let P=panel([W/2,Ht/2],W-4,Ht-4,n===3?2.24:2.37);panels=[P]
  let limitN=step===10?0:step===11?reveal:3
  if(wide){
- let arr=step===11?X.slice(0,limitN):[...V,...X,...(n===6?[dual(l)]:[])]
+ let arr=step===11?X.slice(0,limitN):step===12?[...V,...X.map((h,i)=>[h[0]*(1-ease(k*4-i)),h[1]*(1-ease(k*4-i)),h[2]]),dual(l)]:V
  for(let h of arr)if(Math.abs(h[2])>eps){let [x,y]=aff(h);P.s=Math.min(P.s,(W/2-19)/Math.abs(x),(Ht/2-19)/Math.abs(y))}
  }
- if(drag?.mode==='point'&&step>=10)P.s=drag.P.s
+ let inset=null
+ if(wide&&step>=11&&P.s<Math.min(W,Ht)/7){
+ let tall=Ht>W,w=tall?W-6:W*.39,h=tall?Ht*.4:Ht-6
+ inset={...P,o:[W-w/2-2,h/2+2],w,h,s:Math.min(w,h)/3}
+ let bounds=[...X.slice(0,limitN),...(step===12?[...V,dual(l)]:[])]
+ for(let a of bounds)if(Math.abs(a[2])>eps){
+ let [x,y]=aff(a);inset.s=Math.min(inset.s,(w/2-16)/Math.abs(x),(h/2-16)/Math.abs(y))}
+ P.o=tall?[W/2,(Ht+h)/2]:[(W-w)/2,Ht/2]
+ P.w=tall?W-6:W-w-10;P.h=tall?Ht-h-10:Ht-6
+ P.s=Math.min(P.w,P.h)/3.25
+ }
+ if(drag?.mode==='point'&&step>=10){P={...drag.P};panels=[P];inset=drag.inset}
+ detail=inset
  let deg=A.some((p,i)=>A.some((q,j)=>i!==j&&dist(p,q)<eps))
  let phase=step===12?k*4:0,final=step===12?ease(phase-3):0
- let u=ease(k/.52),v=ease((k-.3)/.7)
+ let u=ease(k/.52)
  disk(P.o,P.s,ink,.54,1.4)
  for(let i=0;i<n;i++){
  let j=i%3,v=step===12?ease(phase-j):ease((k-.3)/.7),on=j<limitN,c=on||n===3||step===11&&j===reveal?colors[j]:ink,p=A[i],q=A[(i+1)%n],h=V[i]
  if(u>0)straight(P,dual(p),n===3?colors[i]:ink,n===3?2:1.25,(n===3?.85:step===12?.18:.52)*u,false)
  if(!valid(h))continue
- if(step===11&&j===reveal){
- let m=screen(P,lerp(p,q,.5));disk(m,10,paper);txt(add(m,[0,4]),String(i+1),c,1,13)
- }
+ 
  if(on&&v<1)straight(P,S[i],c,1.6,(1-v)*.77)
  if(v<1){
  let e=Math.abs(h[2])>eps?aff(h):null
@@ -322,15 +336,38 @@ function fourth(){
  if(final>0)projPoint(P,dual(l),gold,6.7,final)
  }}
  A.forEach((p,i)=>point(P,p,n===3?colors[i]:ink,i,5.4-1.6*k))
+ if(step===11&&reveal<3){
+ let taken=A.map(a=>screen(P,a))
+ for(let i of [reveal,reveal+3]){
+ let m=screen(P,lerp(A[i],A[(i+1)%n],.5))
+ let candidates=Array.from({length:24},(_,j)=>add(m,vec(j*tau/24),22))
+ let score=q=>Math.min(...taken.map(t=>dist(q,t)),inside(P,q,11)?40:0)
+ let b=candidates.sort((a,b)=>score(b)-score(a))[0]
+ taken.push(b);path(m,b,colors[reveal],1,.65);disk(b,10,paper);txt(add(b,[0,4]),String(i+1),colors[reveal],1,13)
+ }}
+ if(inset){
+ let I=inset
+ ctx.fillStyle=paper;ctx.fillRect(I.o[0]-I.w/2,I.o[1]-I.h/2,I.w,I.h)
+ ctx.strokeStyle='#ced0c8';ctx.strokeRect(I.o[0]-I.w/2,I.o[1]-I.h/2,I.w,I.h)
+ disk(I.o,I.s,ink,.6,1)
+ for(let j=0;j<limitN;j++){
+ let f=ease(phase-j)
+ if(f<1){straight(I,S[j],colors[j],1,1-f,false);straight(I,S[j+3],colors[j],1,1-f,false);projPoint(I,X[j],colors[j],4,1-f)}
+ if(f>0){straight(I,dual(X[j]),colors[j],1.4,f,false);for(let i of [j,j+3])projPoint(I,V[i],colors[j],3,f)}
+ }
+ if(limitN>=2){straight(I,l,gold,1.7,1-final,false);projPoint(I,dual(l),gold,5,final)}
+ txt(add(I.o,[-I.w/2+22,-I.h/2+15]),'全体',ink,.8,11)
+ flags=flags.filter(x=>!x.includes('矢印'))
+ }
  if(deg)note('頂点が重なっている')
  let warning=flags.length?flags[0]+(deg?' · 黒い点を離そう':flags.some(f=>f.includes('矢印'))?' · 全体を見るで確認':''):''
  if(step===10){
  let lab=n===3&&!seen?'点と線を入れ替える':n<6?'頂点を足す · '+(n+1)+' / 6':'三組の辺へ →'
- ui(n===3&&!seen?'つまみを右へ。辺の小さな点が接線の交点に変わる。':n<6?'向かいの辺を三組作ろう。円周をタップして六角形へ。':'辺を順に数えて三つ先が、向かいの辺。',n+' / 6 頂点　'+(warning||(k===1?'接線どうしの交点が新しい頂点。':'大きな点を円周に沿って動かせる。')),lab,n>3?'一つ戻す':'')
+ ui(n===3&&!seen?'つまみを右へ。辺の小さな点が接線の交点に変わる。':n<6?'円周をタップ。置いた順に結び、交差してもOK。':'辺を順に数えて三つ先が、向かいの辺。',n+' / 6 頂点　'+(warning||(k===1?'接線どうしの交点が新しい頂点。':'大きな点を円周に沿って動かせる。')),lab,n>3?'一つ戻す':'')
  }else if(step===11)ui(['辺をたどって三つ先。1 番と 4 番を延ばそう。','次は 2 番と 5 番。青い二辺を延ばそう。','緑の交点は、金色の線の上に来る？','黒い点を動かしても、三つの交点は並ぶ。'][reveal],warning||['交差する六角形でも試せる。','赤い二辺が交わった。','赤と青の交点を結んだ。','パスカルの定理　·　三交点が一直線上に並ぶ。'][reveal],['赤い二辺を延ばす','青い二辺を延ばす','緑で確かめる','定理を入れ替える →'][reveal],reveal?'一組戻す':'',reveal===3?'三つの交点が一直線に':reveal===2?names[10]:'向かい合う辺の交点を探す')
  else{
  let i=Math.min(4,Math.floor(phase)),c=['赤','青','緑'][i]
- ui(i===4?'三点が並ぶと、三本は一点に集まる。⑧と同じだ。':i===3?'三つの交点をのせた金の線は、何に変わる？':c+'の二辺を二つの頂点に。交点は何に変わる？',warning||['⑦の逆。交点は二頂点を結ぶ対角線に。','赤の交点が、赤の対角線になった。','青も同じ。残る一組を追おう。','三交点が三本の対角線に変わった。','ブリアンションの定理　·　三本の対角線が一点を通る。'][i],['赤を入れ替える','青を入れ替える','緑を入れ替える','金の線を点に','最初へ ↺'][i],k>0?'一組戻す':'',k===1?'三本は金色の一点で交わる':names[11])
+ ui(i===4?'三点が並ぶと、三本は一点に集まる。⑧と同じだ。':i===3?'三つの交点をのせた金の線は、何に変わる？':c+'の二辺を二つの頂点に。交点は何に変わる？',warning||['⑦の入れ替えを逆向きにたどろう。','赤の交点が、二頂点を結ぶ対角線になった。','青も同じ。残る一組を追おう。','三交点が三本の対角線に変わった。','ブリアンションの定理　·　三本の対角線が一点を通る。'][i],['赤を入れ替える','青を入れ替える','緑を入れ替える','金の線を点に','最初へ ↺'][i],k>0?'一組戻す':'',k===1?'三本は金色の一点で交わる':names[11])
  }
  if(anim?.kind==='poly')set(go,'止める')
 }
@@ -424,6 +461,9 @@ function addVertex(a){
 function mainAction(){
  if(anim&&anim.kind!=='fly'){stop();draw();return}
  stop()
+ if(step>=7&&step<=9&&placed>=2&&Math.abs(join(...points)[2])<eps){
+ fit.onclick();return
+ }
  if(step===6&&!verified){
  if(guess===null)return
  verified=true;record(vec(ray));draw();return
@@ -501,7 +541,7 @@ function pickup(q){
  let hits=handle.filter(x=>dist(x.q,q)*zoom<25).sort((a,b)=>dist(a.q,q)-dist(b.q,q))
  let h=hits[0];if(hits.length>1&&dist(hits[1].q,h.q)<1&&h.i===selected)h=hits[1]
  let P=panels.find(x=>inside(x,q))
- if(h&&!(step===9&&h.i===2))return {mode:'point',P:h.P,i:h.i}
+ if(h&&!(step===9&&(h.i===2||dist(h.q,q)*zoom>11)))return {mode:'point',P:h.P,i:h.i}
  if(box&&step>=3&&step<=5&&dist(q,box.R)*zoom<29)return {mode:'edge',i:0,r:len(points[0]),direction:ang(points[0]),geometry:box}
  if(!P)return null
  let p=world(P,q)
@@ -545,12 +585,13 @@ function pairTouch(){
 }
 cv.onpointerdown=e=>{
  if(e.button!==0)return
+ if(step===1)auto=false
  let a=pos(e);fingers.set(e.pointerId,a);cv.setPointerCapture(e.pointerId)
  if(fingers.size===2){let p=pairTouch();gesture={...p,zoom,anchor:local(p.o)};drag=null;return}
  if(fingers.size!==1||gesture)return
  let q=local(a),pick=pickup(q)
  if(pick){stop();selected=pick.i??0}
- drag={...(pick||{mode:'blank'}),id:e.pointerId,q,a,moved:false,time:performance.now()}
+ drag={inset:detail,...(pick||{mode:'blank'}),id:e.pointerId,q,a,moved:false,time:performance.now()}
  if(pick?.mode==='guess')slide(drag,q)
  if(pick?.mode==='row')stamp(world(pick.P,q))
  draw()
