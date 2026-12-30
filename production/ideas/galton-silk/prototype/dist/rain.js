@@ -3,33 +3,15 @@ let trial=null,prior=null,stopped=false,theory=false,compare=true
 let forecast=Array(BINS).fill(0),ratios=null,selected=null,probe=null
 let sample=path32(),demoTime=1.4,retinaLayer=null
 const lilac='#e0beff',endTime=timeAt(LIMIT)
-const field=()=>{
- const floor=base,entry=topY,lip=gate
- const pitch=(W-8)/BINS,step=(lip-entry)/ROWS,r=Math.min(pitch*.325,step*.69)
- return {floor,entry,lip,pitch,step,r,depth:floor-lip-3,x:k=>mid+(k-16)*pitch}
-}
+const field=()=>rig(ROWS,mid,(W-8)/BINS,gate)
 function baseLayer(f){
- const key=[W,H,D].join('/')
- if(retinaLayer?.key!==key){
-  const c=document.createElement('canvas')
-  c.width=cv.width;c.height=cv.height
-  const g=c.getContext('2d')
-  g.scale(D,D)
-  const {floor,entry,lip,pitch,step,r,x}=f
-  rails(g,x(0),pitch,BINS,lip,floor)
-  mouth(g,mid,entry,r)
-  const R=Math.max(1.02,Math.min(step*.244,pitch*.144))
-  for(let i=0;i<ROWS;i++)for(let j=0;j<=i;j++){
-   const u=mid+(j-i*.5)*pitch,v=entry+i*step
-   g.drawImage(brass,u-R,v-R,R*2,R*2)
-  }
-  const fill=jade(lip)
+ paintBoard(f)
+ if(retinaLayer?.key!==f.key){
   const bead=document.createElement('canvas')
-  bead.width=bead.height=10
-  bead.getContext('2d').drawImage(pearl,0,0,10,10)
-  retinaLayer={key,c,fill,bead}
+  bead.width=bead.height=12
+  bead.getContext('2d').drawImage(pearl,0,0,12,12)
+  retinaLayer={key:f.key,fill:jade(f.lip),bead}
  }
- ctx.drawImage(retinaLayer.c,0,0,W,H);sill()
 }
 function fraction(k){return ratios?ratios[k]:0}
 function profile(f,height,colour,dashes=[],thick=1.55){
@@ -50,7 +32,7 @@ function slotLabel(f,k){
  label(info,clamp(x,76,W-76),f.floor+15,gold,13)
 }
 function stepPoint(f,path,i){
- return [mid+(path[i]-.5*i)*f.pitch,f.entry+i*f.step-f.r*1.15]
+ return [f.cx+(path[i]-.5*i)*f.pitch,f.entry+i*f.step-f.off]
 }
 // A different rebound at every contact. All segments end on the chosen peg.
 function hop(f,path,i,q,id){
@@ -65,33 +47,32 @@ function trace(f,path,u,id,alpha,full=false){
  ctx.beginPath()
  const start=full?0:Math.max(0,Math.floor(u)-6)
  ctx.moveTo(...stepPoint(f,path,start))
- for(let j=start;j<u&&j<ROWS;j++){
+ for(let j=start;j<u&&j<f.n;j++){
   const q=Math.min(u-j,1),a=stepPoint(f,path,j),b=hop(f,path,j,q,id),m=hop(f,path,j,q*.5,id)
   ctx.quadraticCurveTo(m[0],2*m[1]-(a[1]+b[1])*.5,...b)
  }
  stroke(gold,Math.max(1.25,f.r*.47));ctx.restore()
 }
 function moving(f,path,id,t,landing,solo){
- const u=(t-.055)/.785*ROWS
- let x=mid,y
- const r=f.r*(solo?1:.83*clamp(Math.sqrt(48/(f.density||1)),.36,1))
- if(u<0)y=2+(f.entry-f.r*1.15-2)*(t/.055)**1.5
- else if(u<ROWS){
-  const i=Math.floor(u),v=u-i
-  ;[x,y]=hop(f,path,i,v+.2*Math.sin(id*1.7+i*2.89)*v*(1-v),id)
+ const u=clamp((t-.055)/.785,0,1)*f.n
+ let x=f.cx,y,level=u
+ const r=solo?f.r:f.r*clamp(Math.sqrt(48/(f.density||1)),.36,1)
+ if(t<.055)y=2+(f.entry-f.off-2)*(t/.055)**1.5
+ else if(u<f.n){
+  const i=Math.floor(u),v=u-i,q=v+.2*Math.sin(id*1.7+i*2.89)*v*(1-v)
+  level=i+q
+  ;[x,y]=hop(f,path,i,q,id)
  }else{
-  x=f.x(path[ROWS])
-  const a=f.lip-f.r*1.15
+  x=f.x(path[f.n])
+  const a=f.lip-f.off
   y=a+(landing-a)*clamp((t-.84)/.16,0,1)**2
  }
  if(solo){
-  if(u>0)trace(f,path,Math.min(ROWS,u),id,id<4?.95:.72,id<4)
-  if(u>=ROWS)line(x,f.lip-f.r*1.15,x,y,gold,1.4)
-  ctx.shadowColor=gold;ctx.shadowBlur=9
- }
- if(f.density>125)ctx.drawImage(f.bead,x-r,y-r,2*r,2*r)
- else gem(x,y,r,solo?sun:pearl)
- ctx.shadowBlur=0
+  if(u>0)trace(f,path,level,id,id<4?.95:.72,id<4&&f.n<=32)
+  if(u>=f.n)line(x,f.lip-f.off,x,y,gold,1.55)
+  lightBall(x,y,r)
+ }else if(f.density>125)ctx.drawImage(f.bead,x-r,y-r,2*r,2*r)
+ else gem(x,y,r)
 }
 function beforeTrial(f){
  const k=selected
@@ -186,7 +167,7 @@ function trialUI(){
   $('#guide').textContent=painted?'金の予想線は、合計粒数に合わせて伸び縮み。':'空の箱をなぞると、予想も描けます。'
   $('#lead').textContent=k===null?'釘に当たるたび、左か右かは半々。次の一粒はどこに落ちる？　まずは球を落としてみよう。':
    k===0||k===ROWS?'端に着く道は一本だけ。32回とも同じ向きに跳ねる。真ん中の箱はどうだろう？':
-   k===16?'右へ16回、左へ16回。順番が違っても、真ん中に着く。では、その間の箱は？':
+   k===16?'右へ16回、左へ16回。順番が違っても、真ん中に着く。端の箱には何通り？':
    '右へ'+k+'回、左へ'+(ROWS-k)+'回。この箱に着く道の一例です。順番を変えても、着く箱は同じ。'
   cv.setAttribute('aria-label','32段の盤。左右キーで箱を選び、上下キーで山を描く。'+(k===null?'':'右に'+k+'回の箱。'))
  }
@@ -208,7 +189,7 @@ function observation(n){
  if(joined)return n<100?'紫の破線は前回の同じ粒数。どの箱がいちばん違う？':'紫の破線は前回の同じ粒数。20粒と1万粒を押して、二つの山の違いを見比べよう。'
  if(n===20&&stopped)return '20粒で、球の入った箱は'+trial.counts.filter(Boolean).length+'個。次は「10,000」を押すと、この続きが見える。'
  if(n<40)return '同じ箱に続けて入った？　空いた箱はある？　20粒で止めるには下の「20」を押そう。'
- if(n<1000)return '山のいちばん高いところはどの箱？　箱を押すと粒数が分かる。「理論値」で計算した山も重なる。'
+ if(n<1000)return '山のいちばん高いところはどの箱？　箱を押すと粒数が分かる。「道の割合」を押すと、32段の道を数えた山が重なる。'
  if(n===LIMIT){
  const first20=trial.paths.slice(1,21).filter(p=>p[ROWS]===16).length
  return '真ん中の割合は最初の20粒で'+(first20*5)+'％、今は'+(trial.counts[16]/100).toFixed(1)+'％。「新しく落とす」で別の山と比べよう。'

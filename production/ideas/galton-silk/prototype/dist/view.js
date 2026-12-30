@@ -5,12 +5,13 @@ const gold='#f3c477',mint='#8ce6d3',white='#f6f6e9',dim='#b0d1c9'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const titles=['どんな山が<br>できるだろう？','真ん中には、<br>なぜ集まる？','段を増やすと、<br>どんな形に？','山の形を決める<br>二つの数']
 const mottos=['01　／　予想と実験','02　／　コインと道','03　／　二項分布','04　／　正規分布']
-let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,ballR,mode=0,paused=reduced,clock=0
+let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,mode=0,paused=reduced,clock=0
 let bin=10,path=route(toBin(bin)),net=edges(bin),showNumbers=false
 let bits=[1,0,1,0,0,1,1,0,1,0],coinTime=2.6
 let showLine=true,growing=false,stepClock=0,showMachine=true,mu=0,sd=1
 let pointer=null,coinDrag=null,dirty=true,stamp=0
-const laws=Array.from({length:9},(_,i)=>distribution(4<<i))
+const depths=[4,8,10,16,32,64,128,256,512,1024],laws=depths.map(distribution)
+let transition=1,example,origin=0,inspectBar=null,carry=depths.indexOf(64)
 const pegs=Array.from({length:10},(_,i)=>Array.from({length:i+1},(_,j)=>choose(i,j)))
 function sprite(colors){
  const c=document.createElement('canvas');c.width=c.height=96
@@ -33,7 +34,7 @@ function resize(){
  W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,2)
  cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);ctx.lineJoin=ctx.lineCap='round'
  mid=W*.5;dx=(W-8)/11;topY=.09*H;gate=.525*H;dy=(gate-topY)/10
- base=H-28;bh=base-gate;pinR=Math.min(dx*.12,dy*.21);ballR=pinR*1.6
+ base=H-28;bh=base-gate;const plate=rig(10,mid,dx,gate);pinR=plate.pin
  dirty=true;draw()
 }
 const node=(r,j)=>[mid+(j-r*.5)*dx,topY+r*dy]
@@ -74,25 +75,62 @@ function column(x,pitch,h,fill,alpha=1){
  ctx.globalAlpha=1
  line(x-w/2,base-h,x+w/2,base-h,white,1.12)
 }
-function boardBase(){
- rails(ctx,binX(0),dx,11,gate,base)
- mouth(ctx,mid,topY,ballR);sill()
+// One material, contact point and optical scale at every depth.
+function rig(n,cx,pitch,lip){
+ const step=(lip-topY)/n
+ const stride=Math.max(1,Math.ceil(Math.max(4,(gate-topY)/32-.001)/step))
+ // Odd horizontal strides put a retained pin at the centre on even rows
+ // and a retained gap there on odd rows. Every visible pin is a real pin.
+ const skip=2*Math.floor(Math.max(9,(W-8)/33)/(2*pitch))+1
+ const pin=clamp(Math.min(pitch*skip*.16,step*stride*.25),1.08,clamp(W*.0066,2.15,4))
+ const r=clamp(pin*2.15,clamp(W*.009,2.85,4),7.5)
+ return {n,cx,pitch,lip,step,pin,r,stride,skip,off:pin+r,entry:topY,floor:base,depth:base-lip-3,
+  key:[W,H,D,n,cx,pitch,lip].join('/'),x:k=>cx+(k-n/2)*pitch}
 }
-function curveEdge(r,j,b){
- const [x,y]=node(r,j),[u,v]=node(r+1,j+b),offset=pinR+ballR
- ctx.moveTo(x,y-offset);ctx.quadraticCurveTo((x+u)/2,y-offset-dy*.29,u,v-offset)
+function lightBall(x,y,r){
+ ctx.shadowColor=gold;ctx.shadowBlur=8
+ gem(x,y,r,sun);ctx.shadowBlur=0
 }
-function network(){
- for(const [r,j,b,w] of net){
-   ctx.beginPath();curveEdge(r,j,b)
-   stroke('rgba(250,194,100,'+(.24+.48*Math.sqrt(w))+')',1+pinR*.63*Math.sqrt(w))
+let still
+function paintBoard(f){
+ if(still?.key!==f.key){
+  const {n,cx,pitch,lip,entry,step,pin,r,stride,skip}=f
+  const img=still?.img||document.createElement('canvas')
+  if(img.width!==cv.width||img.height!==cv.height){img.width=cv.width;img.height=cv.height}
+  const g=img.getContext('2d')
+  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H)
+  rails(g,f.x(0),pitch,n+1,lip,base)
+  mouth(g,cx,entry,r)
+  // Preserve alternating rows and the actual peg positions in the visible crop.
+  for(let row=0;row<n;row+=stride){
+   const i=row+(stride%2===0?(row/stride)%2:0)
+   if(i>=n)break
+   const left=Math.max(0,Math.ceil(i/2-cx/pitch))
+   const right=Math.min(i,Math.floor(i/2+(W-cx)/pitch))
+   const anchor=(i+(i%2)*skip)/2
+   const first=anchor+Math.ceil((left-anchor)/skip)*skip
+   for(let j=first;j<=right;j+=skip){
+    const x=cx+(j-i*.5)*pitch,y=entry+i*step
+    g.drawImage(brass,x-pin,y-pin,2*pin,2*pin)
+   }
+  }
+  still={key:f.key,img}
  }
+ ctx.drawImage(still.img,0,0,W,H);sill()
 }
-function pins(numbers=false){
- for(let r=0;r<10;r++)for(let j=0;j<=r;j++){
-  const [x,y]=node(r,j)
-  if(numbers){dot(x,y,Math.min(dx*.37,dy*.47),'#0d3938');label(pegs[r][j],x,y,gold,Math.min(15,dy*.68,dx*.4),'center','Georgia')}
-  else{dot(x,y+1,pinR+1,'#021e1c');gem(x,y,pinR,brass)}
+function network(f){
+ for(const [r,j,b,w] of net){
+  const [x,y]=node(r,j),[u,v]=node(r+1,j+b)
+  ctx.beginPath();ctx.moveTo(x,y-f.off)
+  ctx.quadraticCurveTo((x+u)/2,y-f.off-dy*.32,u,v-f.off)
+  stroke('rgba(250,194,100,'+(.24+.48*Math.sqrt(w))+')',1+pinR*.63*Math.sqrt(w))
+ }
+ const size=clamp(Math.min(14,dy*.48,dx*.38),9,14)
+ for(let i=0;i<10;i++)for(let j=0;j<=i;j++){
+  const [x,y]=node(i,j)
+  // In short viewports keep the pegs, with totals still readable on the bins.
+  if(dy<15)continue
+  label(pegs[i][j],x,y+pinR+size*.55,gold,size,'center','Georgia')
  }
 }
 function cases(){
@@ -107,104 +145,63 @@ function cases(){
   label(showNumbers?choose(10,k):k,x,base+15,on?gold:dim,Math.min(dx*.43,15),'center','Georgia')
  }
 }
-function pos(path,t){
- const off=pinR+ballR
- if(t<0)return [mid,topY-off+Math.max(-1,t)*topY*.55]
- if(t>=10)return [binX(path[10]),gate-off+(bh+off)*Math.min(1,(t-10)**2)]
- let i=Math.floor(t),s=t-i,[x,y]=node(i,path[i])
- return [x+(path[i+1]-path[i]-.5)*dx*s,y-off+dy*(s*s-.58*s*(1-s))]
-}
-function track(path,t){
- ctx.beginPath()
- for(let i=0;i<Math.min(10,Math.floor(t));i++)curveEdge(i,path[i],path[i+1]-path[i])
- if(t>=0&&t<10){
-  const i=Math.floor(t),s=t-i,[x,y]=node(i,path[i])
-  ctx.moveTo(x,y-pinR-ballR);ctx.quadraticCurveTo(x+(path[i+1]-path[i]-.5)*dx*s/2,y-pinR-ballR-dy*.29*s,...pos(path,t))
- }
- if(t>=10){ctx.moveTo(...pos(path,10));ctx.lineTo(binX(path[10]),Math.min(base-ballR,pos(path,t)[1]))}
- ctx.shadowBlur=8;ctx.shadowColor='#e99539';stroke(gold,2.4);ctx.shadowBlur=0
- const [x,y]=pos(path,t)
- ctx.shadowColor='#ffce6a';ctx.shadowBlur=13;gem(x,Math.min(base-ballR,y),ballR,sun);ctx.shadowBlur=0
-}
 function slots(){
- boardBase()
- if(showNumbers)network()
- pins(showNumbers)
+ const f=rig(10,mid,dx,gate)
+ paintBoard(f)
+ if(showNumbers)network(f)
  cases()
- if(!showNumbers)track(path,Math.min(11,coinTime*6.3-.4))
+ if(!showNumbers)moving(f,path,1,Math.min(1,coinTime/2.1),base-f.r,true)
  else{
-  const x=binX(bin)
-  line(x,gate-pinR-ballR,x,base-choose(10,bin)/252*(bh-9),gold,1.8)
-  gem(x,base-choose(10,bin)/252*(bh-9),ballR,sun)
+  const x=f.x(bin),y=base-choose(10,bin)/252*(bh-9)
+  line(x,gate-f.off,x,y,gold,1.8)
+  lightBall(x,y,f.r)
  }
 }
 const axisX=z=>mid+z*W/10.8
-let pegCache
+
 function plot(){
- const normal=mode===3, m=normal?mu:0,s=normal?sd:1, law=normal?laws[4]:laws[+$('#depth').value],n=law.length-1
+ const normal=mode===3, m=normal?mu:0,s=normal?sd:1, law=normal?laws[carry]:laws[+$('#depth').value],n=law.length-1
  const unit=W/10.8,step=s/Math.sqrt(n),cx=axisX(m),height=(base-gate-6)/.4
+ const morph=mode===2&&n===10?1-transition*transition*(3-2*transition):0
  const yOf=x=>base-height*phi(x,m,s)
  const board=!normal||showMachine
  if(board){
-  const limit=base-height*.4/s-6,dh=(limit-topY)/n
-  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip()
-  // Show all pins within the viewing window, merging subpixel rows.
-  let stride=Math.max(1,Math.ceil(3/dh))
-  const key=[W,H,D,n,m,s].join('/')
-  if(!pegCache||pegCache.key!==key){
-  const img=document.createElement('canvas')
-  img.width=cv.width;img.height=cv.height
-  const g=img.getContext('2d');g.scale(D,D)
-  const width=2*unit*step
-  rails(g,cx-n*unit*step,width,n+1,limit,base)
-  mouth(g,cx,topY,clamp(dh*.26,3,9))
-  const a=clamp(Math.min(dh*.24,width*.14),.72,6.8)
-  for(let row=0;row<n;row+=stride){
-    // Alternate odd and even rows when the drawing cannot show every level.
-    const r=Math.min(n-1,row+(stride%2===0?(row/stride)%2:0))
-    const left=Math.max(0,Math.ceil((r-cx/(step*unit))/2))
-    const right=Math.min(r,Math.floor((r+(W-cx)/(step*unit))/2))
-    for(let j=left;j<=right;j++){
-     const x=cx+(2*j-r)*unit*step,y=topY+row*dh
-     g.drawImage(brass,x-a,y-a,a*2,a*2)
-    }
-  }
-  pegCache={key,img}
-  }
-  ctx.drawImage(pegCache.img,0,0,W,H)
-
-  {
-   const t=(clock*.5)%1
-   for(let j=0;j<6;j++){
-    let f=(t+j/6)%1,level=Math.min(f/.8,.99999999)*n,i=Math.floor(level),frac=level-i
-    const path=examples[normal?4:+$('#depth').value][j],z=(2*(path[i]+(path[i+1]-path[i])*frac)-level)*step
-    const x=cx+z*unit
-    const rad=clamp(1.45+dh*.17,1.75,5)
-    const contact=base-law[path[n]]*height/(2*step)
-    const y=topY+level*dh+Math.max(0,(f-.8)*5)**2*(contact-limit)
-    gem(x,y-rad,rad)
-   }
-  }
-  ctx.restore()
-  const width=2*unit*step,fill=jade(limit)
+  const limit=base-height*.4/s-6
+  const width=2*unit*step*(1-morph)+dx*morph
+  const f=rig(n,cx,width,limit)
+  const top=j=>law[j]/(2*step)*height*(1-morph)+morph*(bh-9)*law[j]/law[n/2]
+  paintBoard(f)
+  const fill=jade(limit)
   for(let j=0;j<=n;j++){
-    const x=cx+(2*j-n)*step*unit,h=law[j]/(2*step)*height
-    if(x<-width||x>W+width||h<.02)continue
-    column(x,width,h,fill,.86)
+   const x=f.x(j),h=top(j)
+   if(x<-width||x>W+width||h<.02)continue
+   const on=!normal&&inspectBar===j
+   column(x,width,h,fill,on?1:.86)
+   if(on){
+    ctx.strokeStyle=gold;ctx.lineWidth=1.6
+    ctx.strokeRect(x-width/2,base-Math.max(2,h),width,Math.max(2,h))
    }
+  }
+  // Show one freshly tossed path. The bars remain exact, independent of this example.
+  if(!example||example.length!==n+1||clock-origin>3.24){
+   example=route(toss(n));origin=clock-(paused?2.9:0)
+  }
+  const t=Math.min(1,(clock-origin)/2.9)
+  moving(f,example,1,t,base-top(example[n])-f.r,true)
  }
+ ctx.globalAlpha=1-morph
  for(let i=-5;i<=5;i++){
   let x=axisX(i)
   line(x,base,x,base+5,'#a2cebfaa')
   label(i,x,base+15,dim,14,'center','Georgia')
  }
- sill()
+ ctx.globalAlpha=1
  if(normal||showLine){
   ctx.beginPath();ctx.moveTo(0,base)
   for(let i=0;i<=W;i++)ctx.lineTo(i,yOf((i-mid)/unit))
   ctx.lineTo(W,base)
   if(!board){ctx.fillStyle=jade(yOf(m));ctx.globalAlpha=.57;ctx.fill();ctx.globalAlpha=1}
-  stroke(white,2.25)
+  ctx.globalAlpha=1-morph;stroke(white,2.25);ctx.globalAlpha=1
  }
  if(normal){
    for(let j=-1;j<=1;j++){
@@ -212,27 +209,34 @@ function plot(){
     ctx.setLineDash([3,4]);line(x,base,x,y,j?mint:gold);ctx.setLineDash([])
     dot(x,y,10,j?'#99eddb39':'#ffd19155');gem(x,y,6,j?pearl:sun)
    }
-   if(!board){
-    label('平均',cx,Math.max(11,yOf(m)-23),gold,15)
+   {
+    ctx.save()
+    ctx.shadowColor='#002021';ctx.shadowBlur=4
+    const tag=(word,x,y,c,align='center')=>{
+     ctx.font='13px sans-serif';ctx.textAlign=align;ctx.textBaseline='middle'
+     ctx.lineWidth=3;ctx.strokeStyle='#072f30';ctx.strokeText(word,x,y)
+     label(word,x,y,c,13,align)
+    }
+    tag('平均',cx,Math.max(11,yOf(m)-22),gold)
     const y=yOf(m+s)+20
     line(cx,y,cx+s*unit,y,white)
     for(const u of [cx,cx+s*unit])line(u,y-4,u,y+4,white)
-    label('広がり',cx+s*unit+10,yOf(m+s)-12,white,12,'left')
+    tag('広がり',cx+s*unit+9,yOf(m+s)-13,white,'left')
+    ctx.restore()
    }
  }
 }
-const examples=laws.map(l=>Array.from({length:6},()=>route(toss(l.length-1))))
 function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slots();else plot();dirty=false}
 function status(){
  let lead, title=titles[mode]
  if(mode===1){
    const side=bin<5?'右':'左',few=Math.min(bin,10-bin)
-   const why=few===0?'端へは10回とも同じ向き。真ん中の箱を押してみよう。':few===1?side+'へ跳ねるのは一度だけ。どの段でもいいから10通り。':few===5?'右5回、左5回。順番は自由。端の箱と比べよう。':'右'+bin+'回、左'+(10-bin)+'回。順番を変えても着く箱は同じ。'
-   lead=showNumbers?'全1,024通りのうち、この箱へは'+choose(10,bin)+'通り。'+why:'10段の釘はコイン10枚と同じ。表は右、裏は左。1枚を裏返すと、着く箱はどう変わる？'
+   const why=few===0?'10回とも同じ向き。すぐ隣の箱は？':few===1?side+'へ跳ねる1回を、どの段に置いてもいい。':few===5?'左右5回ずつの並べ方は252通り。端は1通り。どの道も同じ確率だから、真ん中に集まる。':'右'+bin+'回、左'+(10-bin)+'回。順番を変えても着く箱は同じ。'
+   lead=showNumbers?(few===5?why:'全1,024通りのうち、この箱へは'+choose(10,bin)+'通り。'+why):'32段を10段に減らそう。表は右、裏は左。表と裏をドラッグで交換すると、道と着く箱はどう変わる？'
  }else if(mode===2){
-   lead='横の目盛りは真ん中が0、左はマイナス、右はプラス。道の数でできる山と白い線を比べよう。'
+   lead=depthLead()
  }else{
-   lead=showMachine?'白い曲線に64段の山を重ねた。金の頂点を左右に、緑の肩を外へ引いてみよう。':'金の頂点を左右に動かすと中心が移る。緑の肩を外へ引くと、高さはどうなる？'
+   lead='白い曲線の下の面積はいつも同じ。金の頂点を左右に、緑の肩を外へ。山を広げると高さはどうなる？'
  }
  $('#lead').textContent=lead;$('h1').innerHTML=title;$('#eyebrow').textContent=mottos[mode]
  $('#reset').hidden=true
@@ -241,7 +245,7 @@ function status(){
  $('#pascal').setAttribute('aria-pressed',showNumbers);$('#pascal').textContent=showNumbers?'一粒に戻る':'道を数える'
  $('#line').setAttribute('aria-pressed',showLine)
  $('#machine').textContent=showMachine?'釘を隠す':'釘を戻す'
- $('#caption').textContent=mode===1?(showNumbers?'道の数':'右へ '+bin+' 回'):mode===2?'計算した山':mode===3?(showMachine?'64 段の山':'正規分布'):''
+ $('#caption').textContent=mode===1?(showNumbers?'道の数':'右へ '+bin+' 回'):mode===2?depthCaption():mode===3?(showMachine?depths[carry].toLocaleString('en-US')+' 段の山':'正規分布'):''
  $('#motion').setAttribute('aria-label',paused?'動かす':'一時停止')
  $('#motion').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'+(paused?'<path d="M6 3L21 12L6 21Z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>')+'</svg>'
  $('#motion').hidden=mode===3&&!showMachine||mode===1&&(showNumbers||coinTime>=2.1)
@@ -256,22 +260,59 @@ function syncCoins(instant){
  reveal();status()
 }
 function reveal(){
- $$('#coins button').forEach((b,i)=>b.classList.toggle('future',!showNumbers&&coinTime*6.3-.4<i))
+ $$('#coins button').forEach((b,i)=>b.classList.toggle('future',!showNumbers&&(coinTime/2.1-.055)/.785*10<i))
 }
 function setMode(m){
- pointer=null;coinDrag=null;mode=m
+ pointer=null;coinDrag=null
+ transition=m===2&&mode===1&&showNumbers&&!paused&&depths[+$('#depth').value]===10?0:1
+ if(mode===2&&m===3)carry=+$('#depth').value
+ if(mode===2&&m!==2)growing=false
+ mode=m
  tabs.forEach((b,i)=>b.setAttribute('aria-current',i===m));panels.forEach((p,i)=>p.hidden=i!==m)
  if(m===1)syncCoins(true)
  stamp=performance.now()
  status();resize();if(mode===2)depth()
 }
-function depth(){
- let i=+$('#depth').value
- $('#n').textContent=(4<<i).toLocaleString('en-US')+' 段'
- if(i===8){showLine=true;growing=false}
- $('#depthNote').textContent=(4<<i)>Math.floor((gate-topY)/3)?'釘を間引いて表示。計算には全段を使用。':'4段から16段にすると、一歩の幅は半分。'
- $('#grow').textContent=growing?'止める':i===8?'4段に戻す':'段を増やす'
+function depthCaption(){
+ const n=depths[+$('#depth').value]
+ return n>32||rig(n,mid,2*W/10.8/Math.sqrt(n),gate).stride>1?'釘は一部を表示':'金の球は道の例'
+}
+function depthLead(){
+ const n=depths[+$('#depth').value]
+ if(inspectBar!==null){
+  const x=(2*inspectBar-n)/Math.sqrt(n)
+  return '右へ'+inspectBar+'回で位置'+(x?x.toFixed(2):'0')+'。横軸の1は標準偏差一つ分。棒の面積が、この箱に着く道の割合だ。'
+ }
+ if(n===10)return '真ん中を0に。棒の面積が道の割合だ。中央と隣の棒を押して比べてから、段を増やそう。'
+ if(n<32)return '段数が4倍なら、広がりは2倍。そこで一歩の幅を半分にする。棒が細くなると、小さな割合でも高さが出る。'
+ if(n===32&&trial?.n){
+  return '最初と同じ32段。'+trial.n.toLocaleString('en-US')+'粒のうち、真ん中に入った球は'+(100*trial.counts[16]/trial.n).toFixed(2)+'%。真ん中に着く道は'+(100*law32[16]).toFixed(2)+'%。'
+ }
+ return '球を増やすと、道の割合が見える。釘の段を増やして中心と広がりをそろえると、山は正規分布に近づく。'
+}
+function depth(keep=false){
+ if(!keep)inspectBar=null
+ const i=+$('#depth').value,n=depths[i]
+ if(n!==10)transition=1
+ $('#n').textContent=n.toLocaleString('en-US')+' 段'
+ if(i===depths.length-1){if(growing)showLine=true;growing=false}
+ if(mode===2){
+  $('#lead').textContent=depthLead()
+  $('#caption').textContent=depthCaption()
+ }
+ const k=inspectBar??n/2,p=laws[i][k]*100
+ const frac=n<=16?choose(n,k).toLocaleString('en-US')+' / '+(2**n).toLocaleString('en-US')+' ≈ ':''
+ const value=p<.01?'0.01% 未満':p.toFixed(2)+'%'
+ const place=k===n/2?'中央':'右'+k+'回'
+ $('#depthNote').textContent=place+'の棒の面積　'+frac+value
+ $('#grow').textContent=growing?'止める':i===depths.length-1?'4段に戻す':'段を増やす'
  $('#line').setAttribute('aria-pressed',showLine);dirty=true
+}
+function readBar(x){
+ const n=depths[+$('#depth').value]
+ transition=1;growing=false
+ inspectBar=clamp(Math.round((x-mid)*5.4*Math.sqrt(n)/W+n/2),0,n)
+ depth(true)
 }
 function vars(){
  mu=+$('#mu').value;sd=+$('#sd').value
@@ -283,11 +324,11 @@ function frame(now){
  if(!document.hidden&&!$('dialog').open){
   if(!mode)advance(dt)
   else if(!paused){
-   clock+=dt
+   clock+=dt;transition=Math.min(1,transition+dt/1.15)
    if(mode===1&&!showNumbers&&coinTime<2.1){
    coinTime+=dt;reveal();if(coinTime>=2.1)status();dirty=true
   }else if(mode===2||mode===3&&showMachine){
-   if(mode===2&&growing&&(stepClock+=dt)>.87){stepClock=0;$('#depth').stepUp();depth()}
+   if(mode===2&&growing&&(stepClock+=dt)>([16,32].includes(depths[+$('#depth').value])?3.9:1.4)){stepClock=0;$('#depth').stepUp();depth()}
    dirty=true
   }
  }
@@ -309,15 +350,19 @@ function move(e,first=false){
   $('#mu').value=(x-mid)*10.8/W;vars()
  }else if(pointer.action==='spread'){
   $('#sd').value=Math.abs((x-mid)*10.8/W-mu);vars()
+ }else if(pointer.action==='bar'){
+  readBar(x)
  }else if(pointer.action==='depth'){
-  $('#depth').value=Math.round(8*clamp(x/W,0,1));growing=false;depth()
+  if(first){pointer.start=+$('#depth').value;return}
+  const index=clamp(pointer.start+Math.round((x-pointer.x)*(depths.length-1)/(.74*W)),0,depths.length-1)
+  if(index!==+$('#depth').value){$('#depth').value=index;growing=false;depth()}
  }
  draw()
 }
 cv.onpointerdown=e=>{
  if(pointer||!e.isPrimary||e.button!==0)return
  const {x,y}=pick(e)
- const action=mode<2?'select':mode===2?'depth':Math.abs(x-axisX(mu))<sd*W/21.6?'mean':'spread'
+ const action=mode<2?'select':mode===2?(y>=gate-5?'bar':'depth'):Math.abs(x-axisX(mu))<sd*W/21.6?'mean':'spread'
  pointer={id:e.pointerId,action,x,y}
  if(e.isTrusted)cv.setPointerCapture(e.pointerId)
  move(e,true)
@@ -349,7 +394,7 @@ for(let i=0;i<10;i++){
  b.onclick=e=>{if(!e.detail)flip(i)}
 }
 tabs.forEach((b,i)=>b.onclick=()=>setMode(i))
-$('#motion').onclick=()=>{paused=!paused;if(mode===2&&paused){growing=false;depth()}status()}
+$('#motion').onclick=()=>{paused=!paused;transition=1;if(mode===2&&paused){growing=false;depth()}status()}
 $('#about').onclick=()=>$('dialog').showModal()
 bindTrial()
 $('#next').onclick=()=>setMode(mode+1)
@@ -357,12 +402,12 @@ $('#toss').onclick=()=>{bits=toss();showNumbers=false;paused=reduced;syncCoins(f
 $('#pascal').onclick=()=>{showNumbers=!showNumbers;coinTime=2.2;reveal();status()}
 $('#depth').oninput=()=>{growing=false;depth()}
 $('#grow').onclick=()=>{
- if(+$('#depth').value===8){$('#depth').value=0;showLine=true}
+ if(+$('#depth').value===depths.length-1){$('#depth').value=0;showLine=true}
  else if(growing)growing=false
  else{growing=!reduced;paused=reduced;stepClock=0;$('#depth').stepUp()}
  depth();status()
 }
-$('#line').onclick=()=>{showLine=!showLine;$('#line').setAttribute('aria-pressed',showLine);dirty=true}
+$('#line').onclick=()=>{showLine=!showLine;depth(true)}
 $('#mu').oninput=$('#sd').oninput=vars
 $('#machine').onclick=()=>{showMachine=!showMachine;status()}
 $('#unit').onclick=()=>{$('#sd').value=1;$('#mu').value=0;vars()}

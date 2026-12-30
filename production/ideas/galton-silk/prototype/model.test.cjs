@@ -17,17 +17,23 @@ bins.forEach((v,k)=>{
  for(let r=0;r<10;r++)near(edges(k).filter(x=>x[0]===r).reduce((a,x)=>a+x[3],0),1)
 })
 near(normalized([2,4,4]).reduce((a,b)=>a+b),1024)
-for(let n=4;n<=1024;n*=2){
+for(const n of [4,8,10,16,32,64,128,256,512,1024]){
  const law=distribution(n)
  near(law.reduce((a,b)=>a+b),1)
  for(let m of [-2,0,2])for(let s of [.6,1,1.65]){
   const loc=k=>m+s*(2*k-n)/Math.sqrt(n)
+  const width=2*s/Math.sqrt(n)
+  law.forEach((p,k)=>{
+   const density=p/(2*(s/Math.sqrt(n)))
+   near(density*width,p)
+   if(n===10)near(density*width,bins[k]/1024)
+  })
   near(law.reduce((a,p,k)=>a+p*loc(k),0),m)
   near(law.reduce((a,p,k)=>a+p*(loc(k)-m)**2,0),s*s)
  }
  if(n===1024)assert.ok(Math.abs(law[n/2]*16-phi(0))<.0001)
 }
-console.log('PASS: 1024 paths, 11 bins, network weights, 9 depths, location / scale')
+console.log('PASS: 1024 paths, 11 bins, network weights, 10 depths, location / scale')
 
 const {ROWS,BINS,LIMIT,law32,Trial,path32,pathTo,reached,startAt,timeAt,flight}=require('./dist/model.js')
 for(let k=0;k<BINS;k++){
