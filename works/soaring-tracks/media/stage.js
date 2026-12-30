@@ -5927,7 +5927,34 @@ const surfaceAtlas=(()=>{
   dialog.querySelector('[data-do=leave]').onclick=()=>close();
   strip(performance.now())
  }
- return {active,name,start,fit,aboard,advance,render,ui,url,help,modal,free}
+ // Sample the same lift as the tires. Neither the camera nor the lap
+ // recognition thresholds are part of the score.
+ function music(){
+  const car=s.cars?.[0],q=car?.q;
+  if(!q||key==='hills')return null;
+  if(key==='branes'){
+   const l=W.loops[0],site=car.site;
+   return {sheet:site?.b||0,tube:site?.kind!=='sheet',wave:W.waves.at(-1),
+    flight:W.sites.findLast(o=>o.state==='fly'),phase:l?l.phase+l.age:0}
+  }
+  if(key==='flat'){
+   let near=0,bend=0;
+   for(const m of wellsNear([q.u,q.v,0],0)){
+    const x=m.c[0]-q.u,y=m.c[1]-q.v,a=clamp(1-hypot(x,y)/(2*m.R));
+    if(a>near){near=a;bend=clamp((y*cos(q.h)-x*sin(q.h))/m.R,-1,1)*a}
+   }
+   return {near,bend}
+  }
+  if(key==='sphere'||key==='rp'){
+   const other=s.cars[1]?.q.n;
+   return {pole:q.n[0],spread:other?gap(q.n,other)/2:0}
+  }
+  const {u,v}=q;
+  if(!paired())return {u,v};
+  const layer=q.pipe?clamp(q.x/q.pipe.len):q.b;
+  return {u,v,layer,sign:q.sign,neck:q.pipe?.i??D.last??0,count:D.mouths.length}
+ }
+ return {active,name,start,fit,aboard,advance,render,ui,url,help,modal,free,music}
 })();
 
 
@@ -5949,6 +5976,7 @@ addEventListener('pointerdown',e=>{if(!e.target.closest?.('#notes,#cosmo'))getSe
 // must never prevent the vehicle, the map or terrain preparation from starting.
 import('./sound-drive.js').then(({ install }) => install(() => ({
   world: surfaceAtlas.name(),
+  geometry: surfaceAtlas.music(),
   speed: helm.v / TOP,
   accelerating: helm.gas > helm.v / TOP,
   moving: play,
