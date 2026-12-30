@@ -2,12 +2,13 @@
 const $=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const set=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s}
 const copy=[
- ['紐','輪はいくつになる？','ふたつの点を入れ替える。線をたどって、どこで元に戻るか見てみよう。','なぜ一つ増えたり、減ったりする？','別々の輪を一か所ずつ開いて相手の端とつなぐと、両方を回って戻る一つの輪に。同じ輪を二か所で開くと、二本がそれぞれ閉じます。線が交差するだけの場所では、乗り換えません。'],
- ['タイル','点が、駒になる。','駒を空きへすべらせる。紐の片端は駒と動き、白い端は元のマスに残る。','線のたどり方','小さな数字はそのマスに帰る駒の番号です。駒から線をたどり、帰る場所にある別の駒へ。そこからまた線をたどって、最初の駒に戻れば一周です。空きも一枚の駒として数えます。'],
- ['足あと','何手で戻れる？','右下の白から出発。空きが着いたマスを、黒と白に分けて数えよう。','偶数手なら必ず右下？','二手で左上に行くこともできます。明るいマスに戻るのは偶数手。右下は、そのうちの一つです。'],
- ['証明','一つ、必ず余る。','輪は二つずつ、足あとは黒と白で組にする。駒をゆっくり動かして、赤い一つを追おう。','どんな遠回りでも言える理由','最初は輪が三つ。一手で一つ増えるか減るため、輪の数は奇数と偶数を交互に行き来します。空きが右下に戻るのは偶数手後なので、輪は必ず奇数個。完成形の四つには届きません。']
-,['自由実験','自由実験','空きへ駒をすべらせて、輪の増減を見よう。','完成できるか、どう見分ける？','空きが黒にあれば輪の数に 1 を足します。一歩で輪の数も空きの色も変わるので、合計の偶数・奇数は変わりません。完成形と違えば、何歩かけてもそろいません。1 と 2 の交換は別の問題を作る操作で、歩数には含めません。']
+ ['輪','二点は、同じ輪の上？','つなぎ替えるのは、赤と青が乗る輪だけ。','ほかの輪が変わらないのは？','赤と青の点で紐を開き、相手の端とつなぎます。別々の輪なら二本がつながって一周に。同じ輪なら二本がそれぞれ閉じます。切らなかった輪はそのままです。'],
+ ['一手','一手で、輪はどうなる？','つながれば一つ減り、分かれれば一つ増える。','紐は何を結んでいる？','小さい番号は席、大きい番号は駒。駒から同じ番号の席へ線をたどり、そこにいる駒から次の席へ。出発点へ戻ると一つの輪です。空きにも右下の席があります。'],
+ ['足あと','白に戻るのは何歩目？','空きが白に戻るのは、必ず偶数歩目。','偶数歩なら必ず右下？','二歩で左上にも行けます。右下と左上はどちらも白。着いたマスだけ数えると黒、白の順に一組ずつ増えます。'],
+ ['余り','なぜ、そろわない？','輪と足あとを二つずつ組にすると、一つ余る。','どんな遠回りでも同じ？','初めは輪が三つ、足あとがゼロ。一手で輪は必ず一つ増えるか減り、足あとは一つ増えます。合計の変化は 2 か 0。奇数のままです。完成には輪が四つ、白に戻るまでの足あとが偶数個。合計が偶数になるので届きません。'],
+ ['自由実験','自由実験','輪と、空きの色を一緒に追おう。','完成できるか、どう見分ける？','空きが黒なら輪に 1、白なら 0 を足します。完成形と偶奇が同じなら解けます。完成は 2 × 2 で偶数、3 × 3 で奇数。1 と 2 の交換は別の問題を作るための操作です。']
 ]
+const lessonStart=[2,1,0,3]
 let inspecting=false,found=[],focusRing=-1,ringKey='',previousMeter=null
 const ink='#21231f',paper='#f9f8f3',blue='#224fc5',red='#d34025',colors=[ink,ink,red,blue]
 const pt=p=>p.map(x=>Math.round(x*100)/100).join(' '),line=q=>'M'+q.map(pt).join('L')
@@ -18,7 +19,7 @@ const ns='http://www.w3.org/2000/svg',paths=[]
 function prepare(n){
  configure(n)
  colors.length=0
- for(const i of ids)colors.push(i===lastCell?blue:i===lastCell-1?red:ink)
+ for(const i of ids)colors.push(i===lastCell?blue:i===(n===2?0:lastCell-1)?red:ink)
  paths.length=0;$('threads').replaceChildren()
  document.querySelector('#stage svg').setAttribute('viewBox','0 0 '+extent+' '+extent)
  $('hit').style.gridTemplateRows=$('hit').style.gridTemplateColumns='repeat('+side+',1fr)'
@@ -64,8 +65,8 @@ function crossings(coords){
  }
 }
 let page=0,move,t,records,queue=[],running=false,waiting=0,raf=0,last=0,autoloop=false,bridge=false,glowKey='',hitKey='',pending=false,histKey=''
-let entry=goal,drag=null,settle=null,manualSpeed=false
-const guided=()=>page===1&&(bridge||move.type==='first'||move.type==='back'&&t<1)
+let entry=lessonStart,drag=null,settle=null,manualSpeed=false
+const guided=()=>page===1&&bridge
 const settled=()=>t===1||t===0&&!running&&page!==1
 const landed=()=>t>=.85&&!bridge,opened=()=>!bridge&&t>.15&&!landed(),state=()=>landed()?move.b:move.a
 function make(a,i,j=a.indexOf(lastCell),type='slide'){
@@ -90,16 +91,15 @@ function trace(a,coords){
 }
 function scene(){
  const {a,b,i,j}=move,trail=page===2
- const slide=bridge?ease((t-.24)/.67):page===0?0:1,show=bridge?ease((t-.03)/.39):page===0?0:1,top=(bridge?ease((t-.52)/.45):show)*(move.type==='back' ? .16+.84*ease((t-.86)/.14) : guided() ? .16 : 1)
+ const slide=1,show=bridge?ease((t-.1)/.76):page===0?0:1,top=show
  const anim=bridge?0:t,sliding=page>0&&!bridge&&move.type!=='special',info=motion(a,i,j,anim,slide,sliding),coords=[],extra=34*(1-slide)
  let grid='',pins='',marks=''
  for(const k of ids){
   const [x,y]=P(k,slide),alpha=k<2?top:show,shade=dark(k)
   if(alpha&&!trail&&k!==lastCell){
-   const active=info[k].moving&&!bridge?Math.sin(Math.PI*t)**2:0
-   marks+=group(alpha,label([x+(k%side===side-1?75:-75),y+(k<side?-60:60)],tile[k],(side===3?26:20)+4*active,page>=3&&shade&&state().indexOf(lastCell)===k?paper:active>.1||k>=2?colors[k]:'#646660'))
+   marks+=group(alpha,label([x-74,y-74],tile[k],side===3?26:22,page>=3&&shade&&state().indexOf(lastCell)===k?paper:'#686960'))
   }
-  if(page>=2&&shade)grid+='<rect x="'+(x-108)+'" y="'+(y-108)+'" width="216" height="216" fill="#575953"/>'
+  if(page>=2&&shade)grid+='<rect x="'+(x-104)+'" y="'+(y-104)+'" width="208" height="208" fill="#62645f"/>'
  }
  if(side===3){
   grid+='<path d="M14 230H662 M14 446H662 M230 14V662 M446 14V662" stroke="#c5c6be" fill="none"/>'
@@ -109,20 +109,20 @@ function scene(){
   grid+=group(top,'<path d="M230 14V230" stroke="#c5c6be" fill="none" stroke-width="1"/>')
  }
  let tiles=''
- const reveal=bridge?ease((t-.52)/.47):show
+ const reveal=show
  if(page>0)for(const {v,end,moving} of info){
   if(v===lastCell)continue
   const [x,y]=end,focus=moving&&!bridge?Math.sin(Math.PI*t):0
-  const opacity=(v<2?top:1)*reveal
-  tiles+=group(opacity,'<rect x="'+(x-106)+'" y="'+(y-106)+'" width="212" height="212" fill="'+(trail?'#faf9f5':'#fffffd')+'" fill-opacity="'+(trail?.92:.89)+'" stroke="'+(focus>.1?colors[v]:'#a4a69e')+'" stroke-width="'+(1.2+focus*1.7)+'"/>')
+  const opacity=reveal
+  tiles+=group(opacity,'<rect x="'+(x-104)+'" y="'+(y-104)+'" width="208" height="208" fill="'+'#fffffc'+'" fill-opacity="'+(trail?.94:.96)+'" stroke="'+(focus>.1?colors[v]:'#b9bbb2')+'" stroke-width="'+(1.2+focus*1.7)+'"/>')
  }
  $('tiles').innerHTML=tiles
  if(trail){
-  for(const {v,end} of info)if(v!==lastCell)pins+=label(end,tile[v],42)
+  for(const {v,end} of info)if(v!==lastCell)pins+=dot(end,26,ink)+label(end,tile[v],27,paper)
  }
  for(let m of info){
-  let {v,moving}=m,el=paths[v],alpha=trail?0:v<2?top:1
-  if(!moving)alpha*=1-.66*Math.sin(Math.PI*anim)**2
+  let {v,moving}=m,el=paths[v],alpha=trail?0:1
+  if(!moving)alpha*=page===0&&v===1?.37:1-.32*Math.sin(Math.PI*anim)**2
   if(inspecting){
    const selected=found.find(c=>c.includes(v))
    alpha=selected?(selected.includes(focusRing)?1:.4):.72
@@ -140,9 +140,9 @@ function scene(){
  if(!trail){
   let ends=''
   for(let {v,end,moving} of info){
-   let alpha=show,opacity=v<2?top:1,r=11+(side===3?20:14)*alpha
+   let alpha=show,opacity=page===0&&v===1?.37:1,r=10+(side===3?24:16)*alpha
    const blank=v===lastCell
-   const mark=blank?dot(end,11-4*alpha,blue):dot(end,r,inspecting?found.find(c=>c.includes(focusRing)&&c.includes(v))?red:ink:colors[v])+group(ease((alpha-.55)/.45),label(end,tile[v],side===3?32:24,paper))
+   const mark=blank?dot(end,11-4*alpha,blue):dot(end,r,inspecting?found.find(c=>c.includes(focusRing)&&c.includes(v))?red:ink:colors[v])+group(ease((alpha-.55)/.45),label(end,tile[v],side===3?35:27,paper))
    pins+=group(opacity,mark)
   }
   // Show the fixed end where its own thread emerges from under a tile.
@@ -150,14 +150,14 @@ function scene(){
    const alpha=show
    if(!coords[v])continue
    const space=Math.min(...info.map(q=>Math.hypot(q.end[0]-home[0],q.end[1]-home[1])))
-   const open=ease(space/34),offset=alpha*(state().indexOf(lastCell)===v?0:side===3?31:25)*(1-open)
+   const open=ease(space/34),offset=alpha*(state().indexOf(lastCell)===v?0:side===3?34:26)*(1-open)
    const strand=coords[v]
    let p=home
    for(let k=1;offset>0&&k<strand.length;k++){
     const q=strand[k],length=Math.hypot(q[0]-home[0],q[1]-home[1])
     if(length>=offset){p=home.map((x,j)=>lerp(x,q[j],offset/length));break}
    }
-   ends+=group((v<2?top:1)*Math.max(alpha,ease((space-11)/19)),dot(p,5.4+2.6*open,paper,colors[v],2.3))
+   ends+=group(Math.max(alpha,ease((space-11)/19)),dot(p,5.4+2.6*open,paper,colors[v],2.3))
   }
   pins+=ends
  }
@@ -188,7 +188,7 @@ function ringUI(a,n,chip){
  set('inspect',inspecting?'駒を動かす':'輪を数える')
  set('title',inspecting?'輪を数える':'自由実験')
  $('tools').hidden=inspecting
- set('lead',inspecting?'駒を押して、紐を一周。同じ輪は一度だけ数えます。':'駒を空きへすべらせよう。下の輪を押すと、盤上の紐を一周します。')
+ set('lead',inspecting?'駒を押して、一つの輪をたどろう。':'空きが黒なら、輪の数に 1 を足す。')
  for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.dataset.n===side)
  const row=$('loops');row.replaceChildren()
  for(const [k,c] of items.entries()){
@@ -249,17 +249,15 @@ function controls(){
  else if(page===0)add('二つの点を入れ替える',action)
  else for(let i of ids){
   if(inspecting){add(tile[now[i]]+' の輪をたどる',()=>pick(i));continue}
-  const enabled=adj(z,i)&&(!guided()||now[i]===2)
+  const enabled=adj(z,i)&&(!guided()||now[i]===0)
   add(tile[now[i]]+(enabled?' を動かす':''),()=>manual(i),!enabled)
  }
  set('play',running?'停止':t===0?'開始':t===1&&!waiting?'再生':'再開')
  set('action',page===1?'1 と 2 を特別に交換':'4手進む')
  if(page===1){
-  $('action').disabled=false
-  $('next').hidden=guided()||lock
-  $('action').hidden=guided()&&!(move.type==='first'&&now.every((v,i)=>v===i))||lock||move.type==='special'||move.type==='restore'||!now.every((v,i)=>v===i||i>=2&&v>=2)
-  if(!$('action').hidden)$('next').hidden=true
-  set('next',now.join()===start.join()?'足あとへ　→':'問題の初めから足あとへ　→')
+  $('action').hidden=true
+  $('next').hidden=bridge||lock
+  set('next','白から出発　→')
   return
  }
  $('action').hidden=page===2||page===0||page===4
@@ -269,30 +267,13 @@ function ui(){
  const a=state(),n=count(a),p=a.indexOf(lastCell),k=records.length-1+(landed()?1:0)
  let phase='',note=''
  if(bridge){
-  if(t<1)phase=t<.45?'点が駒に変わる':'同じ線が、そのまま下の二マスへ'
-  else{
-   phase='赤い 3 を空きへすべらせよう'
-   note='下の輪は'+(n===4?'二つ。':'一つ。')+'タップでも動かせます。'
-  }
- }else if(page===0){
-  phase=opened()?'白い端を残し、色のついた点が動く':landed()?(n===3?'輪　2 → 1':'輪　1 → 2'):running?'点が離れるところを見よう':'点をタップしてつなぎ替える'
- }else if(page===1){
-  const {i,j,type}=move
-  const before=count(move.a),lesson=type==='first'||type==='back'
-  const delta='輪 '+(before-(lesson?2:0))+' 個 → '+(n-(lesson?2:0))+' 個'
-  const done=t===1
-  phase=done?(lesson?'下の':'')+delta:opened()?'白い端は残り、駒がもう片端を運ぶ':'輪 '+(before-(lesson?2:0))+' 個'
-  if(type==='special'){
-   phase=done?'特別な交換　'+delta:'特別な交換　1 と 2'
-   note=done?'この配置から、すべらせるだけで四つの輪に戻せる？':'ここだけ空きを使わず、問題を作ります。'
-  }else if(type==='restore'){
-   phase=done?'輪 3 個 → 4 個':'まず 3 を元の場所へ'
-   note='次に、問題を作るため 1 と 2 を交換します。'
-  }else if(lesson){
-   if(done)note=type==='first'?'もう一度 3 を動かして、元の形に戻そう。':'上の二つも合わせて輪は '+n+' 個。次は 1 と 2 を特別に交換。'
-   else note='①と同じ二本の紐。白い端はどこに残る？'
-  }else if(done)note=n>before?'同じ輪を二か所で開くと、二つに分かれる。':'別々の輪を一か所ずつ開くと、一つにつながる。'
-  else note='小さな数字は、その駒が帰る場所。'
+  phase=t<1?'紐はそのまま、背後に盤面が現れる。':'赤い 1 を空きへすべらせよう。'
+  note='青い点が空き。駒が紐の端を運ぶ。'
+ }else if(page===0||page===1){
+  const before=count(move.a),after=count(move.b),same=after>before
+  phase=t<.15?(same?'赤と青は、同じ輪の上。':'赤と青は、別々の輪の上。'):(same?'一つの輪が二つに分かれる':'二つの輪が一つにつながる')+(landed()?(same?'　＋1':'　−1'):'')
+  note=(page===0?'右上の輪はそのまま。':'')+'輪の合計　'+before+(landed()?' → '+after:'')
+  if(page===0)for(const btn of $('examples').children)btn.setAttribute('aria-pressed',+btn.dataset.same===+same)
  }else{
   historyTable()
   if(page===4){
@@ -306,16 +287,11 @@ function ui(){
   }else{
    balance()
    phase=opened()?'余りが移る':dark(p)?'輪は偶数。黒い足あとが一つ余る。':'足あとは対に。輪が一つ余る。'
-   note='完成は白に空き、輪が四つで余りはゼロ。赤い一つが消えない限り、届きません。'
+   note='完成なら輪は四つ、空きは白。余りが消えないので、そろわない。'
   }
  }
- if(page===1&&t===1&&!bridge&&n===4&&move.type!=='first'&&move.type!=='restore')note='全員が元の場所に戻ると、空きも含めて四つの輪。'
+ if(page===1&&!bridge&&landed())note+='　小さな数字の席に帰そう。'
  if(page===2&&opened())note='空きが着いた色に、一歩を加えます。'
- if((page===0||page===1)&&!bridge&&move.type!=='special'&&move.type!=='restore'){
-  const d=count(move.b)-count(move.a)
-  if(opened()||page===0||landed()&&move.type==='first')note=(d===1?'一つの輪を二か所で開く。閉じると二つ。＋1':'別々の輪を一か所ずつ開く。つなぐと一つ。−1')
-  if(page===1&&landed()&&move.type==='first'&&n!==4)note+='　3 を戻そう。'
- }
  if(page===4&&!inspecting&&opened())phase=count(move.b)>count(move.a)?'一つが二つに分かれる　＋1':'二つが一つにつながる　−1'
  if(page===4&&!inspecting&&!opened())phase+='　'+(dark(p)?'黒 ＋1':'白 ＋0')+'　計 '+(n+Number(dark(p)))+((n+Number(dark(p)))%2?'（奇）':'（偶）')
  set('phase',phase);set('note',note)
@@ -328,7 +304,7 @@ function stop(){cancelAnimationFrame(raf);running=false}
 function clear(){stop();drag=null;settle=null;manualSpeed=false;queue=[];autoloop=false;waiting=0;pending=false}
 function setMove(m){move=m;t=0;bridge=m.type==='reveal';waiting=0;hitKey='';scene()}
 function begin(){
- stop();running=true;last=performance.now();controls();raf=requestAnimationFrame(frame)
+ stop();running=true;last=page===0&&!pending&&t===0?-1:performance.now();controls();raf=requestAnimationFrame(frame)
 }
 function pausePlay(){
  settle=null
@@ -360,14 +336,14 @@ function frame(now){
   if(running)raf=requestAnimationFrame(frame)
   return
  }
- if(last===-1)last=now+1500
+ if(last===-1)last=now+1300
  if(now<last){raf=requestAnimationFrame(frame);return}
  let dt=Math.min(240,Math.max(0,now-last));last=now
  if(waiting>0){
   waiting-=dt
   if(waiting<=0){waiting=0;if(pending){handoff(move.b);return}advance();if(!running)return}
  }else{
-  const length=manualSpeed?475:page===4?(move.type==='special'?870:690):bridge?2450:page===0?3350:page===1?(guided()?2950:1950):page===2?780:1380
+  const length=manualSpeed?475:page===4?(move.type==='special'?870:690):bridge?2450:page===0?3350:page===1?1950:page===2?780:1380
   t=Math.min(1,t+dt/(reduced?120:pending?930:length))
   if(t===1){
    if(pending||queue.length||autoloop)waiting=pending?120:page<2?2450:450
@@ -380,17 +356,24 @@ function frame(now){
 function chapter(k){
  clear();inspecting=false;found=[];focusRing=-1;ringKey='';previousMeter=null
  if(k!==4&&side!==2)prepare(2)
+ if(side===2)start.splice(0,4,...(k===4?[1,0,2,3]:lessonStart))
  document.body.dataset.page=k
  for(const name of ['solveFree','sizes','tools','rings','inspect'])$(name).hidden=k!==4
  $('seek').disabled=$('play').disabled=false
  $('compare').replaceChildren()
- page=k;histKey='';glowKey='!';records=[start];$('history').innerHTML='';$('gauge').innerHTML=''
+ page=k;histKey='';glowKey='!';records=[start.slice()];$('history').innerHTML='';$('gauge').innerHTML=''
  let c=copy[k]
  $('free').hidden=k!==3;$('next').hidden=k>=3
  set('title',c[1]);set('lead',c[2]);set('summary',c[3]);set('more',c[4]);document.querySelector('details').open=false
  set('next',copy[(k+1)%4][0]+'へ　→')
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',+b.dataset.page===k))
  $('examples').replaceChildren()
+ if(k===0)for(const same of [0,1]){
+  const b=document.createElement('button')
+  b.textContent=same?'同じ輪を開く':'別々の輪を開く';b.dataset.same=same
+  b.onclick=()=>{clear();setMove(make(same?swap(start,2,3):start.slice(),2,3));begin()}
+  $('examples').append(b)
+ }
  if(k===2)for(let n of [2,4,6]){let btn=document.createElement('button');btn.textContent={2:'2手で往復',4:'4手で一周',6:'6手で遠回り'}[n];btn.onclick=()=>{for(let q of $('examples').children)q.setAttribute('aria-pressed',q===btn);route(n,true)};$('examples').append(btn)}
 }
 function handoff(a){
@@ -400,6 +383,9 @@ function handoff(a){
 }
 function enter(k,demo=true,input=null){
  Later.stop()
+ document.body.dataset.half=k===4?'free':k<4?'one':'two'
+ set('part',k===4?'自由実験':k<4?'Ⅰ　解けない理由':'Ⅱ　余りが同じなら、なぜ解ける？')
+
  $('first').hidden=k>=5;$('second').hidden=k<5
  $('balance').replaceChildren()
  if(k>=5){
@@ -408,14 +394,14 @@ function enter(k,demo=true,input=null){
   Later.enter(k,input);return
  }
  if(k===4){
-  const path=page===3&&demo?records.slice():null,prev=move,done=landed()
+  const path=page===3&&demo?records.map(a=>a.slice()):null,prev=move,done=landed()
   chapter(4)
   if(path){records=path;move=prev;t=done?1:0;bridge=false;scene()}
-  else setMove(make(start,lastCell-1))
+  else setMove(make(start.slice(),lastCell-1))
   return
  }
  if(k===2&&page===1&&demo){
-  chapter(2);setMove(make(start,2));return
+  chapter(2);setMove(make(start.slice(),2));return
  }
  if(k===3&&page===2&&demo){
   const path=records,previous=move,progress=landed()?1:0
@@ -424,17 +410,17 @@ function enter(k,demo=true,input=null){
   return
  }
  if(k===1&&page===0&&move&&demo){
+  set('part','Ⅰ　解けない理由')
   if(t>0&&t<1){queue=[];autoloop=false;pending=true;begin()}
   else handoff(state())
   return
  }
  chapter(k)
- if(k===0)setMove(make(goal,2,3))
- if(k===1){handoff(demo||entry.length!==4?goal.slice():entry.slice());return}
- if(k>=2)setMove(make(start,2))
- if(!demo||reduced)return
- if(k===0){autoloop=true;last=-1}
- else queue=k===2?[3]:[0,1,3]
+ if(k===0)setMove(make(start.slice(),2,3))
+ if(k===1){handoff(demo||entry.length!==4?lessonStart.slice():entry.slice());return}
+ if(k>=2)setMove(make(start.slice(),2))
+ if(!demo||reduced||k===3)return
+ if(k===2)queue=[3]
  begin()
 }
 function manual(i){
@@ -442,15 +428,15 @@ function manual(i){
  let a=state()
  if(page===1&&!settled()||t>0&&t<1||!adj(a.indexOf(lastCell),i))return
  clear();if(t===1&&page>=2)records.push(a)
- if(guided()&&a[i]!==2)return
+ if(guided()&&a[i]!==0)return
  const type=guided()?(bridge?'first':'back'):'slide'
  manualSpeed=type==='slide'
  setMove(make(a,i,a.indexOf(lastCell),type));begin()
 }
 function route(n,restart=false){
- const a=restart?start:state()
+ const a=restart?start.slice():state()
  clear()
- if(restart)records=[start]
+ if(restart)records=[start.slice()]
  else if(t===1)records.push(a)
  queue=tour(a.indexOf(lastCell),n)
  setMove(make(a,queue.shift()));begin()
@@ -490,7 +476,7 @@ hit.addEventListener('pointerdown',e=>{
   clear();t=bridge||t>=.5?1:0;hitKey='';scene()
  }
  const a=state(),j=a.indexOf(lastCell)
- if(!adj(i,j)||guided()&&a[i]!==2)return
+ if(!adj(i,j)||guided()&&a[i]!==0)return
  const [x,y]=P(i),[xx,yy]=P(j)
  drag={id:e.pointerId,i,j,a,old:move,oldT:t,records,dx:xx-x,dy:yy-y,x:e.clientX,y:e.clientY,scale:extent/hit.getBoundingClientRect().width,progress:0}
  if(waiting){stop();waiting=0;queue=[]}

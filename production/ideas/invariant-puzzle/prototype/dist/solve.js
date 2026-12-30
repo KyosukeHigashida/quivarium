@@ -50,10 +50,10 @@ const Solve=(()=>{
   for(const k of x===null?targets:[x])s.place(k)
   return s
  }
- function demo(x){
+ function demo(x,reverse=false){
   const s=build(goal),path=read(prep[x])
   s.add(path,'中央へ運ぶ')
-  s.add(turn,'右下を一周')
+  s.add(reverse?turn.slice().reverse():turn,'右下を一周')
   s.add(path.reverse(),'来た道を戻る')
   return s
  }

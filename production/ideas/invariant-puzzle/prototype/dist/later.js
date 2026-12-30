@@ -1,11 +1,12 @@
 'use strict'
 const Later=(()=>{
  const lessons=[
- ['一周で三枚が動く。','空きを右下の四マスで一周させよう。空きが帰っても、三枚は隣の席に移る。','反対向きに回すと？','同じ道を逆にたどると、三枚も反対向きに動きます。一周を二度続けるのと同じです。'],
- ['三枚だけを回す。','赤い駒を中央へ。右下を一周したら、運んだ道だけを巻き戻す。ほかの駒の印を追おう。','なぜほかの駒は戻る？','運搬が終わると、中央・下・右に赤と青の三枚が集まります。一周で変わるのはこの三席だけ。帰り道は行きの各スライドを逆順にたどるので、ほかの席には元の駒が戻ります。赤にする場所を変えて試せます。'],
- ['一枚ずつ帰す。','ずれた番号を選ぼう。6 と 8 の席を使って、選んだ駒を自分の席へ戻す。','先にそろえた駒は？','⑥で選ぶのは駒のいる「席」です。まずその席と 6・8 の席で三枚を回し、駒を 6 か 8 の席へ。次は帰したい席と 6・8 で向きを選んで回します。ほかの席は毎回元に戻るので、そろえた駒は最後まで守れます。'],
- ['最後に残る、二枚。','空きを右下へ戻し、⑦を繰り返す。最後の二席がそろうか、最初の余りで予想しよう。','なぜ一致すれば必ず解ける？','3 × 3 の完成形は空きが白で輪が九つ。輪に、空きが黒なら 1、白なら 0 を足すと奇数です。一手ごとに両方の偶奇が反転し、和の偶奇は不変。空きを右下に戻してから⑦で六席をそろえると、残るのは 6 と 8。逆なら輪は八つで偶数。初めに奇数なら逆にはなれず、必ず完成します。ここでは完成と同じ奇数を ＋1、偶数を −1 と呼びます。']
+ ['三枚を回す','空きが一周すると、三枚が一席ずつずれる。','なぜ三枚を回すの？','空きが元の席に戻れば、同じ操作を続けて使えます。逆回りなら反対の席へ。次は、離れた駒をこの一周に参加させます。'],
+ ['離れた一枚を運ぶ','行き道だけを巻き戻すと、三枚の移動が残る。','なぜほかの駒は戻る？','一周の直前、中央・下・右に赤と青の三枚が集まります。一周で変わるのはこの三席だけ。帰りは行きのスライドを逆順にたどるので、ほかの席には元の駒が戻ります。'],
+ ['一枚ずつ帰す','二席を借りれば、そろえた席を崩さずに済む。','どの駒も帰せる？','⑥で、どの一席も 6・8 の席と一緒に回せます。目当ての駒をまず青い席へ。次に、帰したい席と青い二席で回します。向きを選べば必ず帰せます。各操作の終わりには、ほかの席は元通りです。'],
+ ['残る二席はどちら？','最後の二枚が逆なら、輪は一つ少ない。','なぜ余りが同じなら解ける？','空きを右下へ戻し、⑦で六席をそろえます。残るのは 6 と 8。順に並べば輪は九つ、逆なら二枚で一つの輪を作り、全部で八つです。どちらも空きは白。④で見たように余りは変わらないので、初めの余りが完成と同じなら必ず九つになります。完成と同じ余りを ＋1、違う余りを −1 と呼びます。']
  ]
+ let guess=null,taken=null,route7=null
  let k,s,x,at,limit,frame,prev,playing,variant,base,back,board,hold
  const xy=i=>[86+i%3*144,86+Math.floor(i/3)*144]
  function stop(){cancelAnimationFrame(frame);playing=false}
@@ -20,32 +21,35 @@ const Later=(()=>{
   }
  }
  function load(auto){
-  stop();at=0
+  stop();at=0;guess=null
   if(k===5){
-   s=Solve.demo(4);if(back)s.states.reverse()
+   s=Solve.demo(4,back)
   }else if(k===6)s=Solve.demo(x)
   else if(k===7)s=Solve.plan(board,x)
   else s=Solve.plan(variant?swap(base,base.indexOf(0),base.indexOf(1)):base)
   limit=s.states.length-1
+  if(taken&&!variant){s=taken;limit=s.states.length-1;at=limit}
+  $('step').disabled=!limit
   $('scrub').max=limit||1;$('scrub').disabled=!limit
   $('run').disabled=!limit
   buttons()
   const parts=$('parts');parts.replaceChildren()
   function add(name,click){const b=document.createElement('button');b.textContent=name;b.onclick=click;parts.append(b)}
-  if(k===8)for(const choice of [false,true])add(choice?'1 と 2 を交換':'元の配置',()=>{variant=choice;load(false)})
+  if(k===8)for(const choice of [false,true])add(choice?'1 と 2 を交換した問題':'元の問題',()=>{variant=choice;load(false)})
   else for(const p of s.parts)add(p.name,()=>{at=p.from;play(p.to)})
-  if(k===7&&!limit)add('もう一度',()=>init(7))
-  if(auto&&!reduced&&limit)play();else paint()
+  parts.hidden=k===5||k===7&&!limit
+  if(auto&&limit)play(k===5?1:s.parts[0].to);else paint()
  }
  function play(to=limit){
   stop();if(at>=to)at=0
-  playing=true;prev=performance.now();hold=at===0?460:0
+  if(reduced){at=to;paint();return}
+  playing=true;prev=performance.now();hold=at===0?230:0
   function tick(now){
    const dt=Math.min(80,now-prev);prev=now
    if(hold>0)hold-=dt
    else{
     const old=at
-    at=Math.min(to,at+dt/(k===5?650:k===6?425:k===7?205:Math.max(64,Math.min(160,10500/limit))))
+    at=Math.min(to,at+dt/(k===5?740:k===6?540:k===7?380:245))
     const boundary=s.parts.find(p=>old<p.to&&at>=p.to)
     if(boundary){at=boundary.to;hold=k<7?800:360}
     if(at>=to)stop()
@@ -65,7 +69,7 @@ const Later=(()=>{
    g+='<rect x="'+(cx-72)+'" y="'+(cy-72)+'" width="144" height="144" fill="'+(active?'#e1e5f1':i%2?'#deded7':'#eeede7')+'"/>'
    if(i===8)continue
    const start=xy(a.indexOf(i)),dest=xy(b.indexOf(i)),pt=start.map((v,h)=>lerp(v,dest[h],u))
-   const [xx,yy]=pt,hot=focus===i,accent=hot?red:[5,7].includes(i)?blue:ink
+   const [xx,yy]=pt,hot=focus===i,accent=hot?red:k<7&&[5,7].includes(i)?blue:ink
    const diff=now[i]!==i
    if(diff&&!trio.includes(i))away++
    const selectable=k===6&&Solve.targets.includes(i)&&i!==4||k===7&&Solve.targets.includes(i)&&board[i]!==i
@@ -81,7 +85,9 @@ const Later=(()=>{
   let overlay=''
   for(let i=0;i<8;i++){
    const [cx,cy]=xy(i)
-   overlay+=label([cx-49,cy-49],i+1,17,'#686960')
+   const fixed=k>=7&&[5,7].includes(i)
+   if(fixed)overlay+='<rect x="'+(cx-68)+'" y="'+(cy-68)+'" width="136" height="136" fill="none" stroke="'+blue+'"/>'
+   overlay+=label([cx-49,cy-49],i+1,17,fixed?blue:'#686960')
   }
   if(k<=6){
    // Each segment leaves the vacancy's trail. The return erases it in reverse.
@@ -112,50 +118,114 @@ const Later=(()=>{
   const n=s.parts[0]?.to,good=Solve.sign(s.states[0])===1
   let result='',hint=''
   if(k===8&&end)set('status','最後の二席　'+limit+' 手')
+  if(k===7&&!limit)set('status','整列完了')
+  $('step').hidden=k===5
+  $('alt').hidden=k===8&&end
+  const next=s.parts.find(p=>p.to>at),checkpoint=s.parts.filter(p=>p.to<=at).at(-1)?.to||0
+  let advance=''
   if(k===5){
-   result=end?'空きは元通り。三枚だけが移った。':'空きの道を赤い線でたどる。'
-   hint='小さな番号が元の席。右下の四マスを押すと、一周を再生します。'
+   const nextCell=s.states[Math.min(limit,j+1)].indexOf(8)
+   const number=a[nextCell]
+   result=end?'空きは元通り。5・6・8 は一席ずつ移動。':'次は '+(number+1)+' を空きへ。'
+   hint=end?'逆向きに回すと、同じ三枚が反対へ進む。':'下線の駒を押して、一手ずつ進めよう。'
+   advance='次の一手'
+   for(const btn of $('choose').children){
+    const i=+btn.dataset.idx
+    btn.disabled=playing||end||i!==nextCell
+    btn.setAttribute('aria-label',now[i]===8?'空き':(now[i]+1)+' を動かす')
+    btn.onclick=one
+   }
+   if(!end&&!playing){
+    const p=xy(nextCell)
+    document.querySelector('#machine svg').insertAdjacentHTML('beforeend','<path d="M'+p[0]+' '+(p[1]+34)+'h-12h24" stroke="'+ink+'"/>')
+   }
   }else if(k===6){
-   result='元の席を離れた、ほかの駒　'+away+' 枚'
-   hint=end?'変わったのは '+(x+1)+'・8・6 の三枚だけ。別の番号でも試そう。':at>=limit-n?'灰色の道を消しながら戻る。印も消えていく。':at>=n?'三枚が集まった。ここで⑤の一周。':'1・2・3・4・7 のどれかを押して運ぶ。小さな輪は一時的に離れた駒。'
+   result='元の席を離れたほかの駒　'+away+' 枚'
+   hint=end?'動いたのは '+(x+1)+'・8・6 だけ。別の駒でも試そう。':at>=limit-n?'行き道を消すたびに、印のある駒が帰る。':at>=n?'三枚が集まった。ここで⑤の一周。':'赤い駒を中央へ。席を離れたほかの駒に印がつく。'
+   advance=next?.name
+   for(const btn of $('choose').children){
+    const v=now[+btn.dataset.idx]
+    btn.disabled=playing||!Solve.targets.includes(v)||v===4
+    btn.setAttribute('aria-label',v===8?'空き':(v+1)+' を運ぶ')
+    btn.onclick=()=>{x=v;load(true)}
+   }
   }else if(k===7){
-   result='そろった席　'+Solve.targets.filter(i=>now[i]===i).length+' / 6'
-   hint=!limit?'六席がそろった。最後の二席を見よう。':end?(x+1)+' が戻った。先にそろえた席も元通り。':'下線のある駒を押すと、その一枚を帰します。'
+   const done=Solve.targets.filter(i=>s.states[checkpoint][i]===i).length
+   const seat=limit?s.states[checkpoint].indexOf(x)+1:0
+   result='そろった席　'+done+' / 6'
+   hint=!limit?'六席がそろった。残るのは青い二席。':end?(x+1)+' が帰った。先にそろえた席は元通り。':checkpoint?'駒 '+(x+1)+' は青い '+seat+' の席。次は '+(x+1)+' の席へ。':s.parts.length===1?'青い席から '+(x+1)+' を自分の席へ。':'下線の駒を選ぼう。まず青い席に移す。'
+   advance=end?'次の一枚へ':next?.name
+   for(const btn of $('choose').children){
+    const i=+btn.dataset.idx,v=board[i],dest=checkpoint>0&&i===x
+    btn.disabled=playing||end||(at===0?!Solve.targets.includes(v)||v===i:!dest)
+    btn.onclick=()=>{if(at===0){x=v;load(true)}else play(next.to)}
+   }
   }else{
    const initial=s.states[0],chip=initial.indexOf(8)%2
    let rings=0,seen=new Set()
    for(let i of Solve.goal)if(!seen.has(i)){rings++;while(!seen.has(i)){seen.add(i);i=initial[i]}}
-   result='初めの輪 '+rings+' ＋ '+(chip?'黒 1':'白 0')+'　'+(good?'奇数（＋1）':'偶数（−1）')
-   hint=end?good?'完成。輪は九つ。6 と 8 が逆なら八つになり、初めの奇数と合いません。':'6 と 8 だけが逆。輪は八つ。どんな手順でも奇数の九つには届きません。':'完成形は輪が九つ、空きは白。合計が奇数なら、最後の二枚も必ずそろう。'
+   result='初めの輪 '+rings+' ＋ '+(chip?'黒 1':'白 0')+'　'+(good?'一つ余る':'余りなし')
+   if(!end)set('status','六席をそろえる　'+j+' / '+limit+' 手')
+   hint=guess!==null?(guess===good?'初めと同じ余り。':'その並びでは余りが変わってしまう。')+(good?'九つの輪で完成。':'八つの輪で二枚が逆。'):end?good?'九つの輪で完成。一つ余る。':'6 と 8 が一つの輪になり、全体で八つ。':'空きは最後に白へ。初めと余りが同じ並びを選ぼう。'
+   advance='六席をそろえる'
+   for(const b of $('decision').children)b.setAttribute('aria-pressed',guess!==null&&guess===(b.dataset.good==='true'))
   }
   set('outcome',result);set('hint',hint)
+  $('forward').hidden=playing
   Array.from($('parts').children).forEach((v,i)=>v.setAttribute('aria-pressed',k===8?i===+variant:i===pi))
-  set('alt',k===5?back?'元の向き':'逆向きに一周':k===6?'逆再生だけ見る':k===7?'初めの配置へ':'最後の二枚へ')
-  set('forward',k===7&&limit?end?'次の一枚へ　→':'一枚を帰す':k===8?'自由実験へ　→':['運搬へ　→','整列へ　→','最後の二枚へ　→'][k-5])
-  if(k===6)for(const btn of $('choose').children){const v=now[+btn.dataset.idx];btn.disabled=!Solve.targets.includes(v)||v===4;btn.setAttribute('aria-label',v===8?'空き':(v+1)+' を運ぶ');btn.onclick=()=>{x=v;load(true)}}
-  if(k===7)for(const btn of $('choose').children)btn.disabled=at!==0||playing||!Solve.targets.includes(board[+btn.dataset.idx])||board[+btn.dataset.idx]===+btn.dataset.idx
+  set('alt',k===5?back?'元の向き':'逆回りを試す':k===6?'帰りだけ見る':k===7?'初めの配置へ':'最後の二席へ')
+  const proceed=k===7?!!limit:!end
+  set('forward',playing?'ここで止める':proceed?advance+'　→':['運搬へ　→','整列へ　→','最後の二席へ　→','自由実験へ　→'][k-5])
+ }
+ function one(){
+  if(at===limit)at=0
+  play(Math.floor(at)+1)
+ }
+ function choices(){
+  const row=$('decision');row.replaceChildren();row.hidden=k!==8
+  if(k!==8)return
+  for(const good of [true,false]){
+   const button=document.createElement('button')
+   button.dataset.good=good
+   let g=''
+   for(let i=0;i<(good?9:8);i++)g+=dot([12+Math.floor(i/2)*17,13+i%2*16],5.7,'none',i===8?red:ink,1.4)
+   for(let i=0;i<2;i++)g+=dot([103+25*i,21],11,ink)+label([103+25*i,21],good?6+i*2:8-i*2,13,paper)
+   button.innerHTML='<svg viewBox="0 0 146 40" aria-hidden="true">'+g+'</svg>'+(good?'順番どおり・輪 9':'二枚が逆・輪 8')
+   button.onclick=()=>{guess=good;paint()}
+   row.append(button)
+  }
  }
  function init(stage,input){
-  k=stage;variant=back=false;base=input||Solve.seed;board=base;x=k===5?4:k===6?1:Solve.targets.find(i=>board[i]!==i)
+  k=stage;taken=input?.done||null;variant=back=false;base=taken?Solve.seed:input||Solve.seed;if(k===7)route7={states:[base],parts:[]};board=base;x=k===5?4:k===6?1:Solve.targets.find(i=>board[i]!==i)
   ;['topic','intro','why','reason'].forEach((id,i)=>set(id,lessons[k-5][i]))
   document.querySelector('#second details').open=false
+  choices();$('step').onclick=one
   $('again').onclick=()=>{stop();at=0;paint()}
-  $('run').onclick=()=>{if(playing){stop();paint()}else play()}
+  $('run').onclick=()=>{if(playing){stop();paint()}else play(k===8?limit:s.parts.find(p=>p.to>(at===limit?0:at)).to)}
   $('scrub').oninput=e=>{stop();at=+e.target.value;paint()}
   $('alt').onclick=()=>{
-   if(k===5){back=!back;load(true)}
+   if(k===5){back=!back;load(false)}
    if(k===6){at=s.parts[2].from;play()}
    if(k===7)init(7)
    if(k===8){stop();at=limit;paint()}
   }
   $('forward').onclick=()=>{
-   if(k===7&&limit){
-    if(at<limit){play();return}
+   if(playing){stop();paint();return}
+   if(at<limit){
+    if(k===5)one()
+    else play(k===8?limit:s.parts.find(p=>p.to>at).to)
+    return
+   }
+   if(k===7){
+    if(!limit){enter(8,true,{done:route7});return}
+    const offset=route7.states.length-1
+    route7.states.push(...s.states.slice(1))
+    route7.parts.push(...s.parts.map(p=>({...p,from:p.from+offset,to:p.to+offset})))
     board=s.board;x=Solve.targets.find(i=>board[i]!==i);load(false);return
    }
    enter(k===8?4:k+1)
   }
-  load(k===5||k===6)
+  load(false)
  }
  return {enter:init,stop}
 })()

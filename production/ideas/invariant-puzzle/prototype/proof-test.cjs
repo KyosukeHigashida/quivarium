@@ -24,3 +24,9 @@ function check(k){
 }
 check(0);assert.equal(ok,181440);assert.equal(bad,ok)
 console.log({ok,bad,max})
+for(const x of S.targets){
+ const left=S.demo(x,true),right=S.demo(x)
+ assert.deepEqual(left.states[0],right.states[0])
+ assert.notDeepEqual(left.board,right.board)
+ for(const i of S.goal)assert.equal(left.board[right.board[i]],i)
+}

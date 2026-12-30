@@ -90,7 +90,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 不変量パズル（2026-12-29）
 
-[不変量パズル v8](production/ideas/invariant-puzzle/prototype/)。dist/index.html で全8章。#proof で④余り、#carry で⑥運搬と逆再生、#last で⑧最後の二席。#free から3×3を⑧に渡せる。#count は輪の観察。node verify.cjs、node test.cjs、node proof-test.cjs で全配置を検算。
+[不変量パズル v9](production/ideas/invariant-puzzle/prototype/)。Ⅰは輪の合流・分割と余り、Ⅱは三枚の巡回と一枚ずつの整列。#proof は④、#turn は⑤、#carry は⑥、#last は⑧。#free の3×3から⑧へ連携。#count で輪を数える。node verify.cjs、node test.cjs、node proof-test.cjs で検算。
 
 [輪と空きマス v1](production/ideas/invariant-puzzle/prototype/)。dist/free.html を直接開く。2×2 と 3×3 の全配置の照合は試作ディレクトリで node test.cjs。既存作 sliding-puzzle-invariant とは独立。
 
