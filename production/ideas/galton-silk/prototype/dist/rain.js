@@ -1,5 +1,5 @@
 'use strict'
-let trial=null,prior=null,stopped=false,theory=false,compare=true
+let fast=0,trial=null,prior=null,stopped=false,theory=false,compare=true
 let forecast=Array(BINS).fill(0),ratios=null,selected=null,probe=null
 let sample=path32(),demoTime=1.4,retinaLayer=null
 const lilac='#e0beff',endTime=timeAt(LIMIT)
@@ -25,7 +25,7 @@ function profile(f,height,colour,dashes=[],thick=1.55){
 function slotLabel(f,k){
  let x=f.x(k)
  if(k===null){
-  for(let j=0;j<BINS;j+=4)label(j===0?'右 0':j===32?'32 回':j,clamp(f.x(j),14,W-18),f.floor+15,dim,13,'center','Georgia,serif')
+  for(let j=0;j<BINS;j+=4)label(j,clamp(f.x(j),14,W-18),f.floor+15,dim,13,'center','Georgia,serif')
   return
  }
  const info=trial?'右 '+k+' 回   ·   '+trial.counts[k].toLocaleString('en-US')+' 粒':'左 '+(ROWS-k)+' 回   ·   右 '+k+' 回'
@@ -86,7 +86,8 @@ function beforeTrial(f){
  else{
   const y=(f.lip+f.floor)*.5
   ctx.setLineDash([2,5]);line(5,y,mid-85,y,'#bedfd955');line(mid+85,y,W-5,y,'#bedfd955');ctx.setLineDash([])
-  label('なぞって予想を描けます',mid,y,'#c4dad1',13)
+  ctx.fillStyle='#092e2ef5';ctx.beginPath();ctx.roundRect(mid-83,y-15,166,30,15);ctx.fill()
+  label('なぞって山を描く',mid,y,gold,15)
  }
  slotLabel(f,k)
 }
@@ -97,7 +98,7 @@ function inTrial(f){
  // One vertical scale throughout the board, also for the two optional curves.
  const cap=Math.max(7,f.depth/(f.pitch*.81),n*.172,...counts,previous?Math.max(...prior.counts):0)
  const pitchY=f.depth/cap,w=f.pitch*.84
- const discrete=clamp((pitchY-2.5)/3,0,1)
+ const discrete=clamp((pitchY-3.4)/.65,0,1)
  for(let k=0;k<BINS;k++){
   const count=counts[k]
   if(!count)continue
@@ -107,9 +108,17 @@ function inTrial(f){
  // Draw comparisons between the column fill and its individual pearls.
  if(previous)profile(f,k=>prior.counts[k]*pitchY,lilac,[5,3],1.7)
  if(theory)profile(f,k=>law32[k]*n*pitchY,white,[1,4],2.15)
- if(ratios&&n){
+ if(ratios){
+  const ghost=1-clamp(n/60,0,1)
+  if(ghost>0){
+   ctx.globalAlpha=.86*ghost
+   profile(f,k=>forecast[k]*f.depth,gold,[5,4],1.6)
+   ctx.globalAlpha=1
+  }
+  ctx.globalAlpha=1-ghost
   profile(f,k=>fraction(k)*n*pitchY,gold,[],1.9)
   for(let i=0;i<BINS;i++)if(fraction(i)*n>cap)label('▲',f.x(i),f.lip-6,gold,10)
+  ctx.globalAlpha=1
  }
  if(discrete>0){
   ctx.globalAlpha=discrete
@@ -156,7 +165,7 @@ function trialUI(){
  $('#next').hidden=!finished
  $('#eyebrow').textContent=mottos[0]
  $('#reset').hidden=!running
- $('#caption').textContent=running?'実際の粒数':selected===null?'道の例':'選んだ箱への道'
+ $('#caption').textContent=running?'実測 ・ 32段':selected===null?'練習の一粒':'選んだ道の例'
  $('h1').innerHTML=running?'一粒ずつ、<br>どんな山になる？':'どんな山が<br>できるだろう？'
  if(running){
   $('#more').textContent=finished?'同じ順で再生':stopped?'再開':'一時停止'
@@ -168,12 +177,12 @@ function trialUI(){
  }else{
   const k=selected,painted=forecast.some(Boolean)
   $('#clear').hidden=!painted&&k===null
-  $('#guide').hidden=!painted
-  $('#guide').textContent=painted?'金の予想線は、合計粒数に合わせて伸び縮み。':'空の箱をなぞると、予想も描けます。'
-  $('#lead').textContent=k===null?'釘に当たるたび、左か右かは半々。次の一粒はどこに落ちる？　まずは球を落としてみよう。':
+  $('#guide').hidden=false
+  $('#guide').textContent=painted?'金の線があなたの予想。結果と比べよう。':'箱をタップすると、そこへ着く道が見える。'
+  writeLead(k===null?'釘に当たるたび、左か右かは半々。1万粒が落ちたら？　下の箱に予想を描いてみよう。':
    k===0||k===ROWS?'端に着く道は一本だけ。32回とも同じ向きに跳ねる。真ん中の箱はどうだろう？':
    k===16?'右へ16回、左へ16回。順番が違っても、真ん中に着く。端の箱には何通り？':
-   '右へ'+k+'回、左へ'+(ROWS-k)+'回。この箱に着く道の一例です。順番を変えても、着く箱は同じ。'
+   '右へ'+k+'回、左へ'+(ROWS-k)+'回。この箱に着く道の一例です。順番を変えても、着く箱は同じ。')
   cv.setAttribute('aria-label','32段の盤。左右キーで箱を選び、上下キーで山を描く。'+(k===null?'':'右に'+k+'回の箱。'))
  }
  dirty=true
@@ -183,10 +192,17 @@ const ten=timeAt(10),twenty=timeAt(20),tick10=endTime*.22
 const warp=(t,a,b)=>t<=a?t*b/a:t<twenty?b+(t-a)*(twenty-b)/(twenty-a):t
 const sliderTime=t=>warp(t,ten,tick10)
 const ticks=Array.from(document.querySelectorAll('.ticks button'))
+const joinedTrial=n=>compare&&prior&&prior.seen>=n
 function observation(n){
+ if(n===LIMIT&&ratios&&!theory){
+  const guess=Math.round(100*ratios.slice(14,19).reduce((a,b)=>a+b,0))
+  const actual=(trial.counts.slice(14,19).reduce((a,b)=>a+b,0)/100).toFixed(1)
+  return '真ん中の5箱に、予想は'+guess+'％。実際は'+actual+'％。金の線と比べて、山の幅はどうだった？'
+ }
  if(theory&&n===LIMIT)return '白い点線は32段の全ての道から計算した平均粒数。箱を押して、実際の粒数と比べよう。'
  if(theory)return '白い点線は32段の全ての道から計算した平均粒数。球を増やすと実測の山はどう変わる？'
- const joined=compare&&prior&&prior.seen>=n
+ const joined=joinedTrial(n)
+ if(fast&&n<LIMIT)return '一粒ずつの行き先はばらばら。山の輪郭は、どう変わっていく？'
  if(n<4)return '釘を通るたび、左右は半々。次の一粒も同じ箱に入るかな？　数字を押すとその粒数で止まる。'
  if(joined&&n===LIMIT){
   prior.setCount(n)
@@ -198,8 +214,7 @@ function observation(n){
  if(n<40)return '同じ箱に続けて入った？　空いた箱はある？　20粒で止めるには下の「20」を押そう。'
  if(n<1000)return '山のいちばん高いところはどの箱？　箱を押すと粒数が分かる。「理論値」で全ての道から求めた山と比べよう。'
  if(n===LIMIT){
- const first20=trial.paths.slice(1,21).filter(p=>p[ROWS]===16).length
- return '真ん中の割合は最初の20粒で'+(first20*5)+'％、今は'+(trial.counts[16]/100).toFixed(1)+'％。「新しく落とす」で別の山と比べよう。'
+ return '20粒の山と、1万粒の山。どちらがでこぼこ？　「20」に戻って見比べよう。'
  }
  return '一粒ずつの行き先はまだ読めない。最初の20粒の山と、今の山はどこが違う？'
 }
@@ -207,7 +222,7 @@ function metrics(){
  const n=trial.n
  const count=n.toLocaleString('en-US')+' 粒'
  const lead=observation(n)
- if($('#lead').textContent!==lead)$('#lead').textContent=lead
+ writeLead(lead)
  for(const b of ticks)b.classList.toggle('here',+b.dataset.n===n)
  $('#total').textContent=n?count:'落下中'
  $('#time').value=Math.ceil(sliderTime(trial.time)*1000000)
@@ -218,7 +233,7 @@ function metrics(){
 }
 function startTrial(){
  if(trial?.seen)prior=trial
- trial=new Trial()
+ fast=0;trial=new Trial()
  theory=false;compare=true;probe=null
  const sum=forecast.reduce((a,b)=>a+b,0)
  ratios=sum?forecast.map(y=>y/sum):null
@@ -228,14 +243,16 @@ function startTrial(){
 }
 function resetTrial(){
  if(trial?.seen)prior=trial
- trial=null;probe=selected=null;forecast.fill(0)
+ fast=0;trial=null;probe=selected=null
  sample=path32();demoTime=reduced?2.4:1.4
  paused=reduced;status();draw()
 }
 function seekTrial(t,stop=true){
  if(!trial)return
+ if(stop)fast=0
  const n=trial.n,wasStopped=stopped
  trial.seek(t)
+ if(trial.n===LIMIT)fast=0
  stopped=stop||trial.n===LIMIT
  if(wasStopped!==stopped||(n===LIMIT)!==(trial.n===LIMIT))trialUI()
  else if(n!==trial.n)metrics()
@@ -250,7 +267,7 @@ function advance(dt){
    demoTime=0;sample=selected===null?path32():pathTo(selected)
   }
   dirty=true
- }else if(!stopped)seekTrial(trial.time+dt,false)
+ }else if(!stopped)seekTrial(trial.time+dt*(fast||1),false)
 }
 function showPath(k){
  selected=k;sample=pathTo(k)
@@ -292,7 +309,12 @@ function bindTrial(){
  for(const b of ticks){
   const n=+b.dataset.n
   b.style.left=(sliderTime(timeAt(n))/endTime*100)+'%'
-  b.onclick=()=>{seekTrial(timeAt(n));draw()}
+  b.onclick=()=>{
+   if(n===LIMIT&&!reduced&&trial.seen<LIMIT&&trial.n<9500){
+    fast=Math.max(1,(endTime-trial.time)/2.75);stopped=false;stamp=performance.now();trialUI()
+   }else seekTrial(timeAt(n))
+   draw()
+  }
  }
  $('#time').max=Math.ceil(endTime*1000000)
  $('#time').oninput=e=>{
@@ -306,7 +328,7 @@ function bindTrial(){
  }
  $('#drop').onclick=startTrial
  $('#more').onclick=()=>{
-  stamp=performance.now()
+  fast=0;stamp=performance.now()
   if(trial.n===LIMIT)seekTrial(0,false)
   else{stopped=!stopped;trialUI()}
  }
