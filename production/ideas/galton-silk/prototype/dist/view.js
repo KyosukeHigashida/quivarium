@@ -4,7 +4,7 @@ const cv=$('#board'),ctx=cv.getContext('2d'), tabs=$$('nav button'), panels=$$('
 const gold='#f3c477',mint='#8ce6d3',white='#f6f6e9',dim='#b0d1c9'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const titles=['どんな山が<br>できるだろう？','真ん中には、<br>なぜ集まる？','段を増やすと、<br>どんな形に？','山の形を決める<br>二つの数']
-const mottos=['01　／　予想と実験','02　／　コインと道','03　／　二項分布','04　／　正規分布']
+const mottos=['01　／　予想と実験','02　／　左右の順番','03　／　二項分布','04　／　正規分布']
 let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,ballR,mode=0,paused=reduced,clock=0
 let bin=5,path=route(toBin(bin)),net=edges(bin),showNumbers=false
 let bits=[1,0,1,0,0,1,1,0,1,0],coinTime=2.6
@@ -485,7 +485,7 @@ function status(){
    const count=choose(10,bin)
    const why=few===0?'端は10回とも同じ向きの1通り。隣は10通り。':few===1?side+'へ1回。その順番は10通り。':few===5?'中央は252通りで最多。それでも約4分の3はほかの箱へ。':'右'+bin+'回、左'+(10-bin)+'回の並べ方は'+count+'通り。'
    lead=showNumbers?'どの道も同じ確率、1/1,024。'+(cascade<9?'上の二つを足すと、次はいくつ？':why+(few!==5?'　中央は？':'')):
-   feedback||'10段の釘で、コインを10回。表は右、裏は左。表と裏を入れ替えたら、着く箱は変わる？'
+   feedback||(few===0?'10回とも'+(bin?'右':'左')+'へ。どこか一度だけ、逆に跳ねたら？':'左から順に、球が跳ねた向き。「右」と「左」を一つずつ入れ替えたら、着く箱も変わる？')
    $('#addition').hidden=!showNumbers
    $('#key').hidden=showNumbers
  }else if(mode===2){
@@ -506,7 +506,7 @@ function status(){
  $('#machine').classList.toggle('primary',showMachine)
  $('#machine').textContent=showMachine?'釘を隠す':'釘を戻す'
  document.body.classList.toggle('final',mode===3&&!showMachine)
- $('#caption').textContent=mode===1?(showNumbers?'箱を押して比較':landed()?'右へ '+bin+' 回':'落下中'):mode===2?depthCaption():mode===3?(showMachine?depths[carry].toLocaleString('en-US')+' 段の山':'全体の面積 ＝ 1'):''
+ $('#caption').textContent=mode===1?(showNumbers?'箱を押して比較':landed()?'左 '+(10-bin)+'回　右 '+bin+'回':'落下中'):mode===2?depthCaption():mode===3?(showMachine?depths[carry].toLocaleString('en-US')+' 段の山':'全体の面積 ＝ 1'):''
  $('#motion').setAttribute('aria-label',paused?'動かす':'一時停止')
  $('#motion').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'+(paused?'<path d="M6 3L21 12L6 21Z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>')+'</svg>'
  $('#motion').hidden=mode===2&&matchRows||mode===1&&(showNumbers?cascade>=10:coinTime>=2.1)
@@ -517,7 +517,7 @@ function status(){
 function inspect(k){feedback='';oldPath=null;bits=toBin(k);syncCoins(true)}
 function syncCoins(instant){
  path=route(bits);bin=path[10];net=edges(bin);coinTime=instant||paused?2.2:0
- $$('#coins button').forEach((b,i)=>{b.firstChild.textContent=bits[i]?'表':'裏';b.classList.toggle('heads',!!bits[i]);b.setAttribute('aria-label',(i+1)+'枚目、'+b.textContent)})
+ $$('#coins button').forEach((b,i)=>{b.firstChild.textContent=bits[i]?'右':'左';b.classList.toggle('heads',!!bits[i]);b.setAttribute('aria-label',(i+1)+'段目、'+b.textContent)})
  if(showNumbers)beginCount()
  reveal();status()
 }
@@ -735,8 +735,8 @@ function flip(i,j=i){
  const same=bits[i]===bits[j]
  oldPath=i!==j&&same?null:path
  if(i===j)bits[i]=1-bits[i];else [bits[i],bits[j]]=[bits[j],bits[i]]
- feedback=i===j?'1枚だけ裏返すと、隣の箱へ。今度は表と裏を入れ替えてみよう。':
- same?'同じ面どうしなら、道も箱もそのまま。表と裏なら？':'道は変わった。箱は同じ。表の枚数が同じなら、順番はどれでもいい。'
+ feedback=i===j?(i+1)+'段目を'+(bits[i]?'右':'左')+'に変えたら、着く箱も一つ'+(bits[i]?'右':'左')+'へ。':
+ same?'同じ向きなら、道も箱もそのまま。今度は「右」と「左」を入れ替えてみよう。':'道は変わった。箱は同じ。右へ跳ねた回数は、入れ替える前も後も'+bin+'回。'
  syncCoins(true);draw()
 }
 for(let i=0;i<10;i++){
