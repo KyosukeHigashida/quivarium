@@ -1,7 +1,7 @@
 # 数学作品の制作・批評システム
 GPTは着想・数学的体験・参照試作を担当し、Claude と Codex は依頼ごとに実装・検証・レビューの担当範囲を分け、[共同作業の手順](../docs/COLLABORATION.md) と [作品別の作業ブランチ一覧](../docs/WORK_BRANCHES.md) で照合する。著者は鑑賞と採否を担当する。作品数より体験の質を優先する。
 ## 読む順序
-1. AGENTS.md、docs/DESIGN_GUIDELINES.md、[鑑賞構造・文章制作仕様](../docs/WORK_READING_EXPERIENCE.md)
+1. AGENTS.md、docs/DESIGN_GUIDELINES.md、[解説文とレイアウトの制作規約](../docs/WORK_READING_EXPERIENCE.md)（新作・試作・既存改修・批評とも着手前に必読。企画に問いから核心への流れと配置を記し、初稿・引き渡し前に受入確認）
 2. [作品設計・アートディレクション仕様](../docs/WORK_ART_DIRECTION.md) と production/QUALITY.md
 3. 対象企画と対象作品の批評のみ（全企画を毎回読む必要はない）
 
