@@ -172,7 +172,12 @@ for(let n=2;n<=5;n++){
 }
 for(let b of $('views').children)b.onclick=()=>{mode=b.dataset.mode;layout()};
 for(let b of $('tabs').children)b.onclick=()=>{tab=b.dataset.tab;fixedEditor=false;settings();repaint=dirty=true};
-[...$('cases').children].forEach((b,i)=>b.onclick=()=>loadCase(i));
+[...$('cases').children].forEach((b,i)=>b.onclick=()=>{
+  loadCase(i);
+  // On narrow screens presets can sit a whole chart below the animation.
+  const box=$('plot').getBoundingClientRect();
+  if(box.top<0||box.bottom>innerHeight)$('stage').scrollIntoView({block:'start',behavior:reduced?'instant':'smooth'});
+});
 $('reset').onclick=()=>{mode='wave';loadCase(0)};
 $('read').onclick=()=>{pause(true);$('guide').showModal()};
 $('limit').onchange=e=>{N=+e.target.value;$('time').max=N;T=Math.min(N,T);phase.update();dirty=repaint=true};
