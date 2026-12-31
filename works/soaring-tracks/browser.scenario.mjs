@@ -21,6 +21,10 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   await el('play').click();
   await stage.waitForFunction(was => document.getElementById('cluster').innerHTML !== was, still);
 
+  // Check the prediction cue before a lap, then resume the same ride.
+  await el('toBrane').click();
+  assert.match(await el('atlantic').innerText(), /左の車輪は、どちら/);
+  await frame.locator('[data-do=again]').click();
   // Start on the sphere. The comparison is available without opening the guide.
   assert.equal(await el('land').getAttribute('data-place'), 'sphere');
   await el('experiment').click();

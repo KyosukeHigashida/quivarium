@@ -2591,7 +2591,7 @@ function rideDisplay(skip){
  if(terrainKey===WILD){
    const air=s.cars[0].site.kind!=='sheet',even=speeds[0]===speeds[1]&&helm.v>1;
    $('straight').toggleAttribute('data-on',even&&play);
-   set('straight',even?'まっすぐ':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
+   set('straight',even?'左右同速 · 直進':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
    if($('passed').hasAttribute('data-on')&&!(s.age-s.saidAt<4.5))$('passed').removeAttribute('data-on');
    land.closest('main').toggleAttribute('data-rest',!play);
    set('task','頭の上の膜へ渡ろう。弦を飛ばすと、道の先に口が開く。');
@@ -5652,7 +5652,7 @@ const surfaceAtlas=(()=>{
   experimentLabel();
   const car=s.cars[0],q=car.q,even=speeds[0]===speeds[1]&&helm.v>1;
   $('straight').toggleAttribute('data-on',even&&play);
-  set('straight',even?'まっすぐ':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
+  set('straight',even?'左右同速 · 直進':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');
   let at='';
   if(D.link)at=D.inLink?'筒の中':'ワームホール';
   else if(paired())at=q.pipe?'筒の中':(q.b?'内側':'外側')+(key==='shell'&&inverted?' ・ 反転':'');
@@ -5845,7 +5845,7 @@ const surfaceAtlas=(()=>{
   const lap=D.lap;
   if(!lap){
    const u=key==='torus'?'穴の縁から出発し、ハンドルに触れずに一周します。':key==='klein'?(alternate?'管':'穴の縁')+'を一周すると、轍をほどいて眺められます。':'手を離して出発点に戻るまで走ると、轍を帯にして見られます。';
-   show('一周の轍','reading','<p class="atLead">'+u+'</p><p>見本は出発点から走り直します。今の走行記録はリセットされます。</p><div class="buttons">'+button('watch','見本を走る')+button('again','運転を続ける')+'</div>');
+   show('一周の轍','reading','<p class="atLead">'+u+'</p><p><b>左の車輪は、どちらの跡に重なる？</b><br>見本は今の走行をリセットして出発します。</p><div class="buttons">'+button('watch','見本を走る')+button('again','運転を続ける')+'</div>');
    dialog.querySelector('[data-do=watch]').onclick=()=>{
     const before=helm.gas;duet=false;restart(true);D.before=before;
     if(key==='torus'){s.cars[0].q.h=0;D.origin=s.cars[0].now=sample(s.cars[0].q,0);s.cars[0].tail=[D.origin];s.cars[0].home=D.origin;const q={...s.cars[0].q,probe:true};D.sign=sample(stride(q,1.05),1.05)}
@@ -5854,11 +5854,18 @@ const surfaceAtlas=(()=>{
    dialog.querySelector('[data-do=again]').onclick=()=>close();return
   }
   const flip=lap.flip,loops=flip?2:1,head=flip?'一本につながった轍':'二本の輪になった轍';
-  show((lap.example?'見本 · ':'')+head,'ribbon','<canvas id="thread" width="1120" height="780" aria-label="轍を広げた帯。横にドラッグして回転"></canvas><input id="trace" type="range" min="0" max="1000" step="1" value="0" aria-label="光の位置"><div class="meter"><span id="whichEdge"></span><span id="arc"></span></div><p>'+(flip?'左の轍をたどると右の轍へ。二周でようやく、同じ縁の出発点に戻ります。これがメビウスの帯です。':'一周で同じ側に戻ります。左右の轍は、別々の輪です。')+'</p><div class="buttons">'+button('pulse',reduce?'光を動かす':'光を止める')+button('leave','運転に戻る')+'</div>');
+  show((lap.example?'見本 · ':'')+head,'ribbon','<canvas id="thread" width="1120" height="780" aria-label="轍を広げた帯。横にドラッグして回転"></canvas><input id="trace" type="range" min="0" max="1000" step="1" value="0" aria-label="光の位置"><div class="meter"><span id="whichEdge"></span><span id="arc"></span></div><p>'+(flip?'<b>この道では、一周で左から右へ。</b>もう一周すると？　光を端まで動かしてみよう。メビウスの帯の縁は一本です。':'<b>この道では、一周で左から左へ。</b>光を一周させても、右の跡には移れません。')+'</p><div class="buttons">'+button('pulse',reduce?'光を動かす':'光を止める')+button('leave','運転に戻る')+'</div>');
   if(key==='klein'){
    const other=document.createElement('button');other.className='chip';
    other.textContent=alternate?'穴の縁でも試す':'管でも試す';other.onclick=compare;
    dialog.querySelector('.buttons').prepend(other)
+  }
+  if(key==='sphere'||key==='rp'){
+   const next=key==='sphere'?'rp':'sphere';
+   const same=document.createElement('button');same.type='button';same.className='chip';
+   same.textContent=(next==='rp'?'射影平面':'球面')+'の見本と比べる';
+   same.onclick=()=>{change(next);bandRoom()};
+   dialog.querySelector('.buttons').append(same)
   }
   const cv=$('thread'),g=cv.getContext('2d'),bar=$('trace'),pulse=dialog.querySelector('[data-do=pulse]');
   const hue=tread().base;let theta=.58,tilt=.5,drag=null,t=0,running=!reduce,last=0;
@@ -5908,6 +5915,18 @@ const surfaceAtlas=(()=>{
     }
     line(a,b,gold,i===0?4:1.26,light*.93);line(a,e,hue[0],4,light);line(b,d,hue[1],4,light)
    }
+   // Keep labels apart even when the starting rung is seen edge-on.
+   g.globalAlpha=1;
+   const ends=[graph(0,1),graph(0,-1)];
+   const [u,v]=ends,dx=u[0]-v[0],dy=u[1]-v[1],length=max(1,Math.hypot(dx,dy));
+   for(const [i,m] of ends.entries()){
+    const sign=i?-1:1;
+    const x=clamp(m[0]+sign*dx/length*32,21,539), y=clamp(m[1]+sign*dy/length*32,21,369);
+    line(m,[x,y],hue[i],1.5,.9);
+    g.globalAlpha=1;g.fillStyle='#102731';g.beginPath();g.arc(x,y,18,0,TAU);g.fill();
+    g.save();g.font='bold 21px sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.fillStyle=hue[i];g.fillText(i?'右':'左',x,y);g.restore()
+   }
    const mark=graph(0,1);g.globalAlpha=1;
    g.strokeStyle=gold;g.lineWidth=2;g.beginPath();g.arc(mark[0],mark[1],9,0,TAU);g.stroke();
    for(let j=42;j>=0;j--){
@@ -5915,7 +5934,8 @@ const surfaceAtlas=(()=>{
     if(!j)glow(g,x,y,32,'255,228,128',.98);
     g.globalAlpha=1-j/44;g.fillStyle=j?'#ffe6a0':'#fff';g.beginPath();g.arc(x,y,j?3.1:6.8,0,TAU);g.fill()
    }
-   bar.value=round(t/loops*1000);set('whichEdge',t<1?'左の轍':'右の轍');
+   bar.value=round(t/loops*1000);
+   set('whichEdge',flip&&t>=1&&t<2?'一周 → 右の跡':t>=loops?(flip?'二周':'一周')+' → 左の跡':'出発 · 左の跡');
    set('arc',round(t*lap.len*100)+' / '+round(loops*lap.len*100)+' m');
    if(running)animation=requestAnimationFrame(strip)
   }
