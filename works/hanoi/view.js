@@ -9,7 +9,7 @@ const labels = ["L", "M", "R"];
 const palette = ["#2043c1", "#e44820", "#ecaa09", "#222023", "#188058"];
 const nodeRadii = [5, 4.8, 4.1, 3.5, 2.4];
 const pegs = [80, 240, 400];
-const timing = { travel: 570, rest: 135, reducedRest: 180 };
+const timing = { travel: 570, rest: 135, reducedRest: 180, bridgeRest: 1450 };
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 const changed = (a, b) => a.findIndex((peg, disk) => peg !== b[disk]);
@@ -53,6 +53,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <figure class="hanoi-atlas">
         <svg class="hanoi-graph" viewBox="0 0 520 467" role="group" aria-label="配置空間。矢印キーで点を選び、Enterで操作">
           <g data-edges></g>
+          <g data-bridge aria-hidden="true"><path/><path/></g>
           <polyline data-trail/>
           <g data-nodes></g>
           <g data-miniatures aria-hidden="true"></g>
@@ -70,6 +71,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             <path d="M${x - 74} 211h148 M${x} 48v163"/>
             <text x="${x}" y="237">${labels[peg]}</text>
           </g>`).join("")}
+          <g data-bridge-pegs aria-hidden="true">
+            ${pegs.map(x=>`<text x="${x}" y="30"></text>`).join("")}
+          </g>
           <g data-disks></g>
         </svg>
         <div class="hanoi-readout"><span>手数 <span data-move-count>0</span></span><span data-status role="status"></span></div>
@@ -101,7 +105,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const miniToggle = find("[data-mini-toggle]"), targetMode = find("[data-target-mode]");
   const speed = find("[data-speed]");
 
+  let feedback = "";
   function statusText(text) {
+    feedback = text;
     if (status.textContent !== text) status.textContent = text;
   }
 
@@ -115,12 +121,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     miniatures.innerHTML = shown.map(id => miniature([...id].map(Number), points.get(id), scale)).join("");
   }
 
+  // Draw short edges first. A narrow gap in the lower line distinguishes
+  // a crossing from an actual node, which always carries a dot.
+  const byDisk = (a,b) => a.disk-b.disk;
+  const underpass = (start,end,disk) => disk
+    ? `<path class="hanoi-gap" d="M${position(start)} L${position(end)}"/>` : "";
+
   function buildGraph() {
     const full = subgraph(count);
     states = full.states.map(key);
     points = new Map(full.states.map(state => [key(state), position(state)]));
-    find("[data-edges]").innerHTML = full.arcs.map(({ start, end, disk }) =>
-      `<line data-edge="${key(start)}:${key(end)}" data-edge-disk="${disk}" x1="${points.get(key(start))[0]}" y1="${points.get(key(start))[1]}"
+    find("[data-edges]").innerHTML = full.arcs.sort(byDisk).map(({ start, end, disk }) =>
+      underpass(start,end,disk) + `<line data-edge="${key(start)}:${key(end)}" data-edge-disk="${disk}" x1="${points.get(key(start))[0]}" y1="${points.get(key(start))[1]}"
         x2="${points.get(key(end))[0]}" y2="${points.get(key(end))[1]}" stroke="${palette[disk]}" stroke-width="4.2"/>`).join("");
     find("[data-nodes]").innerHTML = states.map(id =>
       `<g data-node="${id}" role="button" tabindex="-1" transform="translate(${points.get(id).join(" ")})">
@@ -177,6 +189,28 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.playback = run ? (run.paused ? "paused" : "playing") : "idle";
   }
 
+  function showBridge() {
+    const largest = count-1;
+    const next = largest && (step ? step.disk===largest && step.next :
+      run ? run.route[run.index+1] : legalMoves().find(candidate => candidate[largest]!==current[largest]));
+    const visible = !!next && next[largest]!==current[largest];
+    const link = find("[data-bridge]"), labels = find("[data-bridge-pegs]");
+    link.style.visibility = visible ? "visible" : "hidden";
+    labels.style.visibility = visible && !step ? "visible" : "hidden";
+    let caption = feedback;
+    if (visible) {
+      const from=current[largest], to=next[largest], stack=current[0];
+      const d = `M${points.get(key(current))} L${points.get(key(next))}`;
+      for (const line of link.children) line.setAttribute("d",d);
+      link.lastElementChild.setAttribute("stroke",palette[largest]);
+      [...labels.children].forEach((label,i)=>{
+        label.textContent = i===from ? "最大" : i===to ? "空き" : largest===1 ? "小さい方" : `小さい${largest}枚`;
+      });
+      if (!feedback) caption = `${largest===1 ? "小さい方" : "小さい"+largest+"枚"}は${names[stack]}。最大は${names[from]}から${names[to]}へ。`;
+    }
+    if (status.textContent!==caption) status.textContent=caption;
+  }
+
   function drawState() {
     const currentId = key(current), goalId = key(goal);
     const available = step || run ? [] : legalMoves();
@@ -215,6 +249,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     find("[data-move-count]").textContent = String(movesMade);
     goalMark.setAttribute("transform", `translate(${points.get(goalId).join(" ")})`);
     drawMiniatures();
+    showBridge();
     renderPosition();
     updateControls();
   }
@@ -262,7 +297,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       else renderPosition(step.elapsed / timing.travel);
     } else if (run) {
       run.wait += delta;
-      if (run.wait >= (reduced.matches ? timing.reducedRest : timing.rest)) {
+      const crossing = count>1 && changed(current,run.route[run.index+1])===count-1;
+      if (run.wait >= (crossing ? timing.bridgeRest : reduced.matches ? timing.reducedRest : timing.rest)) {
         startStep(run.route[run.index + 1]);
       }
     }
@@ -507,8 +543,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const ratio = (2 ** n - 1) / (2 ** (n + 1) - 1);
     const model = subgraph(n);
     const svg = document.createElementNS(graph.namespaceURI, "g");
-    const lines = model.arcs.map(({start,end,disk}) =>
-      `<path d="M${position(start)} L${position(end)}" stroke="${palette[disk]}"/>`);
+    const lines = model.arcs.sort(byDisk).map(({start,end,disk}) =>
+      underpass(start,end,disk) + `<path d="M${position(start)} L${position(end)}" stroke="${palette[disk]}"/>`);
     const dots = model.states.map(s => `<circle cx="${position(s)[0]}" cy="${position(s)[1]}" />`);
     const bridges = subgraph(n+1).arcs.filter(a=>a.disk===n).map(({start,end})=>
       `<path d="M${position(start)} L${position(end)}" stroke="${palette[n]}" stroke-width="4.2" pathLength="1" stroke-dasharray="1 1"/>`);
@@ -517,6 +553,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <g fill="var(--hanoi-paper)" stroke="var(--hanoi-ink)" class="seeds">${dots.join("")}</g>
       </g></defs><g class="links">${bridges.join("")}</g>
       <use href="#hanoi-copy"/><use href="#hanoi-copy"/><use href="#hanoi-copy"/>`;
+    find("[data-bridge]").style.visibility="hidden";
+    find("[data-bridge-pegs]").style.visibility="hidden";
     const layers = graph.querySelectorAll("[data-edges],[data-node],[data-miniatures],[data-trail]");
     layers.forEach(el=>el.style.visibility="hidden");
     graph.insertBefore(svg,goalMark);

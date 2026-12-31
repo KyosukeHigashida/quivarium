@@ -83,3 +83,10 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
  #sign{position:static;flex:none;font-size:15px;padding:0 13px 0 10px;gap:5px;letter-spacing:.05em}
 }
 @container (max-width:380px){#chapters{gap:10px}#chapters i{display:none}#sign svg{display:none}#sign{padding:0 14px}}
+
+#pairs {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; font-size:14px; text-align:center;}
+.pair {color:#ffc76d}
+.pair + .pair {color:#8eeaff}
+.pair canvas {display:block;width:100%;height:46px}
+.pair output {font-variant-numeric:tabular-nums;color:var(--ink)}
+@container (max-width:380px){#pairs{gap:6px;font-size:13px}}

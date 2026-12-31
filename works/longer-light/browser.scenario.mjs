@@ -111,9 +111,15 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
 
   await chapter(2);
   await shows('ask', 'すべての道');
+  const offsets=()=>work.locator('#pairs output').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.cycles)));
+  const initial=await offsets();
+  assert(initial[1]>initial[0], 'nearby paths differ less near the fastest path');
   // The button carries the wavelength along the rail; the rail can also be moved by hand.
   const start = Number(await el('tune').inputValue());
   await el('tune').fill('300');
+  await settle();
+  const shifted=await offsets();
+  assert(shifted[1]>initial[1], 'same path delay spans more periods');
   await el('play').click();
   await state('一時停止');
   await page.waitForFunction(() => Number(document.querySelector('[data-example] > div').shadowRoot.getElementById('tune').value) > 330);
@@ -161,7 +167,7 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await page.mouse.up();
   assert.equal(await page.evaluate(() => getSelection().toString()), '');
   assert.notEqual(await page.evaluate(() => {
-    const prose = [...document.querySelectorAll('p')].find(p => p.textContent.includes('先に着くのは'));
+    const prose = document.querySelector('.work-interpretation p');
     return getComputedStyle(prose).userSelect;
   }), 'none');
   await settle();
