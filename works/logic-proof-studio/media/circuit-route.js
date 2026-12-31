@@ -154,9 +154,21 @@ function result(start,curves,regions,manual=[],variant='') {
 export function wireRoute(start,end,regions=[],obstacles=[]) {
   const direct=chordCurve(start,end);
   if(!direct.length||!obstacles.length) return result(start,direct,regions);
-  const bounds=flatten(direct,1).map(item=>item.p);
+  // A Bezier and its flattened segments stay inside the control polygon's
+  // bounds. Keep the full obstacle set for detours outside those bounds.
+  const [,a,b]=direct[0];
+  const left=Math.min(start.x,a.x,b.x,end.x), right=Math.max(start.x,a.x,b.x,end.x);
+  const top=Math.min(start.y,a.y,b.y,end.y), bottom=Math.max(start.y,a.y,b.y,end.y);
+  let samples;
+  const blocked=obstacles.some(r=>{
+    if(r.x-1>right || r.x+r.width+1<left || r.y-1>bottom || r.y+r.height+1<top) return false;
+    const box=grow(r,1);
+    if(contains(box,start)||contains(box,end)) return false;
+    samples??=flatten(direct,1);
+    return samples.some(({p},i)=>i>0 && intersects(samples[i-1].p,p,box));
+  });
+  if(!blocked) return result(start,direct,regions);
   const blockers=obstacles.filter(r=>!contains(grow(r,1),start)&&!contains(grow(r,1),end));
-  if(!blockers.some(r=>bounds.slice(1).some((p,i)=>intersects(bounds[i],p,grow(r,1))))) return result(start,direct,regions);
   const path=shortest(start,end,blockers.map(r=>grow(r,2)));
   return result(start,path.length>2?rounded(path):[line(start,end)],regions,[],path.slice(1,-1).map(p=>p.key).join('/'));
 }

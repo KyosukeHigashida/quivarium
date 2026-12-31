@@ -16,8 +16,18 @@ export default async function({work,page,assert}){
  const says=()=>work.locator('.d-now span').last().textContent();
  const ask=name=>work.locator('.d-guide button',{hasText:name}).evaluate(e=>e.click());
  // Metres on the trip meters, read back from how far the drums have turned.
- const trip=()=>work.locator('.d-drums').evaluateAll(a=>a.map(d=>[...d.querySelectorAll('b')].reverse().reduce((sum,b,i)=>{
-  const t=-parseFloat(b.style.transform.slice(11))*11/100;return sum+(i?Math.floor(t+.02):t)*10**i},0)));
+ const trip=(reset=false)=>work.evaluate(async (root,reset)=>{
+  if(reset){
+   // reset marks the scene dirty. Read the first frame after tick updates the drums,
+   // before the car has time to drive away again. The scenario deadline still applies.
+   const buttons=root.querySelectorAll('[data-reset]');
+   if(buttons.length!==1)throw Error('Expected exactly one reset button');
+   buttons[0].click();
+   await new Promise(requestAnimationFrame);
+  }
+  return [...root.querySelectorAll('.d-drums')].map(d=>[...d.querySelectorAll('b')].reverse().reduce((sum,b,i)=>{
+   const t=-parseFloat(b.style.transform.slice(11))*11/100;return sum+(i?Math.floor(t+.02):t)*10**i},0));
+ },reset);
  const boxes=()=>work.locator('.p-shell,.p-in>canvas,.p-disc>canvas,.p-dash,.d-wheel,.d-dial,.d-gas').evaluateAll(a=>a.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.width,r.height]}).flat());
  const depth=async()=>Number(await pedal.getAttribute('aria-valuenow'));
  // The log shows how far a run came if it exceeds the time allowed.
@@ -85,7 +95,8 @@ export default async function({work,page,assert}){
  assert.deepEqual(await needles(),[false,false,true]);assert.match(await says(),/^左右とも \d+ m$/);
  stage('straight again');
  // Starting over clears the distances; the pedal goes down again for the last check.
- await work.locator('[data-reset]').evaluate(e=>e.click());assert.ok((await trip())[0]<left);
+ const [newLeft,newRight]=await trip(true);
+ assert.ok(newLeft<left&&newRight<right,`リセット前 ${left},${right} m → 初回描画 ${newLeft},${newRight} m`);
  await pedal.scrollIntoViewIfNeeded();
  const g=await pedal.boundingBox();await page.mouse.click(g.x+g.width/2,g.y+g.height*.3);await page.waitForTimeout(300);assert.ok(await depth()>40);
  stage('reset');

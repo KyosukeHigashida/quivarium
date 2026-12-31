@@ -29,6 +29,23 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert(await record.isHidden());
   assert(await balance.isHidden());
   await svg.scrollIntoViewIfNeeded();
+  // A tap must select exactly once, even if the browser sends click.detail === 0.
+  if (browserName === 'chromium' && width === 390) {
+    const touch = await page.context().newCDPSession(page);
+    try {
+      for (const index of [0, 1]) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [await point(index)] });
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      }
+    } finally { await touch.detach(); }
+  } else {
+    await cell(0).click();
+    await cell(1).click();
+  }
+  assert.equal(await counts(), '5,5');
+  assert.equal(await cell(0).getAttribute('data-kind'), 'ドミノの端');
+  await reset.click();
+  await svg.scrollIntoViewIfNeeded();
   const a = await point(5), b = await point(6), c = await point(9);
   if (browserName === 'chromium' && width === 390) {
     const touch = await page.context().newCDPSession(page);

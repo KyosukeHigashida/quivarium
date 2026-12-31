@@ -5,17 +5,40 @@ import {orbitFixture} from './review/geometry-refactor/orbit.fixture.mjs';
 
 const terminal = id => '[data-terminal="'+id+'"]';
 
+// These ports and rule buttons are stationary with reduced motion. Use
+// real mouse input at the hit-tested center. Defer to Playwright's normal
+// scrolling and actionability checks for obscured or offscreen targets.
+async function hitCenter(page, locator) {
+  const point = await locator.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    if (el.matches(':disabled') || !el.contains(document.elementFromPoint(x, y))) return null;
+    return {x,y};
+  });
+  if (!point) return locator.click();
+  await page.mouse.click(point.x, point.y);
+}
+
+async function ensureVisible(locator) {
+  const visible = await locator.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
+      && el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+  });
+  if (!visible) await locator.scrollIntoViewIfNeeded();
+}
+
 export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLift } = {}) {
   const source = work.locator(terminal(from));
   const target = work.locator(terminal(to));
-  await source.scrollIntoViewIfNeeded();
+  await ensureVisible(source);
   const a = await source.boundingBox();
   const x = a.x+a.width*.56, y = a.y+a.height*.56;
   await page.mouse.move(x,y);
   await page.mouse.down();
   await page.mouse.move(x+11,y+2,{steps:2});
   if (onLift) await onLift();
-  await target.scrollIntoViewIfNeeded();
+  await ensureVisible(target);
   const b = await target.boundingBox();
   await page.mouse.move(b.x+b.width/2+offset,b.y+b.height/2,{steps:5});
   if (onSnap) await onSnap(target);
@@ -24,13 +47,13 @@ export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLif
 
 export default async function ({page,work,assert,perform,width}) {
   const board=work.locator('.sd-board');
-  const click=id=>work.locator(terminal(id)).click();
+  const click=id=>hitCenter(page,work.locator(terminal(id)));
   const started=Date.now();
   const choose=value=>{
     if(['4','6','free'].includes(value)) console.log(`logic-proof-studio ${width}px before ${value}: ${Date.now()-started}ms`);
     return perform(()=>work.locator('select').selectOption(value));
   };
-  const rule=(name,index='')=>perform(()=>work.locator('[data-add="'+name+'"][data-index="'+index+'"]').click());
+  const rule=(name,index='')=>perform(()=>hitCenter(page,work.locator('[data-add="'+name+'"][data-index="'+index+'"]')));
   const extend=async(id,name,index='')=>{await click(id);await rule(name,index);};
   const link=async(a,b)=>{await click(a);await perform(()=>work.locator(terminal(b)).press('Enter'));};
   const drag=(a,b)=>perform(()=>dragWire(page,work,a,b));
@@ -45,8 +68,17 @@ export default async function ({page,work,assert,perform,width}) {
   await page.keyboard.press('Escape');
   await perform(()=>dragWire(page,work,'h/given0','n1:0',{offset:13,onSnap:async port=>assert.equal(await port.getAttribute('data-snap'),'yes')}));
   await perform(()=>dragWire(page,work,'n1:1','h/given1'));
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await link('n1>','goal');
   await done(true);
+  // The pieces move along the wires, never at the size of the entire SVG board.
+  const sizes=await board.locator('[data-playback] > .sd-art').evaluateAll(icons=>icons.map(icon=>{
+    const {width,height}=getComputedStyle(icon);
+    return [parseFloat(width),parseFloat(height)];
+  }));
+  assert(sizes.length>0 && sizes.every(([w,h])=>w>0 && h>0 && w<=46.01 && h<=38.01),
+    'proof playback must retain the small piece dimensions: '+JSON.stringify(sizes));
+  await page.emulateMedia({reducedMotion:'reduce'});
   const positions=()=>board.locator('[data-terminal]').evaluateAll(items=>items.map(el=>[el.dataset.terminal,el.style.left,el.style.top]));
   const fixed=await positions();
   for(const [key,value] of [['art','orbit'],['view','logic'],['art','arc'],['view','puzzle']]){
@@ -232,6 +264,7 @@ export default async function ({page,work,assert,perform,width}) {
     const before=await outer.boundingBox();
     const child=board.locator('[data-node=n4]');
     const inside=await child.boundingBox();
+    const glyph=await child.locator('.sd-art').elementHandle();
     await perform(async()=>{
       const x=before.x+before.width/2,y=before.y+before.height/2;
       await page.mouse.move(x,y);
@@ -240,6 +273,10 @@ export default async function ({page,work,assert,perform,width}) {
       await page.mouse.up();
     });
     assert((await child.boundingBox()).x-inside.x>100);
+    assert(await child.evaluate((node,original)=>node.querySelector('.sd-art')===original,glyph),
+      'moving a box must preserve its nested artwork');
+    await glyph.dispose();
+    assert.equal(await board.locator('[data-edge][data-verified=false]').count(),0);
     await done(true);
     await perform(()=>cmd('undo').click());
     assert.equal(Math.round((await child.boundingBox()).x),Math.round(inside.x));
@@ -424,6 +461,74 @@ export default async function ({page,work,assert,perform,width}) {
       assert.equal(await work.locator(terminal('n1:0')).getAttribute('data-proven'),'true');
     } finally {
       await page.setViewportSize(viewport);
+    }
+  }
+
+  // Keep the 1360px geometry suite and this reload suite in separate timing budgets.
+  if(width===390) {
+    const url=page.url();
+    const browser=page.context().browser();
+    const viewport=page.viewportSize();
+    // Two real pages with shared storage. Leave the second editor stale.
+    const context=await browser.newContext({viewport,reducedMotion:'reduce'});
+    try {
+      const [a,b]=await Promise.all([0,1].map(async()=>{
+        const tab=await context.newPage();
+        await tab.goto(url);
+        await tab.locator(terminal('n1>')).waitFor();
+        return tab;
+      }));
+      await a.bringToFront();
+      for(const id of ['h/given0','n1:0','h/given1','n1:1','n1>','goal']) {
+        await a.locator(terminal(id)).press('Enter');
+      }
+      const solved=a.locator('.sd-board[data-solved="true"]');
+      await solved.waitFor();
+      // A malformed newer sibling must not hide the completed proof.
+      const prefix='quivarium:proof-studio:editor:v1:draft:intro/0:';
+      const saved=await a.evaluate(prefix=>{
+        localStorage.setItem(prefix+'z','{');
+        return Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().map(k=>[k,localStorage[k]]);
+      },prefix);
+      assert.equal(saved.length,2);
+      await a.reload();
+      await solved.waitFor();
+      assert(await a.locator('.sd-saves').isVisible());
+      await b.bringToFront();
+      await b.locator('.sd-head select').selectOption('free');
+      await b.locator(terminal('n1>')).waitFor({state:'detached'});
+      await a.bringToFront();
+      await a.reload();
+      await a.locator('[data-ready] .sd-head select').selectOption('intro');
+      await solved.waitFor();
+      assert.equal(await solved.locator('[data-edge]').count(),3);
+      // Quota failure in this disposable tab must not let navigation discard an edit.
+      await a.evaluate(prefix=>{
+        const set=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value) {
+          if(key.startsWith(prefix)) throw new DOMException('quota','QuotaExceededError');
+          return set.call(this,key,value);
+        };
+        window.restoreWrites=()=>{Storage.prototype.setItem=set;};
+      },prefix);
+      await a.locator('[data-command=reset]').press('Enter');
+      const retry=a.locator('[data-retry]');
+      await retry.waitFor();
+      const select=a.locator('.sd-head select');
+      await select.selectOption('free');
+      assert.equal(await select.inputValue(),'intro');
+      assert.deepEqual(await a.evaluate(saved=>saved.map(([k])=>[k,localStorage.getItem(k)]),saved),saved);
+      await a.evaluate(()=>window.restoreWrites());
+      await retry.press('Enter');
+      await retry.waitFor({state:'hidden'});
+      const result=await a.evaluate(prefix=>Object.keys(localStorage).filter(k=>k.startsWith(prefix))
+        .sort().map(k=>[k,localStorage[k]]),prefix);
+      assert.equal(result.length,2);
+      assert.notEqual(result[0][0],saved[0][0]);
+      assert.deepEqual(JSON.parse(result[0][1]).board.edges,{});
+      assert.deepEqual(result[1],saved[1]);
+    } finally {
+      await context.close();
     }
   }
 
