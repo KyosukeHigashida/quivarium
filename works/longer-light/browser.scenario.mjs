@@ -117,7 +117,12 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   // The button carries the wavelength along the rail; the rail can also be moved by hand.
   const start = Number(await el('tune').inputValue());
   await el('tune').fill('300');
-  await settle();
+  // The diagram commits both waveforms on the next animation frame.
+  // SiteMath may already be settled before that frame.
+  await page.waitForFunction(previous => {
+    const root = document.querySelector('[data-example] > div').shadowRoot;
+    return Number(root.querySelectorAll('#pairs output')[1].dataset.cycles) !== previous;
+  }, initial[1]);
   const shifted=await offsets();
   assert(shifted[1]>initial[1], 'same path delay spans more periods');
   await el('play').click();
