@@ -332,7 +332,8 @@ function render(){
   ctx.restore();
  }
  if(ch===1&&p>.91&&m){
-  const a=get(.57,cut?lo:tau),b=get(.57,cut?hi:end),v=cut?project(.56,0,0):get(.63,tau+d*.5);
+  // Anchor the label in the added sector's own chart, just as its mesh is drawn.
+  const v=cut?project(.56,0,0):project(...patchFn(redStart+d/2).map((x,i)=>x*.63+off[i]));
   let label=cut?'隙間':'重なり';
   ctx.save();ctx.globalAlpha=smooth(p,.91,1);ctx.textAlign='center';ctx.font='500 '+Math.max(13,Math.min(16,S/D*.059))*D+'px sans-serif';
   let size=Math.max(13,Math.min(16,S/D*.059));

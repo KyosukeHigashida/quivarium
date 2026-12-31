@@ -787,6 +787,7 @@ function waveTools(){
    setPeak(i,prev+.21)
    if(peaks[i]-prev<.045)setPeak(i,prev-.21)
    cursor=true
+   $('#relation').textContent='金のひし形を上下に引いてから、「留める」で高さを固定しよう。'
    say('両端の白い点と、隣のすき間の高さは動きません。')
   })
   group(raise,more,compare);pins()
@@ -1191,7 +1192,7 @@ function describe(){
  }
  if(index===2)relation='「曲げる」と直線を、どちらも「½」で止めて見比べよう。'
  if(index===3)relation=s.paint?'赤い点の高さは、糸ごとに選べます。':'両端の絵を決めたら、黒い絵を選ぶつまみは一つ。'
- if(index===4)relation=s.compare?'赤は最初の波、青は今の波。白い点で高さを比べよう。':s.levels.length===1?'金のひし形を引いて山を作り、「留める」で高さを固定しよう。':'白い点の高さはそのまま。点と点の間に、別の山を加えられます。'
+ if(index===4)relation=s.compare?'赤は最初の波、青は今の波。白い点で高さを比べよう。':s.levels.length===1?'「山を加える」を押すと、白い点の高さはどうなる？':'白い点の高さはそのまま。点と点の間に、別の山を加えられます。'
  $('#relation').innerHTML=relation
 }
 function setup(){
