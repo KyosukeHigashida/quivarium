@@ -30,7 +30,14 @@ const channels=paths.slice(1).map(([key,d,w])=>{
 });
 $('drops').innerHTML=Array.from(foam,(_,i)=>'<rect x="296" y="'+(288+i*2.7)+'" width="8" height="2.8" fill="'+blue+'"/>').join('');
 const canvas=$('plot'),ctx=canvas.getContext('2d');
-canvas.width=1200;canvas.height=92;
+canvas.width=1200;canvas.height=186;
+const incoming=new Uint8Array(600),pressure=new Uint8Array(600);
+let dry=0,wasOpen=false;
+const gaps=[];
+function resetGaps(){
+ gaps.length=0;dry=0;wasOpen=false;
+ write($('gaps'),'白線は圧力。横線の24を下回ると弁が閉じます。');
+}
 let lastInput=0,caption='',pending='',since=0,periodic=false;
 function tick(){
  s.step();
@@ -46,6 +53,14 @@ function tick(){
   }
   periodic=periodic&&total===414;
  }
+ incoming[s.t%600]=s.source;pressure[s.t%600]=s.pressure;
+ if(s.q){
+  if(wasOpen&&dry&&gaps.length<3){
+   gaps.push(dry);
+   write($('gaps'),'弁が閉じた長さ　'+gaps.join(' → ')+' 刻み（0.01秒ずつ）');
+  }
+  wasOpen=true;dry=0;
+ }else if(wasOpen)dry++;
  waterHistory[s.t%600]=s.q;foam.copyWithin(1,0,12);foam[0]=s.drop;
 }
 function drawLine({el,key,len,n,markers,transforms}){
@@ -85,16 +100,24 @@ function draw(){
  write($('why'),caption);
  write($('signal'),s.cut?'消去中':s.held?'起動中':s.latched?'自己保持':periodic?'周期 1.51 秒':s.still?(s.t?'停止':'起動待ち'):'水の移動中');
  write($('duration'),'起動　'+(s.age/100).toFixed(2)+' 秒');
- ctx.clearRect(0,0,1200,92);
- ctx.fillStyle='#54746c';for(let i=0;i<6;i++)ctx.fillRect(i*200,10,2,72);
- ctx.fillStyle=blue;
- let left=-1;
- for(let i=0;i<=600;i++){
-  const on=i<600&&waterHistory[(s.t+1+i)%600];
-  if(on&&left<0)left=i;
-  if(!on&&left>=0){ctx.fillRect(left*2,27,(i-left)*2,38);left=-1}
+ ctx.clearRect(0,0,1200,186);
+ ctx.fillStyle='#54746c';for(let i=0;i<6;i++)ctx.fillRect(i*200,5,2,176);
+ function band(values,y,color){
+  ctx.fillStyle=color;
+  let left=-1;
+  for(let i=0;i<=600;i++){
+   const on=i<600&&values[(s.t+1+i)%600];
+   if(on&&left<0)left=i;
+   if(!on&&left>=0){ctx.fillRect(left*2,y,(i-left)*2,33);left=-1}
+  }
  }
- ctx.fillStyle=gold;ctx.fillRect(1196,8,4,76);
+ band(incoming,5,gold);band(waterHistory,148,blue);
+ ctx.fillStyle='#bb9c69';ctx.fillRect(0,70,1200,2);
+ ctx.fillStyle=white;ctx.font='36px sans-serif';ctx.fillText('24',6,113);
+ ctx.lineWidth=3;ctx.strokeStyle=white;ctx.beginPath();
+ for(let i=0;i<600;i++)ctx.lineTo(2*i,142-3*pressure[(s.t+1+i)%600]);
+ ctx.stroke();
+ ctx.fillStyle=gold;ctx.fillRect(1196,5,4,176);
 }
 function advance(now){
  if(paused||document.hidden)return;
@@ -118,7 +141,7 @@ function wake(){
 }
 function change(n){
  for(const b of document.querySelectorAll('[data-n]'))attr(b,'aria-pressed',+b.dataset.n===n);
- automatic=n;lastInput=s.t;periodic=false;caption='';pending='';
+ resetGaps();automatic=n;lastInput=s.t;periodic=false;caption='';pending='';
 }
 function start(id){
  if(owner!==null||s.cut)return;
@@ -147,7 +170,7 @@ startKey.onblur=()=>lift('key');
 $('reset').onclick=clearFlow;
 $('reset').onkeydown=e=>{if(action(e)){e.preventDefault();if(!e.repeat)clearFlow()}};
 for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{
- owner=null;s=circuit();waterHistory.fill(0);foam.fill(0);remainder=0;change(+b.dataset.n);s.press();wake();
+ owner=null;s=circuit();waterHistory.fill(0);incoming.fill(0);pressure.fill(0);foam.fill(0);remainder=0;change(+b.dataset.n);s.press();wake();
 };
 $('pause').onclick=()=>{
  if(paused){wake();return}

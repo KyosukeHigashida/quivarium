@@ -276,3 +276,30 @@ nav button{-webkit-tap-highlight-color:transparent}
 @media(orientation:landscape) and (max-height:550px){
  #linkName{top:-30px;height:30px;font-size:16px}
 }
+
+.invitation,.cross{display:flex;align-items:center;justify-content:center;gap:1em}
+.invitation{margin:6px auto;font-size:15px;min-height:44px;color:#d7ebe7}
+#two{border-bottom:1px solid var(--warm);color:var(--warm)}
+#passage{max-width:560px;margin:0 auto 12px;text-align:center}
+.cross{justify-content:space-between}
+.cross button{min-width:6em}
+.cross [aria-pressed=true]{color:var(--warm);box-shadow:inset 0 -2px}
+#crossing{--bg:linear-gradient(to right,var(--sea) 49.5%,var(--warm) 49.5% 50.5%,var(--sea) 50.5%);height:32px}
+#atSeam{font-size:15px;color:var(--warm);min-height:1.7em}
+.comparing .stage canvas{touch-action:pan-y!important;cursor:default!important}
+.comparing #play{display:none}
+main .atlasTools{flex-wrap:wrap}
+@media(max-width:710px){
+ .invitation{gap:5px;font-size:14px;line-height:1.52;margin:4px 3px}
+ #two{font-size:13px;padding:4px}
+ .stage #right,.stage #left{height:clamp(151px,26svh,249px)}
+ .comparing .stage #right{height:clamp(129px,21svh,181px)}
+ .comparing .stage #left{height:clamp(143px,23svh,218px)}
+ #atSeam{font-size:14px;min-height:3.3em;text-wrap:balance}
+ #passage{margin-bottom:0}
+ .cross{gap:0}
+ .cross button{font-size:13px}
+}
+@media(max-width:365px){
+ .stage h2{letter-spacing:0}
+}

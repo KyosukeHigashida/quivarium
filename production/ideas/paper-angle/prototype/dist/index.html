@@ -215,8 +215,36 @@ dialog small{font-size:14px}
  #study details{grid-area:7/1/8/3;width:100%;max-width:none;margin:6px 0 0;padding:5px}
  #study summary{font-size:14px}
 }
+
+#exhibit{height:100svh;overflow:auto}
+#reading{width:min(100% - 42px,42em);margin:1em auto 4em;border-top:1px solid var(--rule);padding-top:1.2em}
+#reading h2{font:500 clamp(20px,4vw,26px)/1.6 var(--serif)}
+#reading p{line-height:1.92}
+#reading summary,#reading b{color:var(--brass)}
+#reading .close{float:right;min-height:44px}
+#marks{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#d4e1d7}
+#marks button{min-height:42px;padding:4px 8px;font-size:14px;color:inherit;border-bottom:2px solid transparent;border-radius:0}
+#marks button[aria-pressed=true]{border-color:var(--brass);color:var(--brass)}
+#marks span{font-size:14px}
+#marks[hidden]{display:none}
+#info small{line-height:1.65}
+#info strong{color:var(--brass);font-weight:500}
+#info{letter-spacing:.04em}
+#study #offset{font-variant-numeric:tabular-nums}
+@media(max-width:560px),(orientation:landscape) and (max-height:610px){
+ #marks{gap:3px}#marks button,#marks span{font-size:13px;padding:2px 4px}
+ #info{top:4px;left:10px}#info small{letter-spacing:0}
+}
+@media(orientation:landscape) and (max-height:610px){
+ #marks{min-height:32px}#marks button{min-height:32px}
+ #marks span{font-size:12px}
+ #panel .track{height:32px}
+}
+@media(max-width:470px),(max-height:500px){
+ #stage:has(#extra:not([hidden])) #info{top:0;left:6px;padding:3px 7px;border-radius:4px;background:#0b3237ee}
+}
 </style>
-<main>
+<div id="exhibit"><main>
 <header>
 <div id="brand"><svg viewBox="0 0 48 48"><path d="M42 12A22 22 0 1 0 42 36L24 24Z"/><path d="M33 18A11 11 0 1 0 33 30M24 2V46M2 24H24M8.5 8.5L39.5 39.5M8.5 39.5L39.5 8.5" stroke-width=".8"/><path d="M27 24L45 14A21 21 0 0 1 45 34Z" fill="#ef7853" stroke="none"/></svg><div><small>QUIVARIUM</small><h1>円の余りと不足</h1></div></div>
 <nav aria-label="実験"><button><em>01</em>紙を変える</button><button><em>02</em>平らに戻す</button><button><em>03</em>円を測る</button></nav>
@@ -228,6 +256,9 @@ dialog small{font-size:14px}
 <div id="extra" hidden><button id="recenter" aria-label="針を中央に戻す" title="針を中央に戻す"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="1"/></svg>中央に戻す</button></div></section>
 <section id="panel">
 <p id="caption" aria-live="polite"></p>
+<div id="marks" role="group" aria-label="針を移して頂点の位置を比べる" hidden>
+<span>頂点を</span><button id="inside">円の内側に</button><button id="touch">円周上に</button><button id="outside">外側に</button>
+</div>
 <div id="route"><span id="hint"></span><button id="advance"></button><button id="smoothOpen" aria-label="尖りと丸みを比べる" hidden>尖りと丸みを比べる</button></div>
 <div class="track"><button id="play"></button><span id="start"></span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="進み具合"><span id="end"></span></div>
 <div id="compare" hidden><div class="row"><span></span><span>一周の長さ</span><span>円周</span><span>面積</span></div></div>
@@ -241,25 +272,20 @@ dialog small{font-size:14px}
 </div></section>
 </main>
 <svg aria-hidden="true" style="width:100%;height:100%;position:fixed;inset:0;pointer-events:none;color:#efbf61;stroke-width:3"><path id="thread"/></svg>
-<dialog id="reading">
-<button class="close" aria-label="閉じる">×</button>
-<h2>紙を曲げると、円はどうなる？</h2>
-<p class="lead">丸い紙に切れ目を入れて、扇形の紙を一枚足します。余った紙は、どこへ行くでしょう。</p>
-<p><b>1　押してみる</b><br>朱色の紙の一辺を貼ると、もう一辺が浮きます。金色の点を下へ押すと、余った紙が上下に波打ちます。逆に一切れ抜いて貼ると、とんがり帽子になります。</p>
-<p><b>2　広げてみる</b><br>くるっと曲げただけの紙は、机にぴたりと広がります。切ったり足したりした紙はどうでしょう。つなぎ目を開いて、重なりや隙間を探しましょう。</p>
-<p><b>3　一周を比べる</b><br>紙の上で、同じ長さの糸をぴんと張って円を描きます。糸の長さが半径です。どの紙で一周の道のりがいちばん長くなるでしょう。</p>
-<details><summary>紙の上のアリにもわかる？</summary>
-<p>紙の上を歩く小さなアリを想像してください。遠くから全体の形を眺めることはできません。でも、糸を張って円を描き、一周の長さを測ることはできます。</p>
-<p>「円を測る」で、朱色の針を紙の真ん中に置きます。帽子では、抜いた一切れのぶんだけ一周が短くなります。継ぎ足した紙では、そのぶん長くなります。</p>
-<p>今度は針を横にずらし、頂点が入らないくらい小さな円にしてみてください。帽子の斜面なのに、一周は机で測ったときと同じです。紺の点で円を広げて、いつから差が出るか見てみましょう。</p>
-<p>外から眺めなくても、面に沿って測った長さからわかる曲がり方を、数学では「内在的な曲率」と呼びます。</p></details>
-<details><summary>角度と円周の関係を式で見る</summary>
+<article id="reading" tabindex="-1">
+<button class="close">図に戻る ↑</button>
+<h2>針をずらすと、一周はいつ元に戻る？</h2>
+<p><b>針が頂点を離れても、円が頂点を囲む間は差が残ります。</b></p>
+<p>紙を広げたときの隙間や重なりを思い出してください。頂点を中心に円を描くと、切り取った扇形の弧の分だけ一周は短くなり、継ぎ足せばその分だけ長くなります。</p>
+<p>頂点がちょうど円周に触れるところまでずらすと、円の内側を平らに広げられます。ここから先は、同じ半径の平面の円と一周の長さが同じです。</p>
+<p>この紙では、長さを変えずには平らにできない原因が頂点に集まっています。球面や鞍形のように滑らかに曲がった面では、針を移しても小さな円の一周に差が出ます。</p>
+<details><summary>数学的な背景　角度と円周の関係</summary>
 <p>紙の頂点のまわりの角度をすべて足して θ とします。角度はラジアンで表し、一周は 2π です。頂点に集まる曲率は、足りない角度 2π − θ（角欠損）。一切れ抜くと正、足すと負になります。頂点以外では、縫い目をまたいでも小さな範囲を平らに広げられます。</p>
 <p>針が頂点にあるとき、半径 r の円周は θr、面積は θr²/2。開いた扇形の弧の長さと面積をそのまま数えればよいからです。たとえば 60° 抜いた帽子なら、どちらも平面の 5/6 です。</p>
 <p>針と頂点の距離を s とします。この作品の角度の範囲では r ≤ s のとき、円周は 2πr、面積は πr²。r &gt; s になると、継ぎ足した角度を δ として、円周に δ(r − s)、面積に δ(r − s)²/2 が加わります。余った方向へは、まず頂点まで s だけ進むからです。</p>
 <p>切り取った場合は、展開した紙の両端で円の一部が重なるので、重複を除きます。h = θ/2 と置くと、r &gt; s の円周は 2r {h + arcsin((s/r) sin h)} です。</p>
-<p><small>元の紙の半径は 1。針を縁に近づけると、円が紙に収まるよう半径を制限します。波の形は、紙の長さを保つように選んだ一例です。押す力や摩擦は計算していません。</small></p></details>
-</dialog>
+<p><small>元の紙の半径は 1。針を縁に近づけると、円が紙に収まるよう半径を一時的に縮めます。頂点を外側に置けるのは半径が 0.50 未満のときです。「頂点を」の三つのボタンでは、大きな円は半径 0.42 にそろえて比べます。波の形は、紙の長さを保つように選んだ一例です。押す力や摩擦は計算していません。</small></p></details>
+</article></div>
 <dialog id="study"><button class="close" aria-label="比較を閉じる">×</button><h2>尖りと丸み</h2>
 <div class="choose"><button>曲げる</button><button>切り取る</button><button>継ぎ足す</button></div>
 <p id="guide"><span></span><br><b>赤い針</b>を動かしてみよう。</p>

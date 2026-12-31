@@ -5,6 +5,8 @@ const cv=$('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true}),buffer=do
 let tipPhase=0,pickRadius,pickU,pin,space,chart,slide=0,bearing=.12,inkCurve,hingeTip,cuePosition;
 let W,H,S,D,ox,oy,buf,Z,rgba,grain,clipW,clipH,originX,originY;
 let ch=0,m=2,p=0,deg=75,r=.42,yaw=.48,elev=.86,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
+let chosenRadius=.42;
+function limitRadius(){r=snap(Math.min(chosenRadius,1-slide))}
 let dwell=0,passedHinge=false;
 const snap=Paper.tick;
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -188,7 +190,15 @@ function compass(get,lo,end){
   }
  }
  line(radius,'#543b2477',2.3);line(radius,'#f9ce80',1.1);
- if(slide>.03&&m)dot(center,3.1,'#964024','#fff4d6',1.15);
+ if(slide>.03&&m){
+  // The ring marks the same point throughout the experiment. Draw the
+  // segment to the pin on the paper, not across its projected outline.
+  ctx.save();ctx.setLineDash([3*D,3*D])
+  line(Array.from({length:31},(_,i)=>map(slide*i/30,u0)),'#782512',1.5)
+  ctx.restore()
+  dot(center,4,'#fcf3d4','#772b1e',1.7)
+  if(!Paper.relation(r,slide))dot(center,10,'transparent','#173356',2.3)
+ }
  dot(pin,7.3,'#823119','#fff2c9',1.45);dot(pin,4.8,'#de6649','#893a25',1.1);dot([pin[0]-1.25*D,pin[1]-1.6*D],1.55,'#ffe1bc');
  dot(pen,5.5,'#ebbb67','#704619',1.45);dot(pen,3.4,'#153456','#ffe6a7',1.2)
 }
@@ -200,11 +210,11 @@ function onPaper(x,y,kind){
   slide=snap(Math.min(.86,v));
   if(slide<.045)slide=0;
   else bearing=((u-space.lo)/space.T+1)%1;
-  r=snap(Math.min(r,1-slide))
+  limitRadius()
  }else{
   let delta=abs(z[1]-space.u0);
   delta=Math.min(delta,space.T-delta,Math.PI);
-  r=snap(clamp(Math.sqrt(Math.max(0,z[0]**2+slide**2-2*slide*z[0]*cs(delta))),.09,1-slide));
+  chosenRadius=r=snap(clamp(Math.sqrt(Math.max(0,z[0]**2+slide**2-2*slide*z[0]*cs(delta))),.09,1-slide));
   let angle=z[1]-space.u0;
   angle-=space.T*Math.round(angle/space.T);
   const arc=Paper.disk(m,d,r,slide);
@@ -330,7 +340,7 @@ function render(){
   ctx.strokeText(label,v[0],v[1]+size*D*.36);ctx.fillText(label,v[0],v[1]+size*D*.36);ctx.restore()
  }
 }
-const nav=all('nav button'),modes=all('#modes button'),progress=$('#progress'),play=$('#play'),dialog=$('dialog');
+const nav=all('nav button'),modes=all('#modes button'),progress=$('#progress'),play=$('#play'),reading=$('#reading');
 function change(el,s){if(el.textContent!==s)el.textContent=s}
 for(let i=0;i<3;i++)$('#compare').insertAdjacentHTML('beforeend','<div class="row"><span>'+['曲げる','切り取る','継ぎ足す'][i]+'</span><div><b><i></i><u></u></b></div><span></span><span></span></div>');
 const rows=all('#compare .row').slice(1);
@@ -342,13 +352,18 @@ function update(){
  p<.254?'丸い紙に、ひと切れ足したら？':p<.35?'一辺を貼ると、もう一辺が浮く。':p<.79?'押し込むと、余った紙が波打つ。':'紙が余って、波ができた。':
  ch===1?p<.16?flat?'机にぴたりと広がるかな？':'つなぎ目を開いてみよう。':p<.92?'元の丸い紙に戻るかな？':
  ['曲げただけなら、元どおり。','抜いた分だけ、隙間が残った。','足した分だけ、紙が重なった。'][m]:
- p<.78?'同じ半径なら、一周も同じ？':flat?'曲げても、一周は平面と同じ。':edge===0?'頂点に触れた。平面と同じ長さ。':edge<0?'頂点を外すと、平面と同じ長さ。':cut?'一周が短い。頂点に正の曲率。':'一周が長い。頂点に負の曲率。';
+ p<.78?'同じ半径なら、一周も同じ？':flat?'曲げても、一周は平面と同じ。':edge===0?'頂点に触れた。平面と同じ長さ。':edge<0?'頂点は外側。平面と同じ長さ。':cut?'頂点は内側。一周は短い。':'頂点は内側。一周は長い。';
  const hint=ch===2?(p<.75?'紺の点で半径を変える':'赤い針を動かそう'):ch===1?(p>.92?'上に戻して見比べよう':'下に引いて広げよう'):
  flat?'上下に動かして曲げよう':cut?(p>.8?'下に引いて開こう':'上に引いて貼ろう'):
  p<.254?'朱色の紙を左へ':p<.79?'金色の点を下へ':'上に引いてもう一度';
  change($('#caption'),msg);change($('#hint'),hint);
  let title=ch===2?'半径 '+r.toFixed(2):m===0?'角度の合計 360°':(cut?'− ':'＋ ')+deg+'°';
- let sub=ch===2?'針の移動 '+slide.toFixed(2):m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
+ let sub=ch===2?(m?'針から頂点まで ':'針から中央まで ')+slide.toFixed(2):m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
+ if(ch===2){
+  if(chosenRadius>r)sub+='<br><strong>縁で −'+(chosenRadius-r).toFixed(2)+'</strong>'
+  else if(m&&r>=.50)sub+='<br>内外の比較は半径 0.42'
+  for(const [i,b] of all('#marks button').entries())b.setAttribute('aria-pressed',i===1-edge)
+ }
  const info=$('#info');if(info.dataset.label!==title+sub){info.dataset.label=title+sub;info.innerHTML=title+'<small>'+sub+'</small>'}
  let icon=playing?'一時停止':done?'もう一度':'再生';
  if(play.title!==icon){
@@ -371,7 +386,7 @@ function update(){
 function controls(){
  nav.forEach((e,i)=>e.setAttribute('aria-pressed',ch===i));modes.forEach((e,i)=>e.setAttribute('aria-pressed',m===i));
  $('#compare').hidden=ch!==2;
- $('#extra').hidden=ch!==2;
+ $('#extra').hidden=ch!==2;$('#marks').hidden=ch!==2||!m;
  $('#advance').hidden=ch===2;$('#smoothOpen').hidden=ch!==2;
  change($('#advance'),ch===0?'平らにすると？':'一周を測る');
  change($('#smoothOpen'),m?'尖りと丸みを比べる':'平らな紙と比べる');
@@ -418,18 +433,23 @@ modes.forEach((b,j)=>b.onclick=()=>select(ch,j));
 play.onclick=()=>{if(playing)seek(p);else{if(p>=.999){p=0;passedHinge=false}run(false)}};
 progress.oninput=()=>seek(progress.value/1000);
 function amount(dir){
- if(ch===2){tipPhase=0;r=snap(clamp(r+dir*.05,.09,1-slide));seek(1)}
+ if(ch===2){tipPhase=0;chosenRadius=r=snap(clamp(r+dir*.05,.09,1-slide));seek(1)}
  else{deg=clamp(deg+dir*15,15,105);if(p<.05&&!playing)seek(1)}
  controls();invalidate()
 }
 $('#less').onclick=()=>amount(-1);$('#more').onclick=()=>amount(1);
-$('#recenter').onclick=()=>{slide=0;tipPhase=0;bearing=.12;seek(1);controls()};
-$('#reset').onclick=()=>{slide=0;tipPhase=0;bearing=.12;deg=75;r=.42;manual=false;yaw=.48;elev=.86;select(0,2)};
+// These three samples only move the centre. A large circle has no
+// outside sample on this sheet, so first return to a common radius.
+all('#marks button').forEach((b,i)=>b.onclick=()=>{
+ if(chosenRadius>=.50)chosenRadius=.42;
+ slide=snap([chosenRadius/2,chosenRadius,Math.min(.86,1-chosenRadius,chosenRadius+.15)][i])
+ tipPhase=0;limitRadius();seek(1);controls()
+})
+$('#recenter').onclick=()=>{slide=0;limitRadius();tipPhase=0;bearing=.12;seek(1);controls()};
+$('#reset').onclick=()=>{slide=0;tipPhase=0;bearing=.12;deg=75;chosenRadius=r=.42;manual=false;yaw=.48;elev=.86;select(0,2)};
 let resume=false;
-$('#read').onclick=()=>{resume=playing;seek(p);dialog.showModal()};
-$('dialog button').onclick=()=>dialog.close();
-dialog.onclick=e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()};
-dialog.onclose=()=>{if(resume)run(false)};
+$('#read').onclick=()=>{resume=playing;seek(p);reading.focus({preventScroll:true});reading.scrollIntoView({block:'start'})};
+$('#reading .close').onclick=()=>{$('#exhibit').scrollTop=0;cv.focus({preventScroll:true});if(resume)run(false);resume=false};
 function position(e){let b=cv.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height]}
 cv.onpointerdown=e=>{
  if(drag||e.button>0)return;
@@ -470,7 +490,7 @@ cv.onkeydown=e=>{
   e.preventDefault();
   tipPhase=0;if(e.key==='w'||e.key==='s')slide=snap(clamp(slide+(e.key==='w'?.04:-.04),0,.86));
   else bearing=(bearing+(e.key==='a'?-.025:.025)+1)%1;
-  r=snap(Math.min(r,1-slide));seek(1);controls();return
+  limitRadius();seek(1);controls();return
  }
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))return;e.preventDefault();
  if(e.key===' ')play.click();

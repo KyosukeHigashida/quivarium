@@ -2,14 +2,31 @@
 <title>消えない三色 ｜ スペルナーの補題</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f7ef;color:#183936;font:15px/1.7 system-ui,sans-serif}main{width:min(94%,660px);margin:auto;padding:18px 0 48px}header,nav,footer,.tools{display:flex;align-items:center;justify-content:space-between}header{font-size:12px;letter-spacing:.11em;color:#506961}b{letter-spacing:.22em}nav{margin:16px 0;border-bottom:1px solid #ccd4c9}button{appearance:none;cursor:pointer;font:inherit;color:inherit;background:none;border:0;min-height:44px;touch-action:manipulation;padding:0 12px}nav button{flex:1;font-size:14px;padding:0 1px;border-bottom:3px solid transparent;color:#59706b}nav [aria-current=true]{border-color:#117766;color:#125e4e;font-weight:bold}h1{font:600 clamp(22px,4vw,29px)/1.5 serif;text-align:center;margin:0}p{margin:5px 0}#hint{text-align:center;font-size:14px}svg{display:block;margin:auto;width:100%;max-height:52svh;overflow:visible;user-select:none}g[role]{cursor:pointer;touch-action:manipulation;outline:none}g[role]:focus-visible .hit{stroke:#173d37;stroke-width:2;stroke-dasharray:3 4}.pulse{animation:beat 1.9s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes beat{to{transform:scale(1.55);opacity:0}}.pop{animation:pop .42s ease-out}@keyframes pop{from{opacity:.16}}.route{animation:draw var(--time) linear var(--delay) both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.tools{justify-content:center;gap:5px;flex-wrap:wrap}.tools button{font-size:14px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#9aafa8}#read{font-weight:650;color:#066754;font-size:17px;text-align:center}#note{text-align:center;font-size:14px;min-height:3.5em;text-wrap:pretty}footer{border-top:1px solid #cbd5cc;padding-top:14px;margin-top:10px}#next{background:#164d44;color:white;border-radius:30px;padding:0 22px}details{margin-top:20px;font-size:14px}summary{cursor:pointer}details p{margin:14px 4px}button:hover{color:#148976}button:disabled{opacity:.45}@media(max-width:480px){main{padding-top:12px}nav{margin:8px 0 14px}nav button{font-size:13px}#hint,#note{font-size:13px}.tools button{padding:0 8px}svg{max-height:49svh}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#pairs:not([hidden]){display:flex;justify-content:center;gap:1%;margin:0 auto 2px;max-width:420px}
+#pairs button{padding:0 2px;flex:1;font-size:14px;line-height:1.5;border-bottom:2px solid transparent}
+#pairs button[aria-pressed=true]{color:#71348c;border-color:currentColor;font-weight:650}
+#pairs small{display:block;font-size:13px;font-variant-numeric:tabular-nums}
+#pairs:not([hidden])+#note{min-height:3.5em;text-wrap:balance}
+#note strong{color:#67317c;font-weight:650}
+@media(max-width:355px){.tools button{padding:0 4px}#pairs button{font-size:13px}}
+#reason{max-width:34em;margin:24px auto;text-wrap:pretty}#reason p{margin:.75em 0}
 </style>
 <main><header><b>QUIVARIUM</b><span>スペルナーの補題</span></header>
 <nav><button>1　塗る</button><button>2　扉</button><button>3　道</button><button>4　実験</button></nav>
 <h1></h1><p id="hint"></p>
 <svg viewBox="0 0 440 398" aria-label="点を押して色を変える三角形の盤面"></svg>
-<div aria-live="polite"><div id="read"></div><p id="note"></p></div>
+<div id="read" aria-live="polite"></div>
+<div id="pairs" role="group" aria-label="道の種類と本数。押すと一本ずつ強調" hidden>
+<button>中と中<small></small></button><button>外と中<small></small></button><button>外と外<small></small></button><button>輪<small></small></button>
+</div>
+<p id="note" aria-live="polite"></p>
 <div class="tools"></div><footer><button id="reset">↺　最初の配置</button><button id="next"></button></footer>
-<details><summary>なぜ、三色が必ず残るの？</summary>
+<section id="reason" hidden>
+<p><strong>外から入れない道にも、端がある。</strong></p>
+<p>中と中を結ぶ道を一本見落とすと、三色の部屋を二つ数え落とします。どの道も端は二つ、輪だけはゼロ。端を全部合わせると偶数です。</p>
+<p>底辺を左の赤から右の青までたどってみましょう。偶数回の色替えでは赤に戻ります。青で終わるから、外の入口は奇数個。残りの端、つまり三色の部屋も奇数個で、全部は消せません。</p>
+</section>
+<details><summary>スペルナーの補題の証明</summary>
 <p>大きな三角形の隅は、赤・青・黄。外周の点には、その辺の両端の色だけを使います。中の点は自由です。</p>
 <p>① 赤と青を結ぶ辺にだけ扉をつけます。底辺を左の赤から右の青まで歩くと、色が変わるたびに赤と青が入れ替わります。偶数回なら赤に戻るので、切り替わりは必ず奇数回。ほかの外辺には赤と青がそろいません。</p>
 <p>② 扉から入った部屋で、残る一点が赤か青なら、もう一つの扉へ抜けられます。黄ならそこで行き止まり。これがちょうど三色の部屋です。扉のない部屋には道が通りません。</p>
@@ -17,9 +34,9 @@
 <p>外が奇数なら、中も奇数。だから三色の部屋は、少なくとも一つ残ります。大きさの違う三角形でも、隣同士が辺全体か頂点だけを共有する三角形分割なら、同じ議論が通ります。</p></details></main>
 <script>
 const $=s=>document.querySelector(s),svg=$('svg'),tabs=[...document.querySelectorAll('nav button')],ink='#087868',paper='#f8f7ef',colors=['#db4936','#2869bf','#edb321'],names=['赤','青','黄']
-let stage,N,V,F,E,paths,show,changes,last,stack,old,seed
-function load(i,s=['YYYRRBRRBB','001','YYYRRBRBRB','YYYYYYYBRYRRRRBRBRBRBRRBBBBB'][i]){
- stage=i;seed=s;N=[3,1,3,6][i];show=i>0;changes=0;old=[];stack=[];last=-1
+let stage,N,V,F,E,paths,show,changes,last,stack,old,seed,kind,pathIndex
+function load(i,s=['YYYRRBRRBB','001','YYYRRBRBRB','YYBRBBRBRBYBBBYRRRRRBRRBBRRB'][i]){
+ stage=i;seed=s;kind=0;pathIndex=0;N=[3,1,3,6][i];show=i>0;changes=0;old=[];stack=[];last=-1
  V=[];F=[];E=new Map()
  let rows=[],u=(i===1?280:360)/N
  for(let r=0;r<=N;r++){
@@ -42,9 +59,9 @@ function load(i,s=['YYYRRBRRBB','001','YYYRRBRBRB','YYYYYYYBRYRRRRBRBRBRBRRBBBBB
  }
  tabs.forEach((t,j)=>t.setAttribute('aria-current',i===j))
  $('h1').textContent=['三色の三角形を、全部消せる？','赤と青の間に、扉をつくる','外から入ると、どこへ着く？','どんな塗り方でも残る？'][i]
- $('#hint').textContent=['中央の点を押して、緑の三角形を追ってみよう。','上の点を黄にすると、出口はどうなる？','底辺の白い扉から、緑の道をたどろう。','道を隠して、点の色を変えてみよう。'][i]
+ $('#hint').textContent=['中央の点を押して、緑の三角形を追ってみよう。','上の点を黄にすると、出口はどうなる？','底辺の白い扉から、緑の道をたどろう。','道の種類を選んで、紫の道の端を数えよう。'][i]
  $('#next').textContent=['一部屋で試す　→','道をたどる　→','大きな盤面へ　→','最初へ　↺'][i]
- $('details').open=false;draw()
+ $('#reason').hidden=i!==3;$('details').open=false;draw()
 }
 function model(){
  let doors=[...E.values()].filter(e=>e.p.k+e.q.k===1),outer=doors.filter(e=>e.fs.length===1).sort((a,b)=>a.x-b.x)
@@ -72,8 +89,27 @@ function change(v){
  if(v.allow.length<2){$('#note').textContent=stage===1?'下の赤と青は入口の両端。上の点を変えてみよう。':'三つの隅は固定。ほかの点を押してみよう。';return}
  stack.push(V.map(p=>p.k));last=v.id;changes++;v.k=v.allow[(v.allow.indexOf(v.k)+1)%v.allow.length];draw()
 }
-function draw(){
+// The two endpoints describe an open path. A closed path repeats its first door.
+function pathKind(path){
+ if(path[0]===path.at(-1))return 3
+ return Number(!path[0].pts)+Number(!path.at(-1).pts)
+}
+function draw(replay=false){
  let {doors,outer,ends}=model(),n=ends.length,m=outer.length,html='',r=[13,16,13,8][stage]
+ let groups=[[],[],[],[]],chosen
+ $('#pairs').hidden=stage!==3
+ if(stage===3){
+  paths.forEach(path=>groups[pathKind(path)].push(path))
+  if(!groups[kind].length)kind=groups.findIndex(group=>group.length)
+  pathIndex%=groups[kind].length
+  if(show)chosen=groups[kind][pathIndex]
+  document.querySelectorAll('#pairs button').forEach((b,j)=>{
+   let count=groups[j].length,active=show&&kind===j
+   b.disabled=!count;b.setAttribute('aria-pressed',active)
+   b.querySelector('small').textContent=(active&&count>1?(pathIndex+1)+' / ':'')+count+' 本'
+   b.onclick=()=>{pathIndex=active?(pathIndex+1)%count:0;kind=j;show=true;draw()}
+  })
+ }
  let xy=p=>p.x+','+p.y, circle=(p,a,c,ext='')=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="'+a+'" fill="'+c+'" '+ext+'/>'
  for(let f of F){
  let yes=ends.includes(f)
@@ -83,12 +119,18 @@ function draw(){
  if(show){
  let delay=stage===2?.95:0
  for(let path of paths){
- let time=Math.min(3,(path.length-1)*(stage===3?.082:.32))
+ let time=stage===3&&(!replay||path===chosen)?0:Math.min(3,(path.length-1)*(stage===3?.082:.32))
  html+='<path d="M'+path.map(xy).join(' L')+'" pathLength="1" fill="none" stroke="'+ink+'" stroke-width="'+(stage===3?3:5)+'" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" class="route" style="--time:'+time+'s;--delay:'+delay+'s"/>'
  delay+=time
  }
  for(let e of doors)html+=circle(e,stage===3?4.6:8,'white','stroke="'+ink+'" stroke-width="2.5"'+(stage===2&&outer.includes(e)?' class="pop" style="animation-delay:'+(.3*outer.indexOf(e))+'s;animation-fill-mode:both"':''))
  for(let f of ends)html+=circle(f,stage===3?4:7,ink)
+ if(chosen){
+  const accent='#7c358f',edge='stroke="'+accent+'" stroke-width="2.5"'
+  html+='<path data-choice="'+kind+'" d="M'+chosen.map(xy).join(' L')+'" fill="none" stroke="'+accent+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+  for(let p of chosen)if(p.fs)html+=circle(p,4.6,'white',edge)
+  if(kind!==3)for(let p of [chosen[0],chosen.at(-1)])html+=circle(p,9,'white',edge+' class="end"')+circle(p,4,accent)
+ }
  if(stage===1)html+='<text x="220" y="365" text-anchor="middle" fill="'+ink+'">入口</text>'
  }
  for(let v of V){
@@ -102,12 +144,17 @@ function draw(){
  let v=V[g.dataset.id];g.onclick=()=>change(v);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();change(v);svg.querySelector('[data-id="'+v.id+'"]').focus({preventScroll:true})}}
  })
  let diff=n-old.length
- $('#read').textContent=[(changes&&diff?old.length+' → ':'')+n+' 個の三色の三角形',n?'扉はひとつ。ここで行き止まり。':'扉はふたつ。通り抜けられる。','外の入口 '+m+' ＋ 中の行き止まり '+n+' ＝ '+(m+n),show?'外 '+m+' ＋ 中 '+n+' ＝ '+(m+n):'三色の三角形　'+n+' 個'][stage]
- $('#note').innerHTML=[(changes?(diff?'三色の数が '+Math.abs(diff)+' 個'+(diff>0?'増えた。':'減った。'):old.some(f=>!ends.includes(f))?'数は同じ。場所が移った。':'三色の数は変わらない。'):'赤・青・黄がそろった小さな三角形が緑に光る。')+'<br>三隅は固定。辺の上では両端の色だけを使う。',n?'上が黄だと、赤と青が出会うのは底辺だけ。<br>行き止まりの部屋には三色がそろう。':'上が'+names[V[0].k]+'だと、斜めの辺にも赤と青がそろう。<br>白い丸が扉。緑の線が通り道。',(!changes?'左の二つは外同士でつながり、右の一本は中で止まる。':'底辺で赤と青が切り替わるたび、入口が一つ。')+'<br>底辺の点を押そう。赤から青へは奇数回で移る。','道の端は二つずつ。輪には端がない。<br>外が奇数で、合計が偶数。だから中も奇数になる。'][stage]
+ $('#read').textContent=[(changes&&diff?old.length+' → ':'')+n+' 個の三色の三角形',n?'扉はひとつ。ここで行き止まり。':'扉はふたつ。通り抜けられる。','外の入口 '+m+' ＋ 中の行き止まり '+n+' ＝ '+(m+n),show?'外 '+m+' ＋ 中 '+n+' ＝ '+(m+n)+'（端の総数）':'三色の三角形　'+n+' 個'][stage]
+ $('#note').innerHTML=[(changes?(diff?'三色の数が '+Math.abs(diff)+' 個'+(diff>0?'増えた。':'減った。'):old.some(f=>!ends.includes(f))?'数は同じ。場所が移った。':'三色の数は変わらない。'):'赤・青・黄がそろった小さな三角形が緑に光る。')+'<br>三隅は固定。辺の上では両端の色だけを使う。',n?'上が黄だと、赤と青が出会うのは底辺だけ。<br>行き止まりの部屋には三色がそろう。':'上が'+names[V[0].k]+'だと、斜めの辺にも赤と青がそろう。<br>白い丸が扉。緑の線が通り道。',(!changes?'左の二つは外同士でつながり、右の一本は中で止まる。':'底辺で赤と青が切り替わるたび、入口が一つ。')+'<br>左の赤から偶数回の色替えでは、右の青に着かない。',show?'<strong>'+[
+ '中だけを通る道も、両端は三色の部屋。',
+ '片方の端は外の入口。もう片方は三色の部屋。',
+ '両端とも外の入口。三色の部屋を通らない。',
+ '輪を一周しても、端は一つもない。'
+ ][kind]+'</strong><br>端は全部で偶数。外が奇数なら、中も奇数。':'点を塗り替えてみよう。<br>三色の部屋は、偶数個になる？'][stage]
  old=ends
  let bar=$('.tools');bar.replaceChildren()
  function btn(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;bar.append(b)}
- if(stage>=2)btn('道を再生',()=>{show=true;draw()})
+ if(stage>=2)btn('道を再生',()=>{show=true;draw(true)})
  if(stage===3){btn(show?'道を隠す':'道を表示',()=>{show=!show;draw()});btn('混ぜる',()=>{stack.push(V.map(p=>p.k));for(let v of V)v.k=v.allow[Math.floor(Math.random()*v.allow.length)];changes++;draw()})}
  if(stage!==1){btn('一手戻す',()=>{let a=stack.pop();if(a){V.forEach((v,i)=>v.k=a[i]);changes--;draw()}});bar.lastChild.disabled=!stack.length}
 }

@@ -183,7 +183,7 @@
   const rr=Number(slider.value)/100;
   slider.style.setProperty('--t',(slider.value-5)*100/95+'%');
   change($('#study output'),rr.toFixed(2));
-  change($('#offset'),'中央からの距離　'+offset.toFixed(2));
+  change($('#offset'),'中央から '+offset.toFixed(2)+(wanted>limit?'　半径 −'+((wanted-limit)/100).toFixed(2):''));
   slider.setAttribute('aria-valuetext','半径 '+rr.toFixed(2));
   change($('#study .track span'),wanted>limit?'縁で制限':'半径');
   change(shift,offset?'中央に戻す':wanted>=50?'半径を0.26に':'針を動かす');
@@ -200,8 +200,8 @@
    change(labels[i],mode===0||(!i&&edge<=0)?'100%':percent.toFixed(abs(percent-100)<.01?3:2)+'%')
   });
   let lines;
-  const describe=mode===1?'正の曲率':'負の曲率';
-  change($('#study #guide span'),!mode?'曲げるだけで、一周は変わる？':edge<0?'左は頂点だけ。右は全体に'+describe+'。':'どこで一周が平面と同じになる？');
+  
+  change($('#study #guide span'),!mode?'曲げるだけで、一周は変わる？':'左の頂点を円の外へ。右の円周は？');
   if(!mode)lines=['丸めても、一周の長さは同じ。','広げれば、どこもぴたりと机につきます。'];
   else if(rr===1)lines=['外の縁は、左右とも同じ長さ。','小さな円でも同じでしょうか。'];
   else if(edge>0)lines=[cut?'左は紙を抜いたので、一周が短い。':'左は紙を足したので、一周が長い。',offset?'頂点が円の外に出るまで動かそう。':'頂点から離れると、どうなる？'];

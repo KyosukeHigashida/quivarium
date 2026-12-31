@@ -22,6 +22,8 @@ footer:has(#seek:not([hidden])) #go{width:166px;padding:0 6px}
 #mass:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;color:#875918}#area{width:min(50vw,320px);height:34px;accent-color:#af7410;touch-action:none}#value{width:4ch;font-variant-numeric:tabular-nums}
 #go:disabled{background:#e2dfd6;color:#515958;opacity:1}
 @media(max-height:510px){#mass:not([hidden]){height:27px}}
+main:has(#seek:not([hidden])) #hint,main:has(#seek:not([hidden])) #result{min-height:2.85em;line-height:1.4}
+@media(min-width:600px){main:has(#seek:not([hidden])) #hint,main:has(#seek:not([hidden])) #result{min-height:1.65em}}
 </style>
 <main><header><button id="chap" aria-label="全12段階の目次"></button><div id="title">QUIVARIUM　 /　 点と線の双対性</div><div class="tools"><button id="reset" aria-label="この場面をやり直す">↺</button><button id="help">しくみ</button></div></header>
 <div id="progress"><div></div></div><h1></h1><div id="hint"></div>
@@ -40,15 +42,15 @@ const notes=[
 'どちらの平面にも同じ中心があります。中心から点へ向かう向きに進み、そこで直角に曲がると、対応する直線の向きになります。<b>点の方向が、線に垂直な方向を決めます。</b>',
 '点線の正方形は広さの見本。切り貼りするのは長方形のコピーです。元の二辺は変わりません。<br>中心から点までを r、中心から直線までの最短距離を s とします。長方形の面積が 1 のまま変わらないように決めると、<b>r × s = 1</b>。点を倍の距離に動かすと、線までの距離は半分になります。<br>この作品で選んだ対応は、点 (a, b) に直線 ax + by = 1 を割り当てるものです。この規則は一つの選択です。射影双対性そのものには中心も距離も必要ありません。',
 '赤い点を A、青い点を B、二直線の交点を Q とします。A·Q = B·Q = 1。内積は順番を交換しても同じなので Q·A = Q·B = 1 です。つまり <b>Q に対応する直線は A と B を結ぶ線</b>です。二線が平行なら交点は無限遠にあります。',
-'左の金色の線上にある点 P は、どれも Q·P = 1 を満たします。P·Q = 1 でもあるので、<b>P に対応する線は金色の点 Q を通ります。</b> 金色の線が中心を通るときは平行線の束になります。',
+'金色の線上にある点 P は、どれも Q·P = 1 を満たします。P·Q = 1 でもあるので、<b>P に対応する線は金色の点 Q を通ります。</b> 金色の線が中心を通るときは平行線の束になります。',
 '点をいくつ増やしても同じです。一つの直線上の点の列は、一点を通る直線の束に対応します。逆に、束の中で直線を選ぶと列の中の一点が決まります。<br>射影平面では、三次元空間の一次元部分空間が点です。その上でゼロになる一次形式全体は二次元で、双対射影平面の直線です。包含関係が逆転します。',
 '二つの平面を同じ中心、同じ目盛りで重ねます。第一幕から一貫して同じ対応を使っています。手前にあった点が線の向こうに出るなら、その途中で必ず線を通るはずです。',
 '点までの距離 r と線までの距離 1/r が入れ替わるとき、r = 1/r。距離は正なので <b>どの方向でも、出会う距離は 1</b> です。ドラッグの途中で通り過ぎても出会った位置を計算して残します。',
 '点 (a, b) が自分の直線 ax + by = 1 に乗る条件は <b>a² + b² = 1</b>。だから跡は円になります。直線は半径に垂直なので、その点で円に接します。重ね方を変えると別の二次曲線が現れる場合もあります。',
 '円周の点を接線に変えると、二点を結ぶ辺は二接線の交点に変わります。辺の両端が接線の上を滑る様子は、前後の対応を追うための演出です。対蹠点では接線が平行になり、頂点は無限遠に移ります。',
 '点の並び順を保って辺を結びます。円周上の順番と違っても構いません。隣り合う二点の接線を交わらせると、外接する図形の頂点になります。辺が交差する六角形でも次の法則が成り立ちます。',
-'六角形の第1辺と第4辺、第2辺と第5辺、第3辺と第6辺をそれぞれ延長します。<b>三つの交点は一直線上に並びます。</b> これがパスカルの定理です。交点が画面外や無限遠にあっても射影平面では同じです。',
-'一対の向かい合う辺は、一対の向かい合う頂点に変わります。辺の交点は、その頂点を結ぶ対角線に変わります。三交点をのせた線は一点になり、<b>三本の対角線はその一点に集まります。</b> これがブリアンションの定理です。第三幕の「並ぶ」と「集まる」が六角形の定理をつないでいます。']
+'六角形の第1辺と第4辺、第2辺と第5辺、第3辺と第6辺をそれぞれ延長します。<b>三つの交点は一直線上に並びます。</b> これがパスカルの定理です。ここでは例を動かして確かめ、この定理を次の出発点とします。図をいくつ試しても、それだけでは証明になりません。',
+'赤い交点は 1 番の辺にも 4 番の辺にも乗っています。⑦で見たように、点が辺に乗れば、点に対応する線は辺に対応する頂点を通ります。<br><b>二辺の交点は、二頂点を結ぶ線に変わります。</b><br>辺を三つ進むと、対応する頂点も三つ先へ。だから赤・青・緑の三組から、向かい合う頂点を結ぶ対角線が三本できます。</p><p>パスカルの定理により、元の三交点は金の線上にあります。⑧の対応を使うと、三本の対角線は金の線に対応する一点を通ります。これが円に外接する六角形についてのブリアンションの定理です。</p><p>金の線が円の中心を通る場合、三本は平行です。射影平面では、同じ向きの無限遠点を通ると考えます。']
 const seeds=[4.66883,2.62417,3.40041,3.84073,1.88923,.06650]
 let W,Ht,step,panels,points,handle,selected,drag,anim,clock,ratio,trace,marks,angles,count,reveal,reverse,flags,placed,prevAngle,auto,base,seen,oldTime=0
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -281,15 +283,41 @@ function pair(){
  return
  }
  if(step===8){let alignedNow=aligned();ui(alignedNow?'緑を離してから、もう一度集めてみよう。':inf?'緑を動かして、三本を平行にしよう。':'緑の点を動かして、緑の線を金の交点へ。',alignedNow?(inf?'三点が並び、三本は平行。':'三点が並ぶと、三本も一点に集まる。'):warn||'手を離すと、近くの金色の線にぴたりと重なる。',alignedNow?'点を増やす →':'お手本を見る','',alignedNow?'三つの点が一直線に並んだ':names[7])}
- if(step===9)ui(reverse?'直線の平面で、金色の点のまわりをなぞろう。':'金色の線をなぞり、点を増やそう。',marks.length?marks.length+' 点　·　'+(inf?'対応する線はすべて平行。':'何本でも同じ交点を通る。'):'赤と青の間から始めよう。',marks.length?'円と三角形へ →':'なぞってみる',reverse?'点から線へ':'線から点へ')
+ if(step===9)ui(reverse?'直線の平面で、金色の点のまわりをなぞろう。':'金色の線をなぞり、点を増やそう。',marks.length<3?'赤と青の間を、もう少し長くなぞろう。':'金の線上の点だから、どの線も金の点を通る。',marks.length>=3?'円と三角形へ →':'なぞってみる',reverse?'点から線へ':'線から点へ')
 }
 function polyN(){return step===10?count:6}
+function markGold(P,h,a){
+ if(Math.abs(h[2])>=eps){
+  const q=screen(P,aff(h))
+  if(inside(P,q,12))disk(q,11,gold,.7*a,1.6)
+ }
+ projPoint(P,h,gold,6.7,a)
+}
+// A label follows each red side's midpoint to the corresponding vertex.
+function numberPair(P,A,V,X,progress){
+ let taken=A.map(a=>screen(P,a))
+ if(Math.abs(X[0][2])>eps)taken.push(screen(P,aff(X[0])))
+ for(let i of [0,3]){
+  const m=lerp(A[i],A[i+1],.5),v=V[i]
+  if(Math.abs(v[2])<eps&&progress(i)===1)continue
+  const q=screen(P,Math.abs(v[2])>eps?lerp(m,aff(v),progress(i)):m)
+  if(!inside(P,q,3))continue
+  let candidates=Array.from({length:24},(_,j)=>add(q,vec(j*tau/24),25))
+  let score=p=>Math.min(...taken.map(t=>dist(p,t)),inside(P,p,12)?55:0)
+  let label=candidates.sort((a,b)=>score(b)-score(a))[0]
+  if(score(label)<14)continue
+  taken.push(q,label)
+  path(q,label,red,1,.76);disk(label,10,paper);disk(label,10,red,.7,1)
+  txt(add(label,[0,4]),String(i+1),red,1,13)
+ }
+}
 function fourth(){
  let n=polyN(),k=step===11?0:ratio,{A,S,V,X,l}=polygon(angles.slice(0,n))
  let P=panel([W/2,Ht/2],W-4,Ht-4,n===3?2.24:2.37);panels=[P]
  let limitN=step===10?0:step===11?reveal:3
  if(wide){
- let arr=step===11?X.slice(0,limitN):step===12?[...V,...X.map((h,i)=>[h[0]*(1-ease(k*4-i)),h[1]*(1-ease(k*4-i)),h[2]]),dual(l)]:V
+ // Keep the source and its dual on the same scale throughout the exchange.
+ let arr=step===11?X.slice(0,limitN):step===12?[...V,...X,dual(l)]:V
  for(let h of arr)if(Math.abs(h[2])>eps){let [x,y]=aff(h);P.s=Math.min(P.s,(W/2-19)/Math.abs(x),(Ht/2-19)/Math.abs(y))}
  }
  let inset=null
@@ -302,18 +330,35 @@ function fourth(){
  P.o=tall?[W/2,(Ht+h)/2]:[(W-w)/2,Ht/2]
  P.w=tall?W-6:W-w-10;P.h=tall?Ht-h-10:Ht-6
  P.s=Math.min(P.w,P.h)/3.25
+ if(step===12&&Math.abs(l[2])>eps){
+  // Keep the common point in the main drawing too whenever possible.
+  // Very distant points stay in the overview, with a direction arrow on the circle.
+  const [x,y]=aff(dual(l)),scale=Math.min((P.w/2-21)/Math.abs(x),(P.h/2-21)/Math.abs(y))
+  if(scale>=Math.min(P.w,P.h)/7)P.s=Math.min(P.s,scale)
+ }
  }
  if(drag?.mode==='point'&&step>=10){P={...drag.P};panels=[P];inset=drag.inset}
  detail=inset
  let deg=A.some((p,i)=>A.some((q,j)=>i!==j&&dist(p,q)<eps))
  let phase=step===12?k*4:0,final=step===12?ease(phase-3):0
+ const redOnly=step===12&&phase<=1
+ const oldRed=redOnly?.32*ease(phase):0
+ const vertices=(i)=>step===12&&i%3===0?ease((phase-(i===0?.02:.27))/.44):ease(phase-i%3)
+ const diagonal=j=>j===0?ease((phase-.72)/.28):ease(phase-j)
+ const pointGone=j=>j===0?ease(phase/.75):ease(phase-j)
+ const atInfinity=step===12&&valid(l)&&Math.abs(l[2])<eps
  let u=ease(k/.52)
  disk(P.o,P.s,ink,.54,1.4)
  for(let i=0;i<n;i++){
- let j=i%3,v=step===12?ease(phase-j):ease((k-.3)/.7),on=j<limitN,c=on||n===3||step===11&&j===reveal?colors[j]:ink,p=A[i],q=A[(i+1)%n],h=V[i]
+ let j=i%3,v=step===12?vertices(i):ease((k-.3)/.7),on=j<limitN&&(!redOnly||j===0),c=on||n===3||step===11&&j===reveal?colors[j]:ink,p=A[i],q=A[(i+1)%n],h=V[i]
  if(u>0)straight(P,dual(p),n===3?colors[i]:ink,n===3?2:1.25,(n===3?.85:step===12?.18:.52)*u,false)
  if(!valid(h))continue
  
+ if(redOnly&&j!==0){
+  path(screen(P,p),screen(P,q),ink,1.45,.22)
+  continue
+ }
+ if(redOnly&&oldRed)straight(P,S[i],red,1.7,oldRed,false)
  if(on&&v<1)straight(P,S[i],c,1.6,(1-v)*.77)
  if(v<1){
  let e=Math.abs(h[2])>eps?aff(h):null
@@ -325,17 +370,19 @@ function fourth(){
  }
  if(!deg){
  for(let i=0;i<limitN;i++){
+ if(redOnly&&i!==0)continue
  let h=X[i]
  if(!valid(h)){note('辺が重なった');continue}
- let f=step===12?ease(phase-i):0
- if(f<1)projPoint(P,h,colors[i],6,1-f)
+ let f=step===12?diagonal(i):0,g=step===12?pointGone(i):0
+ if(g<1||oldRed)projPoint(P,h,colors[i],6,Math.max(oldRed,1-g))
  if(f>0)straight(P,dual(h),colors[i],2.4,f)
  }
  if(limitN>=2&&valid(l)){
- if(final<1)straight(P,l,gold,2.6,1-final)
- if(final>0)projPoint(P,dual(l),gold,6.7,final)
+ if(!redOnly&&final<1)straight(P,l,gold,2.6,1-final)
  }}
  A.forEach((p,i)=>point(P,p,n===3?colors[i]:ink,i,5.4-1.6*k))
+ if(!deg&&valid(l)&&final>0)markGold(P,dual(l),final)
+ if(redOnly&&!deg)numberPair(P,A,V,X,vertices)
  if(step===11&&reveal<3){
  let taken=A.map(a=>screen(P,a))
  for(let i of [reveal,reveal+3]){
@@ -351,11 +398,14 @@ function fourth(){
  ctx.strokeStyle='#ced0c8';ctx.strokeRect(I.o[0]-I.w/2,I.o[1]-I.h/2,I.w,I.h)
  disk(I.o,I.s,ink,.6,1)
  for(let j=0;j<limitN;j++){
- let f=ease(phase-j)
- if(f<1){straight(I,S[j],colors[j],1,1-f,false);straight(I,S[j+3],colors[j],1,1-f,false);projPoint(I,X[j],colors[j],4,1-f)}
- if(f>0){straight(I,dual(X[j]),colors[j],1.4,f,false);for(let i of [j,j+3])projPoint(I,V[i],colors[j],3,f)}
+ if(redOnly&&j)continue
+ const f=diagonal(j),g=Math.max(oldRed,1-pointGone(j))
+ if(g>0){straight(I,S[j],colors[j],1,g,false);straight(I,S[j+3],colors[j],1,g,false);projPoint(I,X[j],colors[j],4,g)}
+ if(f>0)straight(I,dual(X[j]),colors[j],1.5,f,false)
+ for(let i of [j,j+3])projPoint(I,V[i],colors[j],3,vertices(i))
  }
- if(limitN>=2){straight(I,l,gold,1.7,1-final,false);projPoint(I,dual(l),gold,5,final)}
+ if(limitN>=2&&!deg&&!redOnly){straight(I,l,gold,1.7,1-final,false);if(final>0)markGold(I,dual(l),final)}
+ if(redOnly&&!deg)numberPair(I,A,V,X,vertices)
  txt(add(I.o,[-I.w/2+22,-I.h/2+15]),'全体',ink,.8,11)
  flags=flags.filter(x=>!x.includes('矢印'))
  }
@@ -363,11 +413,27 @@ function fourth(){
  let warning=flags.length?flags[0]+(deg?' · 黒い点を離そう':flags.some(f=>f.includes('矢印'))?' · 全体を見るで確認':''):''
  if(step===10){
  let lab=n===3&&!seen?'点と線を入れ替える':n<6?'頂点を足す · '+(n+1)+' / 6':'三組の辺へ →'
- ui(n===3&&!seen?'つまみを右へ。辺の小さな点が接線の交点に変わる。':n<6?'円周をタップ。置いた順に結び、交差してもOK。':'辺を順に数えて三つ先が、向かいの辺。',n+' / 6 頂点　'+(warning||(k===1?'接線どうしの交点が新しい頂点。':'大きな点を円周に沿って動かせる。')),lab,n>3?'一つ戻す':'')
+ ui(n===3&&!seen?'つまみを右へ。辺の小さな点が接線の交点に変わる。':n===3&&k===1?'接線の交点が新しい頂点。次は円周の点を増やそう。':n<6?'円周の点に戻って、六つまで増やそう。':'辺を順に数えて三つ先が、向かいの辺。',n+' / 6 頂点　'+(warning||(k===1?'次の一点で、元の辺に戻る。':'円周を押すと、置いた順に結ぶ。')),lab,n>3?'一つ戻す':'')
  }else if(step===11)ui(['辺をたどって三つ先。1 番と 4 番を延ばそう。','次は 2 番と 5 番。青い二辺を延ばそう。','緑の交点は、金色の線の上に来る？','黒い点を動かしても、三つの交点は並ぶ。'][reveal],warning||['交差する六角形でも試せる。','赤い二辺が交わった。','赤と青の交点を結んだ。','パスカルの定理　·　三交点が一直線上に並ぶ。'][reveal],['赤い二辺を延ばす','青い二辺を延ばす','緑で確かめる','定理を入れ替える →'][reveal],reveal?'一組戻す':'',reveal===3?'三つの交点が一直線に':reveal===2?names[10]:'向かい合う辺の交点を探す')
  else{
  let i=Math.min(4,Math.floor(phase)),c=['赤','青','緑'][i]
- ui(i===4?'三点が並ぶと、三本は一点に集まる。⑧と同じだ。':i===3?'三つの交点をのせた金の線は、何に変わる？':c+'の二辺を二つの頂点に。交点は何に変わる？',warning||['⑦の入れ替えを逆向きにたどろう。','赤の交点が、二頂点を結ぶ対角線になった。','青も同じ。残る一組を追おう。','三交点が三本の対角線に変わった。','ブリアンションの定理　·　三本の対角線が一点を通る。'][i],['赤を入れ替える','青を入れ替える','緑を入れ替える','金の線を点に','最初へ ↺'][i],k>0?'一組戻す':'',k===1?'三本は金色の一点で交わる':names[11])
+ const remote=!atInfinity&&valid(l)&&!inside(P,screen(P,aff(dual(l))),12)
+ const hint=[
+ '赤の 1 番と 4 番。交点はどちらの辺にも乗っている。',
+ '薄い赤が元の二辺と交点。青の線はどの二頂点を通る？',
+ '青は 2 番と 5 番。緑は何番と何番？',
+ '向かい合う辺は三組。三交点をのせた金の線は？',
+ atInfinity?'金の線が円の中心を通ると、三本は平行。':remote?(inset?'全体図で金の点を見よう。円から遠くても、三本が通る。':'金の点は矢印の先。「全体を見る」で確かめよう。'):'元の三交点が金の線に並ぶから、三本は金の点を通る。'
+ ][i]
+ const result=[
+ '辺を頂点に変えると、交点に対応する線は？',
+ '二辺の上にある点だから、二頂点を通る線になる。',
+ '向かい合う頂点を結ぶ線が、対角線。',
+ '三つの交点が、三本の対角線になった。',
+ atInfinity?'射影平面では同じ無限遠点を通る。':'ブリアンションの定理　·　三本の対角線が一点を通る。'
+ ][i]
+ const title=i===4?(atInfinity?'金の点は無限遠に':'三本は金色の一点で交わる'):names[11]
+ ui(hint,deg||(!wide&&warning)||(!i&&warning)?warning:result,['赤を入れ替える','青を入れ替える','緑を入れ替える','金の線を点に','最初へ ↺'][i],k>0?'一組戻す':'',title)
  }
  if(anim?.kind==='poly')set(go,'止める')
 }
@@ -475,8 +541,11 @@ function mainAction(){
  else if(step===7&&placed===1)place(mul(vec(ang(points[0])+1.39),1.17))
  else if((step===8||step===9)&&dist(points[0],points[1])<eps)enter(step)
  else if(step===8&&!aligned())animate('align',1.25,{p:points[2].slice()})
- else if(step===9&&!marks.length)animate('stamp',2.2)
- else if(step===12&&ratio<1)animate('poly',1.85,{from:ratio,to:(Math.floor(ratio*4)+1)/4})
+ else if(step===9&&marks.length<3)animate('stamp',2.2)
+ else if(step===12&&ratio<1){
+  if(ratio>=.75){centerView();wide=true}
+  animate('poly',ratio<.25?2.65:1.85,{from:ratio,to:(Math.floor(ratio*4)+1)/4})
+ }
  else if(step===10&&count===3&&!seen)animate('poly',3.2,{from:ratio,to:1})
  else if(step===10&&count<6)addVertex()
  else if(step===11&&reveal<3)reveal++
@@ -503,7 +572,7 @@ more.onclick=()=>{
  if(step===12)animate('poly',1.4,{from:ratio,to:Math.max(0,Math.ceil(ratio*4)-1)/4})
  draw()
 }
-seek.oninput=()=>{stop();ratio=+seek.value/1000;if(ratio===1)seen=true;draw()}
+seek.oninput=()=>{stop();ratio=+seek.value/1000;if(ratio===1){seen=true;if(step===12){centerView();wide=true}}draw()}
 function update(t){
  let m=anim,u=ease(t)
  if(m.kind==='merge')merge=u
@@ -520,7 +589,7 @@ function update(t){
  }
  if(m.kind==='round'){if(t===1)trace.fill(true);orbit(m.a+tau*u)}
  if(m.kind==='align')points[2]=lerp(m.p,lerp(points[0],points[1],.5),u)
- if(m.kind==='stamp'){if(t===1&&!marks.length)for(let i=0;i<22;i++)stamp(lerp(points[0],points[1],i/21));stamp(lerp(points[0],points[1],u))}
+ if(m.kind==='stamp'){if(t===1&&marks.length<3)for(let i=0;i<22;i++)stamp(lerp(points[0],points[1],i/21));stamp(lerp(points[0],points[1],u))}
  if(m.kind==='poly'){ratio=mix(m.from,m.to,u);if(ratio===1)seen=true}
  if(t>=1)anim=null
 }

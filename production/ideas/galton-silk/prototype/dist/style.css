@@ -223,3 +223,8 @@ main,header{-webkit-user-select:none;user-select:none}
 #panel section:last-of-type .actions button{width:100%}
 #intro,#lead{overflow-wrap:normal}
 @media(orientation:landscape) and (max-height:610px){#measure{min-height:34px}}
+
+#ruler{font-size:14px;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.55}
+@media(max-width:840px) and (orientation:portrait),(max-width:680px){
+ #ruler{text-align:center;margin:-4px 0 4px}
+}

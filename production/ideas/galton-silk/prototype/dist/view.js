@@ -10,7 +10,7 @@ let bin=5,path=route(toBin(bin)),net=edges(bin),showNumbers=false
 let bits=[1,0,1,0,0,1,1,0,1,0],coinTime=2.6
 let showLine=false,growing=false,stepClock=0,showMachine=true,mu=0,sd=1
 let pointer=null,coinDrag=null,dirty=true,stamp=0
-const depths=[4,8,10,16,32,64,128,256,512,1024],laws=depths.map(distribution)
+const depths=[4,8,10,16,32,36,64,128,256,512,1024],laws=depths.map(distribution)
 let transition=1,example,origin=0,inspectBar=null,carry=depths.indexOf(64)
 const pegs=Array.from({length:10},(_,i)=>Array.from({length:i+1},(_,j)=>choose(i,j)))
 function sprite(colors){
@@ -34,7 +34,7 @@ function resize(){
  W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,2)
  cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);ctx.lineJoin=ctx.lineCap='round'
  mid=W*.5;dx=(W-8)/11;topY=.09*H;gate=.525*H;dy=(gate-topY)/10
- base=H-28;bh=base-gate;pinR=Math.min(dx*.12,dy*.21);ballR=pinR*1.6
+ base=H-(mode===2?52:28);bh=base-gate;pinR=Math.min(dx*.12,dy*.21);ballR=pinR*1.6
  dirty=true;draw()
 }
 const node=(r,j)=>[mid+(j-r*.5)*dx,topY+r*dy]
@@ -382,11 +382,35 @@ function plot(){
  }
  ctx.globalAlpha=1-morph
  if(normal)line(3,base,W-3,base,'#d5cba8ad')
- const ticks=mix>.5?6:5
- for(let i=-ticks;i<=ticks;i++){
-  let x=X(i)
-  line(x,base,x,base+5,'#a2cebfaa')
-  label(i,x,base+15,dim,14,'center','Georgia')
+ if(normal){
+  const ticks=mix>.5?6:5
+  for(let i=-ticks;i<=ticks;i++){
+   let x=X(i)
+   line(x,base,x,base+5,'#a2cebfaa')
+   label(i,x,base+15,dim,14,'center','Georgia')
+  }
+ }else{
+  // Match actual box centres to the new scale. Nonintegral standard deviations
+  // are not rounded to whole counts when we position a tick.
+  const k=inspectBar??n/2, z=(2*k-n)/Math.sqrt(n),x=X(z), gap=2*unit/Math.sqrt(n)
+  const dx=clamp(x,27,W-27)
+  const old=base+14,now=base+36
+  ctx.globalAlpha=(1-morph)*ease(pairTween)
+  const taken=[]
+  for(const j of new Set([k,n/2,...Array.from({length:11},(_,i)=>n/2+(i-5)*Math.max(1,Math.round(Math.sqrt(n)/2)))])){
+   if(j<0||j>n)continue
+   const a=mid+(j-n/2)*gap,b=j===k?dx:a
+   if(j!==k&&(a<20||a>W-20||taken.some(t=>Math.abs(t-a)<(W>500?50:44))))continue
+   taken.push(b)
+   line(a,base,b,old-8,j===k?gold:'#a2cebfaa')
+   label('右'+j+'回',b,old,j===k?gold:dim,13)
+  }
+  line(4,base+25,W-4,base+25,'#b0d1c933')
+  for(let i=-5;i<=5;i++){
+   if(Math.abs(X(i)-dx)<(Number.isInteger(z)?20:34))continue
+   label(i,X(i),now,dim,14,'center','Georgia')
+  }
+  label(Number.isInteger(z)?z:'≈'+fixed(z),dx,now,gold,14)
  }
  ctx.globalAlpha=1
  if(normal||lineFade>0){
@@ -519,6 +543,7 @@ function setMode(m){
  dissolve=0
  if(mode===2&&m!==2)growing=false
  mode=m
+ if(m!==2)cv.setAttribute('aria-label','釘の盤')
  tabs.forEach((b,i)=>b.setAttribute('aria-current',i===m));panels.forEach((p,i)=>p.hidden=i!==m)
  if(m===1)syncCoins(true)
  stamp=performance.now()
@@ -530,16 +555,17 @@ function depthCaption(){
 }
 function depthLead(){
  const n=depths[+$('#depth').value]
- if(matchRows)return n===4?'真ん中の取り分が減ると、山も低くなる？　中央の棒を16段と重ねよう。':'幅は半分。面積もほぼ半分。だから、てっぺんの高さはほとんど変わらない。'
+ if(matchRows)return n===4?'4段なら1目盛りは右1回分。16段にすると、真ん中の棒の幅は？':'16段なら1目盛りは右2回分。幅は半分。面積もほぼ半分だから、高さはあまり変わらない。'
  const k=inspectBar??n/2
- if(n===10)return (k===5?'真ん中への':'右へ'+k+'回の')+choose(n,k)+'通りが、金の枠の中に。棒の面積が、この箱に着く道の割合だ。'
+ if(n===10)return '金の枠へは'+choose(n,k)+'通り。右に跳ねる回数の平均を0に、広がりを表す標準偏差を1目盛りにしよう。'
+ if(n===36)return '右18回が中心。1目盛りは3回分。右21回の箱は、どの目盛りに来る？'
  if(n===32&&trial?.n){
   const pct=(100*trial.counts[k]/trial.n).toFixed(1)
   return '最初の'+trial.n.toLocaleString('en-US')+'粒では、金の箱に'+pct+'％。球を増やすと実測の割合は、棒が表す確率に近づく。'
  }
  if(n===1024&&showLine)return '中心と広がりをそろえて、釘は1,024段。階段の角が見える？　この先の白い曲線が正規分布だ。'
  if(n>=64)return '中心と広がりをそろえて、もっと細かく。金の枠は同じ位置にいちばん近い箱を追う。'
- return '球をいくら増やしても、箱の数は同じ。釘の段を増やせば？　一歩を小さくして見比べよう。'
+ return '中心を0に。広がりを1に。段数が変わると、1目盛りにいくつの箱が並ぶ？'
 }
 function depth(keep=false){
  const i=+$('#depth').value,n=depths[i]
@@ -563,6 +589,11 @@ function depth(keep=false){
  const frac=n<=16?choose(n,k).toLocaleString('en-US')+' / '+(2**n).toLocaleString('en-US')+' ≈ ':''
  const value=p<.01?'0.01% 未満':p.toFixed(2)+'%'
  const place=k===n/2?'中央':'右'+k+'回'
+ const spread=Math.sqrt(n)/2
+ $('#ruler').textContent='中心は右'+(n/2)+'回　／　1目盛りは'+(Number.isInteger(spread)?spread:'約'+fixed(spread))+'回分'
+ const pos=(k-n/2)/spread
+ if(mode===2)$('#board').setAttribute('aria-label','釘の盤。右'+k+'回の箱の位置は'+(Number.isInteger(pos)?pos:'約'+fixed(pos))+'。'+$('#ruler').textContent)
+
  $('#depthNote').textContent=matchRows?'中央の高さ　'+(n===4?'0.375':'0.393')+'　　面積　'+value:place+'の面積　'+frac+value
  $('#pair').textContent=matchRows?(n===4?'16段と重ねる':'4段と重ねる'):'4段と16段を比べる'
  $('#motion').hidden=matchRows
@@ -688,7 +719,12 @@ cv.onkeydown=e=>{
  if(!mode){trialKey(x,y);return}
  if(mode===1){
   if(x)inspect(clamp(bin+x,0,10))
- }else if(mode===2){$('#depth').value=+$('#depth').value+x+y;growing=false;depth()}
+ }else if(mode===2){
+  if(x){
+   const n=depthN,k=clamp((inspectBar??n/2)+x,0,n)
+   readBar(clamp(axisX((2*k-n)/Math.sqrt(n)),0,W))
+  }else{$('#depth').value=+$('#depth').value+y;growing=false;depth()}
+ }
  else if(!showMachine&&e.shiftKey){
   const [l,r]=endpoints()
   area=[clamp(l+x*.1,-7,r-.01),clamp(r+y*.1,l+.01,7)];readArea();ending()

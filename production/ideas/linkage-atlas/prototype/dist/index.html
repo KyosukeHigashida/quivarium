@@ -21,6 +21,7 @@
 </header>
 <main>
 <nav aria-label="リンクの種類"></nav>
+<div class="invitation"><p id="question"></p><button id="two" aria-pressed="false" hidden>2枚で比べる</button></div>
 <div class="stage">
  <section class="atlasMap">
   <h2 id="type" aria-live="polite"></h2>
@@ -31,16 +32,25 @@
   <canvas id="left" tabindex="0" aria-label="リンク機構。金色の関節をドラッグ。左右キーで動かす"></canvas>
  </section>
 </div>
+<div id="passage" hidden>
+ <div class="cross">
+  <button id="beforeEdge">手前の面</button>
+  <button id="onEdge">境目</button>
+  <button id="beyondEdge">隣の面</button>
+ </div>
+ <input id="crossing" type="range" min="-100" max="100" value="-100" aria-label="境目を越えて、隣の面へ">
+ <p id="atSeam" role="status"></p>
+</div>
 <div class="viewTools atlasTools">
  <button id="play"></button>
  <button id="explore" hidden><svg viewBox="0 0 24 24"><path d="M14 3h7v7M21 3 10 14M9 5H4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>曲面を開く</span></button>
  <button id="assemble" hidden><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg><span>貼り合わせ</span></button>
- <button id="feature"><svg viewBox="0 0 24 24"><path d="M12 2 22 9 18 21H6L2 9Z"/></svg>種数4の例</button>
+ <button id="feature"><svg viewBox="0 0 24 24"><path d="M12 2 22 9 18 21H6L2 9Z"/></svg>五角形の例</button>
  <button id="reset" aria-label="初期状態に戻す" title="初期状態に戻す"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 7"/></svg><span>初期状態に戻す</span></button>
 </div>
 <div id="edit"><div class="row"><h3>棒の長さ</h3><div id="examples" role="group" aria-label="長さの組み合わせ"></div><div id="modify"></div></div><div id="sliders"></div></div>
-<article id="story"><div class="edition">幾何学　/　リンク機構のモジュライ空間</div><h2>一つの形を、一つの点に。</h2>
-<p>棒をつないでできる形を、一つずつ地図の上の点に置き換えました。棒を外さずに形を変えていけるとき、地図の上でも点から点まで道がつながります。この地図を数学では「モジュライ空間」と呼びます。</p><p id="guide"></p><p id="more"></p>
+<article id="story"><div class="edition">幾何学　/　リンク機構のモジュライ空間</div><h2 id="lesson">一つの形を、一つの点に。</h2>
+<p>棒をつないでできる形を、一つずつ地図の上の点に置き換えました。棒を外さずに形を変えていけるとき、地図の上でも点から点まで道がつながります。同じ形を表す点をすべてつないだ地図が、ここでいう「モジュライ空間」です。</p><p id="guide"></p><p id="more"></p><p id="joined" hidden>違いが消えたところは、どちらの図から来ても同じ形です。その辺をぴったり重ねれば、棒を外さずに一方からもう一方へ渡れます。ほかの辺にも同じように相手がいます。「貼り合わせ」で、8枚の図のすべての辺をたどってみましょう。</p>
 <details id="math"><summary>数学的な背景と、この図の読み方</summary>
 <p>関節に名前をつけ、各棒の両端の距離を指定した長さに保ちます。この条件を満たす平面上の配置を、全体の平行移動と回転で重ねられるもの同士でまとめた空間が、ここでいうモジュライ空間です。鏡映は区別します。棒の交差や関節の重なりは許し、交差しただけの場所に関節はできません。</p>
 <h4>なぜ単体複体で表せるのか</h4><p>正の長さの棒を1本選び、始点を原点、終点を横軸の正の側に固定すれば、各形の代表が一意に決まります。残る条件は関節の座標についての二次方程式です。有限でつながった機構なら、固定した点からの距離は棒の長さの総和以下です。したがってこの解集合はコンパクトな半代数集合で、半代数的三角形分割定理により有限単体複体の幾何学的実現と同相です。</p>

@@ -31,6 +31,15 @@
 <input type="range" min="0" max="40" step="1" value="0" id="time" aria-label="話し合いの回数を指定">
 <output id="tick"></output></div>
 <div class="caption" id="cap"></div>
+<div id="contrast">
+ <div class="twins" aria-label="Aの固定支持が12％の二つの例"><button data-example="1">BとCが同率</button><button data-example="2">Bへ0.1ポイント</button></div>
+ <div id="pairRead" hidden>
+  <b>BとCが競う間も、Aの固定票は減らない。</b>
+  <div id="together"></div>
+  <div id="balance"></div>
+  <small>帯の上端から細い線までが固定の12％。<br>相図の色は指定回の首位。途中の首位とは限らない。</small>
+ </div>
+</div>
 </section>
 <aside>
 <div id="tabs"><button data-tab="phase">相図</button><button data-tab="types">人の割合</button><button data-tab="support">初期支持率</button></div>
@@ -42,7 +51,7 @@
   <div id="marker"><i></i></div>
 </div>
 <div class="phasebottom"><span id="free"></span><span>天邪鬼 <b id="cval"></b></span></div>
-<p id="hint">色は最終回の首位、灰色は同率。白い輪を動かすと、世論の推移が変わります。</p>
+<p id="hint">白い輪が今の条件。色は指定回の首位、灰色は同率。その後も続くとは限りません。</p>
 </section>
 <div id="settings"></div>
 </aside></div>
@@ -52,7 +61,9 @@
 <article id="essay"><h2>ひとつの卓で起こること</h2>
 <p>たとえば、三派の社会で、Aの固定支持者とBを支持する二人が同じ卓を囲んだとしよう。多数派はBだ。ここでBの一人が天邪鬼なら、Bを避けてAかCに移る。バランサーなら、同席した固定支持者のAを避けて、Bに残るかCに移る。</p>
 <p>「三派の逆転」と「バランサー30%」では、固定支持者も天邪鬼も同じ割合だ。日和見主義者のうち、人口の14%に当たる人がバランサーに変わる。40回後に一番厚い帯はどれだろう。</p>
-<p>「BとCが同率」と「Bへ0.1ポイント」では、固定支持者の人数はまったく同じだ。BとCが競り合う間に、誰が少しずつ支持を集めるのか。二つの条件で天邪鬼とバランサーを同じだけ増やしたとき、結末の違いは残るだろうか。</p>
+<h3>少数派のAが増えるのは？</h3>
+<p>「BとCが同率」では初めのAは全員が固定支持者。二人のAと同席したBやCはAに移る一方で、最初のAは二人のBと同席しても動きません。</p>
+<p>二回目からは、あとからAになった人が出ていくこともあります。BとCが同率なら二派は同じように変わり、どちらも単独では抜け出せません。CからBに0.1ポイントだけ移すと、二人のBが同じ卓に集まる機会が少し増えます。各回で差がどう広がるか比べてください。</p>
 <details><summary>数学的背景と計算方法</summary>
 <p>毎回、無限に大きな集団から無作為に3人を選び、全員が同時に意見を更新する。表示はすべての卓の組み合わせを確率で重みづけした平均場で、有限人数の標本誤差は含まない。</p>
 <p>全体に占める意見 i の支持率を pᵢ、そのうちの固定支持者が全体に占める割合を aᵢ とする。固定支持者の総割合を A とすると、他の全員が多数派に従う場合の更新は</p>

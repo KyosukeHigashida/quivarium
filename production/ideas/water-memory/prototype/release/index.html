@@ -26,7 +26,11 @@ text{text-anchor:middle;fill:var(--ivory);font-size:15px}
 #signal{color:var(--mint);font-size:15px}
 #duration{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
 .row{height:48px}
-#plot{height:46px;display:block;width:100%;border-block:1px solid #546b61}
+#gaps{font-size:13px;color:#e3e7d7;font-variant-numeric:tabular-nums;min-height:1.8em}
+#tools b{font-weight:550;color:var(--gold);font-size:15px}
+#tools label{font-size:12px;margin:3px 0}
+#tools label span{color:var(--mint)}
+#plot{height:62px;display:block;width:100%;border-block:1px solid #546b61}
 .presets button{flex:1;font-variant-numeric:tabular-nums;font-size:16px}
 #study{margin-top:12px}
 label{color:var(--dim);font-size:14px;display:block;margin:7px 0}
@@ -42,6 +46,7 @@ header,.lead,#tools,#study{grid-column:2}header{align-self:end}h1{font-size:34px
 main{grid-template-columns:46% 1fr;width:96%;padding-top:2px;gap:0 2%}
 #rig{max-height:95svh}header small{display:none}h1{font-size:22px}.lead{font-size:14px}#study{margin-top:2px}
 }
+@media(max-width:370px){#gaps{min-height:3.4em}}
 </style>
 <body><main>
 <header><div><small>QUIVARIUM</small><h1>水の記憶</h1></div><button id="pause">一時停止</button></header>
@@ -90,14 +95,18 @@ main{grid-template-columns:46% 1fr;width:96%;padding-top:2px;gap:0 2%}
 </svg>
 <section id="tools">
 <div class="row"><span id="duration">起動　0.00 秒</span><span id="signal" role="status">起動待ち</span></div>
-<canvas id="plot" aria-label="弁を通った水の記録。右端が現在、左端が6秒前"></canvas>
-<label>弁を通る水　過去6秒間・右端が現在</label>
+<b>水が切れても、弁はすぐには閉じない。</b>
+<label>上 押す水　中 圧力　下 <span>通る水</span>　｜　直近6秒</label>
+<canvas id="plot" aria-label="上は起動水と戻り水、中央の白線は圧力、横線は弁の開く圧力24。下は弁が通した水。右端が現在"></canvas>
+<div id="gaps">白線は圧力。横線の24を下回ると弁が閉じます。</div>
 </section>
 <section id="study">
 <label>初めから再生　｜　起動を押す長さ</label>
 <div class="presets"><button data-n="154">1.54 秒</button><button data-n="155">1.55 秒</button><button data-n="156">1.56 秒</button></div>
 </section>
 <details><summary>0.01秒の差がどこに残る？</summary>
+<p><b>切れ目は一周ごとに、長くなる？　短くなる？</b></p>
+<p>水が戻るまで、ばねが弁を押し戻します。圧力が24を下回ると弁は閉じ、水が戻ってもしばらくは閉じたまま。この遅れが、次の切れ目の長さを決めます。</p>
 <p>「1.55 秒」を選び、右の管を上る金色の流れに注目してください。水の切れ目が同じ幅のまま周回し、ばねが一瞬だけ弁を押し戻します。弁が閉じるたびに、記録にも短い空白ができます。</p>
 <p>1.54秒では空白が一周ごとに広がり、やがて流れが止まります。1.56秒では空白が縮んで消えます。どちらも指を離してからしばらくは流れるので、1.54秒のときは約19秒間、記録の空白を追ってみてください。左下の「消去」で主給水を止めると、戻り水も尽きます。</p>
 <details><summary>周期が残る条件</summary>

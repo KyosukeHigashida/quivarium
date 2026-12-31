@@ -133,6 +133,27 @@ function pause(on){
   playing=!on;$('play').innerHTML='<svg viewBox="0 0 24 24"><path d="'+(playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9Z')+'"/></svg>';
   $('play').setAttribute('aria-label',playing?'一時停止':'再生')
 }
+// Compare the same round with both initial conditions. Only these two
+// examples have 12% committed to A and no other non-majority rule.
+const comparison=[1,2].map(i=>evolve(presets[i][0].map(v=>v/1000),[.12,0,0],0,0,false,160));
+const twins=[...document.querySelectorAll('.twins button')];
+function updateComparison(t){
+ const active=chosen===1||chosen===2;
+ $('pairRead').hidden=!active;
+ $('pairRead').querySelector('small').firstChild.textContent=mode==='wave'?'帯の上端から細い線までが固定の12％。':'Aの支持率のうち12％は固定。';
+ twins.forEach(b=>mark(b,+b.dataset.example===chosen));
+ if(!active)return;
+ const pct=x=>(100*x).toFixed(1)+'%';
+ $('together').textContent=t+'回目のA　同率 '+pct(comparison[0][t][0])+'　微差 '+pct(comparison[1][t][0]);
+ const [a,b,c]=path[Math.max(0,t-1)];
+ const gain=(1-a)*a*a, loss=Math.max(0,a-.12)*(b*b+c*c);
+ $('balance').textContent=t?'この回のA　流入 '+pct(gain)+'　流出 '+pct(loss):'初めのAは全員が固定支持者です。';
+}
+twins.forEach(b=>b.onclick=()=>{
+ const t=Math.round(T),keep=chosen===1||chosen===2,limit=N;
+ loadCase(+b.dataset.example);
+ if(keep){N=limit;$('time').max=N;$('limit').value=N;phase.update();seek(t)}
+});
 function loadCase(i){
   let [p,a,c,b]=structuredClone(presets[i]);S={p,a,c,b,perm:false,ideal:p.slice()};chosen=i;held=0;
   if(i===3){mode='line';N=20}else if(N===20||i===0||i===5)N=40;
@@ -268,6 +289,11 @@ function wave(ink){
     for(const [x,y] of top.concat(bottom))shape.lineTo(x,y);
     shape.closePath();fills.push({shape,col});
     ink.fillStyle=grad;ink.fill(shape);
+    if(i===0&&(chosen===1||chosen===2)){
+      ink.save();ink.strokeStyle='#aaf6e6';ink.globalAlpha=.72;ink.lineWidth=1;
+      ink.beginPath();for(const [x,y] of top)ink.lineTo(x,y+tall*.12);
+      ink.stroke();ink.restore()
+    }
     const strands=Math.ceil(Math.max(...band.map(r=>r[2]))*(origin||phase.dragging ? .27:.50))+9;
     for(let j=0;j<=strands;j++){
       let f=j/strands,freq=tau*f,z=Math.sin(freq),w=Math.cos(freq),z2=Math.sin(2*freq+.3),w2=Math.cos(2*freq+.3);
@@ -447,6 +473,7 @@ function draw(){
   const t=clamp(Math.round(T),0,N),p=path[t];
   if(oldTick!==t){
     [...$('scores').querySelectorAll('span')].forEach((el,i)=>el.textContent=(100*p[i]).toFixed(1));
+    updateComparison(t);
     $('tick').innerHTML=t+'<small> / '+N+' 回</small>';range($('time'),t);oldTick=t;
   }
   live.clearRect(0,0,W,H);

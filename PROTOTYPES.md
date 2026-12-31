@@ -2,6 +2,24 @@
 
 共同作業用の保存先は `work/quivarium-prototypes`。このブランチは試作の受け渡し用です。一般展示への採用・著者承認は別途判断します。ブランチ全体を main にマージしないでください。
 
+## 解説と図の対応を改訂した試作（2026-12-31）
+
+解説文とレイアウトの制作規約（2026-12-31 改訂）に準拠。既存の版番号は下の制作履歴を参照。以下はこのブランチでの改訂版。ローカルでは `python3 -m http.server 8000 --directory production/ideas` で配信し、作品の入口を開く。
+
+| 作品 | 配信先 | 画面で確かめること |
+| --- | --- | --- |
+| [点と線の双対性](production/ideas/point-line-polar/prototype/dist/index.html) | `/point-line-polar/prototype/dist/` | 交点と二辺を対角線と二頂点に対応させる |
+| [偶然のかたち](production/ideas/galton-silk/prototype/dist/index.html) | `/galton-silk/prototype/dist/` | 右の回数と広がりをそろえた位置を対応させる |
+| [消えない三色](production/ideas/sperner-paths/prototype/dist/index.html) | `/sperner-paths/prototype/dist/` | 道の両端を同時に追う |
+| [かたちの通り道](production/ideas/linkage-atlas/prototype/dist/index.html) | `/linkage-atlas/prototype/dist/` | 折り方が重なる境目を渡る |
+| [円の余りと不足](production/ideas/paper-angle/prototype/dist/index.html) | `/paper-angle/prototype/dist/` | 同じ半径で頂点の内外を比較 |
+| [四次元に触れる](production/ideas/dimensions/prototype/dist/index.html) | `/dimensions/prototype/dist/` | 決めた高さを保って山を加える |
+| [論理機巧](production/ideas/logic-automata/prototype/dist/index.html) | `/logic-automata/prototype/dist/` | 一桁の二つの出口から繰り上がりへ |
+| [水の記憶](production/ideas/water-memory/prototype/release/index.html) | `/water-memory/prototype/release/` | 弁に届いた水と通った水の切れ目を比べる |
+| [世論の潮目](production/ideas/opinion-tides/prototype/dist/index.html) | `/opinion-tides/prototype/dist/` | 同率と微差を同じ回で比較する |
+
+[不変量パズル v12 改訂版](https://github.com/KyosukeHigashida/quivarium/tree/codex/invariant-puzzle-v12-reading/production/ideas/invariant-puzzle-v12/prototype/dist) は Claude 仕上げ版を継承する専用ブランチ。ヒント、判定から持ち帰りへの問い、三枚の操作と最後の二枚を確認する。[常設5作と曲面をひらく](https://github.com/KyosukeHigashida/quivarium/pull/256) は本体側で管理。
+
 ## 作品を探す
 
 各リンクから `dist/index.html` を開くと、その作品の入口を読めます。Sites の保存版番号と元コミットの先頭12桁を記載しました。GitHub での変更履歴は各ディレクトリの History で確認できます。

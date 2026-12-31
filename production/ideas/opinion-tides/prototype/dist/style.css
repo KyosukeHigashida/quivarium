@@ -217,3 +217,13 @@ aside{margin-top:12px}
 }
 @media(max-width:370px){.phasetop,.phasebottom{font-size:.84rem}#free,#endLabel{font-size:.78rem}}
 #winner.tied{font-size:1rem}
+
+#contrast {margin-top:10px; font-variant-numeric:tabular-nums; font-size:.89rem}
+.twins {display:flex;gap:1em}
+.twins button {min-height:39px;border-bottom:1px solid #7fc7cc5c;color:#cfdbdf;font-size:inherit}
+.twins button[aria-pressed=true]{color:#8df2da;border-color:currentColor}
+#pairRead {padding-top:8px;line-height:1.65}
+#pairRead b{font-weight:550;color:#93ebd5}
+#pairRead small {display:block;color:#c0cdd6;margin-top:6px}
+#together,#balance{font-size:clamp(12px,1.25vw,14px)}
+@media(max-width:790px){#contrast{margin-top:2px}#pairRead{padding-top:6px}}

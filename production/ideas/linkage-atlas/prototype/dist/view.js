@@ -11,6 +11,7 @@ const letters='●▲■★◆'
 const icons=['M3 16L15 3 34 13 22 27Z','M3 21L14 4 34 19','M3 24L14 4 34 24Z','M3 14L16 2 34 14 21 27Z M3 14L19 11 34 14','M2 21L12 5 24 23 35 8','M4 12L20 2 34 13 26 26 9 24Z']
 $('nav').innerHTML=presets.map(([name],i)=>'<button><svg aria-hidden="true" viewBox="0 0 37 30"><path d="'+icons[i]+'"/></svg>'+name+'</button>').join('')
 const tabs=[...document.querySelectorAll('nav button')]
+let comparison=null
 let miniatures=[], mapTrail=[],seam=0, picked=null,locking=null
 let index,mode,l,g,k,t,dir,u,v,xy,phase,playing=false,drag=null,hover=-1,edges,names,pt,screen,toScreen,toWorld,points,tiles,torus,trail=[],last=0,activeEdge=-1,unfold=false
 const examples=[[44,27,31,30],[44,27,41,30],[44,27,45,30],[34,34,34,34]]
@@ -33,6 +34,7 @@ function init(prior){
  rebuild();controls();draw()
 }
 function rebuild(){
+ if(comparison)endPair()
  g=analyze(mode,l);if(g.type==='points'&&locking?.extent)g.extent=locking.extent;trail=[];mapTrail=[];seam=0;picked=null
  if(g.type==='graph'){k=k>=g.edges.length?k%g.n:k;layout(g,right.clientWidth,right.clientHeight)}
  if(g.type==='points'&&!g.points.includes(k))k=g.points.reduce((best,i)=>((k&i)===i?i:best),0)
@@ -47,17 +49,23 @@ function rebuild(){
  $('#explore span').textContent=mode==='chain'?'トーラスを開く':'曲面を開く'
  right.classList.toggle('wide',mode==='chain'||mode==='five')
  $('#assemble').hidden=mode!=='five'
- $('#assemble span').textContent=supports(g)?'貼り合わせ':'種数4の例を見る'
+ $('#assemble span').textContent=supports(g)?'貼り合わせ':'標準の例で貼る'
  $('#feature').hidden=mode==='five'||mode==='chain'
  $('#desc').textContent=mode==='brace'&&l.length>3?'両端を固定した腕':presets[index][0]
  $('#desc').title=l.length+' 本の棒'
- $('#type').textContent=g.title
+ const polygon=g.type==='poly'
+ $('#two').hidden=!polygon
+ $('#joined').hidden=!polygon
+ $('#type').textContent=polygon?'8通りの折り方':g.title
+ $('#lesson').textContent=polygon?'境目では、折り方の違いが一つ消える。':'一つの形を、一つの点に。'
+ $('#question').textContent=polygon?'対角線が同じ長さでも、折り方は違います。どこで同じ形になるでしょう。':mode==='five'?'5本の棒で、輪を閉じられるでしょうか。':mode==='chain'?'棒を一本だけ、ぐるりと回すと、点はどんな道を通るでしょう。':'棒の長さを変えずに、関節を反対側へ移せるでしょうか。'
+ if(polygon)$('#desc').textContent='五角形　横 ●■　縦 ●★' 
  const isStatic=['points','line','limit','empty'].includes(g.type)
  left.style.touchAction=isStatic?'auto':'none'
  for(const canvas of [left,right])canvas.style.cursor=isStatic?'default':'grab'
  right.style.touchAction=['limit','empty','line'].includes(g.type)?'auto':'none'
  $('#guide').textContent=(g.type==='graph'&&g.m===1&&g.lo===0?'2本の棒を重ねたところも、まっすぐ伸ばしたところも通り抜けられます。片方を一周させると、同じ形に戻ります。':g.info)+(g.type==='graph'&&g.m===2&&g.lo>0&&g.edges[0].ring?' 輪の中の小さな図は、● と ▲ の間隔を今と同じにしたときの折れ方です。':'')
- $('#more').textContent=mode==='chain'?'展開図の正方形で左右の辺を貼ると筒になり、さらに上下の辺を貼るとトーラスになります。':mode==='five'?'五角形に対角線を2本引くと、三角形が三つできます。対角線の長さをそろえても、三角形をどちらに折るかで形が変わります。辺で三角形が平らになった瞬間に、折る向きを入れ替えられます。':'● と ▲ の間を結ぶ2本の棒を、ひと組の腕と呼びます。両端の距離が同じでも、関節が上にある形と下にある形が作れます。棒が一直線になると、この区別が消えます。'+(mode==='brace'?'ここでは ● と ▲ の間にも棒を入れ、距離を固定しました。':'距離を少しずつ変えて、折れ方ごとに道を描き、同じ形になるところをつなぐと、配置の地図ができます。')
+ $('#more').textContent=mode==='chain'?'展開図の正方形で左右の辺を貼ると筒になり、さらに上下の辺を貼るとトーラスになります。':mode==='five'?'2本の対角線で五角形を三つの三角形に分けます。図の内側では、三つとも折る向きを一つずつ選べるので、同じ長さの組に8通りの形があります。辺では一つが一直線になり、どちらに折っていたか区別できなくなります。':'● と ▲ の間を結ぶ2本の棒を、ひと組の腕と呼びます。両端の距離が同じでも、関節が上にある形と下にある形が作れます。棒が一直線になると、この区別が消えます。'+(mode==='brace'?'ここでは ● と ▲ の間にも棒を入れ、距離を固定しました。':'距離を少しずつ変えて、折れ方ごとに道を描き、同じ形になるところをつなぐと、配置の地図ができます。')
  $('#motionNote').hidden=$('#gluingNote').hidden=!supports(g)
  $('#specific').textContent=mode==='five'?'五角形を8枚から組み立てる':mode==='chain'?'二つの円の積':'どの道をつなぐのか'
  $('#proof').textContent=mode==='five'?'横軸は ●■、縦軸は ●★ の長さです。各三角形の三角不等式で切り取られる多角形を、三つの三角形の向きに応じて8枚用意します。青緑は ●▲■、朱は ●■★、金色は ●★◆ がつぶれる辺です。対応する向きだけが逆の面と貼り合わせます。頂点では、同時につぶれた三角形すべてについて向きを同一視します。'+(g.poly?'この例のオイラー標数は '+g.chi+' です。'+(g.singular?'三つが同時につぶれる点で、面が滑らかにつながりません。':'各面を折り返しのたびに逆向きに取れるので、向き付け可能です。各連結成分の種数は '+g.genus+' です。'):''):mode==='chain'?'第1の棒を固定すると、残る2本の絶対角は独立に円周上を動きます。したがって空間は二つの円の直積です。トーラスの淡い緑の線は ▲■ だけを、金色の線は ■★ だけを回したときの道です。':'それぞれの腕について、両端の距離の最小値は2本の長さの差の絶対値、最大値は和です。全ての腕に共通する範囲を取り、上下の選択の組ごとにその区間を1本用意します。端で一直線になる腕だけは、上下を区別せずに端点を貼ります。'+(g.lo===0?'両端が重なる場合は例外で、最初の棒を水平に置きます。腕が二つあれば、もう一方の向きは円周全体を動けます。':'')+(g.nodes?' この例では区間が '+g.edges.length+' 本、貼り合わせた後の頂点が '+g.nodes.length+' 個、連結成分が '+g.components.length+' 個です。':'')
@@ -384,6 +392,7 @@ function sheets(){
    path([p,q],seams[m-1],hit?4:on?1.95:1.3,on?1:.81)
    dot(p,1.35*S,ivory)
   })
+  txt([x,y-r*.69],String(i+1),ivory,Math.max(12,13*S),false)
   if(!on){
    const pose=five(l,center,i),mid=avg(pose),rc=Math.min(w,h)*.144/Math.max(...pose.map(q=>dist(q,mid)))
    const z=pose.map(q=>add(at(center),scale(sub(q,mid),rc)))
@@ -405,8 +414,99 @@ function sheets(){
  }
  marker(tiles[k].at(xy))
 }
+// The two preimages keep the same diagonal lengths. Only the orientation
+// belonging to this side changes. At its midpoint both poses coincide.
+function startPair(){
+ run(false)
+ const center=avg(g.poly)
+ let side=nearest(g.poly,(p,i)=>dist(xy,nearSide(p,g.poly[(i+1)%g.poly.length],xy)))
+ // Favour the two rods meeting at ▲ for an interior starting point.
+ if(!seam&&g.sides.includes(1)){
+  const far=g.poly.findIndex((p,i)=>g.sides[i]===1&&p[0]===l[0]+l[1])
+  side=far>=0?far:g.sides.indexOf(1)
+ }
+ const foot=lerp(g.poly[side],g.poly[(side+1)%g.poly.length],.5),bit=g.sides[side]
+ const triangle={1:'●▲■',2:'●■★',4:'●★◆'}[bit]
+ const pair=[k,k^bit]
+ const start=seam||dist(foot,xy)<.1?center:xy
+ comparison={start,foot,bit,pair,side,triangle}
+ $('.stage').parentElement.classList.add('comparing')
+ $('#two').textContent='8枚に戻る';$('#two').setAttribute('aria-pressed',true)
+ $('#passage').hidden=false
+ $('#question').textContent=triangle+' の折り方だけが違う2枚。太い辺で、実線と破線はどうなる？'
+ $('#type').textContent='太い辺で比べる'
+ $('#desc').textContent='重ねた五角形　'+triangle
+ for(const canvas of [left,right])canvas.tabIndex=-1
+ cross(-100)
+}
+function endPair(){
+ comparison=null
+ $('.stage').parentElement.classList.remove('comparing')
+ $('#two').textContent='2枚で比べる';$('#two').setAttribute('aria-pressed',false)
+ $('#passage').hidden=true
+ for(const canvas of [left,right])canvas.tabIndex=0
+}
+function cross(v){
+ const {start,foot,pair,triangle}=comparison
+ k=pair[+(v>0)]
+ xy=lerp(foot,start,(1-Math.cos(Math.PI*Math.abs(v)/100))/2)
+ phase=0;g.start=xy;g.crossed=false;trail=[]
+ const slider=$('#crossing')
+ slider.value=v;slider.setAttribute('aria-valuetext',v===0?'境目':(v<0?'手前の面':'隣の面')+'、境目から'+Math.abs(v)+'%')
+ for(const [j,b] of [...document.querySelectorAll('.cross button')].entries())b.setAttribute('aria-pressed',j===Math.sign(v)+1)
+ const line=v===0?triangle+' が一直線。二つの五角形が重なります。':v>0?'境目では、折り方の違いが一つ消える。':'実線は手前の面、破線は隣の面の形です。'
+ if($('#atSeam').textContent!==line)$('#atSeam').textContent=line
+ draw()
+}
+function showPair(){
+ const {pair,side,foot,bit,start}=comparison
+ const center=avg(g.poly),col={1:teal,2:red,4:gold}[bit]
+ begin(right)
+ const span=Math.max(...g.poly.flatMap(p=>sub(p,center).map(Math.abs)))
+ const size=Math.min(W/2,H-25)*.42/span
+ for(const [i,face] of pair.entries()){
+  const at=([x,y])=>[W*(.25+i*.5)+(x-center[0])*size,(H-25)*.5+(center[1]-y)*size]
+  const ps=g.poly.map(at),on=face===k||seam
+  path([...ps,ps[0]],on?ivory:grey,1.7,1,!on?[5,4]:[] ,on?'#386d70':'#173940')
+  path([ps[side],ps[(side+1)%ps.length]],col,5)
+  path([at(start),at(foot)],ivory,1,.82,[3,4])
+  dot(at(foot),4,ground,col,1.3)
+  if(on)marker(at(xy));else dot(at(xy),5.6,ground,ivory,1.5)
+  txt([W*(.25+i*.5),H-12],(on?'実線':'破線')+'　面 '+(face+1),on?gold:ivory,14,false)
+ }
+ begin(left)
+ const shapes=pair.map(face=>five(l,xy,face))
+ // Fix the frame throughout the crossing, including the reflected pose.
+ if(!comparison.bounds){
+  const positions=range(65).flatMap(i=>pair.flatMap(face=>five(l,lerp(start,foot,i/64),face)))
+  const low=[0,1].map(i=>Math.min(...positions.map(p=>p[i])))
+  const high=[0,1].map(i=>Math.max(...positions.map(p=>p[i])))
+  comparison.bounds={mid:lerp(low,high,.5),span:sub(high,low)}
+ }
+ const {mid,span:[w,h]}=comparison.bounds,scaleBy=Math.min((W-37)/(w||1),(H-28)/(h||1))
+ if(k===pair[1])shapes.reverse()
+ const poses=shapes.map(shape=>shape.map(p=>add([W/2,H/2],scale(sub(p,mid),scaleBy))))
+ const j=bit===4?3:bit
+ for(const [i,z] of poses.entries()){
+  const tri=[z[0],z[j],z[j+1],z[0]]
+  path(tri,col,seam?11:2,seam?.3:.48,i?[4,4]:[],col+'35')
+ }
+ guides(ctx,poses[0],null,-1,W)
+ const ghost=poses[1]
+ if(!seam){
+  for(const [a,b] of edges)path([ghost[a],ghost[b]],gold,2.7,1,[5,5])
+  ghost.forEach((q,i)=>{if(dist(q,poses[0][i])>9)txt(q,letters[i],gold,15,false)})
+ }
+ inkLinks(ctx,poses[0],edges,S,()=>false,()=>false)
+}
+$('#two').onclick=()=>{if(comparison){rebuild();draw()}else startPair()}
+$('#crossing').oninput=e=>cross(+e.target.value)
+$('#beforeEdge').onclick=()=>cross(-100)
+$('#onEdge').onclick=()=>cross(0)
+$('#beyondEdge').onclick=()=>cross(100)
 function draw(){
  seam=seamsAtPoint()
+ if(comparison)return showPair()
  mechanism()
  if(g.type==="torus"&&!unfold)return ringView()
  begin(right)
@@ -476,6 +576,7 @@ function cancelSpin(){
  if(drag?.frame)cancelAnimationFrame(drag.frame)
 }
 function pointer(canvas,ev,start){
+ if(comparison)return
  const b=canvas.getBoundingClientRect(),p=[ev.clientX-b.left,ev.clientY-b.top],world=canvas===left
  if(!pt)return
  if(start){
@@ -547,6 +648,7 @@ function pointer(canvas,ev,start){
 for(const c of [left,right]){
  c.onpointerdown=e=>pointer(c,e,true)
  c.onpointermove=e=>{
+  if(comparison)return
   if(drag)pointer(c,e,false)
   else if(c===left&&pt){
    const p=[e.offsetX,e.offsetY],h=hitJoint(p)
@@ -562,6 +664,7 @@ for(const c of [left,right]){
  c.onlostpointercapture=c.onpointercancel=c.onpointerup=e=>{if(drag&&drag.id===e.pointerId){if(drag.spin){cancelSpin();g.spin=true}drag=null;hover=-1;picked=null;draw()}}
  c.onpointerleave=()=>{if(drag?.spin)return;hover=-1;picked=null;draw()}
  c.onkeydown=e=>{
+  if(comparison)return
   if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key))return
   e.preventDefault();run(false)
   const s=e.key==='ArrowLeft'||e.key==='ArrowDown'?-1:1,x=e.key==='ArrowLeft'||e.key==='ArrowRight'
@@ -581,9 +684,10 @@ for(const c of [left,right]){
 tabs.forEach((b,i)=>b.onclick=()=>{if(index!==i)setup(i)})
 $('#play').onclick=()=>run(!playing)
 $('#reset').onclick=()=>setup(index)
-$('#read').onclick=()=>{$('#math').open=true;$('#story').scrollIntoView({behavior:'smooth'})}
+$('#read').onclick=()=>{$('#story').scrollIntoView({behavior:'smooth'})}
 window.onresize=()=>{mapTrail=[];if(g.type==='graph')layout(g,right.clientWidth,right.clientHeight);draw()}
 function assemble(live=false){
+ if(comparison){rebuild();draw()}
  run(false)
  if(live&&mode==='chain'){
   openFold(g,0,[u,v],l,true,(_sheet,point)=>{[u,v]=point;g.follow=true})

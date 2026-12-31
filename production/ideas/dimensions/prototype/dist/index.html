@@ -70,13 +70,16 @@ input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;bor
 .tune input{flex:1}
 .tune.locked label{gap:0;flex-direction:column}
 .tune.locked input{flex:none}
-dialog{width:min(635px,94vw);max-height:min(86svh,800px);border:none;color:var(--ink);background:var(--paper);padding:0;box-shadow:0 20px 92px #0c17183b;overscroll-behavior:contain}
-dialog::backdrop{background:#17252852;backdrop-filter:blur(5px)}
-body:has(dialog[open]){overflow:hidden}
+#book{margin:18px auto 0;max-width:670px;border-top:1px solid var(--line)}
+#lead,#relation{max-width:43em;margin:9px auto 0;line-height:1.55;text-align:center;text-wrap:balance}
+#lead{font-size:clamp(15px,1.55vw,18px)}
+#relation{font-size:15px;color:var(--muted)}
+#length{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;color:var(--ink)}
+#book h2{font-size:clamp(20px,2.3vw,25px)}
 article{padding:0 clamp(20px,5vw,45px) 28px}
-.booktop{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--paper);padding:10px 0 4px;border-bottom:1px solid var(--line)}
+.booktop{display:flex;align-items:center;justify-content:space-between;padding:10px 0 4px;border-bottom:1px solid var(--line)}
 #page{font:italic 15px Georgia;color:var(--red)}
-#close{width:44px;margin-right:-10px}
+#close{padding:0 4px;color:var(--red)}
 h1,h2{font-family:var(--ser);font-weight:500;line-height:1.52;letter-spacing:.055em}
 h1{font-size:clamp(22px,4vw,29px);margin:20px 0 10px}h2{font-size:20px;margin:20px 0 12px}
 article p{line-height:1.95;letter-spacing:.024em;margin:0 0 14px}
@@ -136,9 +139,24 @@ main[data-scene="0"] #instruments:has(#walk.mem){flex-direction:row}
 @media(max-height:545px) and (orientation:landscape){nav button{min-height:46px;flex-direction:row}nav svg{width:31px}header{padding:0}#stage,main[data-scene] #stage{height:310px;margin:4px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+@media(min-width:721px){
+ #stage{height:clamp(340px,calc(100svh - 368px),728px);margin:6px 0 10px}
+}
+@media(max-width:720px){
+ #lead,#relation{font-size:14px}
+ #lead{min-height:3.1em;display:grid;align-items:center}
+ #stage{margin:5px 0 7px}
+ #book article{padding-inline:4px}
+ #tools button#raise{padding-inline:4px}
+}
+@media(max-width:385px){
+ #tools button:is(#more,#compare) svg{display:none}
+}
+#length{display:inline-block;width:3.2em;text-align:left}
+@media(max-width:355px){.series{display:block;font-size:14px;letter-spacing:0}.brand{font-size:0;gap:0}}
 </style>
 <main>
-<header><div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="12" cy="16" r="10" fill="#c54228"/><circle cx="20" cy="16" r="10" fill="#214ea1" style="mix-blend-mode:multiply"/><circle cx="16" cy="16" r="2.5" fill="#f8f6ef"/></svg>Quivarium</div><div class="series">四次元に触れる</div><button id="read" aria-haspopup="dialog" aria-controls="book"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 6Q8 3 2 4V19Q8 18 12 21Q16 18 22 19V4Q16 3 12 6V21"/></svg>解説</button></header>
+<header><div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="12" cy="16" r="10" fill="#c54228"/><circle cx="20" cy="16" r="10" fill="#214ea1" style="mix-blend-mode:multiply"/><circle cx="16" cy="16" r="2.5" fill="#f8f6ef"/></svg>Quivarium</div><h1 class="series" style="margin:0">四次元に触れる</h1><button id="read" aria-controls="book"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 6Q8 3 2 4V19Q8 18 12 21Q16 18 22 19V4Q16 3 12 6V21"/></svg>解説</button></header>
 <section id="offline">
 <svg viewBox="0 0 260 235" aria-hidden="true">
 <path d="M29 9H245V207H29Z M29 108H245 M137 9V207" fill="none" stroke="#20282c" opacity=".24"/>
@@ -150,20 +168,20 @@ main[data-scene="0"] #instruments:has(#walk.mem){flex-direction:row}
 <a href="./index.html" target="_blank" rel="noopener">ブラウザ版を開く ↗</a>
 </section>
 <nav aria-label="作品を選ぶ"></nav>
+<p id="lead"></p>
 <section id="stage">
 <div class="row" id="modes"></div>
 <canvas id="field" tabindex="0" aria-describedby="hint"></canvas>
 </section>
 <div id="instruments"><div id="walk"></div><div class="row" id="tools"></div></div>
 <p id="hint"></p><div role="status" id="notice"></div>
-<dialog id="book" aria-labelledby="heading"><article>
-<div class="booktop"><span id="page"></span><button id="close" aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
-<section class="top"><h1 id="heading"></h1><p id="lead" hidden></p></section>
-<p id="how"></p>
-<h2></h2><div id="text"></div>
-<details><summary>数学の奥へ</summary><div id="math"></div><p class="keys" id="keys"></p></details>
+<p id="relation"></p>
+<section id="book" aria-labelledby="heading" tabindex="-1"><article>
+<div class="booktop"><span id="page"></span><button id="close">図に戻る ↑</button></div>
+<h2 id="heading"></h2><div id="text"></div>
+<details><summary>数学的な背景と操作方法</summary><p id="how"></p><div id="math"></div><p class="keys" id="keys"></p></details>
 <button id="next"></button>
-</article></dialog>
+</article></section>
 </main>
 <script>
 (function(){
@@ -173,15 +191,15 @@ const chapters=[
 ["下の赤を動かすと、黒も同じだけ横に動きます。左の青を動かすと、今度は黒が上下に動きます。黒の横の位置は赤から、縦の位置は青からもらったものです。", "「記録」を押して、黒を好きな場所へ動かしてみましょう。黒を金色の印に戻すと、赤と青もそれぞれ元の場所に戻ります。", "黒は一つの点なのに、横と縦を別々に決められます。この「別々に決められるものが二つ」というのが、ここでいう二次元です。", "次は、赤も青も、それぞれ縦横に動けるようにします。二つの点の場所を覚えるには、いくつの値がいるでしょう。"],
 ['ここで数えるのは、ほかの値をそのままにして独立に選べる連続的な座標の数です。二本の線分をそれぞれ単位区間とみなすと、位置の組の全体は二つの区間の直積、つまり正方形です。黒い点の移動と二つの点の移動は、どちら向きにも連続に対応します。'],
 '矢印キーで黒を移動。左右は赤だけ、上下は青だけを動かします。'],
-['四次元',"四つ目は、時間？","赤と青を止めた一枚の絵。そっくりに描き直すには、何を覚えればいいでしょう。","下の青い縦矢印のつまみだけを動かしてみましょう。","四つ目は、青の高さ",
-["赤の場所を決めるのに、横と縦。青にも、横と縦。試しに下のつまみを一つずつ動かすと、ほかの三つはそのままにできます。", "この四つをひとまとめにすると、赤と青の位置が決まります。二点が写った一枚の絵が、四次元の空間の一点にあたります。時間を止めても、四つとも必要です。", "「棒」を選ぶと、棒の真ん中をどこに置くかで二つ。あとはどちらへ向けるかで一つ。二点の距離はもう選べません。合わせて三つです。", "「二つの円」では、赤と青を別々の円に置きます。それぞれ円周のどこに置くかを選べば、絵は決まります。これで二つです。", "「伸び縮み」では、二つの円の面積を足した分だけ決めておきます。赤を縮めると、その分だけ青が広がります。二つの向きに、面積をどう分けるかが一つ加わりました。", "赤を中心まで引くと、赤はどの向きでも同じ一点です。反対の端では青の向きが消えます。この両端を含むすべての組み合わせを集めたものを、三次元球面と呼びます。"],
+['四次元',"四つ目は、時間？","今の絵を再現するのに、独立したつまみはいくつ要る？","下の青い縦矢印のつまみだけを動かしてみましょう。","時間を止めても、四ついる。",
+["再生したときに残る細い線は、たどった道です。いったん止めて、青の高さだけを変えてみましょう。その道を外れたところにも、選べる絵があります。", "「自由」なら赤の横と縦、青の横と縦を別々に選べます。そうして作れる絵をすべて集めたのが四次元の空間です。二点が写った一枚の絵は、その空間の一点にあたります。", "「棒」を選ぶと、棒の真ん中をどこに置くかで二つ。あとはどちらへ向けるかで一つ。二点の距離はもう選べません。合わせて三つです。", "「二つの円」では、赤と青を別々の円に置きます。それぞれ円周のどこに置くかを選べば、絵は決まります。これで二つです。", "「伸び縮み」では、二つの円の面積を足した分だけ決めておきます。赤を縮めると、その分だけ青が広がります。二つの向きに、面積をどう分けるかが一つ加わりました。", "赤を中心まで引くと、赤はどの向きでも同じ一点です。反対の端では青の向きが消えます。この両端を含むすべての組み合わせを集めたものを、三次元球面と呼びます。"],
 ['「四次元って時間のこと？」という疑問には、物理の時空なら、場所を表す三つの座標に時刻を加える、と答えられます。数学では、何を一つの状態として集めるかによって座標の意味が変わります。ここでの再生時間は配置の移り変わりを追うための量です。',
 '区別できる二点は重なってもよいとします。平面全体なら配置空間は二つの平面の直積で、実数四つの組と同一視できます。固定長が正なら、平面と円周の直積で局所的に三次元です。棒の向きは一周で元に戻るため、大域的には通常の三次元ユークリッド空間と異なります。',
 '二つの正の半径をそれぞれ固定すると、配置の全体は円周の直積 S¹ × S¹、つまりトーラスです。二つの半径に自由を戻し、面積の合計だけを π に固定すると、赤と青の半径は r² ＋ s² ＝ 1 を満たします。',
 '赤の座標を (x, y)、青を (z, w) とし、それぞれの中心を原点とします。面積の条件は x² ＋ y² ＋ z² ＋ w² ＝ 1 です。四次元の原点から距離 1 の点すべて、すなわち S³ です。0 ＜ r ＜ 1 の各断面はトーラスで、両端ではそれぞれ異なる円周が一点につぶれます。ここで消えるのは角度の区別で、球面そのものの次元は両端でも三です。',
 '自由と棒の画面では、正方形の一辺を10とします。棒をつけるときはその瞬間の長さを固定します。長さが2.2未満なら2.2に、9.4より大きければ9.4に調整します。回したときに端が枠から出る場合は、棒ごと内側へ動かします。'],
 '矢印キーで赤、Shiftと矢印キーで青を移動。棒を結んだ後は左右で回転、Shiftと矢印キーで平行移動します。円では左右で赤、Shiftと左右で青を回し、球面では上下で面積の配分を変えます。'],
-['すれ違い',"ぶつからずに、入れ替わる","赤と青が場所を交換します。二つが重なるのは、どこでしょう。","線の真ん中を上に引いて、道を曲げてみましょう。","途中の絵と、真ん中の絵",
+['すれ違い',"ぶつからずに、入れ替わる","赤と青が場所を交換します。同じ出発と到着でも、途中でぶつからずにすむでしょうか。","線の真ん中を上に引いて、道を曲げてみましょう。","途中の絵と、真ん中の絵",
 ["まっすぐ進むと、赤も青も、自分の出発点と到着点のちょうど真ん中で重なります。「½」を押すと、この一枚が見られます。", "道を曲げて、もう一度半分で止めてみましょう。左右の位置はさっきと同じでも、今度は赤と青の高さが違います。二つはぶつかりません。", "では、二枚の絵の「ちょうど真ん中」はどちらでしょう。赤の横、赤の縦、青の横、青の縦。それぞれを出発と到着の平均にすると、二点が重なる絵になります。これが四次元での中点です。", "道を半分進んだときの絵は、道の選び方で変わります。出発と到着の四つの値を一つずつ平均した絵は、いつも同じです。次はこの方法を、百個の高さで使います。"],
 ['通常のユークリッド距離を使います。四つの座標をそれぞれ同じ割合で出発値から到着値へ移すと、配置空間の線分が得られます。各座標の平均を取ったものが中点です。',
 '迂回路では線分の動きに、進み具合の半周分の正弦に比例する上下のずれを、赤と青で逆向きに加えます。両者の横位置が等しいのは折り返し前の片道につき一度だけ。その瞬間に上下のずれがあれば衝突しません。点の大きさは目印です。'],
@@ -191,8 +209,8 @@ const chapters=[
 ['横の位置はあらかじめ固定しています。糸が百本なら一つの配置は実数百個の組です。赤と青は二つの配置を指定するための見本で、それぞれが百次元の点です。',
 'どの座標でも同じ割合で二つの値を混ぜれば、二点を結ぶ線分をたどれます。黒い点を引く操作は、この線分の上を移動する操作です。線分の上では、どこまで進むか一つ決めれば全部の高さが決まります。線分そのものは一次元です。赤と青が同じ高さの糸では、進んでも黒の位置が変わりません。図の横方向に点を結ぶ細線は、同じ段階での高さの並びを読みやすくする補助線です。本数を切り替えると、編集中の二つの折れ線を等間隔で読み直します。'],
 '左右で糸を選び、上下で赤の高さを変更。二つの線を混ぜるときはShiftと上下で青の高さを変更します。'],
-['一本の波',"全部留めても、動く？","点の高さはもう決まっています。波の形も決まったでしょうか。","金色のひし形を上に引いてみましょう。","いくつ決めても、まだ選べる",
-["糸の上の点をすべて決めて、隣どうしをまっすぐ結ぶ。そう決めておけば、描ける線は一本です。ところが、線が途切れなければ自由に曲げてよいことにすると、同じ点を通る波がいくつも作れます。", "一つのすき間に山を作って、そこも留めてみてください。山の左側だけをへこませても、右側は動きません。新しく決められる高さが、また見つかりました。", "百個でも、千個でも、どんなにたくさんでも、重ならないすき間を好きな数だけ選び、一つずつ別の山を作れます。別々に変えられるものの数に、ここでは上限がありません。", "横の場所を決めると高さが一つ決まる。こういう対応を数学では「関数」と呼びます。途切れずにつながった波をすべて集めて、一本の波を一つの点と見ると、そこは無限次元の空間です。", "「比べる」で半分にしてみましょう。どこを見ても黒は赤と青のちょうど真ん中。百本の糸で使った方法が、一本の波にもそのまま使えます。"],
+['一本の波',"全部留めても、動く？","点の高さはもう決まっています。波の形も決まったでしょうか。","金色のひし形を上に引いてみましょう。","いくつ留めても、すき間にもう一つ。",
+["糸の上の点をすべて決めて、隣どうしをまっすぐ結ぶ。そう決めておけば、描ける線は一本です。ところが、線が途切れなければ自由に曲げてよいことにすると、同じ点を通る波がいくつも作れます。", "一つのすき間に山を作って、そこも留めてみてください。山の左側だけをへこませても、右側は動きません。新しく決められる高さが、また見つかりました。", "留めた点が有限個なら、隣り合う二点の間には必ず幅があります。そこを好きな数に分け、両端で元の波に戻る山を一つずつ加えます。別の山の高さには響かないので、独立に選べる高さの数に上限がありません。", "横の場所を決めると高さが一つ決まる。こういう対応を数学では「関数」と呼びます。途切れずにつながった波をすべて集めて、一本の波を一つの点と見ると、そこは無限次元の空間です。", "「比べる」で半分にしてみましょう。どこを見ても黒は赤と青のちょうど真ん中。百本の糸で使った方法が、一本の波にもそのまま使えます。"],
 ['閉区間上の連続な実数値関数を考えます。互いに交わらない小区間の中でだけ正になる山をいくつでも作れます。それぞれの山に数を掛けて足した結果がどこでもゼロなら、各山の頂点で調べるとその山の係数はゼロ。いくつでも一次独立な関数を取れるので、この関数空間は無限次元です。',
 '関数を扱えば必ず無限次元になるわけではありません。たとえば直線のグラフだけなら傾きと切片の二つで足ります。画面で編集できるのも有限個の山だけです。どれほど増やしても同じ手順で次の山を作れることが、無限次元への手がかりです。',
 'この模型では各区間の両端でゼロになる滑らかな山を加えます。「留める」で、全区間の真ん中の高さを一度に固定します。画面で二等分できるのは4回までです。波の比較では、最初に留めた点を白で示します。比較中の赤は最初の波、青は編集中の波、黒は二本の波の間を移る波です。つまみを真ん中に置くと、黒い波の高さはどこでも二本の高さの平均になります。'],
@@ -273,7 +291,7 @@ function setPeak(i,val){
  a[i]=clamp(val,Math.min(0,lo),Math.max(0,hi))
 }
 function tick(now){let dt=Math.min(.115,(now-prev)/1000);prev=now;
- if($('#book').open){requestAnimationFrame(tick);return}
+
  if(s.back){let b=s.back,u=motion.matches?1:clamp((b.elapsed+=dt)/.86);s.p=b.from.map((v,i)=>mix(v,s.saved[i],u*u*(3-2*u)));if(u===1){s.back=null;mapDone()}draw()}
  else if(index===4&&s.zoom){
   s.zoom.time+=dt;
@@ -441,7 +459,7 @@ function modes(){
   panel.append(control(id,title,()=>chooseMode(id),s.mode===id))
  }
  rails();
- const lead={free:chapters[1][2],lock:'二点の間の長さを固定しました。棒の真ん中を止めると、どんな動きが残るでしょう。',circles:'赤と青に一つずつ円を用意しました。どちらも自分の円周から離れられません。',sphere:'今度は面積の合計だけを固定します。赤を中心へ引くと、青の円はどうなるでしょう。'};
+ const lead={free:chapters[1][2],lock:'棒の真ん中を止めると、どんな動きが残るでしょう。',circles:'赤と青に一つずつ円を用意しました。どちらも自分の円周から離れられません。',sphere:'今度は面積の合計だけを固定します。赤を中心へ引くと、青の円はどうなるでしょう。'};
  $('#lead').textContent=lead[s.mode];
  hint({free:'下の青い縦矢印のつまみだけを動かしてみましょう。',lock:'棒の中央を引くと移動。赤か青を引くと回転します。',circles:'点を内側へ引いても円周を回るだけです。次は「伸び縮み」へ。',sphere:'赤を中心まで引いて、青の円を見てみましょう。'}[s.mode]);
  if(roundMode())roundNote();
@@ -453,6 +471,9 @@ function pairArt(){
  let L=Math.min(h-46,w-50),x=(w-L)/2,y=(h-L)/2,Y=y+L;
  let project=([u,v])=>[x+u*L,Y-v*L],p=s.p.map(project);
  g={L,x,y,Y,p};plane(x,y,L);
+ const meter=$('#length'),length=(10*dist(...s.p)).toFixed(2);
+ if(meter&&meter.textContent!==length)meter.textContent=length
+ if(!s.lock)path(p,ochre,1.3,.75,[4,4]);
  for(let j=0;j<2;j++){
   let tr=s.trails[j],col=j?B:R;
   if(tr.length&&dist(tr[tr.length-1],s.p[j])>.16)tr.length=0;
@@ -742,7 +763,7 @@ function waveTools(){
    if(!motion.matches)s.zoom={...sliceOf(k),time:0};
    s.levels.push(Array(k*2).fill(0));s.i*=2;s.focus=s.i+1;cursor=false}
   if(s.levels.length===5){b.disabled=true;picture(b,'more','上限');b.title='この画面での分割は4回まで'}
-  pins();hint('新しい白い点の片側だけを引いてみましょう。')
+  pins();describe();hint('新しい白い点の片側だけを引いてみましょう。')
  });
  if(s.levels.length===5){more.disabled=true;more.textContent='分割は4回まで'}
  const compare=control('compare',s.compare?'編集に戻る':'比べる',()=>{
@@ -756,7 +777,20 @@ function waveTools(){
   s.compare=!s.compare;ratio(.5);setup();$('#compare').focus({preventScroll:true})
  },s.compare);
  if(s.compare){group(compare);say('糸のときと同じです。どの場所でも、二本の高さを<b>半分ずつ</b>混ぜています。')}
- else{group(more,compare);pins()}
+ else{
+  const raise=control('raise','山を加える',()=>{
+   stopMotion()
+   const peaks=s.levels.at(-1),i=s.i
+   // A bump vanishes at both white endpoints, including the new pins.
+   // Near the top of the drawing a downward bump may be the only room.
+   const prev=peaks[i]
+   setPeak(i,prev+.21)
+   if(peaks[i]-prev<.045)setPeak(i,prev-.21)
+   cursor=true
+   say('両端の白い点と、隣のすき間の高さは動きません。')
+  })
+  group(raise,more,compare);pins()
+ }
 }
 
 function aim(p,j){
@@ -1008,8 +1042,7 @@ function focusMark(){
  const x=6+34*s.saved[0],y=26-21*s.saved[1];
  b.innerHTML=icon('<path d="M6 5V26H40" opacity=".26"/><path stroke="'+B+'" d="M6 '+y+'H'+x+'"/><path stroke="'+R+'" d="M'+x+' '+y+'V26"/><path fill="'+ochre+'" stroke="none" d="M'+x+' '+y+'m-4 0 4 -4 4 4 -4 4Z"/>')+'<span>戻す</span>'
 }
-function showBook(){
- const d=$('#book');
+function bookInstructions(){
  $('#how').textContent=[
  '下の赤は左右、左の青は上下に動きます。黒い点を引くと、赤も青もついてきます。「記録」で今の位置を残し、「戻す」で呼び戻せます。',
  '赤と青を引くか、下のつまみを一つずつ動かしてみてください。上の四つの絵で、二点の動ける範囲が変わります。棒は中央を引くと移動し、端を引くと回ります。',
@@ -1017,7 +1050,7 @@ function showBook(){
  '赤い点を上下に引き、糸を横切るようになぞると絵が描けます。「混ぜる」で黒い線を引くと、赤い絵から青い絵へ進みます。「波へ」で今の形を次の作品に持ち込めます。',
  '金色のひし形を上下に引くと、白い点を動かさずに波を曲げられます。「留める」を押すと、ひし形が白い点に変わります。上の図に金色の帯があるときは、左右に動かすと別の場所を拡大できます。'
  ][index];
- d.showModal();d.scrollTop=0
+
 }
 
 function control(id,t,fn,pressed){let b=document.createElement('button');b.id=id;b.textContent=t;if(pressed!==undefined)b.setAttribute('aria-pressed',pressed);b.onclick=()=>{fn(b);draw()};return b}
@@ -1064,7 +1097,7 @@ function rails(){
  let titles=roundMode()?['赤の向き','青の向き',...(s.mode==='sphere'?['赤の取り分']:[])]:s.lock?['中央の横','中央の縦','棒の向き']:['赤の横','赤の縦','青の横','青の縦'];
  titles.forEach((name,i)=>{
   let l=document.createElement('label');l.className=roundMode()?['r','b',''][i]:s.lock?'':i<2?'r':'b';
-  const sign=!s.lock&&!roundMode()?(i%2?'↕':'↔'):name;
+  const sign=name;
   l.innerHTML='<span aria-hidden="true">'+sign+'</span><input aria-label="'+name+'" type="range"  min="0" max="1000" step="1" id="v'+i+'">';
   let r=l.querySelector('input');
   r.onpointerdown=()=>{stopMotion();s.rail=i;draw()};
@@ -1144,6 +1177,23 @@ function pins(){
  const n=s.levels[s.levels.length-1].length;
  say(s.levels.length===1?'<b>'+s.samples.length+' 個の高さ</b>を決めても、その間には '+n+' か所のすき間があります。':s.levels.length===2?'元の '+(n/2+1)+' 個に、すき間の '+n/2+' 個を足しました。全部で<b>'+(n+1)+' 個</b>です。':'何度分けても、新しいすき間ができます。これが<b>無限次元</b>への手がかりです。')
 }
+function describe(){
+ let relation
+ if(index===0)relation='細い線は黒い点が通った道。線を外れて、黒い点を動かせるでしょうか。'
+ if(index===1){
+  const length='二点の距離 <span id="length"></span>'
+  relation={
+   free:length+'　<br>金の破線を伸び縮みさせてから「棒」へ。',
+   lock:length+'（固定）<br>選べるのは中央の横と縦、棒の向き。',
+   circles:'円の大きさを変えずに、赤と青の向きを別々に変えられます。',
+   sphere:'赤の取り分をゼロにして、「赤の向き」のつまみを見てください。'
+  }[s.mode]
+ }
+ if(index===2)relation='「曲げる」と直線を、どちらも「½」で止めて見比べよう。'
+ if(index===3)relation=s.paint?'赤い点の高さは、糸ごとに選べます。':'両端の絵を決めたら、黒い絵を選ぶつまみは一つ。'
+ if(index===4)relation=s.compare?'赤は最初の波、青は今の波。白い点で高さを比べよう。':s.levels.length===1?'金のひし形を引いて山を作り、「留める」で高さを固定しよう。':'白い点の高さはそのまま。点と点の間に、別の山を加えられます。'
+ $('#relation').innerHTML=relation
+}
 function setup(){
  $('#modes').textContent='';tools.textContent='';walk.textContent='';walk.className='';
  hint(chapters[index][3]);
@@ -1177,7 +1227,7 @@ function setup(){
  if(index===2)say(s.arc?'出発と到着を変えずに、二点がすれ違います。':'まっすぐ進む二点は、同時に中央を通ります。');
  if(index===3){s.demo=null;sketchText();noteCount()}
  if(index===4&&s.compare)say('黒い波が、二本の波の間を行き来します。');else if(index===4)pins()
- }}),reset);setRun(run);decorate()
+ }}),reset);setRun(run);decorate();describe()
 }
 
 function start(i,autoplay=true){
@@ -1208,7 +1258,7 @@ function start(i,autoplay=true){
   }
  }
  let [name,title,intro,hint,sub,body,math,keys]=chapters[i];
- $('.top h1').textContent=title;$('#lead').textContent=intro;$('#hint').textContent=hint;cv.setAttribute('aria-label',title);
+ bookInstructions();$('#lead').textContent=intro;$('#hint').textContent=hint;cv.setAttribute('aria-label',title);
  $('h2').textContent=sub;$('#text').innerHTML=body.map(t=>'<p>'+t+'</p>').join('');
  $('#math').innerHTML=math.map(t=>'<p>'+t+'</p>').join('');$('details').open=false;
  $('#page').textContent='0'+(i+1)+'　/　05';$('#next').textContent=(i===4?'最初へ':'次へ')+'　'+names[(i+1)%5]+'　→';
@@ -1223,10 +1273,9 @@ chapters.forEach(([title],i)=>{
  b.setAttribute('aria-label','0'+(i+1)+' '+names[i]);$('nav').append(b)
 });
 const book=$('#book');
-$('#read').onclick=showBook;
-$('#close').onclick=()=>book.close();
-book.onclick=e=>{if(e.target===book)book.close()};
-$('#next').onclick=()=>{book.close();start((index+1)%5);window.scrollTo(0,0);$('#ch'+index).focus({preventScroll:true})};
+$('#read').onclick=()=>{setRun(false);book.focus({preventScroll:true});book.scrollIntoView()};
+$('#close').onclick=()=>{window.scrollTo(0,0);cv.focus({preventScroll:true})};
+$('#next').onclick=()=>{start((index+1)%5);window.scrollTo(0,0);$('#ch'+index).focus({preventScroll:true})};
 const notice=$('#offline');
 notice.hidden=true;
 try{

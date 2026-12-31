@@ -126,15 +126,63 @@ body:not(.mill) #replay6{display:none}
  .hydro .lever text{font-size:28px}
  .hydro #readFloat{font-size:34px}
 }
+
+#millQuestion{font-size:clamp(14px,1.4vw,17px);margin:6px 0;color:#f5e6c9;text-align:center;line-height:1.55;text-wrap:balance}
+#measureLine{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 22px;min-height:44px;font-size:15px;line-height:1.55}
+#measureLine span{font-variant-numeric:tabular-nums;color:#cdbd9b}
+#measureLine b{color:#9fe5d6;font-weight:500}
+#measureLine i{font-style:normal;white-space:nowrap;border-bottom:2px solid transparent;padding:3px 0}
+#measureLine i.active{color:#9fe5d6;border-color:currentColor}
+#measureLine i:before{content:'○ ';color:#a7926d}
+#measureLine i.active:before{content:'● ';color:inherit}
+#millModes button{min-height:40px}
+#millCases button{min-height:41px}
+#millGuide h2{font-size:20px;margin-top:8px}
+#millGuide p{font-size:15px}
+#millGuide summary{font-size:15px}
+#millModes{margin-inline:auto}
+#millView .hint6{margin:7px auto;text-align:center;line-height:1.6;text-wrap:balance}
+.meter6{min-height:36px}
+body:not(.zoomed) #millView.one #millPanel{width:min(100%,max(610px,calc(185svh - 692px)));margin:auto}
+body:not(.zoomed) #millView:not(.one) #millPanel{width:min(100%,max(462px,calc(102svh - 349px)));margin:auto}
+#millView #millPanel{overscroll-behavior:auto}
+@media(max-width:720px){
+ #measureLine{font-size:14px;gap:4px 10px}
+ #measureLine i{font-size:13px}
+ #millView:not(.one) #measureLine{display:grid;grid-template-columns:repeat(2,max-content);column-gap:26px}
+ .mill .motto{display:none}
+ #valueSet .op6 button{min-width:38px;min-height:40px}
+ .mill .badge-line{gap:3px;flex-wrap:wrap}
+ #millPanel .outlet{font-size:32px}
+ .mill .strip button,#millModes button{min-height:40px}
+}
+@media(max-width:720px){
+ #millCases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #millView:not(.one) #millCases{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #millCases button{padding-inline:3px}
+ #millPanel .rank,#millPanel .ratio{font-size:34px}
+ #millPanel [data-carry]{font-size:27px}
+}
+@media(max-width:358px){
+ #valueSet .op6 button{min-width:31px}
+ #valueSet:not(:has(#thirdOp:not(.hidden))) strong{min-width:25px}
+ #valueSet:has(#thirdOp:not(.hidden)) #answer6{min-width:23px}
+ #valueSet:has(#thirdOp:not(.hidden)) #thirdOp{gap:1px}
+ #valueSet:has(#thirdOp:not(.hidden)){gap:1px}
+ #valueSet:has(#thirdOp:not(.hidden)) .op6 {gap:0}
+ #valueSet:has(#thirdOp:not(.hidden)) .op6 button{min-width:22px}
+}
 </style></head><body><main><header class="masthead"><div><div class="mark">QUIVARIUM · MATHEMATICAL AUTOMATA</div><h1>論理機巧</h1></div><p class="motto">ひとつの流れが、次の流れを動かす。</p></header>
 <nav class="tabs" aria-label="展示"><button id="millTab" aria-selected="true">水の加算器</button><button id="chainTab" aria-selected="true">流れの連動</button><button id="basicTab" aria-selected="true">物理ゲート</button><button id="nandTab" aria-selected="false">NANDの工房</button></nav>
-<div class="bar"><div id="millModes" class="strip"><button id="fourBit">4ビット</button><button id="millHalf">半加算器</button><button id="millFull">全加算器</button></div><div class="strip" id="mediaStrip" aria-label="機構"></div><div class="badge-line"><button class="subcontrol" id="replay6">再演</button><button class="subcontrol" id="millAuto" aria-pressed="false">全パターン</button><button class="subcontrol" id="millSlow" aria-pressed="false">低速</button><button class="subcontrol" id="zoomBtn" aria-pressed="false">拡大</button><button class="subcontrol" id="pauseBtn" aria-pressed="false">Ⅱ 停止</button><button class="subcontrol" id="compareBtn" aria-pressed="false">5方式比較</button></div></div>
+<div class="bar"><div id="millModes" class="strip"><button id="millHalf">半加算器</button><button id="millFull">全加算器</button><button id="fourBit">4ビット</button></div><div class="strip" id="mediaStrip" aria-label="機構"></div><div class="badge-line"><button class="subcontrol" id="replay6">再演</button><button class="subcontrol" id="millAuto" aria-pressed="false">全パターン</button><button class="subcontrol" id="millSlow" aria-pressed="false">低速</button><button class="subcontrol" id="zoomBtn" aria-pressed="false">拡大</button><button class="subcontrol" id="pauseBtn" aria-pressed="false">Ⅱ 停止</button><button class="subcontrol" id="compareBtn" aria-pressed="false">5方式比較</button></div></div>
 <section id="millView">
+<p id="millQuestion"></p>
 <div id="valueSet"><div class="op6"><small>A</small><button aria-label="Aを減らす" data-op="a" data-delta="-1">−</button><strong id="number-a"></strong><button aria-label="Aを増やす" data-op="a" data-delta="1">＋</button></div><span>＋</span><div class="op6"><small>B</small><button aria-label="Bを減らす" data-op="b" data-delta="-1">−</button><strong id="number-b"></strong><button aria-label="Bを増やす" data-op="b" data-delta="1">＋</button></div><div id="thirdOp"><span>＋</span><div class="op6"><small>Cin</small><button aria-label="Cinを減らす" data-op="cin" data-delta="-1">−</button><strong id="number-cin"></strong><button aria-label="Cinを増やす" data-op="cin" data-delta="1">＋</button></div></div><span>＝</span><strong id="answer6" aria-live="polite">…</strong><div id="hydStatus"></div></div>
 <div id="millPanel"></div>
+<div id="measureLine"></div>
 <div class="meter6"><span>水位　<b id="level6"></b></span><span id="pumpText"></span></div>
 <div class="strip" id="millCases" aria-label="給水例"></div>
-<p class="hint6">赤茶のレバーを倒して給水。分かれた二本の管で、水の動きを見比べてください。</p>
+<p class="hint6" id="millHint"></p>
 </section>
 <section id="chainView">
 <div class="bar"><div class="guide">左の A・B・C で給水・加圧</div><div class="badge-line"><span class="guide">第２弁</span><div class="strip" aria-label="第２弁"><button id="straight">押すと開く</button><button id="reverse">押すと閉じる</button></div><button class="subcontrol" id="slow">低速</button><button class="subcontrol" id="replay">↻ 再演</button></div></div>
@@ -144,12 +192,22 @@ body:not(.mill) #replay6{display:none}
 <section id="nandView" class="hidden"><div class="bar"><div id="targetStrip" class="strip gate-strip" aria-label="NANDの構成"></div><div id="nandInputs" class="input-buttons"></div></div><div class="workbench"><div class="stage"><div class="panel" id="networkPanel"></div></div><div class="statusrow"><div class="formula" id="networkFormula"></div><div class="output" id="networkOutput"></div></div><div class="workbench-inspect"><div class="inspecttitle"><b id="inspectLabel">NANDの内部</b><span class="small" id="inspectVals"></span></div><div class="inspect-body"><div class="stage"><div id="inspectPanel" class="panel"></div></div></div></div></div></section>
 <section class="read">
 <div id="millGuide">
-<h2>ひとつ上の桁へ、水を渡す。</h2>
-<p>「15 ＋ 1」を選んで再演すると、上から順に、1 の位、2 の位、4 の位、8 の位へ水が届きます。桁上がりのたび、ひとつ上の段から来た水が次の弁を押します。途中の水位は動き続け、最後に 16 で止まります。</p>
-<p>左右に並ぶ二組の弁が一つの全加算器です。左の組で A と B を足し、その和に右の組で前の桁から来た水を足します。どちらで桁上がりが起きても下の管に集まります。最初の段の桁上がり入力は 0 に固定しています。</p>
-<h2>ひと押しで、一目盛り。</h2>
-<p>右側の小さな筒にはそれぞれ一目盛り分の水が入っています。下から水圧がかかると、板がピストンをまとめて押し上げます。押し出された水は右端の水柱へ。圧力が抜けるとピストンが下がり、計量器の水位も下がります。全加算器で三つのレバーを開くと、1 本と 2 本のピストンが動き、水位は 3 になります。</p>
-<details><summary>水路と模型の前提</summary><p>各段の太い管と制御用の細い管は同じ水です。交差で管が曲がっている所は立体交差です。合流点では下流にだけ水が進むと仮定しています。水の濃淡が移るのは流れのある所です。閉じた弁の手前には水が残り、弁が開いたときに先へ進みます。落ちる水と水面の揺れは模式的に描いています。桁上がりの水は次の段の入力に直接つながっています。弁と計量器の脇では、圧力を逃がすために少量の水を流し続けます。受け皿に落ちた水は盤の裏に排水されます。計量器の水はピストンで計算用の水と隔てています。</p>
+<section id="halfGuide">
+<h2>一つならこの桁。二つなら次の桁。</h2>
+<p>B だけを開けると、下の弁で水が内側の枝を通り、上の出口に届きます。これが 1 の位です。A も開けると、それぞれの水が細い管を通って相手の弁を押します。</p>
+<p>二つの弁がともに外側の枝に切り替わり、水は下の出口へ。上の出口は閉じ、下の筒が二つ分の水を押し出します。二つの 1 を一つの 2 にまとめる。これが二進法の桁上がりです。</p>
+</section>
+<section id="fullGuide">
+<h2>前の桁から来た 1 を、もう一度足す。</h2>
+<p>左の組は A と B のうち片方だけを開くと右に 1 を渡し、両方なら下に 2 を送ります。右の組では左からの 1 と、前の桁からの 1（Cin）を同じ方法で足します。</p>
+<p>三つとも開くと、左でできた 2 は下へ。右に残った Cin の 1 は上の出口へ。筒が合わせて三つ動きます。どちらの組で 2 ができても、同じ下の管に入ります。</p>
+</section>
+<section id="fourGuide">
+<h2>ある桁の 2 は、次の桁の 1。</h2>
+<p>まず「1 ＋ 1」で、上から二段目に入る管をたどりましょう。一段目で二つの 1 をまとめた信号が、今度は 2 の位の入力になります。各段の左の組で A と B を足し、右の組で前の段から来た分を足します。</p>
+<p>「15 ＋ 1」では、A の 1、2、4、8 の位がすべて開いています。どの段にも、届いた 1 と組になるもう一つの 1 が待っています。桁上がりが四段続き、最後に 16 の筒が動きます。</p>
+</section>
+<details><summary>数学的な背景と水路の前提</summary><p>入力は閉じたとき 0、開いたとき 1 です。半加算器の 1 の位は排他的論理和、2 の位は論理積です。全加算器では半加算器を二つつなぎ、どちらかで桁上がりがあれば次へ送ります。各筒の容量は等しく、右側の板がまとめてピストンを押し上げます。</p><p>各段の太い管と制御用の細い管は同じ水です。交差で管が曲がっている所は立体交差です。合流点では下流にだけ水が進むと仮定しています。水の濃淡が移るのは流れのある所です。閉じた弁の手前には水が残り、弁が開いたときに先へ進みます。落ちる水と水面の揺れは模式的に描いています。桁上がりの水は次の段の入力に直接つながっています。弁と計量器の脇では、圧力を逃がすために少量の水を流し続けます。受け皿に落ちた水は盤の裏に排水されます。計量器の水はピストンで計算用の水と隔てています。</p>
 <p>これは水の到達と弁の位置を順に計算する原理模型です。水が届く時間は見やすく調整しています。各段で十分な圧力が保たれ、制御室には圧力を逃がす口があると仮定しています。筒の描画幅は模式的で、どの筒も同じ容積を押し出します。実際の圧力損失、漏れ、摩擦や流量は計算していません。弁の切替中には一時的に別の出口にも水が届くため、答えは水位が落ち着いた後に表示します。</p></details></div>
 <div id="otherGuide"><h2>流れが、次の入力になる。</h2><p>まず A を止めて、もう一度通してみてください。A の圧力が膜を押すと、軸が下がって弁の穴が B の管と重なります。そこを通った B の流れ X が、今度は次の膜を押します。最後に水車や羽根車を回すのは C から来た流れです。膜を挟んで両側の流体が混ざることはありません。</p><p>第２弁を「押すと閉じる」に変えると、膜の動きは同じでも、穴が管から外れます。C を通したままなら、最後の出力は NAND になります。</p><h2>五つの機構で同じ論理をつくる</h2><p>弁を開く、接点をつなぐ、半導体に導通路を作る。入力が変わると、機構の中で通れる道が変わります。一本の道に二つの関門があれば両方が開いたときだけ通れ、二本の道があればどちらか一方でも通れます。反転する関門を組み合わせれば、同じ論理を異なる物理現象の中に作れます。</p><p>NANDの工房では、同じ部品を何度も接続することで、異なる演算や加算器が出現します。回路の部品を選ぶと、そのNANDが現在どのように動作しているかを下で観察できます。</p><details><summary>数学と機構のモデル</summary><p>ANDは A∧B、ORは A∨B、NOTは ¬A、NANDは ¬(A∧B)。NANDを N とすると、NOT A=N(A,A)、A∧B=N(N(A,B),N(A,B))、A∨B=N(N(A,A),N(B,B))。したがってNANDのみであらゆる有限ブール関数を構成できます。</p><p>空気圧・水流・リレー・機械式のモデルは、直列・並列の経路の連結性を計算します。弁の開閉、供給側との接続、出口まで連続した流れは独立に判定します。「流れの連動」は、各供給源から膜のある圧力室に流体が入り、細い出口から少しずつ抜ける模型です。供給が途絶えると室内の圧力が下がり、ばねが軸を押し戻します。圧力の応答時間を見やすく引き延ばし、膜の変位と穴の重なりから次の流れの強さを近似します。式は安定後の論理値です。「物理ゲート」では制御管の加圧と解放を切り替えて定常状態を示します。機械式は理想化した同速の動力軸と一方向クラッチ、リレーは絶縁された入力コイルと接点を用います。CMOSでは相補的なpMOS・nMOSから電源／接地への接続を求め、AND・ORは反転段を追加します。</p><p>これはスイッチレベル・準静的な機構模型です。流体の連続方程式、接点バウンス、実素子の過渡特性、弾性・摩擦は計算しません。水色は管内の水を示し、濃淡が移動する区間には流れがあります。空気圧の緑は供給圧につながる空気です。水流の図では、水が届いた区間と弁の下の表示を見比べてください。弁が開いても供給がない場合や下流が閉じている場合には流れません。逆方向に接続された枝は水が満たされても静止します。制御弁・電磁石・クラッチは機構の原理を表す理想化された断面です。CMOSの色は電位への接続であり、定常電流ではありません。</p><p class="refs">参考：<a href="https://www.ia.omron.com/support/guide/36/introduction.html" target="_blank" rel="noopener">リレーの動作原理</a> · <a href="https://openstax.org/books/college-physics-ap-courses/pages/12-4-viscosity-and-laminar-flow-poiseuilles-law" target="_blank" rel="noopener">圧力差と流量</a> · <a href="https://www.humphrey-products.com/news/humphrey-tac-system-valves-precise-pneumatic-control" target="_blank" rel="noopener">空気圧ロジック</a> · <a href="https://teaching.dcn.itec.kit.edu/silicon-academy/en/learn/ch0/02-from-switches-to-gates" target="_blank" rel="noopener">CMOSのスイッチモデル</a></p></details></div></section><div id="announce" class="screenreader" aria-live="polite"></div></main><script>
 'use strict';
@@ -1014,7 +1072,7 @@ function paintWater(el,p){
  set6(el,'stroke-dasharray',lengths.join(' '));
 }
 const lake='#74c2c3', inkBlack='#101f22',rust='#d37e54',brass='#b79a69',paper='#eadcc0',wall='#415558',voidPipe='#0e2024',iron='#74847e';
-const machine={mode:4,a:15,b:1,cin:1,paused:false,slow:false,auto:false,time:0,frame:0,clock:null,model:null,view:null,step:0};
+const machine={mode:0,a:0,b:1,cin:1,paused:false,slow:false,auto:false,time:0,frame:0,clock:null,model:null,view:null,step:0};
 const inscription=(x,y,t,size=18,c=paper,extra='')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="'+c+'" '+extra+'>'+t+'</text>';
 function spillAttrs(h,on,previous){
  return 'data-current="1" data-spill="'+h+'" '+(on?(previous?'':'pathLength="1000" class="fill6"'):'pathLength="1000" class="drain7" data-closing="1"');
@@ -1130,7 +1188,7 @@ function liquidEngine(mode,draw=true){
    rect(-span/2+3,32,span-6,2,lake,'none',0,0,'data-pressure="'+piston.id+'"')+
    repeat(weight,j=>rect(-w/2+j*spacing+1,-35,spacing-2,31,lake,'none',0,1,'data-volume="'+piston.id+'"'))+
    '<g data-motion="'+piston.id+'">'+repeat(weight,j=>rect(-w/2+j*spacing+1,-4,spacing-2,6,brass,inkBlack,.7)+rect(-w/2+(j+.5)*spacing-1.5,1,3,24,iron))+
-   rect(-span/2+2,24,span-4,6,brass,inkBlack,1)+'</g>'+inscription(0,-60,String(weight),23,paper,'class="ratio"');
+   rect(-span/2+2,24,span-4,6,brass,inkBlack,1)+'</g>'+inscription(0,-60,four?String(weight):weight+'の位',23,paper,four?'class="ratio"':'class="outlet"');
   front+=group(nozzle,y,u,'data-weight="'+weight+'"');
  }
  const lastY=height-105;
@@ -1211,6 +1269,14 @@ function mountMill(){
  if(m.frame)cancelAnimationFrame(m.frame);
  m.frame=0;m.clock=null;m.time=0;
  const model=m.model=liquidEngine(m.mode),panel=$('millPanel');
+ const half=m.mode===0,four=m.mode===4
+ $('millView').classList.toggle('one',!four);
+ for(const [id,show] of [['halfGuide',half],['fullGuide',m.mode===1],['fourGuide',four]])$(id).classList.toggle('hidden',!show);
+ say6('millQuestion',half?'片方だけ開けたときと、両方開けたとき。水はどちらの出口へ？':four?'一段目の下の管は、二段目のどの弁につながる？':'三つ目の入力 Cin を加えると、どの筒が動く？')
+ say6('millHint',half?'「0 + 1」と「1 + 1」で、弁を通る枝を見比べよう。':four?'「1 + 1」から「15 + 1」へ。下の段へ渡る水を追おう。':'Cin だけを閉じたり開けたりして、右の組を見よう。')
+ $('measureLine').innerHTML=four?[1,2,4,8].map((n,i)=>'<i id="from'+i+'">'+n+' → '+(n*2)+' の位</i>').join(''):'<span id="previous6"></span><b id="now6"></b>';
+ m.lastReading=null;m.previousReading=null;panel.scrollTop=panel.scrollLeft=0;
+ 
  panel.innerHTML=model.markup;
  const all=k=>[...panel.querySelectorAll('[data-'+k+']')];
  model.moving.forEach(t=>t.parts=[]);
@@ -1221,7 +1287,7 @@ function mountMill(){
  $('millView').classList.toggle('one',m.mode!==4);
  for(const [id,mode] of [['millHalf',0],['millFull',1],['fourBit',4]])set6($(id),'aria-pressed',m.mode===mode);
  $('thirdOp').classList.toggle('hidden',m.mode!==1);
- $('millCases').innerHTML=(m.mode===4?[[15,1],[7,6],[9,12],[15,15],[0,0]]:Array.from({length:m.mode===1?8:4},(_,i)=>[i>>1&1,i&1,...(m.mode===1?[i>>2]:[])])).map(a=>'<button data-example="'+a.join('')+'" data-numbers="'+a.join(',')+'">'+a.join(' + ')+'</button>').join('');
+ $('millCases').innerHTML=(m.mode===4?[[1,1],[15,1],[7,6],[9,12],[15,15],[0,0]]:Array.from({length:m.mode===1?8:4},(_,i)=>[i>>1&1,i&1,...(m.mode===1?[i>>2]:[])])).map(a=>'<button data-example="'+a.join('')+'" data-numbers="'+a.join(',')+'">'+a.join(' + ')+'</button>').join('');
  say6('millAuto',m.mode===4?'例を巡る':'全パターン');
  runMill();
 }
@@ -1252,6 +1318,23 @@ function paintMill(view){
  set6($('floatBar'),'transform','translate(0 '+(model.zero-h)+')');
  const advancing=model.pipes.filter(t=>t.key.startsWith('ripple')&&t.v>0&&t.v<1&&t.spans[0][0]===0).at(-1);
  const draining=!m.a&&!m.b&&(m.mode!==1||!m.cin);
+ if(m.mode===4){
+  // Show passage to the next stage only when the incoming pipe fills.
+  for(let i=0;i<4;i++){
+   const tube=model.pipes.find(t=>t.key===(i===3?'overflow':'ripple'+(i+1)))
+   $('from'+i).classList.toggle('active',tube.v===1)
+  }
+ }else{
+  const inputs=[m.a,m.b,...(m.mode===1?[m.cin]:[])].join('＋')
+  if(!view.busy&&inputs!==m.lastReading?.inputs){
+   m.previousReading=m.lastReading
+   const places=model.pumps.filter(t=>t.v===1).map(t=>t.key+'の位')
+   m.lastReading={inputs,text:inputs+' → '+(places.join('と')||'なし')}
+  }
+  const previous=view.busy?m.lastReading:m.previousReading
+  say6('previous6',previous?'前　'+previous.text:'')
+  say6('now6',view.busy?'今　'+inputs+' → …':'今　'+m.lastReading.text)
+ }
  let status=view.busy?(draining?'排水中':advancing?((1<<(+advancing.key.slice(-1)-1))+' の位から '+(1<< +advancing.key.slice(-1))+' の位へ'):'水が移動中'):'計算完了';
  if(state.paused)status='一時停止';
  say6('hydStatus',status);say6('answer6',view.busy?'…':Math.round(view.value));
@@ -1300,7 +1383,7 @@ function setExample(str,auto=false){
 function selectHyd(mode,linked=false){
  const m=machine;
  if(mode!==m.mode||linked){
-  m.mode=mode;m.a=linked?state.a:mode===4?15:1;m.b=linked?state.b:1;m.cin=linked?state.c:1;
+  m.mode=mode;m.a=linked?state.a:mode===4?15:mode===0?0:1;m.b=linked?state.b:1;m.cin=linked?state.c:1;
  }
  m.auto=false;state.medium='water';state.tab='mill';state.paused=false;renderAll();
 }
