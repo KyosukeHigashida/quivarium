@@ -1,0 +1,203 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>光を追いかける · Quivarium</title>
+<style>
+*{box-sizing:border-box}html{background:#060d19;color:#edf6fa;color-scheme:dark;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;--c:#80ecf9;--g:#ffbd71;--dim:#a5b9ca}body{margin:0;background:radial-gradient(ellipse at 65% 38%,#10273960,transparent 68%);min-height:100svh}button,input{font:inherit;cursor:pointer;touch-action:manipulation}button{border:none;background:none;color:inherit;padding:0;min-height:42px}button:hover{color:white;filter:brightness(1.18)}button:focus-visible,summary:focus-visible{outline:2px solid var(--c)}main{margin:auto;width:min(1160px,92%);padding:16px 0 max(22px,env(safe-area-inset-bottom))}header,nav,.row,footer,.tools,.speed{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #afdcff26;padding-bottom:10px}header span{font:small-caps 17px Georgia;letter-spacing:.18em}header b{font-weight:400;font-size:13px;letter-spacing:.2em}header button{font-size:13px;color:var(--dim)}.brand{display:flex;align-items:center;gap:11px}.wrap{display:grid;grid-template-columns:34% 63%;column-gap:3%;grid-template-rows:auto auto 1fr;min-height:min(77svh,780px);align-content:center}.intro{padding-top:clamp(25px,9vh,105px)}nav{gap:3px}nav button{font-size:13px;flex:1;border-bottom:2px solid #26394c;color:#8da4b7;white-space:nowrap}nav button.on{color:var(--c);border-color:var(--c)}h1{font:500 clamp(25px,2.45vw,35px)/1.5 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.03em;margin:32px 0 10px;text-wrap:balance}p{margin:0;line-break:strict}#lead{color:#c5d6e3;font-size:16px}.view{grid-column:2;grid-row:1/5;min-width:0;align-self:center}.scene{position:relative}canvas{display:block;width:100%;height:clamp(350px,54svh,610px);touch-action:pan-y}#mode{position:absolute;top:12px;left:4px;color:#b2ccd9;letter-spacing:.1em;font-size:12px}#stamp{position:absolute;top:9px;right:5px;font:19px/1.4 Georgia;color:#dfebf4;font-variant-numeric:tabular-nums}#handle{position:absolute;transform:translate(-50%,-50%);width:60px;height:75px;touch-action:none;cursor:ew-resize}#handle:focus-visible{border-radius:18px}.tools{border-top:1px solid #abcde330;padding:5px 0}.tools button{font-size:19px;width:40px}.tools input,.speed input{width:0;flex:1}.tools small{width:57px;text-align:right;color:#bed0de;font-variant-numeric:tabular-nums}.speed{font-size:14px;color:var(--dim);min-height:40px}.speed output{color:var(--c);width:87px;text-align:right}input[type=range]{height:36px;margin:0;appearance:none;background:transparent;touch-action:pan-y}input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#94e9f8 var(--p),#2b4154 var(--p));border-radius:3px}input::-webkit-slider-thumb{appearance:none;width:17px;height:17px;margin-top:-7px;background:#d3f6ff;border-radius:50%;box-shadow:0 0 0 6px #87eaff10}input::-moz-range-track{background:#537083;height:3px}input::-moz-range-thumb{background:white;border:none;border-radius:50%}
+.copy{margin:29px 0 20px;border-left:2px solid #73c9d1;padding-left:16px;align-self:start}.copy strong{color:#d7fbff;display:block;font-size:17px;font-weight:500}.copy p{font-size:15px;color:#bccedb;margin-top:5px}footer{align-self:start;justify-content:flex-start}#next{background:#bcf4f5;color:#071723;font-size:15px;font-weight:600;min-height:46px;padding:0 24px;border-radius:25px}#back{color:var(--dim);width:54px;font-size:14px}#aux{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}#aux button{border:1px solid #405568;border-radius:25px;min-height:40px;font-size:14px;padding:0 16px}#aux .sel{background:#17384a;color:#b9f7ff;border-color:#6cbccc}details{border-top:1px solid #a2cce525;color:#b4c7d5;font-size:14px;padding:11px 0}summary{cursor:pointer;padding:5px 0}details p{max-width:720px;margin:8px 0}em{color:var(--g);font-style:normal}i{color:var(--c);font-style:normal}#veil{position:absolute;inset:0;pointer-events:none;opacity:0;background:#060d19}
+@media(max-width:820px){main{max-width:590px;padding-top:5px}header{padding-bottom:2px}header span{font-size:14px}header b{font-size:12px}.wrap{display:block;min-height:0}.intro{padding:0}h1{font-size:clamp(21px,5.9vw,27px);margin:12px 0 3px}#lead{font-size:14px;line-height:1.56}canvas{height:clamp(224px,38svh,400px)}.tools{padding:0}.copy{margin:12px 0;padding-left:12px}.copy strong{font-size:15px}.copy p{font-size:14px;line-height:1.58;margin-top:2px}footer{margin-bottom:18px}#next{flex:1}#aux button{font-size:13px;padding:0 12px}#mode,#stamp{top:6px}.speed{font-size:13px}nav button{font-size:12px}details{padding:7px 0}}
+@media(max-height:690px) and (max-width:820px){canvas{height:235px}h1{margin-top:6px}.copy{margin:7px 0}header button,nav button{min-height:34px}}
+[hidden]{display:none!important}
+@media(max-width:360px){nav button{font-size:11px;flex:auto}nav{gap:1px}#aux button{padding:0 8px;font-size:12px}#aux{gap:5px}}
+</style>
+<main><header><div class="brand"><span>Quivarium</span><b>光を追いかける</b></div><button id="reset">最初から ↺</button></header>
+<div class="wrap"><div class="intro"><nav aria-label="場面"></nav><h1></h1><p id="lead"></p></div>
+<div class="view"><div class="scene"><canvas aria-label="上下に往復する青い光と、左右に往復する金色の光"></canvas><span id="mode"></span><span id="stamp"></span><button id="handle" role="slider" aria-label="右の鏡までの幅（光秒）" aria-valuemin=".6" aria-valuemax="3.6"></button><div id="veil"></div></div>
+<div class="tools"><button id="play" aria-label="再生">Ⅱ</button><input type="range" id="time" min="0" max="6" step=".001" aria-label="時間を進める・巻き戻す"><small id="end"></small><button id="again" aria-label="今の場面を再生し直す">↺</button></div>
+<label class="speed">船の速さ<input type="range" id="speed" min="0" max="90" step="5" value="80"><output></output></label><div id="aux"></div></div>
+<div class="copy"><strong id="cue"></strong><p id="why"></p></div>
+<footer><button id="back">← 戻る</button><button id="next"></button></footer></div>
+<details><summary>この実験の約束</summary><p>この船はまっすぐ一定の速さで進みます。速さを変えると、別の等速飛行の記録に切り替わります。図は各場所の時計をそろえて作る運動の記録です。目に光が届くまでの遅れを含む映像とは区別します。</p><p>① どの等速の船でも、真空中の光の速さは同じ。② 窓を閉めて船内だけで実験しても、絶対的に動いているかは判定できない。この二つを出発点にします。</p><p>船内の一辺は光が3秒で進む距離（3光秒）。進行方向と直角な高さは共通です。仮に一方だけ低くなるなら、すれ違いざまに高さを比べて、対等な二つの船を区別できてしまいます。</p></details>
+<details><summary>図の奥へ　·　数式で確かめる</summary><p id="math"></p></details></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),time=$('#time'),speed=$('#speed'),handle=$('#handle'),aux=$('#aux'),play=$('#play'),next=$('#next');
+const blue='#78eafa',gold='#ffba6a',white='#edfaff',dim='#92adbf',tau=2*Math.PI;
+const names=['光の時計','届くまで','一刻み','船の幅','同時？'];
+let step=0,b=.8,t=0,L=3,inside=true,running=true,hold=0,reached=false,seen=false,drag=null,W,H,dpr,unit,autostop=true,challenge=false,review=false;
+function model(v,l){
+ const k=Math.sqrt(1-v*v),hit=3/k,up=2*hit,go=l/(1-v),ret=go+l/(1+v);
+ return {k,hit,up,go,ret,width:3*k};
+}
+const fmt=n=>Number(n.toFixed(2)).toString(),near=(a,b)=>Math.abs(a-b)<1e-7;
+function data(){let v=inside?0:b,l=inside?3:L,m=model(v,l);return {...m,v,l,total:step===1?m.hit:step===3?Math.max(m.ret,m.up):m.up}}
+function setText(s,v){let el=$(s);if(el.innerHTML!==v)el.innerHTML=v}
+function buttons(items){aux.replaceChildren();for(let [name,fn,sel] of items){let x=document.createElement('button');x.textContent=name;x.onclick=fn;if(sel)x.className='sel';aux.append(x)}}
+function seek(a,run=false){t=a;hold=0;running=run;refresh()}
+function enter(n){animation=0;
+ step=n;inside=n===0||n===4;L=n===3?3:model(b,3).width;t=0;hold=0;running=true;reached=seen=review=challenge=false;autostop=true;
+ if(n>=1&&b===0){speed.value=80;b=.8;L=n===3?3:model(b,3).width}
+ document.querySelectorAll('nav button').forEach((x,i)=>x.classList.toggle('on',n===i));
+ $('.speed').hidden=n===0||n===4;handle.hidden=n!==3;$('#back').hidden=!n;
+ $('h1').textContent=['ふたつの光、どこで会う？','３秒後、鏡はどこに？','一刻みが、長くなる。','ふたつの光を、重ねよう。','鏡が光ったのは、同時？'][n];
+ setText('#lead',[
+ '船の中に、正方形の部屋がある。左下から<i>上</i>と<em>右</em>へ、同時に光を放とう。鏡で跳ね返ったら、左下に注目。',
+ '外から船を追ってみよう。船は右へ。光はどの立場で測っても同じ速さ。<i>円は光が届く範囲</i>を表す。',
+ '同じ発射から、同じ帰着まで。船の中では上下に往復する光が、外ではどんな道を通るだろう。',
+ '船の中で、ふたつの光は同じ場所で出会った。外の記録でも、その出会いは消せない。外で測った幅を予想しよう。１光秒は光が１秒で進む長さ。',
+ '今度は、途中の反射に注目。中と外で、それぞれ時刻をそろえた時計を鏡に置く。光が目に届くまでの時間は含めない。'
+ ][n]);
+ $('#veil').animate([{opacity:.26},{opacity:0}],{duration:250});refresh()
+}
+function refresh(){
+ let m=data(),{v,k,hit,up,go,ret,width,total}=m,ok=near(up,ret),full=model(b,3),s=step;
+ t=Math.min(total,t);time.max=total;speed.style.setProperty('--p',b/.9*100+'%');$('output').textContent='光速の'+Math.round(100*b)+'%';
+ $('#end').textContent=fmt(total)+' 秒';$('#mode').textContent=inside?'船の中で測る':s===3?'船の外で測る · 船を追う図':'船の外で測る';handle.setAttribute('aria-valuenow',fmt(L));
+ let tip='',why='',cta='',list=[];
+ if(s===0){
+ tip='一緒に戻るたび、時計がひと刻み。';why='どちらの鏡も、光で片道３秒の距離。行きに３秒、帰りに３秒。白く光るまで６秒だ。';cta='船の外へ　→'
+ }
+ if(s===1){
+ tip=!v?'止まった船なら、３秒で届く。':reached?'鏡に届いた！　外では '+fmt(hit)+' 秒。':'３秒で、いったん止まろう。';
+ why=!v?'速さを上げて、鏡の位置を見比べよう。':reached?'光が進む間にも鏡は右へ動く。斜めに進むぶん、同じ速さの光には余分な時間がいる。':t>=2.999?'鏡はもう、円の外だ。図の下のつまみを右へ動かして、円が鏡に触れる瞬間を探そう。':'船の中なら３秒で上の鏡に届く。外の３秒で、円のふちは鏡に届くだろうか。';
+ cta=!v?'船を走らせる':!reached?(t<2.999?'３秒で止める':'届くまで進める'):'帰り道も見る　→';
+ list=[['３秒後',()=>{autostop=false;seek(3)},near(t,3)],['鏡に届く瞬間',()=>{autostop=false;reached=true;seek(hit)},near(t,hit)]]
+ }
+ if(s===2){
+ tip='船の６秒 ＝ 外の '+fmt(up)+' 秒';why=v?'青い道は行きも帰りも長い。光の速さは同じだから、外では船の時計が１回刻むのに、より長くかかる。':'船が止まると、斜めの道はまっすぐに戻る。どちらも６秒だ。';cta='横の光を戻す　→';
+ list=[['船の中',()=>view(true),inside],['船の外',()=>view(false),!inside]];
+ if(inside)tip='船では、光はまっすぐ上下に動く。',why='行きも帰りも３秒。「船の外」に戻すと、同じ往復に '+fmt(full.up)+' 秒かかる。'
+ }
+ if(s===3){
+ tip=ok?'重なった！　外での幅は '+fmt(L)+' 光秒。':ret>up?'金の光が '+fmt(ret-up)+' 秒遅い。':'金の光が '+fmt(up-ret)+' 秒早い。';
+ why=ok?(b?'船内では３光秒。逃げる鏡までの幅を短くすると、同じ一刻みに収まった。これが長さの収縮だ。':'静止すると正方形のまま、ふたつの光が出会う。'):ret>up?'行きは鏡が逃げる。帰りに近づく分だけでは追いつかない。金の鏡を左へ引いてみよう。':'今度は近すぎた。金の鏡を右へ戻し、下の２本の線の終点をそろえよう。';
+ cta=ok?(b?'反射を見比べる　→':'船を走らせる'):'重なる幅を再生';
+ list=[['元の幅',()=>adjust(3,true)],['−',()=>adjust(L-.1,true)],['＋',()=>adjust(L+.1,true)]];
+ }
+ if(s===4){
+ tip=inside?(t<3?'２枚の鏡に注目。':'船の時計は、どちらも３秒。'):!seen?(t<hit?'右の鏡は、光から逃げていく。':'青の反射は '+fmt(hit)+' 秒。金は？'):'出発も帰着も一緒。反射は '+fmt(go-hit)+' 秒差。';
+ why=inside?'同じ距離を同じ速さで進む。外の時計でも、２枚の鏡は一緒に光るだろうか？':!seen?'二つの反射を順番に止めてみよう。上で跳ね返るとき、右の光はどこにいる？':'外では、右の鏡が逃げるぶん行きが長く、帰りが短い。離れた２か所の「同時」は、誰が測るかで変わる。';
+ cta=inside?'外の時計で見る　→':!seen?(t<hit?'青の反射で止める':'金の反射まで進める'):review?'もう一度、船の中へ':'発見を振り返る';
+ list=[['船の中',()=>view(true),inside],['外 · 上の反射',()=>reflect(false),!inside&&near(t,hit)],['外 · 右の反射',()=>reflect(true),!inside&&near(t,go)]];
+ if(review){tip='同じ一往復から、三つの発見。';why='斜めの道で一刻みが延びる。二つの光が出会うには横幅が縮む。行きと帰りの偏りで、反射の「同時」がほどける。'}
+ }
+ if(s===1&&reached&&t<hit-.001){tip='もう一度、鏡までのすき間を見よう。';why='円が鏡に触れるのは '+fmt(hit)+' 秒後。金色のすき間が消えるところまで進めてみよう。'}setText('#cue',tip);setText('#why',why);next.textContent=cta;buttons(list);
+ $('#math').textContent=['光速を１とする。距離の単位は光秒、時間の単位は秒。光の速さは一定だから、光の道のりをそのまま秒で読める。','船の速さを v、片道の時間を T とする。光の半径 T、横の移動 vT、高さ３が直角三角形を作る。T² = (vT)² + 3²。','T = 3 / √(1 − v²)。往復は 2T。ほかの理想時計だけが違う割合で進むなら、船内で時計を比べるだけで絶対的な運動を検出でき、相対性原理に反する。','外で同時に両端を記録した幅を L とする。右に進む光と鏡の間隔は毎秒 1 − v、帰りは 1 + v ずつ減る。L/(1 − v) + L/(1 + v) = 2T を満たす幅は一つだけ。L = 3√(1 − v²)。幅の調整は外での測定値の予想を変える操作。物体に力を加えてはいない。','上の反射は T、右の反射は L/(1 − v) = (1 + v)T。差は vT。各基準系で等距離の地点へ中央から光を送り、届いたときに同じ値を示すよう時計をそろえて比較している。'][s];
+ update()
+}
+function view(on){let phase=t/data().total;inside=on;review=false;autostop=true;let m=data();seek(step===4?0:phase*m.total,true)}
+function reflect(right){inside=false;review=false;autostop=false;seen=seen||right;seek(right?data().go:data().hit)}
+let animation=0;
+function adjust(x,restart=false){let m=model(b,x);L=Math.max(.6,Math.min(3.6,x));if(Math.abs(L-m.width)<.054 && (x!==3 || !b))L=m.width;seek(restart?0:Math.min(t,data().total),restart)}
+next.onclick=()=>{
+ if(step===1){if(!b){b=.8;speed.value=80;enter(1);return}if(!reached){if(t<2.999){autostop=false;seek(3)}else{autostop=false;seek(3,true)}return}}
+ if(step===3){if(!b){b=.8;speed.value=80;enter(3);return}if(!near(L,data().width)){let a=L,d=data().width-a;animation=performance.now();let token=animation;function slide(now){if(token!==animation||step!==3)return;let p=Math.min(1,(now-token)/900);adjust(a+d*(1-(1-p)**2),p===1);if(p<1)requestAnimationFrame(slide)}requestAnimationFrame(slide);return}}
+ if(step===4){if(inside){view(false);return}if(!seen){if(t<data().hit){reflect(false);return}autostop=false;seek(data().hit,true);return}if(!review){review=true;seek(data().up);return}}
+ enter((step+1)%5)
+}
+names.forEach((n,i)=>{let btn=document.createElement('button');btn.textContent='0'+(i+1)+' '+n;btn.onclick=()=>enter(i);$('nav').append(btn)});
+$('#back').onclick=()=>enter(step-1);$('#reset').onclick=()=>{b=.8;speed.value=80;enter(0)};
+function replay(){autostop=true;review=false;seek(0,true)}
+$('#again').onclick=replay;
+play.onclick=()=>{if(t>=data().total-.001)replay();else{if(step===1&&near(t,3))autostop=false;if(step===4&&near(t,data().hit))autostop=false;seek(t,!running)}}
+time.oninput=()=>{let x=+time.value,m=data();if(step===1){autostop=false;if(x>=m.hit-.001)reached=true;if(Math.abs(x-m.hit)<.13){x=m.hit;reached=true}}
+if(step===4&&!inside){autostop=false;if(x>=m.go-.001)seen=true}seek(x)};
+speed.oninput=()=>{animation=0;b=+speed.value/100;if(step!==3)L=model(b,3).width;reached=false;autostop=false;seek(step===1?3:0,step!==1)}
+handle.onpointerdown=e=>{animation=0;handle.setPointerCapture(e.pointerId);drag={x:e.clientX,l:L};running=false;update()};
+handle.onpointermove=e=>{if(drag)adjust(drag.l+(e.clientX-drag.x)/unit)};
+handle.onlostpointercapture=()=>{if(drag){drag=null;seek(0,true)}};
+handle.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();adjust(L+(e.key==='ArrowLeft'?-.1:.1),true)}}
+function update(){
+ const total=data().total;time.value=t;time.style.setProperty('--p',t/total*100+'%');
+ $('#stamp').textContent=t.toFixed(2)+' 秒';play.textContent=running?'Ⅱ':'▶';play.setAttribute('aria-label',running?'一時停止':'再生');draw()
+}
+const C=ctx;
+function line(x,y,X,Y,col,w=1,dash=[]){C.strokeStyle=col;C.lineWidth=w;C.setLineDash(dash);C.beginPath();C.moveTo(x,y);C.lineTo(X,Y);C.stroke();C.setLineDash([])}
+function circle(x,y,r,c,fill=false){C.beginPath();C.arc(x,y,r,0,tau);if(fill){C.fillStyle=c;C.fill()}else{C.strokeStyle=c;C.lineWidth=1;C.stroke()}}
+function dot(x,y,col,r=4){let g=C.createRadialGradient(x,y,0,x,y,r*5);g.addColorStop(0,col+'ee');g.addColorStop(.26,col+'48');g.addColorStop(1,col+'00');circle(x,y,5*r,g,true);circle(x,y,r,col,true);circle(x,y,r*.56,'#ffffff',true)}
+function label(msg,x,y,col=dim,align='center',size=13){C.font=size+'px -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif';C.textBaseline='middle';C.textAlign=align;C.fillStyle=col;C.fillText(msg,x,y)}
+let stars=Array.from({length:220},(_,i)=>[(i*.6180339)%1,(Math.sin(i*53)*713.43%1+1)%1,(i%7+1)/8])
+function draw(){
+ let {l,v,hit,up,go,ret,total}=data(),s=step,track=s===3,upper=s===1||s===2;
+ C.clearRect(0,0,W,H);let bar=s===3||s===4,base=H-(bar?98:44),top=track?40:58;
+ let space=base-top,span=track?3.6:upper?v*(s===1?hit:up):inside?3:v*up+l;
+ unit=Math.min(space/3,(W-(track?100:76))/Math.max(span,2.8));let u=unit;
+ let X=(W-span*u)/2,Y=top+(space+3*u)/2;
+ if(track)X=Math.max(35,X-5);
+ let ox=X+(track?0:v*t*u),oy=Y,ay=Y-3*u,rx=ox+l*u;
+ for(let [x,y,r] of stars){let dx=(x*W-(track?t*v*u*r*.3:0)%W+W)%W;circle(dx,y*H,r,'rgba(177,214,255,'+(.11+.45*r)+')',true)}
+ if(s===1){
+ let radius=t*u,g=C.createRadialGradient(X,Y,0,X,Y,Math.max(.1,radius));g.addColorStop(0,'#64eaff00');g.addColorStop(1,'#64eaff14');circle(X,Y,radius,g,true);circle(X,Y,radius,blue+'a0');
+ line(X,ay,W,ay,'#496675',1,[3,6]);line(X,Y,ox,Y-u*t*3/hit,blue,1.6);
+ if(t>0&&t<=hit){let x=X+v*t*u,y=Y-u*t*3/hit;dot(x,y,blue,3);line(x,y,ox,ay,gold,1.5,[2,3])}
+ }
+ if(!upper){
+ let path=new Path2D(),w=rx-ox,h=Y-ay,r=Math.min(13,w*.2);
+ path.moveTo(ox,ay);path.lineTo(rx-r,ay);path.lineTo(rx,ay+r);path.lineTo(rx,Y);path.lineTo(ox,Y);path.closePath();
+ let glass=C.createLinearGradient(ox,ay,rx,Y);glass.addColorStop(0,'#68dced15');glass.addColorStop(.6,'#61bdff04');glass.addColorStop(1,'#ffc58512');
+ C.fillStyle=glass;C.fill(path);C.strokeStyle='#84bcce66';C.lineWidth=1;C.stroke(path);
+ for(let i=1;i<12;i++){let h=i%4?3:7;line(ox+i*w/12,ay,ox+i*w/12,ay+h,'#92bbcc60');line(rx,ay+i*u/4,rx-h,ay+i*u/4,'#92bbcc60')}
+ if(track){
+ handle.style.left=rx+'px';handle.style.top=Y+'px';
+ label('幅 '+fmt(L)+' 光秒',Math.min(W-45,rx+56),Y-36,white);
+ line(rx-22,Y+22,rx+22,Y+22,gold);for(let d of [-1,1])for(let a of [-1,1])line(rx+d*22,Y+22,rx+d*16,Y+22+a*4,gold,1.5);
+ }
+ }else{
+ line(ox,ay,ox,Y,'#96bcce66',1,[4,4]);
+ if(s===2||t>=hit-.001){let x1=X+v*hit*u,x2=X+v*up*u;
+ line(X,Y,x1,ay,blue+'70',1.4);if(s===2)line(x1,ay,x2,Y,blue+'70',1.4);
+ line(X,Y,s===1?x1:x2,Y,'#789aab99');line(x1,Y,x1,ay,'#789aab99',1,[4,4]);
+ if(v>.35){label('高さ 3',Math.min(x1+9,W-40),(ay+Y)/2,dim,'left',12);label('移動 '+fmt(v*hit),(X+x1)/2,Y+23,dim,'center',12);label('光 '+fmt(hit),(X+x1)/2-10,(ay+Y)/2-10,blue,'right',12)}
+ }}
+ if(!upper||s===2){
+ let turn=X+(track?0:v*hit*u),end=X+(track?0:v*up*u),x=X+(track?0:v*Math.min(up,t)*u),y=Y-3*u*(1-Math.abs(1-Math.min(t,up)/hit));
+ line(ox,ay,ox,Y,blue+'55',1.6);line(X,Y,t>=hit?turn:x,t>=hit?ay:y,blue,2);if(t>=hit)line(turn,ay,x,y,blue,2);
+ if(t<=up+.001)dot(x,y,blue,4.4);
+ if(!upper){
+ let tr=X+(track?l:go)*u,tx=X+(track?l*(t<go?t/go:Math.max(0,(ret-t)/(ret-go))):Math.min(t,2*go-t))*u;
+ line(ox,Y,rx,Y,gold+'60',1.6);line(X,Y,t>=go?tr:tx,Y,gold,1.8);if(t>=go&&t<=ret)line(tr,Y,tx,Y,gold,2);
+ if(t<=ret+.001)dot(tx,Y,gold,4.4)
+ }
+ }else if(t>=hit-.001){line(X,Y,X+v*hit*u,ay,blue,2);dot(X+v*hit*u,ay,blue)}
+ function mirror(x,y,vertical,col,event){
+ let a=vertical?0:17,z=vertical?17:0;
+ line(x-a,y-z,x+a,y+z,col,3);line(x-a+(vertical?5:0),y-z-(vertical?0:5),x+a+(vertical?5:0),y+z-(vertical?0:5),col+'77');
+ let dt=Math.abs(t-event);if(dt<.32){dot(x,y,col,5);circle(x,y,7+dt*65,col+'80')}
+ }
+ mirror(ox,ay,false,blue,hit);if(!upper)mirror(rx,Y,true,gold,go);
+ circle(ox,Y,9,white);circle(ox,Y,2,white,true);
+ if(near(t,0)||(!upper&&near(up,ret)&&t>=up-.14)){dot(ox,Y,white,6);circle(ox,Y,15,white+'88')}
+ if(s===0){
+ let r=u*t;
+ C.save();C.beginPath();C.rect(ox,ay,3*u,3*u);C.clip();
+ for(let j=0;j<3;j++){let radius=r-j*9;if(radius>0)circle(ox,Y,radius,['#b5efff45','#b5efff22','#b5efff0d'][j])}
+ C.restore();label('上の鏡',ox,ay-18,blue);label('右の鏡',rx,Y+31,gold);label('光源',ox,Y+27,white)}
+ if(s===1){label('鏡',ox,ay-19,blue);label('出発',X,Y+22);if(t>=hit-.001)v>.35&&label('届いた',ox,Y+22,blue)}
+ if(s===2)label('上の鏡',ox,ay-18,blue)
+ if(s===4){
+ let a=X+v*hit*u,g=X+go*u;
+ if(t>=hit-.001){circle(a,ay,6,blue);label(fmt(hit)+' 秒',a,ay-19,blue)}
+ if(t>=go-.001){circle(g,Y,6,gold);label(fmt(go)+' 秒',g,Y+23,gold)}
+ }
+ if(bar){
+ let left=60,len=W-left-25,scale=len/total;
+ for(let i=0;i<2;i++){
+ let end=i?ret:up,mid=i?go:hit,c=i?gold:blue,y=H-43+i*28,val=s===4?mid:end;
+ label((i?'右 ':'上 ')+(s===4?'反射':'帰着'),0,y,c,'left',12);
+ line(left,y,left+len,y,'#314559',1);
+ if(s!==4||t>=val-.0001){line(left,y,left+val*scale,y,c,2);circle(left+val*scale,y,3.5,c,true);label(fmt(val)+'秒',left+val*scale-6,y-10,c,'right',11)}
+ if(s===3){circle(left+mid*scale,y,3,c);line(left+mid*scale,y-4,left+mid*scale,y+4,c)}line(left+t*scale,y-5,left+t*scale,y+5,white,1.5)
+ }
+ }
+}
+function resize(){W=cv.clientWidth;H=cv.clientHeight;dpr=Math.min(2,devicePixelRatio);cv.width=W*dpr;cv.height=H*dpr;C.setTransform(dpr,0,0,dpr,0,0);draw()}
+let last=0;
+function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;
+ if(running&&!document.hidden){
+ let m=data();if(step===1&&t>=m.hit){reached=true;seek(m.hit)}else if(t>=m.total){hold+=dt;if(hold>.95){hold=0;t=0;update()}}
+ else{let prev=t;t=Math.min(m.total,t+dt*(step===3?Math.max(1.35,m.total/10):1.35));
+ if(step===1&&autostop&&t>=3&&prev<3){autostop=false;seek(3)}
+ else if(step===1&&t>=m.hit){reached=true;seek(m.hit)}
+ else if(step===4&&autostop&&t>=m.hit&&prev<m.hit){autostop=false;seek(m.hit)}
+ else if(step===4&&!inside&&t>=m.go&&prev<m.go){seen=true;seek(m.go)}
+ else update()
+ }}
+ requestAnimationFrame(loop)}
+resize();new ResizeObserver(resize).observe(cv);enter(0);requestAnimationFrame(loop)
+</script></html>
