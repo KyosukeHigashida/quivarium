@@ -6,12 +6,17 @@
 @media(max-height:690px) and (max-width:820px){canvas{height:235px}h1{margin-top:6px}.copy{margin:7px 0}header button,nav button{min-height:34px}}
 [hidden]{display:none!important}
 @media(max-width:360px){nav button{font-size:11px;flex:auto}nav{gap:1px}#aux button{padding:0 8px;font-size:12px}#aux{gap:5px}}
+#widthbar{display:flex;align-items:center;gap:8px;font-size:14px}#widthbar input{width:0;flex:1}#widthbar button{width:42px;font-size:20px;color:var(--g)}#widthbar label{font-variant-numeric:tabular-nums;min-width:108px}#widthbar input::-webkit-slider-runnable-track{background:#7d603e}#widthbar input::-webkit-slider-thumb{background:var(--g)}#aux:empty{display:none}#aux{gap:6px}#aux button{padding:0 13px}#next{line-height:1.4}#cue{line-height:1.45}#stamp{font-variant-numeric:tabular-nums}nav button{flex:auto}nav button[aria-current=step]{color:var(--c)}.tools small{width:68px}.copy{min-height:106px}
+@media(max-width:820px){
+header{padding:0}header button,nav button{min-height:36px}h1{margin-top:9px}#aux button{padding:0 10px;min-height:37px}.copy{min-height:0;margin:9px 0}canvas{height:clamp(222px,35svh,385px)}.tools button,.speed,#widthbar button{min-height:36px}footer{position:sticky;bottom:0;background:linear-gradient(transparent,#060d19 14%);padding:8px 0 max(env(safe-area-inset-bottom),6px);z-index:2;margin-bottom:4px}#next{padding:0 11px;min-height:42px}#back{width:53px}#widthbar{gap:4px}#lead{line-height:1.45}.copy p{line-height:1.5}#end{font-size:12px}}
+@media(max-width:360px),(max-width:820px) and (max-height:700px){
+header span{font-size:12px}header button,nav button{min-height:32px}h1{margin:5px 0 1px;font-size:20px}canvas{height:215px}#lead,.copy p{font-size:13px}.copy{margin:6px 0}.copy strong{font-size:14px}#aux button{font-size:12px;min-height:34px;padding:0 7px}#widthbar label{min-width:96px;font-size:13px}#widthbar button{width:35px}.tools button,.speed,#widthbar button{min-height:34px}input[type=range]{height:34px}#next{font-size:14px}}
 </style>
 <main><header><div class="brand"><span>Quivarium</span><b>光を追いかける</b></div><button id="reset">最初から ↺</button></header>
 <div class="wrap"><div class="intro"><nav aria-label="場面"></nav><h1></h1><p id="lead"></p></div>
 <div class="view"><div class="scene"><canvas aria-label="上下に往復する青い光と、左右に往復する金色の光"></canvas><span id="mode"></span><span id="stamp"></span><button id="handle" role="slider" aria-label="右の鏡までの幅（光秒）" aria-valuemin=".6" aria-valuemax="3.6"></button><div id="veil"></div></div>
-<div class="tools"><button id="play" aria-label="再生">Ⅱ</button><input type="range" id="time" min="0" max="6" step=".001" aria-label="時間を進める・巻き戻す"><small id="end"></small><button id="again" aria-label="今の場面を再生し直す">↺</button></div>
-<label class="speed">船の速さ<input type="range" id="speed" min="0" max="90" step="5" value="80"><output></output></label><div id="aux"></div></div>
+<div class="tools"><button id="play" aria-label="再生">Ⅱ</button><input type="range" id="time" min="0" max="6" step=".0001" aria-label="時間を進める・巻き戻す"><small id="end"></small><button id="again" aria-label="今の場面を再生し直す">↺</button></div>
+<label class="speed">船の速さ<input type="range" id="speed" min="0" max="90" step="5" value="80"><output></output></label><div id="widthbar" hidden><button id="minus" aria-label="幅を減らす">−</button><label for="width">幅 <em id="size"></em></label><input type="range" min="6000" max="36000" value="30000" id="width" aria-label="鏡までの幅"><button id="plus" aria-label="幅を増やす">＋</button></div><div id="aux"></div></div>
 <div class="copy"><strong id="cue"></strong><p id="why"></p></div>
 <footer><button id="back">← 戻る</button><button id="next"></button></footer></div>
 <details><summary>この実験の約束</summary><p>この船はまっすぐ一定の速さで進みます。速さを変えると、別の等速飛行の記録に切り替わります。図は各場所の時計をそろえて作る運動の記録です。目に光が届くまでの遅れを含む映像とは区別します。</p><p>① どの等速の船でも、真空中の光の速さは同じ。② 窓を閉めて船内だけで実験しても、絶対的に動いているかは判定できない。この二つを出発点にします。</p><p>船内の一辺は光が3秒で進む距離（3光秒）。進行方向と直角な高さは共通です。仮に一方だけ低くなるなら、すれ違いざまに高さを比べて、対等な二つの船を区別できてしまいます。</p></details>
@@ -20,92 +25,143 @@
 const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),time=$('#time'),speed=$('#speed'),handle=$('#handle'),aux=$('#aux'),play=$('#play'),next=$('#next');
 const blue='#78eafa',gold='#ffba6a',white='#edfaff',dim='#92adbf',tau=2*Math.PI;
 const names=['光の時計','届くまで','一刻み','船の幅','同時？'];
-let step=0,b=.8,t=0,L=3,inside=true,running=true,hold=0,reached=false,seen=false,drag=null,W,H,dpr,unit,autostop=true,challenge=false,review=false;
+let step=0,b=.8,t=0,L=3,inside=true,running=true,hold=0,drag=null,W,H,dpr,unit,quiz=0;
 function model(v,l){
  const k=Math.sqrt(1-v*v),hit=3/k,up=2*hit,go=l/(1-v),ret=go+l/(1+v);
  return {k,hit,up,go,ret,width:3*k};
 }
-const fmt=n=>Number(n.toFixed(2)).toString(),near=(a,b)=>Math.abs(a-b)<1e-7;
-function data(){let v=inside?0:b,l=inside?3:L,m=model(v,l);return {...m,v,l,total:step===1?m.hit:step===3?Math.max(m.ret,m.up):m.up}}
-function setText(s,v){let el=$(s);if(el.innerHTML!==v)el.innerHTML=v}
-function buttons(items){aux.replaceChildren();for(let [name,fn,sel] of items){let x=document.createElement('button');x.textContent=name;x.onclick=fn;if(sel)x.className='sel';aux.append(x)}}
-function seek(a,run=false){t=a;hold=0;running=run;refresh()}
-function enter(n){animation=0;
- step=n;inside=n===0||n===4;L=n===3?3:model(b,3).width;t=0;hold=0;running=true;reached=seen=review=challenge=false;autostop=true;
- if(n>=1&&b===0){speed.value=80;b=.8;L=n===3?3:model(b,3).width}
- document.querySelectorAll('nav button').forEach((x,i)=>x.classList.toggle('on',n===i));
- $('.speed').hidden=n===0||n===4;handle.hidden=n!==3;$('#back').hidden=!n;
- $('h1').textContent=['ふたつの光、どこで会う？','３秒後、鏡はどこに？','一刻みが、長くなる。','ふたつの光を、重ねよう。','鏡が光ったのは、同時？'][n];
- setText('#lead',[
- '船の中に、正方形の部屋がある。左下から<i>上</i>と<em>右</em>へ、同時に光を放とう。鏡で跳ね返ったら、左下に注目。',
- '外から船を追ってみよう。船は右へ。光はどの立場で測っても同じ速さ。<i>円は光が届く範囲</i>を表す。',
- '同じ発射から、同じ帰着まで。船の中では上下に往復する光が、外ではどんな道を通るだろう。',
- '船の中で、ふたつの光は同じ場所で出会った。外の記録でも、その出会いは消せない。外で測った幅を予想しよう。１光秒は光が１秒で進む長さ。',
- '今度は、途中の反射に注目。中と外で、それぞれ時刻をそろえた時計を鏡に置く。光が目に届くまでの時間は含めない。'
- ][n]);
- $('#veil').animate([{opacity:.26},{opacity:0}],{duration:250});refresh()
+const near=(x,y)=>Math.abs(x-y)<1e-8,fmt=x=>String(+x.toFixed(b>0&&b<=.2?4:2)),width=$('#width');
+let edit=false,previous=new Map(),guess='',target=0,oldSpeed=.8,low=false;
+function data(){
+ const v=inside?0:quiz?-b:b,l=inside?3:step===3?L:model(v,3).width,m=model(v,l);
+ return {...m,l,v,total:step===1?m.hit:step===3?Math.max(m.up,m.ret):m.up}
+}
+function nodes(items){
+ let key=items.map(a=>a[0]+!!a[2]).join('|');
+ if(aux.dataset.key!==key){aux.replaceChildren();aux.dataset.key=key;
+ for(let [name,fn,sel] of items){let x=document.createElement('button');x.textContent=name;if(sel)x.className='sel';aux.append(x)}}
+ items.forEach((a,i)=>aux.children[i].onclick=a[1])
+}
+function set(s,str){if($(s).innerHTML!==str)$(s).innerHTML=str}
+function stopAt(m){
+ if(step===1&&t<3)return 3;
+ if(step===3&&!edit&&t<m.up)return m.up;
+ if(step===4){for(let x of [Math.min(m.hit,m.go),Math.max(m.hit,m.go)])if(t<x-1e-8)return x}
+ return m.total
+}
+function seek(x,run=false,dest){let m=data();t=Math.min(m.total,Math.max(0,x));running=run;target=dest??stopAt(m);hold=0;refresh()}
+function enter(n){
+ if(step===3)previous.set(b,{L,edit,t});
+ if(quiz){b=oldSpeed;speed.value=Math.round(100*b)}quiz=0;guess='';
+ step=n;inside=n===0||n===4;let saved=n===3&&previous.get(b);
+ edit=!!saved?.edit;L=saved?saved.L:3;
+ document.querySelectorAll('nav button').forEach((el,i)=>{el.classList.toggle('on',i===n);el.setAttribute('aria-current',i===n?'step':'false')});
+ $('#back').hidden=!n;$('#veil').animate([{opacity:.15},{opacity:0}],{duration:180});
+ seek(saved?saved.t:0,!saved&&n!==3);
+ window.scrollTo(0,0)
 }
 function refresh(){
- let m=data(),{v,k,hit,up,go,ret,width,total}=m,ok=near(up,ret),full=model(b,3),s=step;
- t=Math.min(total,t);time.max=total;speed.style.setProperty('--p',b/.9*100+'%');$('output').textContent='光速の'+Math.round(100*b)+'%';
- $('#end').textContent=fmt(total)+' 秒';$('#mode').textContent=inside?'船の中で測る':s===3?'船の外で測る · 船を追う図':'船の外で測る';handle.setAttribute('aria-valuenow',fmt(L));
- let tip='',why='',cta='',list=[];
- if(s===0){
- tip='一緒に戻るたび、時計がひと刻み。';why='どちらの鏡も、光で片道３秒の距離。行きに３秒、帰りに３秒。白く光るまで６秒だ。';cta='船の外へ　→'
+ const m=data(),{hit,up,go,ret,total,v,l}=m,end=t>=total-1e-8,ok=near(up,ret),arrived=t>=hit-1e-8,other=t>=go-1e-8;
+ low=b>0&&b<=.2;
+ let title='',lead='',tip='',why='',cta='',items=[],action=()=>enter((step+1)%5);
+ let slow=low?'差が小さいので数値で比べよう。':'';
+ if(step===0){
+ title='ふたつの光、どこで会う？';lead='船の中に正方形の部屋がある。左下から<i>上</i>と<em>右</em>へ放った光を、鏡で跳ね返そう。';
+ tip='左下が白く光るたび、ひと刻み。';why='どちらの鏡も、光で片道３秒。行きに３秒、帰りに３秒。これを船の時計にしよう。';cta='船の外へ　→'
+ }else if(step===1){
+ title='３秒後、鏡はどこに？';lead='船の外から、上の鏡を追う。光の速さは誰が測っても同じ。<i>円のふち</i>が今、光の届く所だ。';
+ items=[['３秒後',()=>seek(3),near(t,3)],['鏡に届く瞬間',()=>seek(hit),arrived]];
+ if(!b){tip='止まった船なら３秒で届く。';why='速さを変え、３秒後の円と鏡を比べてみよう。'}
+ else if(arrived){tip='鏡に届いた。外では '+fmt(hit)+' 秒。';why='鏡を追う光は斜めに進む。速さは同じでも、道のりが長いぶん時間がかかる。'}
+ else if(t>=3){tip='３秒たった。鏡は円の外だ。';why=low?'残り '+fmt(hit-t)+' 秒。図ではほぼ重なる。下のボタンで到着時刻を比べよう。':'光が進む間に、鏡も右へ進んだ。時間を進めて、金のすき間が消える瞬間を探そう。'}
+ else{tip='船の中なら３秒で届く。';why='外の３秒で、円は鏡に届くだろうか。'}
+ cta='帰り道も見る　→';if(!arrived){cta=t<3?'３秒で止める':'届くまで進める';action=()=>seek(t<3?3:hit)}
+ }else if(step===2){
+ title='ひと刻みは何秒？';lead='左下から出た光が上の鏡を経て、船の左下に戻る。同じ往復を中と外で比べよう。';
+ const view=on=>{const f=t/total;inside=on;seek(f*data().total,running)};
+ items=[['船の中',()=>view(true),inside],['船の外',()=>view(false),!inside]];
+ tip='船の６秒 ＝ 外の '+fmt(model(b,3).up)+' 秒';
+ why=!b?'止まると、どちらから測ってもまっすぐな道だ。':inside?'船では上下に３秒ずつ。外に切り替えて、帰り道の傾きも見てみよう。':'帰りも斜めだ。同じ速さで長い道を進むから、外では船の時計のひと刻みに余計な時間がかかる。';
+ cta='横の光も放つ　→'
+ }else if(step===3){
+ title=edit?'出会いを取り戻そう。':'帰りで取り返せる？';
+ lead=edit?'同じ場所で出会う事実は変わらない。金の鏡か幅のつまみを動かそう。':'幅は船内と同じと仮定する。船が右に進むと、<em>鏡</em>は逃げる。でも帰りは光源が迎えに来る。';
+ if(!edit){
+ if(!b){title='船を止めて比べよう。';lead='鏡も光源も動かない。幅は船内と同じ３光秒で、ふたつの光を放つ。';tip=end?'一緒に戻った。幅はそのままでいい。':'船が止まっていたら？';why='上と右の行きと帰りを比べよう。'}
+ else if(t<up-1e-8){tip='幅は船内と同じ３光秒。';why='１光秒は光が１秒で進む距離。青が戻るとき、金の光はどこにいるだろう。'}
+ else if(!end){tip='青は戻った。金は？';why=slow+(t<go?'まだ右の鏡にさえ届いていない。':'もう跳ね返ったのに、まだ左下に届いていない。')}
+ else{tip='金は行き '+fmt(go)+' 秒、帰り '+fmt(ret-go)+' 秒。';why=slow+'帰りで稼いでも、往復は青より '+fmt(ret-up)+' 秒長い。船内では出会ったのに、これでは別々に戻ってしまう。'}
+ if(!end){cta=t<up-1e-8?'青が戻るまで':'金が戻るまで';action=()=>running?seek(target):seek(t,true)}
+ else{cta='幅を試す　→';action=()=>{edit=true;seek(0)}}
+ }else{
+ if(end&&ok)lead='同じ出会いを、船の外からも確かめられた。';if(!end){tip=running?'光が出会うか、見届けよう。':'２本の線は、往復にかかる時間。';why=running?'実線は行き、点線は帰り。丸が反射の瞬間。':'線の終わりをそろえよう。船内の幅は３光秒。'+slow;cta=running?'帰着まで進める':'この幅で光を放つ';action=()=>running?seek(total):seek(t,true,total)}
+ else if(!ok){tip='金が '+fmt(Math.abs(ret-up))+' 秒'+(ret>up?'遅い。':'早い。');why='行きと帰りを足した長さを比べ、幅を変えてみよう。';cta='もう一度放つ';action=()=>seek(0,true,total)}
+ else{tip=b?'幅３光秒が、外では '+fmt(L)+' 光秒。':'止まった船は、幅３光秒で重なる。';why=b?'重なった！　横幅が短いから、鏡を追っても間に合う。これが「長さの収縮」だ。':'船の速さを上げると、今の幅で出会える？';cta='反射を比べる　→'}
+ items=end&&ok?[]:[['幅を３に戻す',()=>adjust(3,false)],['重なる幅を再生',()=>{L=m.width;seek(0,true,data().total)}]]
  }
- if(s===1){
- tip=!v?'止まった船なら、３秒で届く。':reached?'鏡に届いた！　外では '+fmt(hit)+' 秒。':'３秒で、いったん止まろう。';
- why=!v?'速さを上げて、鏡の位置を見比べよう。':reached?'光が進む間にも鏡は右へ動く。斜めに進むぶん、同じ速さの光には余分な時間がいる。':t>=2.999?'鏡はもう、円の外だ。図の下のつまみを右へ動かして、円が鏡に触れる瞬間を探そう。':'船の中なら３秒で上の鏡に届く。外の３秒で、円のふちは鏡に届くだろうか。';
- cta=!v?'船を走らせる':!reached?(t<2.999?'３秒で止める':'届くまで進める'):'帰り道も見る　→';
- list=[['３秒後',()=>{autostop=false;seek(3)},near(t,3)],['鏡に届く瞬間',()=>{autostop=false;reached=true;seek(hit)},near(t,hit)]]
+ }else{
+ title='鏡が光ったのは、同時？';
+ lead=inside?'船内で時刻をそろえた時計を、２枚の鏡に付ける。光が当たった瞬間に、その場の時刻を残そう。':'外には、時刻をそろえた時計を並べた。鏡が通る地点で、反射した瞬間の時刻を記録する。';
+ const view=on=>{inside=on;seek(0,true)};
+ items=[['船の中',()=>view(true),inside],['外で測る',()=>view(false),!inside]];
+ if(!inside)items.push(['上の反射',()=>seek(hit),arrived&&near(t,hit)],['右の反射',()=>seek(go),near(t,go)]);
+ if(inside){tip=arrived?'船の中は、どちらも３秒。':'２枚の鏡まで同じ距離。';why=arrived?'同じ速さで同じ距離を進んだ。外から測っても、反射は一緒だろうか。':'どちらの時計に、先に記録が残るだろう。';cta=arrived?'外の時計で見る':'反射で止める';action=()=>arrived?view(false):seek(hit)}
+ else if(!arrived){tip='外の時計は、その場にとどまる。';why='光が目に届く時刻ではなく、鏡で跳ね返る時刻を比べよう。';cta='最初の反射で止める';action=()=>seek(hit)}
+ else if(!other){tip='上は '+fmt(hit)+' 秒。右はまだだ。';why=slow+'青はもう折り返した。金の光と右の鏡の間に注目。';cta='右の反射まで進める';action=()=>running?seek(go):seek(t,true,go)}
+ else{
+ tip=b?'船では同時。外では '+fmt(go-hit)+' 秒差。':'船が止まると、外でも同時。';
+ why=b?'外では右の鏡が逃げ、帰りは光源が近づく。だから金の折り返しは、往復の半分より後になる。':'速さを変えて、２枚の鏡に残る記録を比べよう。';
+ cta=end?'予想して確かめる　→':'最後の出会いを見る';action=()=>{if(!end){running?seek(total):seek(t,true,total);return}oldSpeed=b;quiz=1;b=b===.6?.8:.6;inside=false;seek(0)};
+ if(end&&b){tip='戻るのは一緒。途中の「同時」は違う。';why='船の中は３秒ずつ。外の反射は '+fmt(hit)+' 秒と '+fmt(go)+' 秒。離れた場所の「同時」は、誰が測るかで変わる。'}
  }
- if(s===2){
- tip='船の６秒 ＝ 外の '+fmt(up)+' 秒';why=v?'青い道は行きも帰りも長い。光の速さは同じだから、外では船の時計が１回刻むのに、より長くかかる。':'船が止まると、斜めの道はまっすぐに戻る。どちらも６秒だ。';cta='横の光を戻す　→';
- list=[['船の中',()=>view(true),inside],['船の外',()=>view(false),!inside]];
- if(inside)tip='船では、光はまっすぐ上下に動く。',why='行きも帰りも３秒。「船の外」に戻すと、同じ往復に '+fmt(full.up)+' 秒かかる。'
+ if(quiz){
+ title='今度は、逆向きの船。';lead='左へ光速の'+Math.round(b*100)+'％で進む船。金の鏡は船の右端のまま。外ではどちらが先に反射する？';
+ if(quiz===1){tip='鏡と光は、近づく？　離れる？';why='予想を選ぶと、外の時計が動き出す。';items=['上が先','同時','右が先'].map(x=>[x,()=>{guess=x;quiz=2;seek(0,true)}]);cta='比較に戻る';action=()=>enter(4)}
+ else{items=[];tip='予想は「'+guess+'」。';why='金の光は右へ、鏡は左へ。';cta='反射を確認';action=()=>seek(target);
+ if(other){tip='右が先に反射した。';why='今度は鏡のほうから近づく。行きが短く、帰りが長くなる。';cta=arrived?'一往復を見る':'上の反射を見る';action=()=>seek(arrived?up:hit)}
+ if(end){tip='反射の順が逆でも、帰りは一緒。';why='２つの光が同じ場所で出会う事実は変わらない。変わるのは、離れた２か所の時刻の比べ方だ。';cta='初めに戻る';action=()=>enter(0)}
  }
- if(s===3){
- tip=ok?'重なった！　外での幅は '+fmt(L)+' 光秒。':ret>up?'金の光が '+fmt(ret-up)+' 秒遅い。':'金の光が '+fmt(up-ret)+' 秒早い。';
- why=ok?(b?'船内では３光秒。逃げる鏡までの幅を短くすると、同じ一刻みに収まった。これが長さの収縮だ。':'静止すると正方形のまま、ふたつの光が出会う。'):ret>up?'行きは鏡が逃げる。帰りに近づく分だけでは追いつかない。金の鏡を左へ引いてみよう。':'今度は近すぎた。金の鏡を右へ戻し、下の２本の線の終点をそろえよう。';
- cta=ok?(b?'反射を見比べる　→':'船を走らせる'):'重なる幅を再生';
- list=[['元の幅',()=>adjust(3,true)],['−',()=>adjust(L-.1,true)],['＋',()=>adjust(L+.1,true)]];
  }
- if(s===4){
- tip=inside?(t<3?'２枚の鏡に注目。':'船の時計は、どちらも３秒。'):!seen?(t<hit?'右の鏡は、光から逃げていく。':'青の反射は '+fmt(hit)+' 秒。金は？'):'出発も帰着も一緒。反射は '+fmt(go-hit)+' 秒差。';
- why=inside?'同じ距離を同じ速さで進む。外の時計でも、２枚の鏡は一緒に光るだろうか？':!seen?'二つの反射を順番に止めてみよう。上で跳ね返るとき、右の光はどこにいる？':'外では、右の鏡が逃げるぶん行きが長く、帰りが短い。離れた２か所の「同時」は、誰が測るかで変わる。';
- cta=inside?'外の時計で見る　→':!seen?(t<hit?'青の反射で止める':'金の反射まで進める'):review?'もう一度、船の中へ':'発見を振り返る';
- list=[['船の中',()=>view(true),inside],['外 · 上の反射',()=>reflect(false),!inside&&near(t,hit)],['外 · 右の反射',()=>reflect(true),!inside&&near(t,go)]];
- if(review){tip='同じ一往復から、三つの発見。';why='斜めの道で一刻みが延びる。二つの光が出会うには横幅が縮む。行きと帰りの偏りで、反射の「同時」がほどける。'}
  }
- if(s===1&&reached&&t<hit-.001){tip='もう一度、鏡までのすき間を見よう。';why='円が鏡に触れるのは '+fmt(hit)+' 秒後。金色のすき間が消えるところまで進めてみよう。'}setText('#cue',tip);setText('#why',why);next.textContent=cta;buttons(list);
- $('#math').textContent=['光速を１とする。距離の単位は光秒、時間の単位は秒。光の速さは一定だから、光の道のりをそのまま秒で読める。','船の速さを v、片道の時間を T とする。光の半径 T、横の移動 vT、高さ３が直角三角形を作る。T² = (vT)² + 3²。','T = 3 / √(1 − v²)。往復は 2T。ほかの理想時計だけが違う割合で進むなら、船内で時計を比べるだけで絶対的な運動を検出でき、相対性原理に反する。','外で同時に両端を記録した幅を L とする。右に進む光と鏡の間隔は毎秒 1 − v、帰りは 1 + v ずつ減る。L/(1 − v) + L/(1 + v) = 2T を満たす幅は一つだけ。L = 3√(1 − v²)。幅の調整は外での測定値の予想を変える操作。物体に力を加えてはいない。','上の反射は T、右の反射は L/(1 − v) = (1 + v)T。差は vT。各基準系で等距離の地点へ中央から光を送り、届いたときに同じ値を示すよう時計をそろえて比較している。'][s];
+ $('h1').textContent=title;set('#lead',lead);set('#cue',tip);set('#why',why);next.textContent=cta;next.onclick=action;nodes(items);
+ $('.speed').hidden=step===0||quiz||step===4&&inside;$('#widthbar').hidden=handle.hidden=step!==3||!edit;
+ $('.tools').hidden=quiz===1;$('#mode').textContent=step===3&&edit&&t===0&&!running?'出発時の幅 · 拡大':inside?'船の中で測る':quiz?'船の外　← 左へ':b?'船の外　右へ →':'船の外　静止';
+ $('#end').textContent=fmt(total)+' 秒';speed.style.setProperty('--p',b/.9*100+'%');$('output').textContent='光速の'+Math.round(b*100)+'%';
+ $('#size').textContent=fmt(L)+' 光秒';width.value=Math.round(L*10000);width.setAttribute('aria-valuetext',fmt(L)+'光秒');handle.setAttribute('aria-valuenow',fmt(L));
+  $('#math').textContent=['光速を１とする。距離の単位は光秒、時間の単位は秒。光の速さは一定だから、光の道のりをそのまま秒で読める。','船の速さを v、片道の時間を T とする。光の半径 T、横の移動 vT、高さ３が直角三角形を作る。T² = (vT)² + 3²。','T = 3 / √(1 − v²)。往復は 2T。ほかの理想時計だけが違う割合で進むなら、船内で時計を比べるだけで絶対的な運動を検出でき、相対性原理に反する。','外で同時に両端を記録した幅を L とする。右に進む光と鏡の間隔は毎秒 1 − v、帰りは 1 + v ずつ減る。L/(1 − v) + L/(1 + v) = 2T を満たす幅は一つだけ。L = 3√(1 − v²)。幅の調整は外での測定値の予想を変える操作。物体に力を加えてはいない。','上の反射は T、右の反射は L/(1 − v) = (1 + v)T。差は vT。各基準系で等距離の地点へ中央から光を送り、届いたときに同じ値を示すよう時計をそろえて比較している。'][step];
+ if(step===3)$('#math').textContent+=' 図の ≈ は、端数を丸めたおよその値。';if(step===4&&!quiz)$('#math').textContent+=' 船外では、両端から等距離の中央で光を放ち、左右に届いたときに同じ時刻を指すよう時計を合わせる。船内でも同じ手順を使う。';if(quiz&& !end)$('#math').textContent='反射の順を予想してから、最後の出会いまで進めよう。';if(quiz===2&&end)$('#math').textContent='左へ進むときは v を負に取る。右の反射は (1 + v)T なので、上の反射 T より早い。';
  update()
 }
-function view(on){let phase=t/data().total;inside=on;review=false;autostop=true;let m=data();seek(step===4?0:phase*m.total,true)}
-function reflect(right){inside=false;review=false;autostop=false;seen=seen||right;seek(right?data().go:data().hit)}
-let animation=0;
-function adjust(x,restart=false){let m=model(b,x);L=Math.max(.6,Math.min(3.6,x));if(Math.abs(L-m.width)<.054 && (x!==3 || !b))L=m.width;seek(restart?0:Math.min(t,data().total),restart)}
-next.onclick=()=>{
- if(step===1){if(!b){b=.8;speed.value=80;enter(1);return}if(!reached){if(t<2.999){autostop=false;seek(3)}else{autostop=false;seek(3,true)}return}}
- if(step===3){if(!b){b=.8;speed.value=80;enter(3);return}if(!near(L,data().width)){let a=L,d=data().width-a;animation=performance.now();let token=animation;function slide(now){if(token!==animation||step!==3)return;let p=Math.min(1,(now-token)/900);adjust(a+d*(1-(1-p)**2),p===1);if(p<1)requestAnimationFrame(slide)}requestAnimationFrame(slide);return}}
- if(step===4){if(inside){view(false);return}if(!seen){if(t<data().hit){reflect(false);return}autostop=false;seek(data().hit,true);return}if(!review){review=true;seek(data().up);return}}
- enter((step+1)%5)
-}
 names.forEach((n,i)=>{let btn=document.createElement('button');btn.textContent='0'+(i+1)+' '+n;btn.onclick=()=>enter(i);$('nav').append(btn)});
-$('#back').onclick=()=>enter(step-1);$('#reset').onclick=()=>{b=.8;speed.value=80;enter(0)};
-function replay(){autostop=true;review=false;seek(0,true)}
+$('#back').onclick=()=>enter(step-1);$('#reset').onclick=()=>{quiz=0;previous.clear();b=.8;speed.value=80;enter(0)};
+function replay(){seek(0,true)}
 $('#again').onclick=replay;
-play.onclick=()=>{if(t>=data().total-.001)replay();else{if(step===1&&near(t,3))autostop=false;if(step===4&&near(t,data().hit))autostop=false;seek(t,!running)}}
-time.oninput=()=>{let x=+time.value,m=data();if(step===1){autostop=false;if(x>=m.hit-.001)reached=true;if(Math.abs(x-m.hit)<.13){x=m.hit;reached=true}}
-if(step===4&&!inside){autostop=false;if(x>=m.go-.001)seen=true}seek(x)};
-speed.oninput=()=>{animation=0;b=+speed.value/100;if(step!==3)L=model(b,3).width;reached=false;autostop=false;seek(step===1?3:0,step!==1)}
-handle.onpointerdown=e=>{animation=0;handle.setPointerCapture(e.pointerId);drag={x:e.clientX,l:L};running=false;update()};
-handle.onpointermove=e=>{if(drag)adjust(drag.l+(e.clientX-drag.x)/unit)};
-handle.onlostpointercapture=()=>{if(drag){drag=null;seek(0,true)}};
-handle.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();adjust(L+(e.key==='ArrowLeft'?-.1:.1),true)}}
+play.onclick=()=>{if(t>=data().total-1e-8)replay();else seek(t,!running)}
+time.oninput=()=>seek(+time.value>=+time.max?data().total:+time.value);
+time.onkeydown=e=>{
+ if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+ e.preventDefault();const total=data().total;
+ seek(e.key==='Home'?0:e.key==='End'?total:t+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1)*(low?.0005:.01))
+}
+speed.oninput=()=>{
+ if(step===3)previous.set(b,{L,edit,t});b=+speed.value/100;
+ if(step===3){let saved=previous.get(b);L=saved?.L??3;edit=edit||!!saved?.edit}
+ seek(step===1?3:0)
+}
+function adjust(x,snap=true){
+ let w=model(b,3).width;L=Math.min(3.6,Math.max(.6,Math.round(x*10000)/10000));if(snap&&Math.abs(w-L)<Math.min(.05,Math.max(.0001,(3-w)/2)))L=w;
+ seek(0)
+}
+width.oninput=()=>adjust(width.value/10000);
+function bump(dir){let w=model(b,3).width,x=L+dir*.1;if((x-w)*(L-w)<0)x=w;adjust(x)}
+$('#minus').onclick=()=>bump(-1);$('#plus').onclick=()=>bump(1);
+handle.onpointerdown=e=>{if(drag)return;handle.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,l:L,u:unit};running=false;update()};
+handle.onpointermove=e=>{if(drag&&drag.id===e.pointerId)adjust(drag.l+(e.clientX-drag.x)/drag.u)};
+handle.onlostpointercapture=()=>{drag=null};
+handle.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();bump(e.key==='ArrowLeft'?-1:1)}}
 function update(){
- const total=data().total;time.value=t;time.style.setProperty('--p',t/total*100+'%');
- $('#stamp').textContent=t.toFixed(2)+' 秒';play.textContent=running?'Ⅱ':'▶';play.setAttribute('aria-label',running?'一時停止':'再生');draw()
+ const total=data().total;time.max=(Math.ceil(total*10000)/10000).toFixed(4);time.value=near(t,total)?time.max:t;time.style.setProperty('--p',t/total*100+'%');
+ $('#stamp').textContent=t.toFixed(low?4:2)+' 秒';play.textContent=running?'Ⅱ':'▶';play.setAttribute('aria-label',running?'一時停止':'再生');draw()
 }
 const C=ctx;
 function line(x,y,X,Y,col,w=1,dash=[]){C.strokeStyle=col;C.lineWidth=w;C.setLineDash(dash);C.beginPath();C.moveTo(x,y);C.lineTo(X,Y);C.stroke();C.setLineDash([])}
@@ -114,13 +170,12 @@ function dot(x,y,col,r=4){let g=C.createRadialGradient(x,y,0,x,y,r*5);g.addColor
 function label(msg,x,y,col=dim,align='center',size=13){C.font=size+'px -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif';C.textBaseline='middle';C.textAlign=align;C.fillStyle=col;C.fillText(msg,x,y)}
 let stars=Array.from({length:220},(_,i)=>[(i*.6180339)%1,(Math.sin(i*53)*713.43%1+1)%1,(i%7+1)/8])
 function draw(){
- let {l,v,hit,up,go,ret,total}=data(),s=step,track=s===3,upper=s===1||s===2;
- C.clearRect(0,0,W,H);let bar=s===3||s===4,base=H-(bar?98:44),top=track?40:58;
+ let {l,v,hit,up,go,ret,total}=data(),s=step,track=false,upper=s===1||s===2;
+ C.clearRect(0,0,W,H);if(s>=3)return race();let bar=s===3||s===4,base=H-(bar?98:44),top=track?40:58;
  let space=base-top,span=track?3.6:upper?v*(s===1?hit:up):inside?3:v*up+l;
  unit=Math.min(space/3,(W-(track?100:76))/Math.max(span,2.8));let u=unit;
  let X=(W-span*u)/2,Y=top+(space+3*u)/2;
- if(track)X=Math.max(35,X-5);
- let ox=X+(track?0:v*t*u),oy=Y,ay=Y-3*u,rx=ox+l*u;
+ let ox=X+v*t*u,ay=Y-3*u,rx=ox+l*u;
  for(let [x,y,r] of stars){let dx=(x*W-(track?t*v*u*r*.3:0)%W+W)%W;circle(dx,y*H,r,'rgba(177,214,255,'+(.11+.45*r)+')',true)}
  if(s===1){
  let radius=t*u,g=C.createRadialGradient(X,Y,0,X,Y,Math.max(.1,radius));g.addColorStop(0,'#64eaff00');g.addColorStop(1,'#64eaff14');circle(X,Y,radius,g,true);circle(X,Y,radius,blue+'a0');
@@ -133,14 +188,9 @@ function draw(){
  let glass=C.createLinearGradient(ox,ay,rx,Y);glass.addColorStop(0,'#68dced15');glass.addColorStop(.6,'#61bdff04');glass.addColorStop(1,'#ffc58512');
  C.fillStyle=glass;C.fill(path);C.strokeStyle='#84bcce66';C.lineWidth=1;C.stroke(path);
  for(let i=1;i<12;i++){let h=i%4?3:7;line(ox+i*w/12,ay,ox+i*w/12,ay+h,'#92bbcc60');line(rx,ay+i*u/4,rx-h,ay+i*u/4,'#92bbcc60')}
- if(track){
- handle.style.left=rx+'px';handle.style.top=Y+'px';
- label('幅 '+fmt(L)+' 光秒',Math.min(W-45,rx+56),Y-36,white);
- line(rx-22,Y+22,rx+22,Y+22,gold);for(let d of [-1,1])for(let a of [-1,1])line(rx+d*22,Y+22,rx+d*16,Y+22+a*4,gold,1.5);
- }
  }else{
  line(ox,ay,ox,Y,'#96bcce66',1,[4,4]);
- if(s===2||t>=hit-.001){let x1=X+v*hit*u,x2=X+v*up*u;
+ if(s===2||t>=hit){let x1=X+v*hit*u,x2=X+v*up*u;
  line(X,Y,x1,ay,blue+'70',1.4);if(s===2)line(x1,ay,x2,Y,blue+'70',1.4);
  line(X,Y,s===1?x1:x2,Y,'#789aab99');line(x1,Y,x1,ay,'#789aab99',1,[4,4]);
  if(v>.35){label('高さ 3',Math.min(x1+9,W-40),(ay+Y)/2,dim,'left',12);label('移動 '+fmt(v*hit),(X+x1)/2,Y+23,dim,'center',12);label('光 '+fmt(hit),(X+x1)/2-10,(ay+Y)/2-10,blue,'right',12)}
@@ -154,50 +204,106 @@ function draw(){
  line(ox,Y,rx,Y,gold+'60',1.6);line(X,Y,t>=go?tr:tx,Y,gold,1.8);if(t>=go&&t<=ret)line(tr,Y,tx,Y,gold,2);
  if(t<=ret+.001)dot(tx,Y,gold,4.4)
  }
- }else if(t>=hit-.001){line(X,Y,X+v*hit*u,ay,blue,2);dot(X+v*hit*u,ay,blue)}
+ }else if(t>=hit){line(X,Y,X+v*hit*u,ay,blue,2);dot(X+v*hit*u,ay,blue)}
  function mirror(x,y,vertical,col,event){
  let a=vertical?0:17,z=vertical?17:0;
  line(x-a,y-z,x+a,y+z,col,3);line(x-a+(vertical?5:0),y-z-(vertical?0:5),x+a+(vertical?5:0),y+z-(vertical?0:5),col+'77');
- let dt=Math.abs(t-event);if(dt<.32){dot(x,y,col,5);circle(x,y,7+dt*65,col+'80')}
+ let dt=t-event;if(dt>=0&&dt<.32){dot(x,y,col,5);circle(x,y,7+dt*65,col+'80')}
  }
  mirror(ox,ay,false,blue,hit);if(!upper)mirror(rx,Y,true,gold,go);
  circle(ox,Y,9,white);circle(ox,Y,2,white,true);
- if(near(t,0)||(!upper&&near(up,ret)&&t>=up-.14)){dot(ox,Y,white,6);circle(ox,Y,15,white+'88')}
+ if(near(t,0)||(!upper&&near(up,ret)&&t>=up)){dot(ox,Y,white,6);circle(ox,Y,15,white+'88')}
  if(s===0){
  let r=u*t;
  C.save();C.beginPath();C.rect(ox,ay,3*u,3*u);C.clip();
  for(let j=0;j<3;j++){let radius=r-j*9;if(radius>0)circle(ox,Y,radius,['#b5efff45','#b5efff22','#b5efff0d'][j])}
  C.restore();label('上の鏡',ox,ay-18,blue);label('右の鏡',rx,Y+31,gold);label('光源',ox,Y+27,white)}
- if(s===1){label('鏡',ox,ay-19,blue);label('出発',X,Y+22);if(t>=hit-.001)v>.35&&label('届いた',ox,Y+22,blue)}
+ if(s===1){label('鏡',ox,ay-19,blue);label('出発',X,Y+22);if(t>=hit)v>.35&&label('届いた',ox,Y+22,blue)}
  if(s===2)label('上の鏡',ox,ay-18,blue)
- if(s===4){
- let a=X+v*hit*u,g=X+go*u;
- if(t>=hit-.001){circle(a,ay,6,blue);label(fmt(hit)+' 秒',a,ay-19,blue)}
- if(t>=go-.001){circle(g,Y,6,gold);label(fmt(go)+' 秒',g,Y+23,gold)}
+}
+function race(){
+ const {hit,go,ret,up,v,l,total}=data(),clocks=step===4;
+ const setting=edit&&!clocks&&t===0&&!running;
+ const min=Math.min(0,v*total),max=setting?3.6:Math.max(l,v*total+l),left=26;
+ const top=clocks?76:setting?45:46,base=H-(clocks?72:82);
+ const u=unit=Math.min((W-2*left)/(max-min),(base-top)/3);
+ let X=(W-(min+max)*u)/2,Y=(base+top+3*u)/2,A=Y-3*u;
+ const ox=X+v*t*u,rx=ox+l*u,a=X+v*hit*u,g=X+go*u;
+ for(let [x,y,r] of stars)circle(x*W,y*H,r,'rgba(176,215,255,'+(.09+.35*r)+')',true);
+ const small=W<350;
+ if(!clocks&&v&&!setting){
+ line(X,Y,X,A,'#6888a755',1,[3,4]);line(X,A,X+l*u,A,'#6888a755',1,[3,4]);
+ line(X+l*u,A,X+l*u,Y,'#6888a755',1,[3,4]);
+ label('出発',X,Y+18,dim)
  }
- if(bar){
- let left=60,len=W-left-25,scale=len/total;
- for(let i=0;i<2;i++){
- let end=i?ret:up,mid=i?go:hit,c=i?gold:blue,y=H-43+i*28,val=s===4?mid:end;
- label((i?'右 ':'上 ')+(s===4?'反射':'帰着'),0,y,c,'left',12);
- line(left,y,left+len,y,'#314559',1);
- if(s!==4||t>=val-.0001){line(left,y,left+val*scale,y,c,2);circle(left+val*scale,y,3.5,c,true);label(fmt(val)+'秒',left+val*scale-6,y-10,c,'right',11)}
- if(s===3){circle(left+mid*scale,y,3,c);line(left+mid*scale,y-4,left+mid*scale,y+4,c)}line(left+t*scale,y-5,left+t*scale,y+5,white,1.5)
+ C.fillStyle='#93d6f60c';C.fillRect(ox,A,l*u,3*u);C.strokeStyle='#9bc5dd6e';C.strokeRect(ox,A,l*u,3*u);
+ for(let j=1;j<6;j++)line(ox+l*u*j/6,A,ox+l*u*j/6,A+4,'#9bc5dd66');
+ if(clocks){
+ const rail=A-19;
+ if(!inside){
+ line(12,rail,W-12,rail,'#4c6373');
+ for(let x=22;x<W-10;x+=36)if(Math.abs(x-a)>24&&Math.abs(x-g)>24)clock(x,rail,t,dim,false);
  }
+ function clock(x,y,n,col,marked){
+ circle(x,y,8,'#0a192b',true);circle(x,y,8,col);line(x,y,x+5*Math.sin(n*tau/12),y-5*Math.cos(n*tau/12),col,1.6);
+ if(marked)circle(x,y,11,col)
+ }
+ for(let [x,ev,col,y] of [[a,hit,blue,A],[g,go,gold,Y]]){
+ let active=t>=ev-1e-8;
+ line(x,rail+9,x,y,col+'c0',1.3,[2,4]);clock(x,rail,t,col,active);
+ if(active){circle(x,y,6,col);label(fmt(ev)+'秒',Math.min(W-27,Math.max(27,x)),rail-19,col,'center',12)}
+ }
+ }
+ let h=Math.min(up,t),p=X+v*h*u,q=Y-3*u*(1-Math.abs(1-h/hit));
+ line(X,Y,t<hit?p:a,t<hit?q:A,blue,1.8);
+ if(t>=hit)line(a,A,p,q,blue,1.8);
+ let j=Math.min(ret,t),z=X+u*Math.min(j,2*go-j);
+ line(X,Y,t<go?z:g,Y,gold,1.6);
+ if(t>=go)line(g,Y,z,Y,'#ffdfac',2.2);
+ const half=Math.min(15,1.05*u);
+ line(ox-half,A,ox+half,A,blue,3);line(rx,Y-half,rx,Y+half,gold,3);
+ circle(ox,Y,7,white);circle(ox,Y,2,white,true);
+ for(let [x,y,ev,col] of [[a,A,hit,blue],[g,Y,go,gold]]){
+ let d=t-ev;if(d>=0&&d<.29){dot(x,y,col,4);circle(x,y,6+45*d,col+'99')}
+ }
+ if(t<=up+1e-8)dot(p,q,blue,3.8);
+ if(t<=ret+1e-8)dot(z,Y,gold,3.8);
+ if(near(ret,up)&&near(t,total)){dot(ox,Y,white,6);circle(ox,Y,13,white)}
+ if(!clocks&&edit){
+ handle.hidden=!setting;handle.style.left=rx+'px';handle.style.top=Y+'px';
+ if(setting){line(rx-16,Y-21,rx+16,Y-21,gold);for(let d of [-1,1])for(let s of [-1,1])line(rx+d*16,Y-21,rx+d*11,Y-21+s*4,gold)}
+ }
+ const len=W-39,x0=28,scale=len/total;
+ for(let [i,mid,last,col] of [[0,hit,up,blue],[1,go,ret,gold]]){
+ let y=H-37+i*30,predict=edit&&!clocks&&t===0&&!running;
+ label(i?'右':'上',0,y-5,col,'left',12);
+ line(x0,y,x0+len,y,'#324962',1);
+ let a1=x0+scale*mid,a2=x0+scale*last;
+ let end=predict?last:Math.min(t,last);
+ line(x0,y,x0+scale*Math.min(end,mid),y,col,3);
+ if(end>=mid){line(a1,y,x0+scale*end,y,col+'a8',3,[3,2]);circle(a1,y,3.3,col,true)}
+ if(end>=last-1e-8)circle(a2,y,3,col,true);
+ if(!predict)line(x0+scale*t,y-4,x0+scale*t,y+4,white);
+ let msg='';
+ if(clocks)msg=t>=mid-1e-8?'反射 '+fmt(mid)+' 秒':'反射　…';
+ else if(end>=last-1e-8)msg='行き '+fmt(mid)+' ＋ 帰り '+fmt(last-mid)+(near(+fmt(mid)+ +fmt(last-mid),+fmt(last))?' ＝ ':' ≈ ')+fmt(last)+' 秒';
+ else if(t>=mid)msg='行き '+fmt(mid)+' 秒　帰りの途中';
+ else msg='行きの途中';
+ label(msg,x0,y-12,col,'left',small?11:12)
  }
 }
 function resize(){W=cv.clientWidth;H=cv.clientHeight;dpr=Math.min(2,devicePixelRatio);cv.width=W*dpr;cv.height=H*dpr;C.setTransform(dpr,0,0,dpr,0,0);draw()}
 let last=0;
-function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){
+ let dt=Math.min(.06,(now-last)/1000);last=now;
  if(running&&!document.hidden){
- let m=data();if(step===1&&t>=m.hit){reached=true;seek(m.hit)}else if(t>=m.total){hold+=dt;if(hold>.95){hold=0;t=0;update()}}
- else{let prev=t;t=Math.min(m.total,t+dt*(step===3?Math.max(1.35,m.total/10):1.35));
- if(step===1&&autostop&&t>=3&&prev<3){autostop=false;seek(3)}
- else if(step===1&&t>=m.hit){reached=true;seek(m.hit)}
- else if(step===4&&autostop&&t>=m.hit&&prev<m.hit){autostop=false;seek(m.hit)}
- else if(step===4&&!inside&&t>=m.go&&prev<m.go){seen=true;seek(m.go)}
+ const m=data(),prev=t;
+ t=Math.min(target,t+dt*Math.max(1.35,m.total/10));
+ if(t>=target){if(step===0){hold+=dt;if(hold>.95)replay();else update()}else seek(target)}
+ else if([m.go,m.hit,m.up,m.ret,3].some(x=>prev<x&&t>=x))refresh();
  else update()
- }}
- requestAnimationFrame(loop)}
+ }
+ requestAnimationFrame(loop)
+}
 resize();new ResizeObserver(resize).observe(cv);enter(0);requestAnimationFrame(loop)
 </script></html>
