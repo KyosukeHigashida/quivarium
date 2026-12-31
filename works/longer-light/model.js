@@ -25,3 +25,19 @@ export function edgeRoute({ xa, ha, xb, hb, n, lo, hi }) {
 
 // Separation at which the straight path and the path along the seam arrive together.
 export const tieDistance = (h, n) => 2 * h * sqrt((n + 1) / (n - 1));
+
+// Compare equal displacements along the seam. The stationary point belongs to
+// the constrained family of paths via the seam, even for two ends on one side.
+export function wavePairs(path) {
+  let l=0, r=1;
+  for(let i=0;i<54;i++) {
+    const a=(2*l+r)/3, b=(l+2*r)/3;
+    if(path(a)<path(b)) r=b;
+    else l=a;
+  }
+  const center=(l+r)/2, direction=center<.5?1:-1;
+  return [center,center+direction*.26].map(u=>{
+    const v=u+direction*.032;
+    return {u,v,delay:Math.max(0,path(v)-path(u))};
+  });
+}

@@ -955,3 +955,13 @@
     }
   }
 }
+
+[data-example="surface-cuts"] #seamCue {
+  font: 550 clamp(13px,1.1vw,16px)/1.5 var(--serif);
+  margin: 0; text-align: center; color: var(--ink); flex: none;
+  min-height: 1.7em; text-wrap: balance;
+}
+[data-example="surface-cuts"] .enlarged #seamCue {display:none}
+@media(max-width:400px) {
+  [data-example="surface-cuts"] #seamCue {height:3.1em;display:grid;align-content:center}
+}

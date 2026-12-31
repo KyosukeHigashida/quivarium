@@ -26,6 +26,13 @@ export default async function ({ page, work, width, browserName, assert }) {
     await peg(1).press("Enter");
     const from = await state();
     assert.equal(from, "1" + start.slice(1));
+    if (n===2) {
+      assert.equal(await work.locator("[data-bridge]").evaluate(el=>getComputedStyle(el).visibility),"visible");
+      assert(await work.locator("[data-bridge] path").last().getAttribute("d"));
+      assert.deepEqual(await work.locator("[data-bridge-pegs] text").allTextContents(),["最大","小さい方","空き"]);
+      assert.match(await work.locator("[data-status]").innerText(), /左から右/);
+      assert(await graph.locator(".hanoi-gap").count());
+    }
     await play.click();
     await work.locator(`[data-node="${target}"][data-current="true"]`).waitFor();
     assert.equal(await state(), target);

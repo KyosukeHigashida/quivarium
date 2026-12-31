@@ -1,4 +1,4 @@
-import { quickestCrossing, edgeRoute, tieDistance } from './model.js';
+import { quickestCrossing, edgeRoute, tieDistance, wavePairs } from './model.js';
 
 // Everything that outlives a frame is registered here, so destroy() leaves
 // no animation, observer, worker or listener behind.
@@ -53,6 +53,10 @@ const markup = `<div id="top"><section id="chapters" aria-label="遠回りの光
 <div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="ask try" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas><canvas id="noteInk" role="img" hidden></canvas></div>
 <div id="optical">
 <div id="probeArea" hidden><canvas id="phaseInk" width="408" height="92" aria-label="近くの波と、それらを足した波"></canvas><span id="probeText"></span><button id="unprobe" aria-label="波の比較を閉じる">×</button></div>
+<div id="pairs" hidden>
+  <div class="pair"><span>● 最速の道のそば</span><canvas width="500" height="100" aria-label="最速の道付近での到着波"></canvas><output aria-live="off"></output></div>
+  <div class="pair"><span>◆ そこから離れて</span><canvas width="500" height="100" aria-label="離れた所での到着波"></canvas><output aria-live="off"></output></div>
+</div>
 <div id="sweep"><button id="play"></button><svg class="ripple" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8Q9-6 17 8T33 8"/></svg><div class="rail"><div id="ticks"></div><input type="range" min="0" max="1000" step="1" id="tune"></div><svg class="ripple" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8Q3-2 5 8T9 8T13 8T17 8T21 8T25 8T29 8T33 8"/></svg><button id="reset" title="最初に戻す" aria-label="最初に戻す"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button></div>
 </div>
 <section id="notes" aria-label="解説" hidden>
@@ -227,7 +231,7 @@ const rail=$('#tune'),sweepTime=10.6;
 const leads=[
  [['近道を行く青と、','遠回りする白。','先に着くのは、','どちらの光？'],['オレンジの中では、','光は遅くなります。','予想してから、','▶ を押してください。','光の玉と境目は、','指で動かせます。']],
  [['黒い側へ寄り道するのは、','得？　それとも損？'],['オレンジの中では、','光の速さは半分です。','▶ で走らせたら、','玉を左右に動かして、','勝ち負けが入れかわる所を','探してみてください。']],
- [['すべての道へ、','同時に光を送ると？'],['光は波です。','つまみを右へ動かすと、','波が細かくなります。','明るく残るのは、','どの道でしょう。']]
+ [['すべての道から届く波。','山がそろうのはどこ？'],['実線から破線へ、','同じ幅だけ道をずらします。','つまみを右へ動かして、','届く波のずれを見比べます。']]
 ];
 // Reserve the original instructions' height even when a short result replaces them.
 function phrases(el,lines){
@@ -269,7 +273,7 @@ function stage(k){
    b.setAttribute('aria-pressed',String(i===k));
    b.onclick=()=>{if(chapter!==i){stage(i);fit()}}
  });
- $('#probeArea').hidden=true;ticks([]);
+ $('#probeArea').hidden=true;$('#pairs').hidden=k!==2;ticks([]);
  // Lines break between phrases, never inside one.
  phrases($('#ask'),leads[k][0]);
  phrases(guide,leads[k][1]);
@@ -328,10 +332,10 @@ const notes={
  2:[live,
   ['道を、一本に決めない','ここでは、境目のあらゆる点を通る光を、ぜんぶ同時に走らせます。たくさんの線は、その一つ一つの道です。'],
   ['波長は、波ひとつ分の長さ','光は、山と谷をくり返しながら進む波です。山から次の山までの長さを、<b class="amber">波長</b>と呼びます。すぐ上のつまみを動かすと、図の波長が変わります。'],
-  ['同じずれでも、波長で変わる','道が違うと長さも違うので、波は<b class="amber">少しずつずれて</b>届きます。ずれの幅は、波長を変えても同じです。長い波にはわずかなずれなので、山はほぼそろいます。短い波には大きなずれなので、山と谷が混ざり、<b class="ice">足した波</b>は消えます。'],
+  ['同じずれでも、波長で変わる','道ごとの到着時間の差を固定して比べます。波長を半分にすると、同じ時間差でも<b class="amber">周期で数えたずれは二倍</b>になります。山と谷が混ざるほど、<b class="ice">重ねた波</b>は小さくなります。'],
   ['早い道のまわりは、そろう','いちばん早い道の近くでは、道を少し変えても、着く時間がほとんど同じです。ずれがほぼないので、<b class="amber">たくさんの波</b>の山がそろい、<b class="ice">足した波</b>が大きくなります。'],
   ['離れた道は、消し合う','離れた所では、道を少し変えるだけで、着く時間が大きく変わります。<b class="amber">波</b>の山と谷がばらばらに重なり、<b class="ice">足した波</b>はほとんど消えます。だから暗く描かれます。'],
-  ['だから、一本に見える','波長が短いほど、わずかなずれでも消し合います。残るのは、いちばん早い道のまわりだけ。光が早い道を選んだように見えるのは、このためです。']]
+  ['だから、一本に見える','短い波では、到着時間のわずかな差で山が谷に変わります。時間がほとんど変わらず、山がそろう道の集まりが、細い光の帯に見えます。']]
 };
 function showNote(k){
  const list=notes[chapter],opening=note===null;
@@ -341,7 +345,8 @@ function showNote(k){
  note=k;clock=0;caption='';captionAt=-9;auto=false;
  if(!midway)travel=0;
  ticks([]);
- $('#notes').hidden=false;$('#sign').setAttribute('aria-expanded','true');
+ if(chapter===2 && opening)guide.textContent='下の解説と、境目を通る波を見比べてください。';
+ $('#pairs').hidden=true;$('#notes').hidden=false;$('#sign').setAttribute('aria-expanded','true');
  $('#noteInk').hidden=chapter===0?k!==3&&k!==4:chapter===1||(k!==2&&k!==3);$('#noteInk').className=chapter===0?'corner':'';
  $('#noteInk').ariaLabel=chapter===2?'波長を変えたときの波の重なり':k===3?'二つの道にかかる時間の比較':'境目を通る場所と、かかる時間のグラフ';
  $('#noteCount').textContent=(k+1)+' / '+list.length;$('#noteTitle').textContent=list[k][0];$('#noteText').innerHTML=list[k][1];
@@ -366,6 +371,8 @@ function reveal(){
 function closeNote(){
  if(note===null)return;
  note=null;probe=null;probeAuto=false;raw=false;sweep=false;auto=false;travel=0;
+ if(chapter===2)phrases(guide,leads[2][1]);
+ $('#pairs').hidden=chapter!==2;
  $('#probeArea').hidden=$('#notes').hidden=$('#noteInk').hidden=true;$('#sign').setAttribute('aria-expanded','false');ticks([]);
  run(chapter===2&&!reduced.matches)
 }
@@ -632,7 +639,7 @@ function waveBank(f){
    bank={sine,re:new Float64Array(29169),im:new Float64Array(29169),
      weights:new Float64Array(1025),lengths:new Float64Array(29169)}
  }
- Object.assign(bank,{key,na,nb,M,rays,path,ref,reflection:ha*hb>0,previousN:0});
+ Object.assign(bank,{key,na,nb,M,rays,path,pairs:wavePairs(path),ref,reflection:ha*hb>0,previousN:0});
  return bank
 }
 function interference(f,q){
@@ -667,6 +674,46 @@ function interference(f,q){
    const r=rays[i];local(r.u,r);if(r.m>peak.m)peak=r
  }
  return Object.assign(g,{N,lambda,radius,local,peak})
+}
+const pairViews=[...$('#pairs').querySelectorAll('.pair')].map(row=>({
+  plot:row.querySelector('canvas').getContext('2d'),value:row.querySelector('output')
+}));
+function compareArrivals(g,f){
+  // Two periods in each plot. Align the first crest of the reference ray,
+  // so an exactly half-period delay puts the other trough below that crest.
+  g.pairs.forEach(({u,v,delay},index)=>{
+    const {plot,value}=pairViews[index],color=index?'#8eeaff':'#ffc76d';
+    const cycles=delay*f.span/g.lambda;
+    const {width:w,height:h}=plot.canvas;
+    const mark=cycles.toFixed(3);
+    if(value.dataset.cycles!==mark){
+      value.dataset.cycles=mark;
+      value.textContent='ずれ '+mark+' 周期';
+      plot.clearRect(0,0,w,h);
+      plot.beginPath();plot.moveTo(0,h/2);plot.lineTo(w,h/2);
+      plot.strokeStyle='#fffbef55';plot.lineWidth=2;plot.stroke();
+      for(const shifted of [false,true]){
+        plot.setLineDash(shifted?[11,7]:[]);
+        plot.beginPath();
+        for(let x=0;x<=w;x+=2){
+          plot.lineTo(x,h*(.5-.37*cos(T*(2*x/w-.5-(shifted?cycles:0)))));
+        }
+        plot.strokeStyle=shifted?color:milk;plot.lineWidth=shifted?5:3;plot.stroke();
+      }
+      plot.setLineDash([]);
+    }
+    c.save();
+    for(const point of [u,v]){
+      const p=f.P(f.lo+point*f.span),r=4*f.px;
+      c.setLineDash(point===u?[]:[5*f.px,4*f.px]);
+      stroke([f.A,p,f.B],point===u?milk:color,1.4*f.px);
+      c.setLineDash([]);
+      if(index)stroke([[p[0],p[1]-r],[p[0]+r,p[1]],[p[0],p[1]+r],[p[0]-r,p[1]]],
+        '#281e15',f.px,true,point===u?milk:color);
+      else dot(p,r,point===u?milk:color,'#281e15',f.px);
+    }
+    c.restore();
+  })
 }
 function inspectWave(g,f){
  const {re,im,weights,radius,N}=g;
@@ -880,6 +927,7 @@ function drawWaves(f){
    if(level)c.stroke()
  }
  c.restore();
+ if(note===null)compareArrivals(g,f);
  if(probe!=null)inspectWave(g,f);
  if(note===2||note===3)drawLesson();
  if(note===0)tell(wave<.29?'長い波です。たくさんの道の波がそろって届くので、広い範囲が明るく見えます。'

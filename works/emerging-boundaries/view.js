@@ -57,6 +57,7 @@ export async function mount(root) {
   root.innerHTML = `
     <div class="eb-installation">
       <div class="eb-map" tabindex="0" role="group" aria-label="24行24列の街。矢印キーで場所を選び、Enterで住民を選択または空き地へ移す。" aria-describedby="eb-map-note">
+        <div class="eb-local"><span class="eb-rule"></span><strong class="eb-nearby" role="status"></strong></div>
         <svg viewBox="-${EDGE} -${EDGE} ${BOARD + 2 * EDGE} ${BOARD + 2 * EDGE}" aria-hidden="true">
           <rect class="eb-plate" x="0" y="0" width="${BOARD}" height="${BOARD}" data-work-surface="24×24の住民の灯りと消灯部分を識別するファサード面"/>
           <path class="eb-ribs" d="${ribs}"/>
@@ -79,6 +80,7 @@ export async function mount(root) {
             <path class="eb-same-narrow"/><path class="eb-same-split"/>
           </g>
           <path class="eb-proposed"/>
+          <path class="eb-subject"/>
           <text class="eb-judgment"></text>
         </svg>
       </div>
@@ -145,6 +147,8 @@ export async function mount(root) {
   let intro = false;
   let comparing = false;
   let selected = -1;
+  // A single step can follow a bystander without selecting them for a manual move.
+  let witness = null;
   let cursor = SIZE * 11 + 12;
   let showCursor = false;
   let transition = null;
@@ -196,6 +200,7 @@ export async function mount(root) {
     map.dataset.reading = "false";
     for (const path of lightPaths) drawPath(path, "");
     drawPath("proposed", "");
+    drawPath("subject", "");
     updateText("judgment", "");
   }
 
@@ -214,6 +219,7 @@ export async function mount(root) {
     }
     for (const path of lightPaths) drawPath(path, paths[path]);
     drawPath("proposed", before ? "" : slit(frontage(), group, x, y));
+    drawPath("subject", before ? box(x,y,1) : "");
     const judgment = query("judgment");
     judgment.setAttribute("x", Math.min(BOARD - 82, Math.max(8, x + 15)));
     judgment.setAttribute("y", y < 38 ? y + 44 : y - 18);
@@ -222,7 +228,27 @@ export async function mount(root) {
   }
 
   function drawFocus() {
-    if (!press?.dragging && selected >= 0 && !comparing) drawReading(selected, selected, town.board[selected], true);
+    const subject = selected >= 0 ? selected : (witness?.index ?? -1);
+    const observing = subject >= 0 && !comparing && !playing;
+    updateText("rule", `空き地を除き、同じ印が${Math.round(100*threshold)}％以上で満足`);
+    const verdict = q => q.ratio >= threshold ? "満足" : "不満";
+    const count = q => q.occupied ? `${q.same}/${q.occupied}` : "隣人なし";
+    let detail;
+    if (comparing) detail = "初期の街";
+    else if (observing) {
+      const q = composition(town.board, subject);
+      if (witness?.index === subject) {
+        const before = witness.before;
+        detail = `白枠の人　${count(before)} ${verdict(before)} → ${count(q)} ${verdict(q)}`;
+      } else {
+        const share = q.occupied ? `隣人${q.occupied}人中${q.same}人が同じ印（${Number((100*q.ratio).toFixed(1))}％）` : "隣人なし";
+        detail = `${share}で${verdict(q)}`;
+      }
+    } else if (reason === "satisfied") detail = "全員が満足しています";
+    else if (reason === "blocked") detail = "不満の人はいますが、転居先がありません";
+    else detail = "斜めも含め、隣り合う窓を数えます";
+    updateText("nearby", detail);
+    if (!press?.dragging && observing) drawReading(subject, subject, town.board[subject], true);
     else clearReading();
     drawPath("cursor", showCursor ? box(...position(cursor), 3) : "");
     const marked = showCursor ? cursor : selected;
@@ -300,7 +326,16 @@ export async function mount(root) {
 
   function finishMove() {
     if (!transition) return;
-    const { next, from, to } = transition;
+    const { next, from, to, single } = transition;
+    witness = null;
+    if (single) {
+      const affected = [...neighbors[to], ...neighbors[from]].filter(i => i !== from && town.board[i] !== EMPTY);
+      const changes = i => (composition(town.board,i).ratio >= threshold) !== (composition(next.board,i).ratio >= threshold);
+      const index = selected >= 0 ? selected : affected.find(changes) ?? affected[0];
+      if (index !== undefined && index !== from && affected.includes(index)) {
+        witness = { index, before: composition(town.board,index) };
+      }
+    }
     clearTransition();
     town = next;
     if (selected === from) selected = to;
@@ -310,7 +345,7 @@ export async function mount(root) {
   }
 
   function showMove(next, from, to, { automatic = false } = {}) {
-    transition = { next, from, to };
+    transition = { next, from, to, single: automatic && !playing };
     if (reduceMotion.matches) {
       finishMove();
       return;
@@ -386,6 +421,7 @@ export async function mount(root) {
     initialBoard = town.board;
     setComparison(false);
     selected = -1;
+    witness = null;
     initialMetrics = measure(initialBoard, threshold);
     readTown();
     render();
@@ -401,6 +437,7 @@ export async function mount(root) {
   function selectOrMove(index) {
     if (index < 0) return false;
     if (town.board[index] !== EMPTY) {
+      witness = null;
       selected = selected === index ? -1 : index;
       drawFocus();
       return true;
@@ -493,7 +530,7 @@ export async function mount(root) {
     if (destination) {
       const bounded = coord => Math.min(SIZE - 1, Math.max(0, coord));
       cursor = bounded(destination[1]) * SIZE + bounded(destination[0]);
-    } else if (event.key === "Escape") selected = -1;
+    } else if (event.key === "Escape") { selected = -1; witness = null; }
     else selectOrMove(cursor);
     if (!transition) drawFocus();
   });
@@ -502,6 +539,8 @@ export async function mount(root) {
     if (reason !== "ready") return;
     setComparison(false);
     playing = true;
+    witness = null;
+    drawFocus();
     updateText("play-icon", "Ⅱ");
     updateText("state", "再生中");
     query("play").setAttribute("aria-pressed", "true");
@@ -512,6 +551,7 @@ export async function mount(root) {
     if (playing) {
       stop();
       finishMove();
+      drawFocus();
     } else startRunning();
   });
   listen(query("step"), "click", () => {
@@ -539,6 +579,7 @@ export async function mount(root) {
     stop();
     setComparison(false);
     finishMove();
+    witness = null;
     const value = query("threshold-range").value;
     threshold = Number(value) / 100;
     initialMetrics = measure(initialBoard, threshold);

@@ -152,6 +152,40 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     4:'機械をつなぐ',5:'左右どちらでも',6:'組み合わせを配る',7:'一つずつ受け取る',
     8:'向きを反転する',9:'二重に包む',10:'二重の枠を外す'
   };
+  const intro=root.parentElement.querySelector('.work-introduction');
+  const action=root.previousElementSibling?.matches('.work-action')?root.previousElementSibling:null;
+  const opening=intro?.textContent, firstAction=action?.textContent;
+  const write=(target,value)=>{ if(target&&target.textContent!==value) target.textContent=value; };
+
+  // Follow the actual goal and its binder, including restored and alternative proofs.
+  function describeTask(current,complete) {
+    const {task,blocks,edges,context,scopes}=current.board;
+    const paired=task==='intro'||task==='lesson-pair';
+    const swapped=task==='2';
+    const lone=current.available.size===1&&current.available.has(goal);
+    const owner=blocks[current.available.get(edges[goal])?.node];
+    const binder=owner?.rule==='arrowI'&&scopes[input(owner.id,0)]?.binder;
+    const uses=binder?Object.values(edges).filter(source=>source===binder).length:0;
+    const question=task==='free'?'どんな仮定から、どんな結論まで紐をつなげるでしょう。':
+      swapped?(puzzle?'丸と三角がそろっていると仮定します。逆の順に並べた組も作れるでしょうか。':
+        '「かつ」の左右を入れ替えた式を、もとの式からどう導けるでしょう。'):
+      paired?(puzzle?opening:'二つの仮定を「かつ」で結びます。左右を替えると、出口の式はどうなるでしょう。'):
+      context.length?'出発点と目標を見比べてください。どの部品を通れば届くでしょう。':
+        'どこまでを仮定すれば、目標の結論が出せるでしょう。';
+    write(intro,question);
+    board.dataset.lone=String(lone);
+    const pair=Object.values(blocks).find(node=>node.rule==='andI'&&node.scope===ground);
+    const reversed=paired&&pair&&edges[input(pair.id,0)]==='h/given1'&&edges[input(pair.id,1)]==='h/given0';
+    const hint=complete?(swapped?'順番を替えるには、同じ仮定から一つずつ取り出し、組み直します。':'完成です。紐を二度押すと、その接続を外せます。'):
+      lone?'目標の丸を押し、「仮定の箱」を選びます。':
+      swapped&&binder?(uses<2?'箱の四角を押して、片方を取り出します。同じ四角を二度使えます。':
+        '箱の中の丸が目標です。取り出した二つをどう並べますか。'):
+      reversed?'目標と左右が逆です。紐を二度押して外し、つなぎ替えてみましょう。':
+      paired&&pair&&!Object.keys(edges).length?firstAction:
+      task==='free'?'空白を押して部品を置き、「'+pieceName()+'」で仮定や目標を作ります。':
+      '端子を押すと使える部品が並びます。紐を外すには二度押します。';
+    write(action,hint);
+  }
   const pieceName=()=>puzzle?'ピース':'式';
   const pieceButton=command=>glyphButton(pieceName()+'の組立',pieceName(),command);
   function showView(){
@@ -736,6 +770,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const scale=Math.min(2/3,46/w,38/h);
       const width=w*scale,height=h*scale;
       for(const [key,value] of Object.entries({x:-width/2,y:-height/2,width,height}))icon.setAttribute(key,value);
+      icon.style.width=width+'px';
+      icon.style.height=height+'px';
       dot.style.pointerEvents='none';
       dot.style.offsetPath='path("'+edge.getAttribute('d')+'")';
       dot.style.offsetRotate='0deg';
@@ -786,6 +822,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (ticket!==run) return;
     await phase(current,current,complete,'settled');
     if (ticket!==run) return;
+    describeTask(current,complete);
     if (result.kind==='limit') notice('検証上限に達しました。');
     if (complete && !previousComplete) {
       if(current.board.task==='intro' && guide==='ready') {
@@ -883,15 +920,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     menu.dataset.context=selectedNodes.size?'selection':'rule';
     if (menu.hidden) { stencil.hidden=true; selectionMarks(); return; }
     const choices=selectedNodes.size || occupied ? [] : ruleChoices(state(),active?.scope,selected);
+    const firstBox=selected===goal&&board.dataset.lone==='true';
+    if(firstBox) choices.sort((a,b)=>Number(b.rule==='arrowI')-Number(a.rule==='arrowI'));
     const markup=choices.map(({rule,index,shape,bindings})=>`<button type="button" data-add="${rule}" data-index="${index??''}"
-       aria-label="${names[rule][1]}${index===1?'・右入力':''}" title="${puzzle?captions[rule]:names[rule][1]}">
-       ${puzzle?`${machine(rule,'option',bindings)}<span>${captions[rule]}${index!=null&&shape.inputs.length===2?(index?'・右':'・左'):''}</span>`: `
+       data-first-box="${firstBox&&rule==='arrowI'}" aria-label="${firstBox&&rule==='arrowI'?'仮定の箱':names[rule][1]}${index===1?'・右入力':''}" title="${puzzle?captions[rule]:names[rule][1]}">
+       ${puzzle?`${machine(rule,'option',bindings)}<span>${firstBox&&rule==='arrowI'?'仮定の箱':captions[rule]}${index!=null&&shape.inputs.length===2?(index?'・右':'・左'):''}</span>`: `
        <span class="sd-preview-input">${shape.inputs.map((port,i)=>`<span data-feed="${index===i}">${formula(port.assumption??port.type,bindings)}${port.assumption?' ⊢':''}</span>`).join('')}</span>
-       <span class="sd-preview-rule">${mathLabel(names[rule][0])}</span>
+       <span class="sd-preview-rule">${firstBox&&rule==='arrowI'?'仮定の箱':mathLabel(names[rule][0])}</span>
        <span class="sd-preview-output">${formula(shape.output,bindings)}</span>`}</button>`).join('')+
        (occupied?glyphButton('紐を外す','↥','cut'):'')+
        (selectedNodes.size?glyphButton('複製','⧉','duplicate')+glyphButton('削除','×','remove'):'')+pieceButton('type');
-    if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; }
+    if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; menu.scrollTop=0; }
     selectionMarks();
     positionMenu();
     void math.render(menu).then(positionMenu);

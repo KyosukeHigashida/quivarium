@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { quickestCrossing, edgeRoute, tieDistance } from './model.js'
+import { quickestCrossing, edgeRoute, tieDistance, wavePairs } from './model.js'
 
 const near = (x, y, e = 1e-6) => assert.ok(Math.abs(x - y) < e, `${x} != ${y}`)
 
@@ -32,3 +32,17 @@ test('the path along the seam ties with the straight path at the stated distance
     assert.ok(L > 2 * h / Math.sqrt(n * n - 1))
   }
 })
+
+test('wave pairs use equal displacements, the same seam and unreduced phase delays',()=>{
+  for(const center of [.08,.5,.73,.995]){
+    const cost=x=>Math.hypot(x-center,.28);
+    const [nearPair,far]=wavePairs(cost);
+    near(nearPair.u,center);
+    near(far.v-far.u,nearPair.v-nearPair.u);
+    assert.ok(nearPair.delay<far.delay);
+    for(const {u,v,delay} of [nearPair,far]){
+      assert.ok(u>=0 && v>=0 && u<=1 && v<=1);
+      near(delay,cost(v)-cost(u));
+    }
+  }
+});

@@ -92,6 +92,8 @@ export default async function ({ page, work, assert }) {
   assert.deepEqual(await geometry(), before);
   await waitFor("moves", "1");
   assert.equal(await state("phase"), "settled");
+  assert.match(await work.locator(".eb-nearby").innerText(), /3\/7 満足 → 3\/8 不満/);
+  assert(await work.locator(".eb-subject").getAttribute("d"));
   assert.equal(await work.locator(".eb-trace").getAttribute("d"), "");
   assert.deepEqual(await geometry(), before);
   await button("数値").press("Enter");

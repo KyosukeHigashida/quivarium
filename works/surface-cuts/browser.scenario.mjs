@@ -90,6 +90,8 @@ export default async function ({ work, page, assert, checkBackground, width, bro
   }
   await q("#map").press("Enter");
   assert.equal(await work.getAttribute("data-copies"), "2");
+  assert(await q("#seamCue").isVisible());
+  assert.match(await q("#seamCue").textContent(), /もう一方/);
   await click('[data-art="9"]');
   assert.equal(await theme(), "ink");
   assert.equal(await work.getAttribute("data-copies"), "2");

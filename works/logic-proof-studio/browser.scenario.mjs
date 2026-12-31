@@ -136,7 +136,11 @@ export default async function ({page,work,assert,perform,width}) {
     return Math.abs(goal.top+label.bottom-view.top-view.bottom)/2;
   });
   assert.ok(offset<6,'The initial goal and its label should be centered');
-  await extend('goal','arrowI');
+  assert.match(await page.locator('.work-action').innerText(),/仮定の箱/);
+  await click('goal');
+  assert.equal(await menu.locator('[data-add]').first().getAttribute('data-add'),'arrowI');
+  await rule('arrowI');
+  assert.match(await page.locator('.work-action').innerText(),/同じ四角/);
   await extend('n1:0','andI');
   await extend('h/n1:0','andR','0');
   await extend('h/n1:0','andL','0');
