@@ -1313,7 +1313,7 @@ function dashboard(){
  </g>`);
  const grip=series(3,i=>`<g transform="rotate(${i*120} 100 100)"><path d="M91 165Q100 167 109 165L111 183Q100 185 89 183Z" fill="url(#helmMetal)" stroke="#6f4a27"/><circle cx="100" cy="175" r="3.6" fill="#173339" stroke="#ffedbd"/></g>`);
  const ticks=samples(40,(_,i)=>'<path stroke-width="'+(i%8?i%2?1.2:1.9:3.2)+'" d="M100 15v'+(i%8?i%2?4:8:12)+'" transform="rotate('+F(dialAt(i*2.5))+' 100 100)"/>').join('');
- const marks=[20,40,60,80].map(v=>{const a=rad(dialAt(v));return txt(100+60*sin(a),106-60*cos(a),v*(ch===5&&terrainKey===WILD?PACE:1),17,'#f4e2b9')}).join('');
+ const marks=[20,40,60,80].map(v=>{const a=rad(dialAt(v));return txt(100+60*sin(a),106-60*cos(a),v*(ch===5&&terrainKey===WILD?PACE:1),19.5,'#f4e2b9')}).join('');
  const drum=i=>'<span class="odo" style="--tone:'+(i?lampR:lampL)+'">'+(i?'右':'左')+'<span class="drums" id="odo'+i+'">'+'<i><b>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</b></i>'.repeat(4)+'</span></span>';
  $('deck').innerHTML='<div id="dash">'+
  '<div id="helmBox"><svg id="helm" role="slider" tabindex="0" aria-label="ハンドル" aria-valuemin="-100" aria-valuemax="100" viewBox="0 0 200 200">'+fittings('helm')+'<g class="scale">'+scale+'</g><path id="bite"/>'+
@@ -1390,7 +1390,7 @@ function dashboardDraw(){
   drum.classList.toggle('aligned',speeds[i]===speeds[1-i]&&speeds[i]>0);
   set('v'+i,String(round(speeds[i]*(ch===5&&terrainKey===WILD?PACE:1))));
   if(play&&dashBeat%2)continue;
-  const m=100*(ch===4?PI*s.t:(i?s.r:s.l)||0),cells=$('odo'+i).children;
+  const meters=100*(ch===4?PI*s.t:(i?s.r:s.l)||0),m=play?meters:round(meters),cells=$('odo'+i).children;
   // 下の桁が 9 から 0 へ回る間だけ、上の桁も一緒に回る。
   let turn=max(0,m)%10,rest=Math.floor(max(0,m)/10),carry=max(0,turn-9);
   for(let k=3;k>=0;k--){
@@ -3839,7 +3839,8 @@ function draw(){
 }
 let beat=0,dashBeat=0;
 function tick(now){
- if(!onScreen){prev=0;beat=0;requestAnimationFrame(tick);return}
+ if(onScreen&&!garage.hidden)showGarage(now);
+ if(!onScreen||$('driveMenu')?.open||!garage.hidden){prev=0;beat=0;requestAnimationFrame(tick);return}
  if(!hall.hidden){prev=0;showroom(now);requestAnimationFrame(tick);return}
  const wildNow=ch===5&&terrainKey===WILD;
  const live=seated||wildNow;
@@ -3947,7 +3948,7 @@ for(const target of [land,art])target.onpointerup=target.onpointercancel=target.
 };
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!garage.hidden){openGarage(false);return}
- if(surfaceAtlas.modal())return;
+ if(surfaceAtlas.modal()||$('driveMenu')?.open||!garage.hidden)return;
  if(hall.hidden&&driveKey(e,true))return;
  if(e.target!==document.body&&e.target!==land)return;if(!hall.hidden){if(e.key===' '){e.preventDefault();$('motion').click()}return}
  if(e.key===' '){e.preventDefault();toggle()}
@@ -4135,7 +4136,7 @@ const surfaceAtlas=(()=>{
   '<p>双曲平面を、三次元の双曲空間の中に置いている。ひだを横切る向きを u、折り目に沿う向きを v とすると、距離の二乗は L²(dv² + cosh²v du²)。L = 340 m。面を折り曲げてもこの式は同じで、曲率はどこでも −1/L²。距離 d ずつ走った二台の最短距離は 2L asinh(sin(α/2) sinh(d/L))。α は出発方向の差で 0.105 ラジアン。ひだが車についてくるときは、距離を保つ変換で、車と轍を一緒に移している。運転席からの眺めは、双曲空間を光が進む向きに合わせて投影している。</p>'],
  rp:['半周で帰ると、左右が入れ替わる',
   '星を半周しただけで、出発した場所に戻ってくる宇宙。しかも、左右が入れ替わっている。出発のときに左の車輪がつけた模様を、今度は右の車輪が踏む。「出発」の門も、裏返しの文字で待っている。車は一度も曲がっていない。球では半周、この宇宙では、これで一周になる。',
-  '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。もう半周すると、左右も元に戻る。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p><h3 class="where">レールは交わらず、影は交わる</h3><p>ジェットコースターのレールは、どこでも自分とぶつからない。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>ボーイ曲面の突き抜けも、これとよく似ている。もっと向きの多い空間に置けば、面は自分とぶつからない。それを三次元に落とした影が、この形になる。クラインの壺は、四次元からの影。ボーイ曲面は、五次元からの影になる。貼り合わせた宇宙そのものは四次元に収まるのに、そこからの影は、この形にはならない。</p>',
+  '<h3 class="where">向かい合う二つの場所を、一つにする</h3><p>球の上で、ちょうど反対側にある二つの場所を、同じ一つの場所と決める。すると、球を半周した車は、もう出発点にいる。</p><p><b>どうして左と右が入れ替わる？</b>　赤道を東に走ると、左の車輪はずっと赤道の北側を通る。ところが、着いた場所を球の反対側に重ねると、北側の点は南側に移る。だから、左の車輪は出発したときの右の跡に重なる。</p><p>一周分の轍を取り出すと、一ひねりしてつないだメビウスの帯になる。この宇宙では、どちらが左かを全体でそろえて決めることができない。</p><p>外から見ると、球の両側に車が一台ずつ見える。二台は、同じ一台。片方が半周すると、もう片方のいた場所へ着く。そこで、向かい合う二つの点を金の糸で結び、糸の長さがなくなるまで引き寄せる。球は二重に折りたたまれ、二台はぴたりと重なる。これが「貼り合わせた形」、ボーイ曲面という立体だ。「ほどいた形」に戻すと、また球と二台に分かれる。</p><p>「ボーイ曲面を走る」を押すと、折りたたんだ面の上に運転席が移る。面が行く手を横切っても、車はぶつからない。三次元の中に無理に置いたために重なって見えるだけで、走っている面そのものには、突き抜けている場所はない。</p><h3 class="where">レールは交わらず、影は交わる</h3><p>ジェットコースターのレールは、どこでも自分とぶつからない。それでも、太陽が低くなると、地面に落ちた影の線は交わる。</p><figure><canvas data-figure="coaster" width="1120" height="680" role="img" aria-label="交わらないレールと、地面に落ちた影。太陽が低くなると、影の線だけが二か所で交わる"></canvas><label><span>太陽を傾ける</span><input type="range" data-sun min="0" max="1000" value="120" aria-label="太陽の傾き。右へ動かすほど低くなる"></label><figcaption>太陽を低くすると、影だけが交わる。金の輪から光をさかのぼると、離れた二本のレールに行き着く。</figcaption></figure><p>ボーイ曲面の突き抜けも、これとよく似ている。もっと向きの多い空間に置けば、面は自分とぶつからない。それを三次元に落とした影が、この形になる。クラインの壺は、四次元からの影。ボーイ曲面は、五次元からの影になる。貼り合わせた宇宙そのものは四次元に収まるのに、そこからの影は、この形にはならない。</p>',
   '<p>半径 500 m の球で、点 p と −p を同じ点とみなした面を射影平面という。πR ≈ 1571 m 進むと p は −p に着く。この二点を重ねると、前向きの矢印は出発時と一致し、横向きの矢印は反対になる。車は球の上で連続に計算し、向かい合う点の轍も重ねて描く。貼り合わせた形はボーイ曲面で、途中の形は、球とボーイ曲面の対応する点を直線で結んで作った。中からの眺めは、左右の車輪の間隔が一定に見えるように拡大している。見かけの長さは走った距離と異なる。</p><p>射影平面も、四次元の中になら交わりなしで置ける。ただし、それを三次元に落としても、ボーイ曲面にはならない。ボーイ曲面の交わりの線は、もとの面では一本につながった輪で、半周すると、重なっている相手の点に移る。四つめの座標で片方を高くしておいても、半周する間に高低が入れ替わり、途中のどこかで必ず同じ高さになる。座標をもう一つ足した五次元なら、同じ所を通らずに入れ替われる。</p>'],
  klein:['帰り道によって、左右が変わる',
   '同じ場所から、二つの道が出ている。どちらも同じ長さで帰ってくる。ところが、片方の道だけは、帰ると左右が入れ替わっている。帰り着く前に「出発」の門を見てみよう。文字が裏返っている。',
@@ -4533,7 +4534,11 @@ const surfaceAtlas=(()=>{
     rows.unshift({...start,d:from})
    }
    D.lap={flip,example:!!D.autoBand,len:length,rows:rows.concat(a)};
-   if(D.autoBand){D.autoBand=false;if(helm.gas===1)go(D.before*TOP);const scene=D;queueMicrotask(()=>{if(D===scene&&!dialog.open)bandRoom()})}
+   if(D.autoBand){
+    D.autoBand=false;D.sampleReady=true;
+    if(helm.gas===1)go(D.before*TOP);
+    play=false;dirty=true
+   }
    if(c.returns===0&&!reduce&&!D.autoBand)D.slowUntil=performance.now()+1450;
    const msg=flip?'出発点へ。左右が入れ替わった':'出発点へ。左右は前のまま';
    arrive(duet&&key==='klein'&&!D.diverted?'二台が再会。片方だけ左右が逆に':msg)
@@ -4546,9 +4551,17 @@ const surfaceAtlas=(()=>{
    else dt*=1-.76*smooth(clamp((D.slowUntil-performance.now())/600))
   }
   D.clock+=dt;if(key==="hills")D.fold=mix(D.fold,D.goal,1-exp(-dt*3.4));
+  // Stop exactly at the start line, including on a slow frame.
+  if(D.autoBand&&speeds[0]===speeds[1]&&speeds[0]>0){
+   const remaining=circ()-s.cars[0].run;
+   if(remaining>0)dt=min(dt,100*remaining/(speeds[0]*PACE))
+  }
   const [l,r]=speeds,ds=dt*(l+r)*PACE/200,k=(l+r)?(r-l)/(l+r)/w:0;
   if(!ds)return;
   // 比較中も操舵は自由。操舵後は等角出発の公式を使わない。
+  if(k&&D.autoBand){
+   D.autoBand=false;arrive('ハンドルを切ったので、ここから自由走行。')
+  }
   if(k&&duet&&compareWorld()){
    s.cars.length=1;duet=false;delete land.dataset.travel;D.solo=true;arrive('自由走行へ。「二台で出発」で比べ直せます')
   }
@@ -4877,7 +4890,8 @@ const surfaceAtlas=(()=>{
    const theta=mix(.7,key==='klein'?-1.15:.7,D.glue);
    toward=ball(theta,.48);up=Z3;aim=[0,0,0];
    const far0={rp:5.5,klein:11.44,torus:5.72,twin:14.7,sphere:2.75,shell:5.7}[key],R=quotient()?mix(far0*shrink(),key==='rp'?2.16:3.55,D.glue):far0;
-   dist=R*sqrt(1+(332/min(151,span*.43))**2)
+   const radiusPx=clamp(222-((innerWidth>=900?186:215)*444/innerHeight)+25,82,143);
+   dist=R*sqrt(1+(332/min(radiusPx,span*.425))**2)
   }else{
    const tilt=clamp((far?.97:.53)+s.pitch,-.63,1.43);
    const F=dir(f.T,f.side,s.orbit+(far?-.4:.36));
@@ -5450,8 +5464,9 @@ const surfaceAtlas=(()=>{
   stroke3(top,gold,seated?5:2,.2);stroke3(top,gold,seated?1.8:1.1,1);
   const o=project(at(0,H0-.02)),x=project(at(.1,H0-.02)),y=project(at(0,H0-.12));
   if(min(o[2],x[2],y[2])<.12||!inside(o,80)||hypot(x[0]-o[0],x[1]-o[1])<1.4)return;
+  if($('screen').hasAttribute('data-lesson')&&o[1]<222)return;
   c.save();c.transform((x[0]-o[0])/10,(x[1]-o[1])/10,(y[0]-o[0])/10,(y[1]-o[1])/10,o[0],o[1]);
-  c.font='600 25px "Hiragino Mincho ProN","Yu Mincho",serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffe7ad';c.shadowColor='#ffb950';c.shadowBlur=9;c.fillText('出発',0,0);c.restore()
+  c.font='600 25px "Hiragino Mincho ProN","Yu Mincho",serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffe7ad';c.shadowColor='#ffb950';c.shadowBlur=9;c.lineWidth=4;c.strokeStyle='#081522';c.strokeText('出発',0,0);c.fillText('出発',0,0);c.restore()
  }
  // 閉じた弦は面を離れて漂い、端のある弦は面に付いたまま揺れる。膜宇宙と同じ色と動き。
  // 端のある弦の足もと。面に付いたまま動かないので、一度だけ求める。
@@ -5513,7 +5528,10 @@ const surfaceAtlas=(()=>{
   const g=eye.f*w*(D.bent?seated?f.grow/D.seatGrow:shrink()*1.7:grand()&&!seated&&W.mode>=2?1.6:1)/a[2];if(g>120)return;
   glow(c,a[0],a[1],max(7,g*3.5),other?'188,168,255':'123,243,221',.42);
   racer({p:a,T:facing(f.T),L:facing(f.side),N:facing(f.N),g,feet:f.tires.map(project),dist:own?[s.l,s.r]:[s.dist,s.dist],link:other||speeds[0]===speeds[1],pen:c,team:other?nocturne[1]:null});
-  if(g<4)paintStar(a[0],a[1],1.4,other?amethyst:gold)
+  if(g<4)paintStar(a[0],a[1],1.4,other?amethyst:gold);
+  if(!seated&&W.mode>=2&&own&&g<6){
+   c.save();c.beginPath();c.arc(a[0],a[1],max(6,g*2.3),0,TAU);c.strokeStyle='#fff3c5';c.lineWidth=1.15;c.stroke();c.restore()
+  }
  }
  function render(){
   if(seated){fit();if(!ready)seatCamera(0);ready=false}
@@ -5532,7 +5550,7 @@ const surfaceAtlas=(()=>{
    const k=glass.height/444;c.setTransform(k,0,0,k,k*(span-600)/2,0)
   }
   c.save();c.lineJoin=c.lineCap='round';c.globalAlpha=1;
-  skyLayer();if(!seated)c.translate(0,span<500?-29:-20);
+  skyLayer();if(!seated)c.translate(0,all?-(span<500?31:36):span<500?-29:-20);
   const orbs=D.inLink?[]:planets(center),folded=D.bent&&D.glue>0;
   if(!D.inLink){if(!folded&&!seated&&key!=='hills')sky(orbs,true);D.ridge=[];mesh(folded?orbs:null);if(D.bent&&!seated)threads();strings();
    if(D.sign&&!D.link){arch(D.sign);if(quotient()&&D.glue<1)arch(twinFrame(D.sign))}
@@ -5646,7 +5664,7 @@ const surfaceAtlas=(()=>{
   $('views').children[1].textContent=quotient()?'ほどいた形':'遠くから';
   $('toBrane').onclick=action;diveLabel()
  }
- const activeLabel=()=>D.link?'口を閉じる':key==='hills'?(D.goal?'ひだを伸ばす':'ひだを寄せる'):paired()?'口を結ぶ':key==='flat'?(duet?'一台に戻す':'二台で出発'):D.lap?'轍を見る':D.diverted||key==='torus'&&!duet?'一周の見本':'轍を見る';
+ const activeLabel=()=>D.autoBand?'見本 '+min(99,floor(100*s.cars[0].run/circ()))+'%':D.link?'口を閉じる':key==='hills'?(D.goal?'ひだを伸ばす':'ひだを寄せる'):paired()?'口を結ぶ':key==='flat'?(duet?'一台に戻す':'二台で出発'):D.lap?'轍を見る':D.diverted||key==='torus'&&!duet?'道と見本':'轍を見る';
  const compareWorld=()=>['sphere','flat','hills'].includes(key);
  function status(){
   experimentLabel();
@@ -5666,18 +5684,26 @@ const surfaceAtlas=(()=>{
   else if(!D.diverted&&circ())at='一周 '+round(circ()*100)+' m';
   if(key==='klein'&&!D.lap&&!D.link)at=duet?'二台で別の道へ':alternate?'管を一周':'穴の縁を一周';
   if(key==='torus'&&!D.lap&&!D.link)at='輪の内と外';
-  if(!D.inLink&&!seated&&W.mode>=2&&quotient())at=W.mode===4?(key==='rp'?'ボーイ曲面':'クラインの壺'):'向かい合う二台は、同じ一台';
+  if(!D.inLink&&!seated&&W.mode>=2&&quotient())at=W.mode===4?(key==='rp'?'球の反対側と重ねた形':'クラインの壺'):'金の線で結ぶ二点は、ここでは同じ場所';
   if(D.lap&&(!duet||!compareWorld()))at=(D.lap.flip?'左右が逆':'左右は同じ')+' · '+car.returns+'周';
   if(paired()&&!q.pipe)at+=' · 筒'+D.mouths.length+'本';
   set('place',at);
   if(s.age-s.saidAt>(D.lap?5:3.4)||paired()&&q.pipe&&s.age-s.saidAt>.4)$('passed').removeAttribute('data-on');
-  root.toggleAttribute('data-rest',!play);
+  if(play)D.sampleReady=false;
+  if(D.sampleReady){
+   $('passed').removeAttribute('data-on');
+   set('straight','見本を一周 · '+round(circ()*100)+' m');
+   set('place','「轍を見る」で、この一周を帯に。')
+  }
+  root.toggleAttribute('data-rest',!play&&!D.sampleReady&&!D.autoBand&&!circ());
+  if($('toBrane').disabled!==!!D.autoBand)$('toBrane').disabled=!!D.autoBand;
   set('toBrane',activeLabel());select('views',W.mode/2);
   land.dataset.place=key;land.dataset.crossed=D.crossed;land.dataset.laps=car.returns;
   land.dataset.layer=q.pipe?'pipe':q.b;land.dataset.side=q.sign;
   if(D.lap)$('toBrane').dataset.returned='';else delete $('toBrane').dataset.returned
  }
  function action(){
+  if(D.autoBand)return;
   if(D.link){
    if(D.inLink){arrive('外に出ると、口を閉じられます');return}
    D.link=null;const c=s.cars[0];c.home=D.origin=c.now;c.run=0;c.returns=0;c.tail=[c.now];s.from=s.dist;dirty=true;arrive('口を閉じて、ここから測り直す');return
@@ -5823,7 +5849,7 @@ const surfaceAtlas=(()=>{
    const [,title,desc]=catalog.find(a=>a[0]===id);
    return '<button type="button" data-dest="'+id+'" aria-pressed="'+(id===key)+'"><canvas width="320" height="204" aria-hidden="true"></canvas><b>'+title+'</b><small>'+desc+'</small></button>'
   }).join('')+'</div>';
-  show('宇宙を選ぶ','map',html);
+  show('宇宙を選ぶ','map',html+'<div class="mapNote">宇宙を変えると、走行距離は 0 に戻ります。</div>');
   for(const b of dialog.querySelectorAll('[data-dest]')){
    const id=b.dataset.dest,canvas=b.querySelector('canvas'),saved=previews.get(id);
    if(saved)canvas.replaceWith(saved);
@@ -5841,20 +5867,30 @@ const surfaceAtlas=(()=>{
 
  // Untangle the recorded strip by arc length. Only a measured return with the
  // same forward tangent can close it. The two edges of a one-sided loop join.
- function bandRoom(){
-  const lap=D.lap;
+ function bandRoom(destination=key,reference=null,review=false,atLap=null){
+  const switching=destination!==key,lap=switching?null:review?D.reference.lap:D.lap;
+  const shownKey=review?D.reference.key:key;
   if(!lap){
-   const u=key==='torus'?'穴の縁から出発し、ハンドルに触れずに一周します。':key==='klein'?(alternate?'管':'穴の縁')+'を一周すると、轍をほどいて眺められます。':'手を離して出発点に戻るまで走ると、轍を帯にして見られます。';
-   show('一周の轍','reading','<p class="atLead">'+u+'</p><p><b>左の車輪は、どちらの跡に重なる？</b><br>見本は今の走行をリセットして出発します。</p><div class="buttons">'+button('watch','見本を走る')+button('again','運転を続ける')+'</div>');
+   const u=switching?(destination==='rp'?'射影平面':'球面')+'の見本に移ります。見本を始めると距離は 0 に戻ります。今の帯は残り、完走後に切り替えて比べられます。':key==='torus'?'穴の縁から出発し、ハンドルに触れずに一周します。':key==='klein'?(alternate?'管':'穴の縁')+'を一周すると、轍をほどいて眺められます。':'手を離して出発点に戻るまで走ると、轍を帯にして見られます。';
+   show('一周の轍','reading','<p class="atLead">'+u+'</p><p><b>左の車輪は、どちらの跡に重なる？</b>'+(switching?'':'<br>見本は今の走行をリセットして出発します。')+'</p><div class="buttons">'+button('watch','見本を走る')+button('again',switching?'今の帯に戻る':'運転を続ける')+'</div>');
+   if(!switching){
+    const inspect=document.createElement('button');inspect.className='chip';inspect.textContent='今の道を遠くから見る';
+    inspect.onclick=()=>{close(false);play=false;sit(false);$('views').children[1].click();dirty=true};
+    dialog.querySelector('.buttons').prepend(inspect)
+   }
    dialog.querySelector('[data-do=watch]').onclick=()=>{
-    const before=helm.gas;duet=false;restart(true);D.before=before;
+    const before=helm.gas;
+    if(switching){key=destination;alternate=false;neckCount=2;inverted=false}
+    duet=false;restart(true);D.before=before;D.reference=reference;
     if(key==='torus'){s.cars[0].q.h=0;D.origin=s.cars[0].now=sample(s.cars[0].q,0);s.cars[0].tail=[D.origin];s.cars[0].home=D.origin;const q={...s.cars[0].q,probe:true};D.sign=sample(stride(q,1.05),1.05)}
-    play=true;D.autoBand=true;go(TOP);dirty=true
+    play=true;D.autoBand=true;go(TOP);dirty=true;status()
    };
-   dialog.querySelector('[data-do=again]').onclick=()=>close();return
+   dialog.querySelector('[data-do=again]').onclick=()=>switching?bandRoom():close();return
   }
-  const flip=lap.flip,loops=flip?2:1,head=flip?'一本につながった轍':'二本の輪になった轍';
-  show((lap.example?'見本 · ':'')+head,'ribbon','<canvas id="thread" width="1120" height="780" aria-label="轍を広げた帯。横にドラッグして回転"></canvas><input id="trace" type="range" min="0" max="1000" step="1" value="0" aria-label="光の位置"><div class="meter"><span id="whichEdge"></span><span id="arc"></span></div><p>'+(flip?'<b>この道では、一周で左から右へ。</b>もう一周すると？　光を端まで動かしてみよう。メビウスの帯の縁は一本です。':'<b>この道では、一周で左から左へ。</b>光を一周させても、右の跡には移れません。')+'</p><div class="buttons">'+button('pulse',reduce?'光を動かす':'光を止める')+button('leave','運転に戻る')+'</div>');
+  const flip=lap.flip,loops=flip?2:1;
+  const endMeters=round(lap.rows.at(-1).d*100),startMeters=round((lap.rows.at(-1).d-lap.len)*100);
+  const head=(lap.example?'見本':'走った道')+' · '+catalog.find(a=>a[0]===shownKey)[1]+'の一周';
+  show(head,'ribbon','<div id="lapSource">車の一周　'+startMeters+' 〜 '+endMeters+' m　<span id="foldState"></span></div><canvas id="thread" width="1120" height="780" aria-label="同じ一周の轍。金の横木が始点。横にドラッグして回転"></canvas><input id="trace" type="range" min="0" max="1000" step="1" value="0" aria-label="光の位置"><div class="meter"><span id="whichEdge"></span><span id="arc"></span></div><p id="edgeStory"></p><div class="buttons">'+button('pulse',reduce?'光を動かす':'光を止める')+button('routeAgain','道から見直す')+button('leave','運転に戻る')+'</div>');
   if(key==='klein'){
    const other=document.createElement('button');other.className='chip';
    other.textContent=alternate?'穴の縁でも試す':'管でも試す';other.onclick=compare;
@@ -5863,16 +5899,28 @@ const surfaceAtlas=(()=>{
   if(key==='sphere'||key==='rp'){
    const next=key==='sphere'?'rp':'sphere';
    const same=document.createElement('button');same.type='button';same.className='chip';
-   same.textContent=(next==='rp'?'射影平面':'球面')+'の見本と比べる';
-   same.onclick=()=>{change(next);bandRoom()};
+   if(D.reference){
+    same.textContent=(shownKey==='rp'?'球面':'射影平面')+'の帯へ';
+    same.onclick=()=>bandRoom(key,null,!review,min(t,1))
+   }else{
+    same.textContent=(next==='rp'?'射影平面':'球面')+'と比べる';
+    same.onclick=()=>bandRoom(next,{key,lap,recorded,hue})
+   }
    dialog.querySelector('.buttons').append(same)
   }
   const cv=$('thread'),g=cv.getContext('2d'),bar=$('trace'),pulse=dialog.querySelector('[data-do=pulse]');
-  const hue=tread().base;let theta=.58,tilt=.5,drag=null,t=0,running=!reduce,last=0;
+  if(flip){
+   const stop=document.createElement('button');
+   stop.className='firstReturn';stop.type='button';stop.textContent='一周';
+   stop.setAttribute('aria-label','光を一周の位置へ');
+   stop.onclick=()=>{bar.value=500;bar.oninput()};
+   bar.before(stop)
+  }
+  const hue=review?D.reference.hue:tread().base;let theta=.58,tilt=.5,drag=null,t=atLap??0,running=!reduce&&atLap===null,last=0;
   const count=clamp(round(lap.len/RUNG),20,160);
   // 走った距離で補間し、商空間では貼り合わせた模型へ写してから帯を整える。
   const rows=lap.rows,start=rows.at(-1).d-lap.len;
-  const recorded=Array.from({length:count+1},(_,i)=>{
+  const recorded=review?D.reference.recorded:Array.from({length:count+1},(_,i)=>{
    const d=start+lap.len*i/count;
    let j=1;while(j<rows.length-1&&rows[j].d<d)j++;
    const a=rows[j-1],b=rows[j],k=clamp((d-a.d)/max(1e-9,b.d-a.d));
@@ -5883,7 +5931,13 @@ const surfaceAtlas=(()=>{
   });
   const points=recorded.flat(),center=[0,1,2].map(i=>points.reduce((n,p)=>n+p[i],0)/points.length);
   const scale=152/max(.001,...points.map(p=>gap(p,center)));
-  const opened=performance.now();let blend=reduce?1:0;
+  let opened=performance.now(),blend=reduce||atLap!==null?1:0,seen=0,raw=false;
+  dialog.querySelector('[data-do=routeAgain]').onclick=e=>{
+   last=0;t=0;seen=0;blend=0;opened=performance.now();raw=reduce&&!raw;
+   if(reduce){blend=raw?0:1;running=false;e.currentTarget.textContent=raw?'帯に整える':'道から見直す'}
+   else running=true;
+   setPulse();strip(opened)
+  };
   function graph(u,v){
    const a=u*TAU,b=flip?u*PI+.5:.64,r=1+.275*v*cos(b),y=r*sin(a+theta),z=.275*v*sin(b);
    const normal=[280+192*r*cos(a+theta),194+192*(y*sin(tilt)-z*cos(tilt)),y*cos(tilt)+z*sin(tilt)];
@@ -5895,8 +5949,19 @@ const surfaceAtlas=(()=>{
   function strip(now){
    cancelAnimationFrame(animation);
    if(!dialog.open||!$('thread'))return;
-   if(blend<1)blend=drag||!running?1:smooth(clamp((now-opened-320)/1150));
-   if(blend===1&&running&&!drag&&last)t=(t+min(.06,(now-last)*.001)/5)%loops;
+   if(blend<1&&!raw)blend=drag||!running?1:smooth(clamp((now-opened-1400)/1800));
+   if(blend===1&&running&&!drag&&last){
+    t=min(loops,t+min(.06,(now-last)*.001)/5);
+    if(flip&&seen<1&&t>=1){t=1;running=false;setPulse()}
+    if(t===loops){running=false;setPulse()}
+   }
+   seen=max(seen,t);
+   set('foldState',blend===0?'走った形':blend<1?'同じ二色を帯に':'帯に整えた形');
+   set('edgeStory',blend<1?'金の横木が一周の始まり。左右の車輪の跡を、そのままの順で帯にします。':
+    seen<1?'左の跡から出発。光を一周進めると、どちらの跡に着く？':
+    !flip?'左から左へ。右の跡とはつながらず、二本の輪になります。':
+    seen<2?(shownKey==='rp'?'球の反対側を重ねると、左の先に右の跡。もう一周すると？':'一周で左から右へ。光は右の跡を進みます。もう一周すると？'):
+    '左の先が右につながるので、光は左右を一周ずつ通って戻ります。帯の縁は一本です。');
    last=now;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,560,390);
    const pieces=[];
    for(let i=0;i<count;i++){
@@ -5921,10 +5986,10 @@ const surfaceAtlas=(()=>{
    const [u,v]=ends,dx=u[0]-v[0],dy=u[1]-v[1],length=max(1,Math.hypot(dx,dy));
    for(const [i,m] of ends.entries()){
     const sign=i?-1:1;
-    const x=clamp(m[0]+sign*dx/length*32,21,539), y=clamp(m[1]+sign*dy/length*32,21,369);
+    const x=clamp(m[0]+sign*(length<=1?1:dx/length)*48,25,535), y=clamp(m[1]+sign*dy/length*48,25,365);
     line(m,[x,y],hue[i],1.5,.9);
-    g.globalAlpha=1;g.fillStyle='#102731';g.beginPath();g.arc(x,y,18,0,TAU);g.fill();
-    g.save();g.font='bold 21px sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.globalAlpha=1;g.fillStyle='#102731';g.beginPath();g.arc(x,y,23,0,TAU);g.fill();
+    g.save();g.font='bold 27px sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.fillStyle=hue[i];g.fillText(i?'右':'左',x,y);g.restore()
    }
    const mark=graph(0,1);g.globalAlpha=1;
@@ -5935,18 +6000,29 @@ const surfaceAtlas=(()=>{
     g.globalAlpha=1-j/44;g.fillStyle=j?'#ffe6a0':'#fff';g.beginPath();g.arc(x,y,j?3.1:6.8,0,TAU);g.fill()
    }
    bar.value=round(t/loops*1000);
-   set('whichEdge',flip&&t>=1&&t<2?'一周 → 右の跡':t>=loops?(flip?'二周':'一周')+' → 左の跡':'出発 · 左の跡');
-   set('arc',round(t*lap.len*100)+' / '+round(loops*lap.len*100)+' m');
+   set('whichEdge',flip&&t>=1&&t<2?'一周 → 右の跡':t>=loops?(flip?'二周':'一周')+' → 左の跡':t>0?'左の跡を進む':'出発 · 左の跡');
+   set('arc','光の道のり '+round(t*lap.len*100)+' m');
    if(running)animation=requestAnimationFrame(strip)
   }
   cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,theta,tilt];cv.setPointerCapture(e.pointerId)};
   cv.onpointermove=e=>{if(!drag)return;theta=drag[2]+(e.clientX-drag[0])*.012;tilt=clamp(drag[3]+(e.clientY-drag[1])*.009,-.69,.69);strip(performance.now())};
   cv.onpointerup=cv.onlostpointercapture=cv.onpointercancel=()=>drag=null;
-  bar.oninput=()=>{running=false;t=Number(bar.value)*loops/1000;setPulse();strip(performance.now())};
-  const setPulse=()=>pulse.textContent=running?'光を止める':'光を動かす';
-  pulse.onclick=()=>{running=!running;last=0;setPulse();strip(performance.now())};
+  function leaveRaw(){
+   raw=false;blend=1;dialog.querySelector('[data-do=routeAgain]').textContent='道から見直す'
+  }
+  let pointing=false;
+  bar.onpointerdown=()=>pointing=true;
+  bar.onpointercancel=bar.onpointerup=bar.onblur=bar.onkeydown=()=>pointing=false;
+  bar.oninput=()=>{
+   leaveRaw();running=false;
+   let value=Number(bar.value);
+   if(flip&&pointing&&abs(value-500)<24)value=500;
+   t=value*loops/1000;setPulse();strip(performance.now())
+  };
+  const setPulse=()=>pulse.textContent=running?'光を止める':t===loops?'もう一度':t===1?'もう一周':'光を動かす';
+  pulse.onclick=()=>{leaveRaw();if(t===loops){t=0;seen=0}running=!running;last=0;setPulse();strip(performance.now())};
   dialog.querySelector('[data-do=leave]').onclick=()=>close();
-  strip(performance.now())
+  setPulse();strip(performance.now())
  }
  // Sample the same lift as the tires. Neither the camera nor the lap
  // recognition thresholds are part of the score.
