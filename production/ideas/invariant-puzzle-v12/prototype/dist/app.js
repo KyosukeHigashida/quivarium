@@ -96,6 +96,7 @@ const play = {
         if (w * h > 9 ? !Model.solved(a) : Math.abs(Model.distance(w, h, a) - k) <= 1 && !Model.solved(a))
           break
       }
+    this.guiding = false
     this.deep = doorRule.qualifies(given)
     this.done = false
     this.art = this.round++ % 6
@@ -130,16 +131,30 @@ const play = {
       '</div>'
     if (this.done)
       actions(
-        board.door && button(Copy.board6, board.door, { main: true }),
+        board.door && button(this.deep ? Copy.deepGate : Copy.board6, board.door, { main: true }),
         button(Copy.play10, () => this.deal(), { main: !board.door }),
       )
     else
       actions(
-        button(Copy.play11, () => this.hint()),
+        button(this.guiding ? Copy.guideOff : Copy.play11, () => {
+          this.guiding = !this.guiding
+          this.hint()
+          this.side()
+        }),
         button(Copy.play12, () => this.deal()),
       )
   },
   hint() {
+    if (!this.guiding) {
+      board.hinted = -1
+      board.draw()
+      say('message', this.beforeHint)
+      return
+    }
+    if (board.hinted < 0 && $('message').textContent !== Copy.guideMoves) {
+      this.beforeHint = $('message').textContent
+      say('message', Copy.guideMoves)
+    }
     const i = board.n <= 9 ? Model.best(board.w, board.h, board.a) : board.trail.at(-1)
     if (i >= 0) {
       board.hinted = i
@@ -147,7 +162,11 @@ const play = {
     }
   },
   moved() {
-    if (!Model.solved(board.a) || this.done) return
+    if (this.done) return
+    if (!Model.solved(board.a)) {
+      if (this.guiding) this.hint()
+      return
+    }
     this.done = true
     lastArt = this.art
     this.level[this.shape]++
@@ -163,6 +182,7 @@ const play = {
       } catch {}
     }
     if (this.deep) {
+      lastDeep = 'circle'
       doorRule.unlock()
       $('deepGate').hidden = false
       board.door = () => cross(true, null, 'circle')
@@ -688,7 +708,7 @@ const judge = {
     say(
       'message',
       (right ? Copy.judge10 : Copy.judge11) +
-        (truth ? Copy.judge12 + (doorRule.unlocked ? '' : Copy.judgeInvite) : Copy.judge13),
+        (truth ? Copy.judge12 + Copy.judgeInvite : Copy.judge13),
     )
     actions(
       button(
@@ -705,6 +725,8 @@ const judge = {
           () => {
             play.shape = 2
             repair.source = this.start
+            repair.start = null
+            scenes.delete('repair')
             cross(false, this.start)
           },
           { main: !doorRule.unlocked },

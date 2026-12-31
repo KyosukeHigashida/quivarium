@@ -111,6 +111,7 @@ const carry = {
     actions()
   },
   choose(i) {
+    this.pause = null
     this.x = i
     this.trip = Model.trip(i)
     this.tape = new Tape(board.a, phases(this.trip))
@@ -136,6 +137,7 @@ const carry = {
     range.value = 0
     range.setAttribute('aria-label', Copy.carry5)
     range.oninput = () => {
+      this.pause = null
       halt()
       board.cancel()
       this.tape.seek(+range.value, (i) => {
@@ -167,6 +169,8 @@ const carry = {
       turn = end === tape.parts[1].end,
       home = end === tape.parts[2].end,
       from = tape.index
+    const pauseOnReturn = home && !this.pause && from === tape.parts[1].end
+    this.pause = null
     for (const b of $('actions').children) b.disabled = true
     while (tape.index < end && !t.stop) {
       const m = tape.moves[tape.index++],
@@ -177,9 +181,18 @@ const carry = {
       this.trail()
       await done
       if (turn && !t.stop) await rest(60)
-      // 帰りは、一枚灯るたびに、ひと呼吸
+      if (t.stop) return
+      // Stop on a restored tile outside the rotating triple, while the thread is visible.
       const v = board.a[m.z]
-      if (home && v === m.z && v !== 8 && !t.stop) await rest(110)
+      if (home && v === m.z && v !== 8) {
+        if (pauseOnReturn && tape.index < end && ![this.x, ...WORK].includes(v)) {
+          this.pause = v + 1
+          board.thread = threadAt(this.trip, tape.index)
+          board.draw()
+          break
+        }
+        await rest(110)
+      }
     }
     if (!t.stop) this.show()
   },
@@ -189,7 +202,7 @@ const carry = {
       n = this.x + 1
     say(
       'message',
-      !next
+      this.pause ? this.pause + Copy.carryStop : !next
         ? Copy.carry6a + n + Copy.carry6
         : index >= parts[1].end
           ? Copy.carry8
@@ -206,7 +219,7 @@ const carry = {
     actions(
       next
         ? button(
-            next === parts[0] ? n + Copy.carryGo : next === parts[1] ? Copy.carryTurn : Copy.carryBack,
+            next === parts[0] ? n + Copy.carryGo : next === parts[1] ? Copy.carryTurn : this.pause ? Copy.carryOn : Copy.carryBack,
             () => this.advance(),
             { main: true },
           )

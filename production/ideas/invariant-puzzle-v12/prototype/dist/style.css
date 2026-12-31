@@ -1102,3 +1102,19 @@ nav,
     transition: none !important;
   }
 }
+
+[data-tab="play"] #message,
+[data-tab="judge"] #message,
+[data-tab="carry"] #message,
+[data-tab="repair"] #message {min-height:3.2em}
+[data-tab="judge"] #actions .main{order:-1}
+[data-tab="play"] #actions button:first-child {min-width:8.5em}
+#story details {margin-top:1.3em}
+@media(max-width:760px){
+ [data-tab="judge"] #actions button{padding-inline:12px}
+ [data-tab="repair"] #message{min-height:4.6em}
+}
+@media(max-width:360px){
+ [data-tab="judge"] #actions button{padding-inline:8px}
+ [data-tab="play"] #message,[data-tab="carry"] #message{min-height:4.6em}
+}
