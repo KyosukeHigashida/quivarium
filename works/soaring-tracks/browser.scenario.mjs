@@ -13,7 +13,17 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   assert.equal(await stage.evaluate(() => getComputedStyle(document.getElementById('land')).touchAction), 'none');
 
   // Reduced motion starts at rest. The first word says what to do.
-  assert(await el('hint').isVisible());
+  if (await el('lesson').isHidden()) {
+    await el('look').click();
+    await frame.getByText('運転ガイドをもう一度', { exact: true }).click();
+  }
+  assert.match(await el('lesson').innerText(), /アクセル/);
+  await el('skipDrive').click();
+  assert(await el('lesson').isHidden());
+  const viaMenu = async id => {
+    await el('look').click();
+    await frame.locator('#driveMenu').getByText(id === 'experiment' ? await el('experiment').textContent() : 'この宇宙の解説', { exact: true }).click();
+  };
   assert.equal(await el('pedal').getAttribute('aria-valuenow'), '9');
   const still = await trip();
   await page.waitForTimeout(200);
@@ -27,12 +37,12 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   await frame.locator('[data-do=again]').click();
   // Start on the sphere. The comparison is available without opening the guide.
   assert.equal(await el('land').getAttribute('data-place'), 'sphere');
-  await el('experiment').click();
+  await viaMenu('experiment');
   await el('play').click();
   await stage.waitForFunction(() => +document.querySelector('#land').dataset.travel > 1);
   assert.match(await el('place').innerText(), /間隔/);
-  await el('experiment').click();
-  await el('look').click();
+  await viaMenu('experiment');
+  await viaMenu('read');
   await frame.locator('#atlantic[open]').waitFor();
   await el('atClose').click();
   assert(await el('atlantic').isHidden());
@@ -68,8 +78,8 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   assert.equal(await page.evaluate(() => window.history.length), history);
 
   // From outside, a vertical drag turns the shape and leaves the page where it is.
-  await el('mirrorBar').click();
-  await el('views').waitFor();
+  await el('cameraPick').click();
+  await el('driveMenu').getByText('遠くから', { exact: true }).click();
   assert.deepEqual(await controls(), { outside: [], covering: [] });
   const [x, , h] = await box(), y = await page.evaluate(() => scrollY);
   const middle = [x + width * .5, 32 + h * .45];
@@ -82,13 +92,14 @@ export default async function ({ page, work, assert, width, checkBackground }) {
 
   // The explanation opens over the stage and closes again.
   const fits = () => stage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-  await el('look').click();
+  await viaMenu('read');
   await frame.locator('#atlantic[open]').waitFor();
   assert(await fits());
   await page.keyboard.press('Escape');
   await stage.waitForFunction(() => !document.getElementById('atlantic').open);
   // Check both routes, then the three surfaces and the original membrane scene.
-  await el('seatBtn').click();
+  await el('cameraPick').click();
+  await el('driveMenu').getByText('運転席', { exact: true }).click();
   for (const key of ['klein','flat','hills','shell','twin','torus','branes']) {
     await el('worldButton').click();
     if (key === 'klein') {
@@ -103,12 +114,13 @@ export default async function ({ page, work, assert, width, checkBackground }) {
     await stage.waitForFunction(k => k === 'branes' ? document.querySelector('#worldButton').innerText.includes('膜宇宙') : document.querySelector('#land').dataset.place === k, key);
     assert.deepEqual(await controls(), { outside: [], covering: [] });
     if (key === 'klein') {
-      await el('experiment').click();
+      await viaMenu('experiment');
       assert.match(await el('place').innerText(), /管を一周/);
     }
     if (key === 'hills' || key === 'flat') {
       if (key === 'flat') await el('play').click();
-      await el(key === 'flat' ? 'toBrane' : 'experiment').click();
+      if (key === 'flat') await el('toBrane').click();
+      else await viaMenu('experiment');
       await el('play').click();
       await stage.waitForFunction(() => +document.querySelector('#land').dataset.travel > 3);
       assert.match(await el('place').innerText(), /間隔/);
@@ -128,7 +140,7 @@ export default async function ({ page, work, assert, width, checkBackground }) {
       await el('atClose').click();
     }
     if (key === 'branes') {
-      await el('look').click();
+      await viaMenu('read');
       assert(await el('sheet').isVisible());
       await el('shutLook').click();
       assert(await el('sheet').isHidden());
