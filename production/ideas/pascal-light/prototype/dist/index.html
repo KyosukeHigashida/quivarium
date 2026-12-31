@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f9f6ed"><title>足し算が彫る三角形｜Quivarium</title>
+<link rel="stylesheet" href="base/style.css"><link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="app.js"><link rel="modulepreload" href="base/view.js">
+</head><body>
+<header><div><span class="brand"><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path fill="#135c58" d="M13 0l6 11H7zM6 12l6 11H0z"/><path fill="#d34b28" d="M20 12l6 11H14z"/></svg>Quivarium</span>
+<nav aria-label="同じマスで比較"><button id="old" aria-pressed="false">原案</button><button id="fresh" aria-pressed="true">改善案</button></nav></div></header>
+<main><h1>足し算が彫る三角形</h1>
+<div id="new">
+<section class="map"><p class="lead">色の列の下に、なぜ穴があく？</p>
+<canvas id="field" tabindex="0" role="application" aria-label="256段の全景。指でなぞるか矢印キーで選びます"></canvas>
+<div class="caption"><span>全景をなぞって選ぶ</span><span>色のあるマス　<b id="count"></b></span></div></section>
+<section class="panel">
+<div class="bar"><span>割る数</span><div class="mods" role="group" aria-label="割る数"><button data-p="2" aria-pressed="true">2</button><button data-p="3" aria-pressed="false">3</button><button data-p="5" aria-pressed="false">5</button></div>
+<button id="home" aria-label="初めの模様に戻す">↺ 初めへ</button></div>
+<div class="loc"><strong id="coord"></strong><span>下のマスをタップ</span></div>
+<canvas tabindex="0" role="application" id="lens" aria-label="拡大図。マスを押すか矢印キーで一マスずつ選ぶ"></canvas>
+<div class="calc" role="status"><span id="add"></span><span id="rem"></span></div>
+<div class="pair"><button id="before"></button><span aria-hidden="true">→</span><button id="after"></button></div>
+<details><summary>一段で、何が変わった？</summary>
+<div id="reason"></div>
+<p>頂点を1とし、斜め上の二つを足して次の段を作ります。外側は0。段も列も0から数えます。全景では、余りが0のマスだけ紙の色を残しました。</p>
+<p>元の数がどれほど大きくても、割り切れる分を先に取り除いてから足せば、最後の余りは同じです。</p>
+<details><summary>ほかの段でも起きる？</summary>
+<p>割る数が素数なら、その数を何回か掛けてできる段で、両端だけに色が残ります。例えば3なら第3、9、27、81、243段です。</p>
+<p>段と列をその素数の進法で書きます。リュカの定理によると、列の数字が同じ位の段の数字を一つでも上回るとき、そしてそのときに限って余りは0です。第81段を三進法で書くと10000。どの位でも上回らない列は0と10000だけです。</p>
+<p>一つ前の第80段は2222。今度はどの列も収まります。「原案」の下にある桁の図で、選んだマスを確かめられます。</p></details>
+</details></section></div>
+<div id="original" hidden></div>
+<noscript>操作にはJavaScriptが必要です。</noscript></main>
+<script type="module" src="app.js"></script></body></html>

@@ -1,0 +1,80 @@
+.pascal-observatory { margin-top: 1.45rem; color: #34413c; }
+.pascal-observatory .pascal-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1.66fr) minmax(0, 1fr);
+  gap: clamp(.7rem, 3vw, 1.25rem);
+  align-items: start;
+}
+.pascal-observatory figure { margin: 0; }
+.pascal-observatory figcaption { font-weight: 600; margin-bottom: .38rem; }
+.pascal-observatory canvas {
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  border-radius: .15rem;
+  border: 1px solid #d8d2c4;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.pascal-observatory canvas:focus-visible { outline: 2px solid #326468; outline-offset: .2rem; }
+.pascal-observatory [data-remainder] { margin: .65rem 0; }
+.pascal-observatory .pascal-controls { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; margin-block: 1rem; }
+.pascal-observatory :is(button, select) {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #a7b5ab;
+  background: #f5f1e8;
+  border-radius: .25rem;
+  padding: .35rem .65rem;
+  min-height: 2.55rem;
+}
+.pascal-observatory details { margin-block: 1.15rem; }
+.pascal-observatory summary { cursor: pointer; }
+@media (max-width: 600px) {
+  .pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 1fr); }
+}
+
+.pascal-observatory .pascal-lucas {
+  border-top: 1px solid #d2cbc0;
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(9rem, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.pascal-observatory .pascal-lucas h2 { font-size: 1.25rem; margin: 0; }
+.pascal-observatory .pascal-lucas p { margin-block: .45rem .8rem; }
+.pascal-observatory [data-factors] { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pascal-observatory [data-place] { cursor: pointer; min-width: 44px; min-height: 44px; }
+.pascal-observatory [data-place][aria-pressed=true] { border-color: #763d73; outline: 1px solid #763d73; background: #f2e7f1; }
+.pascal-observatory [data-place][data-zero=true] { color: #7b3532; }
+.pascal-observatory .pascal-motif canvas { cursor: default; }
+@media(max-width:600px) {
+  .pascal-observatory .pascal-lucas { grid-template-columns: minmax(0, 1fr); }
+  .pascal-observatory .pascal-motif { width: min(100%, 15rem); }
+}
+
+.pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); }
+.pascal-observatory [data-selected-coordinate], .pascal-observatory [data-digits-coordinates] { font-size: .9rem; color: #59524a; }
+.pascal-observatory .pascal-zoom-link { color: #713774; font-size: .92rem; }
+.pascal-observatory .pascal-motif canvas { border-color: #ac86a6; }
+.pascal-observatory [data-place] { display: grid; gap: .05rem; justify-items: center; }
+.pascal-observatory [data-place][hidden] { display: none; }
+.pascal-observatory [data-weight] { color: #5d514d; font-size: .72rem; }
+@media (max-width: 600px) {
+ .pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+ .pascal-observatory [data-lens] { width: min(100%, 18.6rem); height: auto; }
+}
+
+.pascal-observatory .pascal-scale { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; margin-block-start: .5rem; }
+.pascal-observatory .pascal-scale button { min-height: 44px; min-width: 44px; padding: 0; cursor: zoom-in; }
+.pascal-observatory .pascal-scale button[data-smaller] { cursor: zoom-out; }
+.pascal-observatory .pascal-scale button:disabled { opacity: .55; cursor: default; }
+.pascal-observatory .pascal-scale output { min-width: 2.65em; text-align: center; font-variant-numeric: tabular-nums; }
+.pascal-observatory .pascal-scale span { font-size: .86rem; color: #59524a; }
+
+.pascal-observatory [data-factors] { flex-wrap: nowrap; overflow-x: auto; padding: .15rem; }
+.pascal-observatory [data-factors] > button { flex: 0 0 auto; min-block-size: 3.8rem; }
+.pascal-observatory :is([data-remainder], [data-digit-remainder], [data-selected-coordinate], [data-digits-coordinates]) { min-block-size: 2lh; font-variant-numeric: tabular-nums; }
+.pascal-observatory [data-factors] { min-block-size: calc(3.8rem + .3rem); }
