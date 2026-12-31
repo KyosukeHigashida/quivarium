@@ -156,3 +156,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける v2（2027-01-01）
 
 [光時計の実験 P0〜P3](production/ideas/chasing-light/prototype/dist/index.html) をブラウザで開く。外で測った行きと帰りを比べ、幅を調整。時計列で反射時刻を読み、逆向きの船で順番を予想する。検算は試作ディレクトリで node model-test.mjs。
+
+## 光を追いかける 第3版（2027-01-01）
+
+[ふたりの宇宙](production/ideas/chasing-light-pixel/prototype/dist/index.html) を開き、窓をタップしてA君とBさんの記録を行き来する。第2版とは別保存。
