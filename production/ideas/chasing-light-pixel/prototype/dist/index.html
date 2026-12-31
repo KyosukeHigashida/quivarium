@@ -1,0 +1,449 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1022"><title>光を追いかける ─ ふたりの宇宙</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1020;color:#f4f3ec;font:15px/1.65 system-ui,"Hiragino Sans",sans-serif;--a:#ffc582;--b:#7ce6ed;--ink:#141e35;--muted:#b2c3d9;--accent:var(--a);color-scheme:dark}
+body.b{--accent:var(--b)}main{max-width:1260px;margin:auto;padding:0 3vw 32px}header,nav,.line,.strip,footer,#tools{display:flex;align-items:center;gap:8px}header{height:58px;justify-content:space-between;border-bottom:1px solid #303850}header strong{font:small-caps 19px Georgia;letter-spacing:.15em}header span{font-size:13px;letter-spacing:.15em}button,input{font:inherit;cursor:pointer;touch-action:manipulation}button{border:none;background:none;color:inherit;min-height:40px;padding:0 10px;border-radius:6px}button:hover{background:#34445e}button:focus-visible,summary:focus-visible{outline:2px solid #fff}button:disabled{opacity:.55}#reset{color:var(--muted);font-size:13px;padding:0 3px}nav{gap:0;margin:8px auto 18px}nav button{flex:1;font-size:14px;color:#9eafc9;padding:0;border-bottom:2px solid #24304b;border-radius:0}nav button.active{color:var(--accent);border-color:var(--accent)}nav small{font:12px monospace;opacity:.76;margin-right:6px}
+article{display:grid;grid-template-columns:66% 31%;column-gap:3%;grid-template-rows:auto 1fr auto;align-items:start}section{grid-column:1;grid-row:1/5;min-width:0}.intro{padding-top:15px}.stage{position:relative;isolation:isolate;overflow:hidden;background:#070e23;aspect-ratio:1.42;border:1px solid #3d4862;box-shadow:0 12px 50px #0003}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}#art{image-rendering:pixelated}#glass{touch-action:pan-y}#mirror{position:absolute;transform:translate(-50%,-50%);width:52px;height:54px;touch-action:none;cursor:ew-resize;background:none}#where{position:absolute;left:9px;top:9px;display:flex;gap:6px;align-items:center;pointer-events:none}#where span,#stamp,#travel{background:#091324eb;border:1px solid #61709178;font:13px/1.55 system-ui;padding:4px 8px;border-radius:4px}#who{color:var(--accent);font-weight:bold!important}#stamp{position:absolute;top:9px;right:9px;font-variant-numeric:tabular-nums}#travel{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);white-space:nowrap}
+.line{margin-top:9px}.line button{font-weight:500;flex:1;border:1px solid #36415d;color:#acbed7;font-size:14px}.line button.selected{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#0a1020)}.line span{font:16px monospace;color:#7991ad}
+h1{font-size:clamp(23px,2.1vw,32px);line-height:1.5;letter-spacing:.035em;margin:0 0 10px;font-weight:600;text-wrap:balance}p{margin:0;text-wrap:pretty}#lead{color:#d4deeb}.note{margin:24px 0;padding:0 0 0 14px;border-left:2px solid var(--accent)}#hint{color:var(--accent);font-size:17px;font-weight:600}#why{margin-top:4px;color:#c8d2e1}#tools{flex-wrap:wrap;margin:8px 0;justify-content:center;gap:5px}#tools:empty{display:none}#tools button{border:1px solid #404e66;background:#151f35;font-size:13px;min-height:37px}#tools button.chosen{border-color:var(--accent);color:var(--accent)}.strip{font-size:14px;color:var(--muted);min-height:40px}.strip button{padding:0;min-width:38px}.strip output{color:#fff;font-variant-numeric:tabular-nums;min-width:76px;text-align:right}#clockbar button{font-size:17px}#clockbar{margin-top:4px}input[type=range]{flex:1;width:0;min-width:30px;margin:0;accent-color:var(--accent);height:34px}#widthbar{--accent:var(--a)}#widthbar output{color:var(--a)}#widthbar button{font-size:19px}
+footer{margin-top:18px}#next{flex:1;background:var(--accent);color:#0b1725;min-height:48px;font-weight:700;box-shadow:inset 0 -3px #0002}#prev{color:var(--muted)}details{color:var(--muted);font-size:14px;border-top:1px solid #2c3951;margin-top:16px;padding:10px 0}details+details{margin-top:0}summary{cursor:pointer;padding:4px 0}details p{max-width:780px;margin:7px 0}i{color:var(--b);font-style:normal}em{color:var(--a);font-style:normal}#log{font-size:13px;text-align:center;width:100%;border-collapse:collapse;margin:10px 0;font-variant-numeric:tabular-nums}td,th{padding:3px 5px;border-bottom:1px solid #28354a}td button{font-size:13px;min-height:36px;color:#f0f4fa;text-decoration:underline;text-underline-offset:4px}td:nth-child(2) button{color:var(--a)}td:nth-child(3) button{color:var(--b)}[hidden]{display:none!important}
+@media(max-width:870px){main{max-width:620px;padding:0 12px 24px}header{height:42px}header strong{font-size:15px}header span{font-size:12px}nav{margin:1px 0 7px}nav button{font-size:12px;min-height:37px}nav small{display:none}article{display:flex;flex-direction:column;gap:0;align-items:stretch}.intro{order:-1;padding:0 0 9px}h1{font-size:21px;margin:0 0 2px}#lead,#why{font-size:14px;line-height:1.48}.stage{aspect-ratio:auto;height:clamp(244px,39svh,430px)}body.home .stage{height:clamp(310px,49svh,480px)}.line{margin-top:6px}.line button{font-size:13px;min-height:36px;padding:0 3px}.strip{min-height:34px;font-size:13px}.strip button{min-height:35px;min-width:32px}.note{margin:8px 0;padding-left:10px}#hint{font-size:15px}#why{margin:1px 0}#tools{margin:5px 0 0}#tools button{font-size:12px;min-height:35px;padding:0 8px}footer{margin:0;padding:6px 0 max(5px,env(safe-area-inset-bottom))}#next{min-height:43px}#where span,#stamp{font-size:12px;padding:3px 6px}#where,#stamp{top:6px}#where{left:5px}#stamp{right:5px}details{margin-top:8px}#log{margin:4px 0}td,th{padding:0 4px}}
+@media(max-width:360px),(max-height:695px) and (max-width:870px){main{padding:0 8px 20px}header{height:34px}h1{font-size:18px}nav button{font-size:11px;min-height:32px}.stage{height:228px}body.home .stage{height:283px}#lead,#why,.line button{font-size:12.5px}#where span,#stamp{font-size:11px}#hint{font-size:14px}.intro{padding-bottom:5px}.note{margin:6px 0}#tools button{padding:0 6px}.strip,.strip button,input[type=range]{min-height:31px;height:31px}#next{font-size:14px;min-height:39px}header span{letter-spacing:0}}
+</style>
+<main><header><strong>Quivarium</strong><span>光を追いかける</span><button id="reset">最初から ↺</button></header><nav aria-label="場面"></nav>
+<article><section>
+<div class="stage"><canvas id="art" aria-hidden="true"></canvas><canvas id="glass" aria-label="ふたりの宇宙。観測窓をタップして相手の隣へ"></canvas><button id="mirror" hidden aria-label="金の鏡を動かす"></button><div id="where"><span id="who"></span><span id="basis"></span></div><div id="stamp"></div><div id="travel" hidden></div></div>
+<div class="line"><button id="toA">A君の隣・基地</button><span>⇄</span><button id="toB">Bさんの隣・船</button></div>
+<div class="strip" id="clockbar"><button id="play" aria-label="再生と停止">Ⅱ</button><input aria-label="記録を巻き戻す・進める" id="time" type="range" min="0" max="100000" step="1"><output id="end"></output><button id="again" aria-label="再生し直す">↺</button></div>
+<div class="strip" id="speedbar"><label for="speed">基地での船速</label><input type="range" id="speed" min="0" max="90" step="5" value="80"><output id="speedlabel"></output></div>
+<div class="strip" id="widthbar"><button id="minus" aria-label="幅を狭める">−</button><label for="width">幅</label><input type="range" id="width" min="600" max="3600" step="1" value="3000"><output id="wl"></output><button id="plus" aria-label="幅を広げる">＋</button></div>
+<div id="tools"></div></section>
+<div class="intro"><h1></h1><p id="lead"></p></div>
+<div class="note"><div id="hint"></div><p id="why"></p><table id="log" hidden></table></div>
+<footer><button id="prev">← 戻る</button><button id="next"></button></footer></article>
+<details><summary>風景と記録は、どう違う？</summary><p>窓辺の風景は、ふたりがいる場所を伝える演出。窓に浮かぶ図は、それぞれの場所で時計と物差しを使って作った運動の記録だ。目に光が届くまでの遅れや遠近法を含む景色とは違う。</p><p>基地では基地に、船では船に固定した時計を使う。それぞれで、真ん中から同じ距離にある２つの時計に光を送り、届いたとき同じ値を示すようにそろえる。ふたりの時計は、光を放った地点ですれ違うときに０秒にした。</p><p>ここで使う約束は二つ。どの等速の船でも、真空の光の速さは同じ。船内だけで実験しても、絶対的な運動は検出できない。船の速さを変えると別の等速飛行に切り替わる。移動演出の間は測定しない。</p></details>
+<details><summary>図の奥へ　｜　数学で確かめる</summary><p id="math"></p></details>
+</main><script>
+const $=s=>document.querySelector(s),art=$('#art'),glass=$('#glass'),C=glass.getContext('2d'),P=art.getContext('2d'),sky=document.createElement('canvas');
+let D=P,W,H,w,h,pix,night=0,scene=0,aboard=false,zoom=null,tm=0,play=true,goal=0,b=.8,L=3,edit=false,quiz=0,guess='',orig=.8,focus='',drag=null,unit=1,lock=false,visited=false,hold=0;
+const blue='#80efff',gold='#ffc36f',white='#fffef4',red='#ff6466',dim='#b5cae3',ink='#090d20',tau=Math.PI*2,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),near=(a,b)=>Math.abs(a-b)<1e-7;
+const rnd=n=>{let x=Math.sin(n*72.1+4)*25412.48;return x-Math.floor(x)};
+function rect(x,y,a,b,c){D.fillStyle=c;D.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
+function poly(c,...v){D.fillStyle=c;D.beginPath();for(let i=0;i<v.length;i+=2)D.lineTo(Math.round(v[i]),Math.round(v[i+1]));D.closePath();D.fill()}
+function disc(x,y,r,c){for(let j=-r;j<=r;j++){let a=Math.round(Math.sqrt(r*r-j*j));rect(x-a,y+j,2*a+1,1,c)}}
+function star(x,y,c){rect(x-1,y,3,1,c);rect(x,y-2,1,5,c);rect(x,y,1,1,white)}
+function glow(x,y,r,c){let g=D.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,c.slice(0,7)+'00');D.fillStyle=g;D.fillRect(x-r,y-r,2*r,2*r)}
+function skyBuild(){
+ sky.width=w;sky.height=h;D=sky.getContext('2d');
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+ let v=.5+.27*Math.sin(x*.051+y*.09)+.1*Math.sin(x*.21-y*.14)+.2*rnd(y*w+x);
+ let a=Math.exp(-(((y-h*.52+x*.24+6*Math.sin(x*.086))/(h*.24))**2))*v;
+ rect(x,y,1,1,['#090f26','#0d1531','#111c40','#19204b','#252657','#323164','#473973','#604586'][clamp(Math.floor(a*8),0,7)])
+ }
+ for(let i=0;i<w*1.1;i++){let x=rnd(i)*w,y=rnd(i+800)*h;rect(x,y,1,1,['#4a5686','#967baa','#9aa1cb','#6283af','#fccead'][i%5]);if(i%33===0)star(x,y,'#91c4dc')}
+ let x=Math.round(w*.74),y=Math.round(h*.34),r=Math.round(h*.205);
+ glow(x,y,r*1.65,'#347caf88');
+ function ring(front){for(let t=0;t<6;t++)for(let j=-r*2;j<=r*2;j++){let a=j/(r*1.8+t);if(Math.abs(a)>1)continue;let k=Math.sqrt(1-a*a)*(r*.34+t*.32)*(front?1:-1);if(t!==2)rect(x+j,y-j*.31+k,1,1,['#77a5cc','#b1a6cb','#58406d','#efaf9e','#da927f','#f7d299'][t])}}
+ ring(false);
+ for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+ let q=(i*i+j*j)/(r*r);if(q>1)continue;
+ let z=Math.sqrt(1-q),v=(-.51*i-.75*j)/r+.24*z;
+ let lat=Math.round(j+i*.23-z*5+Math.sin(i*.37+j*.2)*.8);
+ let band=Math.sin(lat*.6)*.07+rnd(lat)*.14+rnd(i+j*w)*.055;
+ let c=['#16132e','#212146','#303267','#3e4885','#49639e','#5283b2','#77b0c8','#a9d9dc','#ffdfbf'][clamp(Math.floor((v+band)*7.3),0,8)];
+ rect(x+i,y+j,1,1,q>.95&&v>.14?'#bceafa':c)
+ }
+ ring(true);D=P
+}
+function ship(x,y,k,station,at){
+ D.save();D.translate(Math.round(x),Math.round(y));D.scale(k,k);
+ if(station){
+ for(let d of [-1,1]){
+ rect(d*22-13,-6,26,12,ink);rect(d*22-12,-5,24,10,'#3d5782');
+ for(let i=0;i<5;i++)rect(d*22-11+i*5,-4,3,8,'#172d58');
+ rect(d*22-12,-6,24,1,'#f19670')
+ }
+ rect(-6,-17,12,34,ink);rect(-4,-16,8,30,'#68637a');rect(-2,-18,3,33,'#b1a2a2');
+ rect(-13,-10,26,19,'#26243b');rect(-12,-9,24,16,'#705068');rect(-13,-10,26,2,'#eabf97');
+ rect(-10,-6,20,10,'#ffd184');rect(-8,-4,16,8,'#af5f49');rect(-4,8,8,4,'#37354f');
+ for(let i=-10;i<12;i+=5)rect(i,6,2,1,gold)
+ }else{
+ for(let d of [-1,1]){
+ poly('#243252',-22,d*4,-32,d*18,-21,d*18,2,d*6);
+ poly('#91a4be',-21,d*5,-30,d*16,-22,d*16,-3,d*5);rect(-27,d*13,9,2,'#ff7659')}
+ glow(-32,0,14,'#5bdcffa0');rect(-39-Math.sin(at*22)*2,-2,13,5,'#489ce7');rect(-35,-1,10,3,'#baffff');
+ rect(-31,-7,9,15,'#253950');rect(-31,-5,3,11,blue);
+ poly('#20263f',-26,-10,11,-10,31,-3,35,2,26,7,9,12,-25,12);
+ poly('#63829d',-24,-9,10,-9,31,-1,32,2,14,9,-24,10);
+ poly('#d3e1e1',-24,-9,10,-9,31,-1,32,1,-24,1);
+ rect(-22,-11,30,2,'#fff3db');rect(-19,-9,5,18,'#ed684d');
+ rect(-12,-8,24,16,'#253550');rect(-10,-6,20,12,'#47b7cc');rect(-9,-5,18,10,'#184969');
+ rect(-7,-4,14,1,'#9afaf0');rect(16,-1,8,3,'#304564');
+ for(let i=0;i<3;i++)rect(-9+i*7,9,4,1,'#ffc278')
+ }
+ rect(-2,-2,4,4,station?'#4b2937':'#332b4b');rect(-3,2,6,3,station?'#e89454':'#71c6d3');rect(-1,-3,3,1,station?'#ec995c':'#98eeed');
+ D.restore()
+}
+function person(B,at){
+ D.save();let s=h/175*(scene===0?1:.78);
+ D.translate(B?w-1:1,h+1);D.scale(B?-s:s,s);
+ const edge=B?'#83eadf':'#ffc783',dark='#0c0d21',hair=B?'#263055':'#392438',lit=B?'#405581':'#794245',suit=B?'#304f6a':'#8a433e';
+ rect(12,-42,15,24,'#914749');rect(21,-40,7,17,'#ed9765');
+ poly(dark,-6,0,-5,-23,10,-30,11,-33,26,-32,27,-28,38,-24,44,-17,49,0);
+ poly(suit,0,0,1,-21,17,-30,27,-26,37,-23,42,-16,45,0);
+ poly(B?'#1e324e':'#51253a',1,0,1,-19,12,-24,27,-21,30,-14,23,-13,19,0);
+ poly(B?'#5e9aac':'#cd6551',24,-21,28,-25,37,-22,41,-16,35,-17,30,-14);
+ rect(36,-20,4,2,edge);rect(42,-14,1,6,edge);rect(43,-7,2,6,edge);
+ rect(30,-14,1,10,dark);rect(31,-17,4,2,dark);rect(34,-11,5,5,'#1b293e');rect(35,-10,3,1,edge);
+ poly(dark,6,-29,8,-35,26,-34,30,-28,28,-23,10,-24);
+ rect(9,-32,18,4,B?'#91c8cf':'#d07649');rect(13,-29,15,2,edge);
+ D.translate(0,Math.round(Math.sin(at*1.9)*.64));
+ poly(dark,3,-47,2,-56,8,-65,17,-69,30,-69,38,-63,40,-53,38,-48,41,-44,38,-42,36,-36,29,-33,20,-35,14,-32,6,-40);
+ poly('#b75f50',17,-59,36,-59,37,-48,39,-45,36,-43,35,-37,30,-35,19,-39);rect(34,-49,3,8,'#ffb176');rect(36,-46,3,2,'#ffce86');rect(32,-49,3,2,dark);
+ if(B){disc(9,-65,9,dark);disc(9,-65,7,hair);rect(4,-71,8,2,lit);rect(8,-60,10,4,edge)}
+ poly(hair,3,-57,10,-64,17,-66,29,-67,36,-62,39,-55,34,-57,32,-51,29,-53,26,-42,20,-38,19,-34,12,-38,9,-35,8,-41,4,-40,5,-48,1,-46);
+ poly(lit,5,-57,12,-64,24,-66,33,-64,37,-59,25,-62,19,-59,20,-62,10,-57);
+ rect(28,-66,5,2,edge);rect(34,-63,2,3,edge);rect(36,-60,2,4,edge);
+ for(let i=0;i<4;i++)rect(8+i*4,-52+i%2*4,2,4,lit);
+ rect(22,-54,9,13,dark);rect(23,-53,7,10,lit);rect(26,-51,4,6,edge);rect(22,-65,3,12,dark);rect(21,-65,1,11,lit);
+ if(B){poly('#143047',0,-7,0,-32,11,-38,19,-32,21,-23,16,-12,17,-5);rect(4,-28,2,18,lit)}
+ D.restore()
+}
+function room(B,at,scale){
+ let base=B?'#18304a':'#372335',mid=B?'#33536c':'#73414b',rim=B?'#67afb9':'#ca7451',lamp=B?'#6af4ed':'#ffbe6c';
+ let floor=Math.floor(h*.82),left=scene===0?10:5;
+ for(let flip=0;flip<2;flip++){
+ D.save();if(flip){D.translate(w,0);D.scale(-1,1)}
+ poly(ink,0,0,38,0,left,26,left,floor-12,28,floor,0,h);rect(0,0,left-1,floor,base);
+ rect(left-3,26,2,floor-42,mid);rect(left,28,1,floor-45,rim);
+ for(let j=28;j<floor-20;j+=16){rect(0,j,left,3,ink);rect(1,j+3,2,6,mid)}
+ for(let j=0;j<12;j++)rect(left+j,24-j,2,2,rim);
+ rect(0,0,w/2+1,13,base);rect(0,12,w/2+1,2,ink);rect(21,14,w/2,1,mid);
+ for(let j=0;j<w/2;j+=20){rect(j,9,16,2,mid);rect(j,10,3,1,rim)}
+ D.restore()
+ }
+ rect(0,floor,w,h-floor,ink);rect(0,floor,w,3,mid);rect(0,floor,w,1,rim);
+ for(let x=3;x<w;x+=32){rect(x,floor+5,29,9,base);rect(x+2,floor+7,12,3,'#101528');for(let j=0;j<4;j++)rect(x+17+j*3,floor+7,2,2,(Math.floor(at*2+j+x)%5===1)?lamp:mid);rect(x+2,floor+11,22,1,mid)}
+ for(let x=0;x<w;x+=9){rect(x,floor+17,7,5,base);rect(x+1,floor+17,5,1,mid)}
+ let far=B?27:w-26;
+ D.save();D.translate(far,floor);
+ if(!B){
+ rect(-3,-8,11,8,'#995645');rect(-4,-8,13,2,'#ffb771');rect(0,-6,6,4,'#d9824e');
+ for(let i=0;i<11;i++){let dx=Math.round(9*Math.sin(i*2)),y=-8-i;rect(2,y,1,2,'#45776b');rect(2+dx/2,y,Math.abs(dx)/2+1,2,i%2?'#62815b':'#82b268');rect(2+dx/2,y-1,4,1,'#bad683')}
+ rect(-19,-9,10,9,'#c68b76');rect(-19,-8,6,7,'#ffe1a1');rect(-10,-7,4,5,'#e6b38d');rect(-10,-6,3,3,base);
+ for(let i=0;i<3;i++)rect(-14+Math.sin(at*2+i)*2,-11-((at*4+i*3)%9),1,3,'#fce8cf88')
+ }else{
+ rect(-13,-15,22,15,base);rect(-12,-14,20,12,'#07172c');for(let i=0;i<14;i++)rect(-10+i,-7-Math.sin(at*3+i*.8)*2,1,1,lamp);rect(-9,-12,6,1,mid);
+ }
+ D.restore();person(B,at)
+}
+function windowScene(B,at,z=0,entry=false){
+ P.save();P.drawImage(sky,0,0);
+ for(let i=0;i<23;i++)if(Math.sin(at*2+i*2)>.67)star(rnd(234+i)*w,rnd(478+i)*h,'#cfd7fe');
+ if(scene===0||z>0||entry){
+ let phase=(night%13)/13,xx=w*(.5+(B?-1:1)*(.68*phase-.34)),yy=h*.51;
+ if(z){xx+=(w/2-xx)*ease(z*2);yy+=(h/2-yy)*z}
+ let k=Math.min(w/128,h/104)*(1+z*z*20);
+ if(!entry)ship(xx,yy,k,B,at);
+ else{P.save();P.translate(w/2,h/2);P.scale(1+2*z,1+2*z);P.translate(-w/2,-h/2);ship(xx,yy,Math.min(w/128,h/104),B,at);P.restore()}
+ }else{
+ rect(0,0,w,h,'#050c1ed9');
+ }
+ P.save();P.translate(w/2,h/2);P.scale(1+z*2,1+z*2);P.translate(-w/2,-h/2);room(B,at,z);P.restore();P.restore()
+}
+function resize(){
+ W=glass.clientWidth;H=glass.clientHeight;let d=Math.min(2,devicePixelRatio||1);
+ glass.width=Math.round(W*d);glass.height=Math.round(H*d);C.setTransform(d,0,0,d,0,0);
+ pix=H/166;w=art.width=Math.round(W/pix);h=art.height=166;P.imageSmoothingEnabled=false;skyBuild()
+}
+function line(x,y,u,v,col,size=1,dash=[]){C.beginPath();C.strokeStyle=col;C.lineWidth=size;C.setLineDash(dash);C.moveTo(x,y);C.lineTo(u,v);C.stroke();C.setLineDash([])}
+function ring(x,y,r,c,fill=false){C.beginPath();C.arc(x,y,r,0,tau);C.lineWidth=1.3;C.strokeStyle=C.fillStyle=c;fill?C.fill():C.stroke()}
+function dot(x,y,c,r=4){C.save();C.shadowBlur=13;C.shadowColor=c;ring(x,y,r+1,c,true);ring(x,y,r*.54,white,true);C.restore()}
+function txt(str,x,y,col=white,a='center',size=13){
+ C.font='500 '+size+'px system-ui';C.textAlign=a;C.textBaseline='middle';C.lineJoin='round';C.lineWidth=3;C.strokeStyle='#090e23';C.strokeText(str,x,y);C.fillStyle=col;C.fillText(str,x,y)
+}
+function clock(x,y,n,c){ring(x,y,8,ink,true);ring(x,y,8,c);line(x,y,x+5*Math.sin(n*tau/12),y-5*Math.cos(n*tau/12),c,1.5)}
+function model(v,l){
+ const k=Math.sqrt(1-v*v),hit=3/k,up=2*hit,go=l/(1-v),ret=go+l/(1+v);
+ return {k,hit,up,go,ret,width:3*k}
+}
+function data(){
+ let v=aboard?0:quiz?-b:b,l=aboard?3:scene===4?L:model(v,3).width,m=model(v,l);
+ if(scene===1){v=aboard?0:4/3;m.hit=3;m.up=6}
+ let total=scene===2?m.hit:scene===4?Math.max(m.up,m.ret):m.up;
+ return {...m,v,l,total}
+}
+const fmt=n=>String(+n.toFixed(b&&b<=.2?4:2)),saved=new Map();
+function record(){
+ const {v,l,hit,up,go,ret,total}=data(),both=scene>=4,clocks=scene===5,setting=scene===4&&edit&&!aboard&&!play&&!tm;
+ const t=tm,high=clocks?Math.max(78,H*.29):Math.max(58,H*.20),base=H*(scene===4&&!aboard?.61:both?.665:.72);
+ let mn=Math.min(0,v*total),mx=Math.max(0,v*total)+(both?l:0);
+ if(setting)mx=3.6;
+ const xMin=aboard?W*.125:W*.225,xMax=aboard?W*.78:W*.91;
+ let u=unit=Math.min((base-high)/3,(xMax-xMin)/Math.max(2.6,mx-mn));
+ const X=(xMin+xMax-(mx+mn)*u)/2,Y=(high+base+3*u)/2,A=Y-3*u,ox=X+v*t*u,rx=ox+l*u,ax=X+v*hit*u,gx=X+go*u;
+ if(!aboard&&!setting){
+ line(X,Y,X,A,'#73829988',1,[3,4]);line(X,Y,X+v*total*u,Y,'#7a8ca0aa',1);
+ if(both){line(X,A,X+l*u,A,'#76899c99',1,[3,4]);line(X+l*u,A,X+l*u,Y,'#76899c99',1,[3,4])}
+ }
+ if(clocks){
+ let rail=46;
+ if(!aboard){
+ line(.09*W,rail,.92*W,rail,'#52627a');
+ for(let x=.1*W;x<W*.92;x+=34)if(Math.min(Math.abs(x-ax),Math.abs(x-gx))>24)clock(x,rail,t,'#718ca7')
+ }
+ for(let [x,tick,y,c] of [[ax,hit,A,blue],[gx,go,Y,gold]]){
+ line(x,rail+9,x,y,c+'aa',1,[2,3]);clock(x,rail,t,c);
+ if(t>=tick-1e-8){ring(x,y,6,c);txt(fmt(tick)+'秒',x,rail+17,c,'center',11)}
+ }
+ }
+ if(scene===2){
+ C.save();C.beginPath();C.rect(5,34,W-10,H*.76-34);C.clip();
+ ring(X,Y,t*u,'#70dee929',true);ring(X,Y,t*u,blue);
+ line(ox,A,ox,Y-3*u*t/hit,gold,1.5,[3,3]);C.restore()
+ }
+ if(both){
+ C.fillStyle='#69d7f011';C.fillRect(ox,A,l*u,3*u);C.strokeStyle='#8faec295';C.strokeRect(ox,A,l*u,3*u);
+ for(let j=1;j<6;j++)line(ox+l*u*j/6,A,ox+l*u*j/6,A+4,'#c8cfe588');
+ }else{line(ox,Y,ox,A,'#a7b3c599',1,[4,4]);if(scene===1||scene===3){line(X,Y,ax,A,'#9cb9de66');line(ax,A,X+v*up*u,Y,'#9cb9de66')}}
+ let half=Math.min(scene===4&&!aboard?10:16,u),p=X+v*Math.min(up,t)*u,q=Y-3*u*(1-Math.abs(1-Math.min(t,up)/hit)),col=scene===1?red:blue;
+ line(ox-half,A,ox+half,A,col,3);line(ox-half,A-4,ox+half,A-4,col+'77');ring(ox,Y,8,white);ring(ox,Y,2,white,true);
+ if(!clocks&&(scene!==4||aboard))txt(scene===1?'天井':'上の鏡',ox,A-15,col,'center',12);
+ line(X,Y,t<hit?p:ax,t<hit?q:A,col,1.9);if(t>=hit)line(ax,A,p,q,col,1.9);
+ if(t<=up+1e-8)dot(p,q,col,scene===1?5.5:3.8);
+ if(both){
+ line(rx,Y-half,rx,Y+half,gold,3);let j=Math.min(ret,t),z=X+Math.min(j,2*go-j)*u;
+ line(X,Y,t<go?z:gx,Y,gold,1.8);if(t>=go)line(gx,Y,z,Y,'#ffdca7',2);
+ if(t<=ret+1e-8)dot(z,Y,gold,4);
+ if(near(up,ret)&&near(t,total)){dot(ox,Y,white,6);ring(ox,Y,13,white)}
+ if(setting){$('#mirror').style.left=rx+'px';$('#mirror').style.top=(Y-8)+'px';txt('↔',rx,Y-26,gold,'center',21)}
+ if(scene===4&&!aboard){
+ C.fillStyle='#081328eb';C.fillRect(W*.215,H*.678,W*.737,H*.187);
+ for(let [k,mid,last,c] of [[0,hit,up,blue],[1,go,ret,gold]]){
+ let y=H*.75+k*H*.089,x=W*.24,len=W*.68,scale=len/total,end=setting?last:Math.min(t,last);
+ line(x,y,x+len,y,'#41546a',2);line(x,y,x+Math.min(end,mid)*scale,y,c,3);
+ if(end>=mid){line(x+mid*scale,y,x+end*scale,y,c,2,[3,2]);ring(x+mid*scale,y,3,c,true)}
+ if(end>=last-1e-8)ring(x+last*scale,y,3,c,true);
+ let label=end>=last-1e-8?'行 '+fmt(mid)+' ＋ 帰 '+fmt(last-mid)+' ≈ '+fmt(last)+'秒':end>=mid?'帰り':'行き';
+ if(near(+fmt(mid)+ +fmt(last-mid),+fmt(last)))label=label.replace('≈','＝');
+ txt((k?'右  ':'上  ')+label,x,y-9,c,'left',W<345?10:12)
+ }
+ }
+ }else if(scene===3&&!aboard&&v>.34){
+ line(ax,A,ax,Y,'#93afc9',1,[3,4]);txt('高さ 3',ax+6,(A+Y)/2,dim,'left',11);txt('移動 '+fmt(hit*v),(X+ax)/2,Y+15,dim,'center',11);txt('光 '+fmt(hit),(X+ax)/2-5,(Y+A)/2-8,blue,'right',11)
+ }
+ if(scene!==1)for(let [x,y,e,c] of [[ax,A,hit,blue],...(both?[[gx,Y,go,gold]]:[])])if(t>=e&&t-e<.27){dot(x,y,c);ring(x,y,6+40*(t-e),c)}
+ if(clocks){
+ txt('上 '+(t>=hit-1e-8?fmt(hit)+'秒':'…'),W*.36,H*.773,blue);
+ txt('右 '+(t>=go-1e-8?fmt(go)+'秒':'…'),W*.64,H*.773,gold)
+ }
+}
+function spacetime(){
+ const {v,up,hit,go}=data(),left=aboard?-b*up:0,right=v*up+data().l,u=Math.min(H*.54/up,W*.59/(right-left)),x=W*.51-(right+left)*u/2,y=H*.77;
+ // Project the vertical dimension away; the source and the right mirror span the displayed plane.
+ const X=n=>x+n*u,Y=n=>y-n*u,l=data().l;
+ line(X(left),Y(up),x,y,"#ec9886",1.5,[3,3]);line(x,y,X(v*up),Y(up),blue,2);
+ line(X(l),y,X(l+v*up),Y(up),'#81a9ba',1.2,[3,4]);
+ 
+ line(x,y,X(go),Y(go),gold,1.8);line(X(go),Y(go),X(v*up),Y(up),gold,1.8);
+ let now=Y(tm);line(W*.16,now,W*.87,now,'#fef4d4aa',1,[4,3]);
+ dot(X(v*tm),now,blue);dot(X(Math.min(tm,2*go-tm)),now,gold);
+ for(let [a,t,c,name] of [[0,0,white,'発射'],[v*hit,hit,blue,'上'],[go,go,gold,'右'],[v*up,up,white,'再会']]){
+ ring(X(a),Y(t),4,c);let d=name==='右'?1:-1;txt(name+' '+fmt(t),X(a)+d*8,Y(t)+(name==='右'?7:-6),c,d>0?'left':'right',11)}
+ txt('時刻 ↑',W*.16,H*.2,dim);txt('位置 →',W*.74,H*.84,dim)
+}
+function render(at){
+ C.clearRect(0,0,W,H);
+ if(zoom){
+ const f=clamp((at-zoom.start)/zoom.duration),front=f<.5,z=front?ease(f*2):ease((1-f)*2);
+ windowScene(front?zoom.from:!zoom.from,at,z,!front);
+ C.fillStyle='rgba(14,25,48,'+clamp(1-Math.abs(f-.5)*9)+')';C.fillRect(0,0,W,H);
+ $('#travel').textContent=f<.34?'窓を抜けて…':f<.64?'動きを合わせる':zoom.from?'A君の隣へ':'Bさんの隣へ';
+ if(f>=1){let fn=zoom.fn;zoom=null;$('#travel').hidden=true;fn()}
+ return
+ }
+ windowScene(aboard,at);
+ if(scene===0){
+ let dx=W*(.5+(aboard?-1:1)*(.68*(night%13)/13-.34));
+ txt(aboard?'A君の基地':'Bさんの船',clamp(dx,52,W-52),H*.33,white,'center',13);
+ txt(aboard?'←':'→',dx,H*.66,aboard?gold:blue,'center',20)
+ }else if(scene===6)spacetime();else record();
+}
+const $time=$('#time'),$mirror=$('#mirror'),$width=$('#width'),$speed=$('#speed');
+function nextStop(){
+ const {hit,go,up,total}=data();
+ let points=scene===2?[3]:scene===4&&!edit&&!aboard?[up]:scene===5?[hit,go].sort((a,b)=>a-b):[];
+ return points.find(x=>x>tm+1e-8)??total
+}
+function seek(x,run=false){
+ tm=clamp(x,0,data().total);goal=nextStop();hold=0;play=run;refresh();
+}
+function flight(to,fn){
+ if(zoom)return;
+ if(to===aboard){fn();return}
+ play=false;$('#travel').hidden=false;$mirror.hidden=true;$('#where').hidden=true;$('#stamp').hidden=true;
+ $('article').inert=true;
+ zoom={from:aboard,start:performance.now()/1000,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?.12:1.48,fn(){aboard=to;$('#where').hidden=false;$('article').inert=false;fn()}}
+}
+function changeView(to){
+ if(zoom||quiz===1)return;
+ if(scene===0){if(to===aboard)return;flight(to,()=>{visited=true;refresh()});return}
+ let m=data(),f=tm/m.total,run=play,ev=focus;
+ if(to===aboard){if(scene===5&&ev)showEvent(ev,to);return}
+ flight(to,()=>{
+ let d=data();if(ev&&scene===5)showEvent(ev,to);
+ else if(scene===4)seek(0,aboard||!edit);
+ else seek(f*d.total,run)
+ })
+}
+function goScene(n){
+ if(zoom)return;
+ if(scene===4)saved.set(b,{edit,L,t:aboard?0:tm});
+ if(quiz){b=orig;quiz=0}
+ focus='';let to=n===0?false:n===1||n===5||(n===4&&!saved.has(b));
+ flight(to,()=>{
+ scene=n;let old=n===4&&!aboard&&saved.get(b);edit=!!old?.edit;L=old?.L??3;
+ if(n===0){visited=false;night=3}
+ seek(old?.t??0,!old&&(n!==4||aboard));
+ window.scrollTo(0,0)
+ })
+}
+function showEvent(ev,to){
+ window.scrollTo(0,0);flight(to,()=>{focus=ev;let m=data();seek(({start:0,top:m.hit,right:m.go,end:m.total})[ev])})
+}
+function replace(q,s){if($(q).innerHTML!==s)$(q).innerHTML=s}
+function refresh(){
+ const s=scene,m=data(),{v,hit,up,go,ret,total}=m,done=near(tm,total),top=tm>=hit-1e-8,right=tm>=go-1e-8,ok=near(up,ret);
+ let title='',lead='',hint='',why='',cta='',math='',tools=[],next=()=>goScene((s+1)%7);
+ const slow=b&&b<=.2?'差が小さいので数字に注目。':'';
+ function advance(label){cta=label;next=()=>{focus='';play?seek(goal):seek(tm,true)}}
+ if(s===0){
+ title='動いているのは、どっち？';lead=aboard?'Bさんの隣に着いた。窓の外で、さっきまでいた基地を探してみよう。':'ここは宇宙基地。A君の肩越しに、Bさんの船が通り過ぎる。';
+ hint=aboard?'船はぴたり。基地が左へ。':'机もカップも、ここにある。';
+ why=visited?'自分の足元を止めてみると、相手が動き出す。窓をタップすると行き来できる。':'船に触れて、今度はBさんの隣から見てみよう。';
+ cta=visited?'赤いボールを追う　→':'船の窓へ近づく　→';if(!visited)next=()=>changeView(true);
+ math='何を静止していると決め、どの時計を使うか。この組が、これから使う「座標系」の入口になる。ふたりとも等速で運動している。'
+ }else if(s===1){
+ title='まっすぐ投げたはずなのに。';lead='Bさんが赤いボールを天井に向けて放つ。船内と基地の記録を切り替えてみよう。';
+ hint=aboard?'Bさんの足元から、真上へ。':'A君の記録には、横の動きも残る。';
+ why=aboard?'ボールもBさんも船と一緒に進む。だから同じ床の印に戻ってくる。':'上へ３mの間に船と一緒に右へ４m。斜めの５mを３秒で進むから、A君が測る速さのほうが大きい。';
+ cta=aboard?'A君の記録を見る':'ボールを光に変える　→';if(aboard)next=()=>changeView(false);
+ math='この場面だけは日常の速さ。船は秒速4/3 m、ボールは船に対して秒速1 m。基地では秒速5/3 m。ここでは相対論的な時間差を無視できる精度で表示する。'
+ }else if(s===2){
+ title='光も、間に合う？';lead='今度は光で片道３秒の高さ。ボールと違って、光は誰が測っても同じ速さだ。';
+ hint=aboard?'Bさんの時計で３秒。':!b?'止まった船では３秒。':top?'届いた。A君の時計で '+fmt(hit)+' 秒。':tm>=3?'３秒たった。鏡はまだ円の外。':'円のふちが、光の届く所。';
+ why=aboard?'上の鏡は動かない。A君の記録に戻ると、鏡はどこにある？':!b?'船を走らせ、３秒後の位置を見比べよう。':top?'動く鏡まで道のりが延びた。光は速くなれないから、届くのが遅くなる。':tm>=3?slow+'光が追いつくまで、時間を進めよう。':'船が右へ進む。光の円は、３秒で鏡に触れるだろうか。';
+ tools=[['３秒後',()=>seek(3)],['鏡に届く瞬間',()=>seek(hit)]];
+ if(aboard){cta='A君の時計を見る';next=()=>changeView(false)}else if(!done)advance(tm<3?'３秒で止める':'鏡まで進める');else cta='帰り道もたどる　→';
+ math='光が１秒で進む距離を１光秒とする。船の速さを光速の v 倍、外での片道の時間を T 秒とすると、直角三角形から T² = 3² + (vT)²。'
+ }else if(s===3){
+ title='ひと刻みは何秒？';lead='床から出た光が、同じ床の印に戻る。これをBさんの時計のひと刻みにしよう。';
+ hint='Bさんの６秒 ＝ A君の '+fmt(model(b,3).up)+' 秒';
+ why=!b?'船が止まると、ふたりの記録は同じになる。':aboard?'Bさんの記録は上に３秒、下に３秒。船の速さを変えても同じだ。':'帰りも斜めだ。同じ速さで長い道を往復するから、A君の時計ではひと刻みが長くなる。';
+ cta='右にも鏡を置く　→';
+ math='往復は 6 / √(1 − v²) 秒。船の速さによって船内の時計同士がずれるなら、閉じた船内で絶対的な運動を検出できてしまう。相対性原理により、他の理想時計も同じ割合で進む。'
+ }else if(s===4){
+ title=aboard?'出会う場所を覚えておこう。':edit?'ふたつの光を、もう一度。':'帰りで取り返せる？';
+ if(aboard){lead='船の中は正方形。上にも右にも光を放つ。';if(!done){hint='先に戻るのは、青？　金？';why='左下の光源に注目。上と右の鏡までの距離は同じだ。';advance('光が戻るまで')}else{hint='どちらも３秒で反射し、６秒で左下へ。';why='Bさんの目の前で出会った。この出来事は、A君の記録にも残るはずだ。';cta='基地で確かめる';next=()=>changeView(false)}}
+ else if(!edit){
+ lead=b?'まず幅も３光秒と仮定。右の鏡は逃げる。でも帰りは、光源が迎えに来る。':'船を止めて、幅も高さも３光秒で試そう。';
+ hint=tm<up-1e-8?'青が戻るとき、金はどこ？':!done?'青が先に戻った。':b?'金は行き '+fmt(go)+' 秒、帰り '+fmt(ret-go)+' 秒。':'止まった船なら一緒に戻る。';
+ why=tm<up-1e-8?'１光秒は、光が１秒で進む距離。':!done?slow+(right?'金はまだ帰りの途中だ。':'金はまだ鏡を追っている。'):b?slow+'帰りが短くても、合計で '+fmt(ret-up)+' 秒遅い。この幅では出会えない。':'船の速さを変えるとどうなる？';
+ if(!done)advance(tm<up-1e-8?'青が戻るまで':'金が戻るまで');else{cta='外で測る幅を試す';next=()=>{edit=true;seek(0)}}
+ }else{
+ lead=done&&ok?'Bさんの目の前での出会いが、A君の記録にも残った。':'出会う事実は変わらない。金の鏡か幅のつまみで、A君が測る幅を探そう。';
+ hint=done?(ok?'重なった。基地での幅 '+fmt(L)+' 光秒。':'金が '+fmt(Math.abs(ret-up))+' 秒'+(ret>up?'遅い。':'早い。')):!tm&&!play?'２本の線は、往復時間の予想。':'左下の印に注目。';
+ why=done&&ok?(b?'船内の幅は３光秒。外では幅が短いから、鏡を追っても間に合う。これが長さの収縮だ。':'静止中は幅も変わらない。'):tm&&!done?'実線は行き、点線は帰り。折り返しの丸を見比べよう。':slow+'２本の終わりをそろえてみよう。';
+ if(done&&ok)cta='反射を比べる　→';else{
+ tools=[['幅を３に戻す',()=>adjust(3,false)],['重なる幅を再生',()=>{L=m.width;seek(0,true)}]];
+ if(done){cta='もう一度放つ';next=()=>seek(0,true)}else advance(play?'帰着まで進める':'この幅で光を放つ')
+ }
+ }
+ math='幅 L は基地の時計で同時に前後の位置を記録した差。船を物理的に押し縮める操作ではない。行き L/(1−v) 秒と帰り L/(1＋v) 秒の和が青の往復と等しい条件から L = 3√(1−v²)。≈ は端数を丸めた値。'
+ }else if(s===5){
+ title='鏡が光ったのは、同時？';lead=aboard?'Bさんが船内でそろえた時計を、２枚の鏡に取り付けた。':'A君は、基地に沿って時計を並べた。反射した場所の時計に、時刻が残る。';
+ hint=aboard?(top?'Bさんの記録は、どちらも３秒。':'２枚の鏡に注目。'):!top?'外の時計は、その場にとどまる。':!right?'上は '+fmt(hit)+' 秒。右は？':b?'A君の記録では '+fmt(go-hit)+' 秒差。':'止まると反射も同時。';
+ why=aboard?'同じ距離を同じ速さで進む。基地の時計でも一緒だろうか。':!top?'目に届いた時刻と、反射が起きた時刻を区別しよう。':!right?slow+'青が折り返したとき、金と鏡の間にはまだすき間がある。':b?'金は逃げる鏡を追い、帰りは短い。だから折り返しが往復の半分より後になる。':'速さを変えて２つの時計を比べよう。';
+ if(aboard&&top){cta='A君の時計へ';next=()=>flight(false,()=>{focus='';seek(0,true)})}
+ else if(!done)advance(!top?'最初の反射まで':!right?'右の反射まで':'再会まで進める');
+ else{cta='逆向きで予想する';next=()=>{orig=b;b=b===.6?.8:.6;quiz=1;focus='';seek(0)}}
+ if(!aboard)tools=[['上の反射',()=>showEvent('top',false)],['右の反射',()=>showEvent('right',false)]];
+ if(!quiz&&(!aboard&&done||focus)){
+ const a=model(b,model(b,3).width);
+ const rows=[['発射','start',0,0],['上の鏡','top',a.hit,3],['右の鏡','right',a.go,3],['再会','end',a.up,6]];
+ $('#log').innerHTML='<tr><th>記録を開く</th><th>A君・基地</th><th>Bさん・船</th></tr>'+rows.map(([n,k,x,y])=>'<tr><td>'+n+'</td>'+[x,y].map((v,i)=>'<td><button data-ev="'+k+'" data-person="'+i+'">'+fmt(v)+' 秒</button></td>').join('')+'</tr>').join('');
+ if(done&&!aboard){hint='再会は一緒。離れた場所の「同時」は？';why='時刻をタップすると、その人の記録に戻れる。'}
+ }
+ if(quiz){
+ title='今度は左へ進む。';lead='光速の'+Math.round(b*100)+'％で左へ。金の鏡は船の右端。A君の記録ではどちらが先に光る？';
+ if(quiz===1){hint='右の鏡は、近づく？　離れる？';why='予想を選んで光を放とう。';tools=['上が先','同時','右が先'].map(x=>[x,()=>{guess=x;quiz=2;seek(0,true)}]);cta='記録に戻る';next=()=>{quiz=0;b=orig;seek(data().total)}}
+ else{tools=[];hint=right?'右が先。鏡のほうから近づいた。':'予想は「'+guess+'」。';why=done?'反射の順が逆でも、ふたつの光は同じ場所で出会う。':'金は右へ。船は左へ。';if(!done)advance(!right?'最初の反射まで':!top?'上の反射まで':'再会まで');else{cta='旅の全体を見る　→';next=()=>goScene(6)}}
+ }
+ math=quiz&&!done?'予想してから、再会まで進めよう。':'上の反射は T、右の反射は (1＋v)T。したがって差は vT。船が左に進めば v は負になり、反射の順も逆になる。'
+ }else{
+ title='時間を積み重ねる。';lead='横は左右の位置、縦は時刻。下から上へ、さっきの一往復をたどろう。';
+ hint=aboard?'Bさんの記録。反射は同じ高さ。':b?'A君の記録。反射の高さが違う。':'船が止まれば、反射は同じ高さ。';
+ why='赤い点線は基地。青い光は船内を上下するので、左右の位置はいつも船の光源と同じだ。';
+ cta='窓辺へ戻る　↺';math='上方向を省いた時空図。青の光は上下にも進むため、この図では左右の光のような45度の線にならない。基地の位置 x、時刻 t から船の記録へは x′ = (x−vt)/√(1−v²)、t′ = (t−vx)/√(1−v²)。両者で t²−x²−y² は同じ。'
+ }
+ document.body.className=(aboard?'b ':'')+(s===0?'home':'');
+ $('#log').hidden=!(s===5&&!quiz&&((!aboard&&done)||focus));
+ $('#clockbar').hidden=!s||quiz===1;
+ $('#speedbar').hidden=s<2||!!quiz||s===5&&aboard||s===4&&aboard;
+ $('#widthbar').hidden=!(s===4&&edit&&!aboard);
+ $mirror.hidden=!(s===4&&edit&&!aboard&&!tm&&!play);
+ $('.line').hidden=!!quiz;$('#stamp').hidden=!s;
+ $('#who').textContent=aboard?'Bさんの隣':'A君の隣';
+ $('#basis').textContent=!s?(aboard?'船内':'基地') : !$mirror.hidden?'幅の予想・拡大':s===6?'時空図':aboard?'船の記録':quiz?'基地の記録 ←':b||scene===1?'基地の記録 →':'基地の記録';
+ $('#toA').classList.toggle('selected',!aboard);$('#toB').classList.toggle('selected',aboard);
+ for(let [key,x] of Object.entries({lead,hint,why,math,next:cta}))replace('#'+key,x);
+ $('h1').textContent=title;$('#next').onclick=next;$('#prev').hidden=!s;
+ $('nav').querySelectorAll('button').forEach((el,i)=>el.classList.toggle('active',i===s));
+ $width.value=Math.round(L*1000);$speed.value=Math.round(b*100);$('#wl').textContent=fmt(L)+' 光秒';$('#speedlabel').textContent='光速の'+Math.round(b*100)+'%';
+ $('#end').textContent=fmt(total)+' 秒';$('#play').textContent=play?'Ⅱ':'▶';
+ let key=tools.map(t=>t[0]).join('|'),bar=$('#tools');if(bar.dataset.key!==key){bar.dataset.key=key;bar.replaceChildren();tools.forEach(([name])=>{let el=document.createElement('button');el.textContent=name;bar.append(el)})}
+ tools.forEach((a,i)=>bar.children[i].onclick=a[1]);sync()
+}
+function sync(){
+ $time.value=Math.round(tm/data().total*100000);$('#stamp').textContent=tm.toFixed(b&&b<=.2?4:2)+' 秒'
+}
+function adjust(x,snap=true){let a=model(b,3).width;L=clamp(x,.6,3.6);if(snap&&Math.abs(L-a)<Math.min(.065,Math.max(.0005,(3-a)*.48)))L=a;seek(0)}
+function bump(d){let a=model(b,3).width,x=L+.1*d;adjust((L-a)*(x-a)<0?a:x)}
+$('#minus').onclick=()=>bump(-1);$('#plus').onclick=()=>bump(1);
+$width.oninput=()=>adjust($width.value/1000);
+$mirror.onpointerdown=e=>{if(!drag){drag={x:e.clientX,l:L,u:unit,id:e.pointerId};$mirror.setPointerCapture(e.pointerId)}};
+$mirror.onpointermove=e=>{if(drag&&drag.id===e.pointerId)adjust(drag.l+(e.clientX-drag.x)/drag.u)};
+$mirror.onlostpointercapture=()=>drag=null;
+$mirror.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();bump(e.key==='ArrowLeft'?-1:1)}};
+$speed.oninput=()=>{
+ if(scene===4)saved.set(b,{L,edit,t:tm});
+ b=$speed.value/100;focus='';
+ if(scene===4){L=saved.get(b)?.L??3;edit=edit||!!saved.get(b)?.edit}
+ seek(scene===2?3:0)
+};
+$('#log').onclick=e=>{let d=e.target.dataset;if(d.ev)showEvent(d.ev,d.person==='1')};
+$('#toA').onclick=()=>changeView(false);$('#toB').onclick=()=>changeView(true);
+glass.onclick=()=>{if(!quiz)changeView(!aboard)};
+$('#play').onclick=()=>{focus='';near(tm,data().total)?seek(0,true):seek(tm,!play)};
+$('#again').onclick=()=>{focus='';seek(0,true)};
+$time.oninput=()=>{focus='';seek(data().total*$time.value/100000)};
+$('#reset').onclick=()=>{if(zoom)return;quiz=0;b=.8;saved.clear();scene=0;goScene(0)};
+$('#prev').onclick=()=>goScene(Math.max(0,scene-1));
+['窓辺','ボール','光','時計','幅','同時？','時空'].forEach((n,i)=>{let el=document.createElement('button');el.innerHTML='<small>0'+i+'</small>'+n;el.onclick=()=>goScene(i);$('nav').append(el)});
+let prev=0;
+function tick(ms){
+ let dt=Math.min(.07,(ms-prev)/1000),at=ms/1000;prev=ms;
+ if(!zoom){
+ if(!scene)night+=dt;
+ else if(play){
+ const m=data(),t=tm;tm=Math.min(goal,tm+dt*Math.max(1.5,m.total/9));
+ if(tm>=goal){
+ if(scene===1||scene===3){hold+=dt;if(hold>.7)seek(0,true)}
+ else seek(goal)
+ }else if([m.hit,m.go,m.up,m.ret,3].some(x=>t<x&&tm>=x))refresh();
+ sync()
+ }
+ }
+ render(at);requestAnimationFrame(tick)
+}
+resize();new ResizeObserver(resize).observe(glass);goScene(0);requestAnimationFrame(tick)
+</script></html>
