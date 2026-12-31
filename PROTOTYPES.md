@@ -151,4 +151,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 足し算が彫る三角形（2026-12-31）
 
-[足し算が彫る三角形 v0.1](production/ideas/pascal-light/prototype/) の dist/ を HTTP で開く。同じ段・列と割る数で原案と改善案を切り替える。main 1bc6005 の原版は original/。node --test test.mjs original/model.test.mjs。試作限定。
+[足し算が彫る三角形 v1.0](production/ideas/pascal-light/prototype/) の dist/ を HTTP で開く。同じ段・列と割る数で原案と改善案を切り替える。main 1bc6005 の原版は original/。node --test test.mjs original/model.test.mjs。試作限定。

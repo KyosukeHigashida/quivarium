@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><pre>running</pre><iframe style="border:none" width="375" height="812" src="index.html"></iframe>
+<script type=module>
+const f=document.querySelector('iframe'),doc=f.contentDocument;
+if(!doc.body?.dataset.ready)await new Promise(r=>f.onload=r);
+const w=f.contentWindow,d=f.contentDocument,c=d.getElementById('field'),log=document.querySelector('pre');
+const script=d.createElement('script');script.type='module';
+script.textContent=`import {installSampler,summarizeInteraction} from './sampler.mjs';
+const c=document.getElementById('field'),b=c.getBoundingClientRect(),m=installSampler({marker:'#field',expected:1});
+const next=()=>new Promise(r=>requestAnimationFrame(r));
+const send=(type,i)=>c.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:4,bubbles:true,isPrimary:true,clientX:b.left+140+i,clientY:b.top+90+i*3}));
+c.setPointerCapture=()=>{};
+const flat=document.createElement('canvas');flat.width=c.width;flat.height=c.height;
+const ctx=flat.getContext('2d');flat.style.cssText='position:fixed;left:0;top:0;width:320px;height:230px';document.body.append(flat);
+await next();m.take();
+for(let i=1;i<=12;i++){ctx.fillStyle=i%2?'#145c58':'#135c58';ctx.fillRect(0,0,flat.width,flat.height);await next()}
+const baseline=summarizeInteraction(m.take());flat.remove();
+parent.document.querySelector('pre').textContent='control '+JSON.stringify(baseline);
+document.querySelector('[data-p="5"]').click();
+await next();m.take();send('down',0);
+for(let i=1;i<=12;i++){send('move',i);await next()}
+send('up',23);await next();await next();
+parent.document.querySelector('pre').textContent+=' active '+JSON.stringify(summarizeInteraction(m.take()));
+document.body.append(flat);await next();m.take();
+for(let i=1;i<=12;i++){ctx.fillStyle=i%2?'#145c58':'#135c58';ctx.fillRect(0,0,flat.width,flat.height);await next()}
+parent.document.querySelector('pre').textContent+=' done '+JSON.stringify(summarizeInteraction(m.take()));m.stop();`;
+d.body.append(script);
+</script>
