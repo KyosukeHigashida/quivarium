@@ -6003,3 +6003,14 @@ import('./sound-drive.js').then(({ install }) => install(() => ({
   moving: play,
   choosing: $('atlantic').open && $('atlantic').classList.contains('map')
 }))).catch(() => {});
+
+import { firstDrive } from './drive.js';
+firstDrive({
+  controls:helm, outside:()=>!seated, mode:()=>W.mode, world:surfaceAtlas.name,
+  view(i){
+    sit(i<0);
+    if(i>=0)$('views').children[i].click();
+  },
+  closeGarage:()=>openGarage(false),
+  replay(){ openGarage(false); sit(true); begin(5,true); go(9); play=!reduce; dirty=true }
+});
