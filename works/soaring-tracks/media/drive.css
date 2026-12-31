@@ -14,7 +14,7 @@
 #run #screen #cameraPick{right:10px}
 #cameraPick svg{width:20px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round}
 #run #screen #straight{top:68px;left:50%;transform:translateX(-50%);font-size:12px;min-width:0;padding:3px 11px}
-#run #screen #passed{top:100px!important}
+#run #screen #passed{top:124px!important}
 #run #screen[data-lesson] :is(#straight,#passed),#run.choosing #lesson{display:none}
 #lesson{position:absolute;z-index:4;top:78px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:min(95%,470px);color:#fff7e4}
 #spoken{display:flex;flex-direction:column;gap:5px;text-shadow:0 2px 5px #000,0 1px 14px #000}
@@ -55,7 +55,6 @@
 @media(max-height:570px){#lesson{top:65px}#spoken strong{font-size:17px}#steps{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){#run .guiding,#run :has(.guiding)::after{animation:none!important}}
 #run #screen:not([data-lesson]) #place:not(:empty){display:block!important;top:100px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;font-size:12px;line-height:1.5;text-align:center}
-#run #screen:has(#passed[data-on]) #place{visibility:hidden}
 #run #screen #carBtn.guiding{outline:2px solid #ffdc8b}
 @media(min-width:360px) and (max-width:390px){
  #run #screen #carThumb{width:32px;height:30px}
