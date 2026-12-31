@@ -14,12 +14,20 @@ export function firstDrive(api){
     ['carBtn','せっかくだし、愛車も選ぼう。','「車を選ぶ」を開いて、好きな一台を。','宇宙を走るのに、免許はいりません。']
   ];
   let step=-1, timer, cheering=false, gas, turn, previousWorld;
+  // Read the response after letting go, even if the drag lasts several seconds.
+  const holdMs=[2400,3000,3200,4000,3600];
+  let activePointer=null;
+  function advanceAfterReading(){
+    timer=setTimeout(()=>show(step+1),holdMs[step])
+  }
   function message(title,detail=''){
     spoken.firstElementChild.textContent=title;
     spoken.lastElementChild.textContent=detail;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      spoken.animate?.([{opacity:.25},{opacity:1}],{duration:240,easing:'ease-out'});
   }
   function clear(){
-    clearTimeout(timer);
+    clearTimeout(timer); activePointer=null;
     document.querySelectorAll('.guiding').forEach(el=>el.classList.remove('guiding'));
     cheering=false
   }
@@ -31,7 +39,7 @@ export function firstDrive(api){
     clear();step=i;lesson.hidden=false;screen.dataset.lesson=i;
     $('steps').innerHTML=tips.map((_,j)=>'<i class="'+(j===i?'current':j<i?'done':'')+'"></i>').join('');
     if(i===tips.length){
-      message('さあ、どこまで行こう？'); timer=setTimeout(finish,2100);return
+      message('さあ、どこまで行こう？'); timer=setTimeout(finish,3200);return
     }
     const [id,title,detail]=tips[i];
     message(title,detail); $(id).classList.add('guiding');
@@ -39,8 +47,9 @@ export function firstDrive(api){
   }
   function success(i){
     if(step!==i||cheering)return;
-    clear();cheering=true;message(tips[i][3]);
-    timer=setTimeout(()=>show(i+1),i<2?850:1550)
+    const held=activePointer;
+    clear();activePointer=held;cheering=true;message(tips[i][3]);
+    if(activePointer===null)advanceAfterReading()
   }
   $('skipDrive').onclick=finish;
   function inspect(){
@@ -51,9 +60,18 @@ export function firstDrive(api){
     }
     if(step===1&&Math.abs(api.controls.x)>.035&&Math.abs(api.controls.x-turn)>.035)success(1)
   }
+  function release(e){
+    if(activePointer===null)return;
+    if(e.type==='blur'?e.target!==window:activePointer!==e.pointerId)return;
+    activePointer=null;
+    if(cheering)advanceAfterReading()
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture','blur'])
+    window.addEventListener(event,release,true);
   for(const event of ['pointerdown','pointermove','pointerup','keydown']){
     window.addEventListener(event,e=>{
-      if(step<0||step>1)return;
+      if(step<0||step>1||cheering)return;
+      if(e.type==='pointerdown'&&e.target.closest?.('#'+tips[step][0]))activePointer=e.pointerId;
       if(e.type==='keydown'||e.target.closest?.('#pedal,#helm'))queueMicrotask(inspect)
     },true)
   }
