@@ -201,3 +201,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第6.1版（2027-01-01）
 
 [窓を閉じた船](production/ideas/chasing-light-v6-1/prototype/dist/index.html) — 第6版を維持。相対性原理・全長の測定・前後関係。担当 Codex。試作のみ。
+
+## 光速の窓（仮題）｜企画・未着手（2027-01-01）
+
+[制作企画 SPEC.md](production/ideas/relativistic-sky/SPEC.md) — 相対論的光行差を宇宙船で体験し、同じ星空を天球・複素平面へ連続的に変換する独立作品。企画のみ、実装未着手。本番未反映。
