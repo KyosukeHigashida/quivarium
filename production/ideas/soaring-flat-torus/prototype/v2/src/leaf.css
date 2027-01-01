@@ -1,0 +1,26 @@
+#driveMenu .folded{position:relative;overflow:hidden;color:#ffda92}
+#driveMenu .folded:after{content:'';position:absolute;right:0;top:0;border:10px solid;border-color:#071823 #071823 #c8a668 #c8a668;border-bottom-left-radius:5px}
+#leaf{position:fixed;inset:0;z-index:50;isolation:isolate;display:block}
+#leaf[hidden],body.flipped #run aside>:not(#deck){display:none!important}
+body.flipped #run .stage aside{position:fixed!important;inset:auto 0 0!important;z-index:60!important;display:block!important;max-width:min(98vw,460px)!important;padding:0 10px max(6px,env(safe-area-inset-bottom))!important;pointer-events:none}
+body.flipped #run #dash{max-width:min(100%,53dvh);margin:auto;align-items:center!important;grid-template-columns:1fr 1fr .49fr!important;gap:10px!important}
+body.flipped #run #gas{grid-column:3!important}
+body.flipped #run :is(#helmBox,#cluster,#pedal){max-height:18dvh!important;max-width:100%!important}
+body.flipped #run #helmBox,body.flipped #run #cluster{max-width:18dvh!important;margin:auto}
+body.flipped #run #pedal{width:min(9dvh,100%)!important}
+body.flipped #run #dial,body.flipped #run #odos{visibility:hidden}
+#bearing{display:none}
+body.flipped #bearing{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+body.flipped #run #cluster{position:relative}
+body.flipped #run #helm{border-radius:50%}
+body.flipped #run #deck{animation:stay .48s both}
+@keyframes stay{from{opacity:.74}to{opacity:1}}
+@media(orientation:landscape) and (max-height:540px){
+body.flipped #run .stage aside{left:auto!important;width:300px!important;bottom:6px!important}
+body.flipped #run #dash{max-width:280px}
+body.flipped #run #helmBox,body.flipped #run #cluster{max-width:25dvh!important;max-height:25dvh!important}
+}
+body.flipped #run #screen{visibility:hidden;pointer-events:none;transition:visibility 0s .6s,transform .6s;transform:scale(.75)}
+body.flipped #run #screen *{pointer-events:none!important}
+#run #screen{transition:transform .6s ease-out,filter .6s}
+@media(prefers-reduced-motion:reduce){body.flipped #run #screen,#run #screen{transition:none;transform:none}}
