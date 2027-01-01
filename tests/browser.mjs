@@ -230,6 +230,7 @@ try {
           assert(await page.locator("article").isHidden());
           assert(await fit());
           await page.getByRole("link", {name: /常設展/}).click();
+          await page.waitForURL(base + "permanent.html");
           assert.equal(await page.locator(".selection li").count(), permanent.length);
           assert.equal(await page.title(), "常設展 | Quivarium");
           await page.goto(base + "permanent.html#list");
