@@ -28,22 +28,6 @@ globalThis.ROOMS=[
     "date": "2026-12-08"
    },
    {
-    "id": "quadratic-residues",
-    "draw": "residues",
-    "title": "有限体の円環 — 二重に巡る数",
-    "line": "上の円環の数を二乗すると、下の円環のどの点に届くでしょうか。",
-    "tags": [
-     "数論",
-     "数論",
-     "有限体",
-     "原始根",
-     "平方剰余",
-     "ルジャンドル記号",
-     "二重被覆"
-    ],
-    "date": "2026-12-12"
-   },
-   {
     "id": "fibonacci-recurrence",
     "draw": "bars",
     "title": "二つの数から始める",
@@ -261,30 +245,6 @@ globalThis.ROOMS=[
     "date": "2026-12-12"
    },
    {
-    "id": "sectional-curvature",
-    "draw": "slices",
-    "title": "空間を切る方向",
-    "line": "同じ場所から出る二本の道は、板を傾けるとどう開くだろう。",
-    "tags": [
-     "微分幾何",
-     "曲率",
-     "section"
-    ],
-    "date": "2026-12-12"
-   },
-   {
-    "id": "ricci-curvature",
-    "draw": "tube",
-    "title": "光の束が通る空間",
-    "line": "光の束を輪切りにすると、どの向きにどれだけ広がっているだろう。",
-    "tags": [
-     "微分幾何",
-     "曲率",
-     "fiber"
-    ],
-    "date": "2026-12-12"
-   },
-   {
     "id": "scalar-curvature",
     "draw": "balls",
     "title": "同じ半径、異なる体積",
@@ -295,31 +255,6 @@ globalThis.ROOMS=[
      "density"
     ],
     "date": "2026-12-12"
-   },
-   {
-    "id": "curvature-contraction",
-    "draw": "saddle",
-    "title": "曲率を解剖する",
-    "line": "曲がり方を一つの数にまとめると、どんな違いが見えなくなるだろう。",
-    "tags": [
-     "微分幾何",
-     "曲率",
-     "contraction"
-    ],
-    "date": "2026-12-12"
-   },
-   {
-    "id": "local-gluing",
-    "draw": "glue",
-    "title": "局所世界の縫い目",
-    "line": "隣どうしの色を合わせながら一周すると、最後の縫い目も合うだろうか。",
-    "tags": [
-     "位相・局所系",
-     "局所から大域",
-     "ゲージ",
-     "不変量"
-    ],
-    "date": "2026-12-08"
    },
    {
     "id": "parity-ring",
@@ -383,19 +318,6 @@ globalThis.ROOMS=[
     "date": "2026-12-08"
    },
    {
-    "id": "symmetry-spectrometer",
-    "draw": "spectrum",
-    "title": "対称性の分光器",
-    "line": "一枚の絵を、回転や鏡映での変わり方が違う五つの成分に分けます。",
-    "tags": [
-     "表現論",
-     "群作用",
-     "分解",
-     "再合成"
-    ],
-    "date": "2026-12-08"
-   },
-   {
     "id": "relator-sculpture",
     "draw": "groupstar",
     "title": "群の星座",
@@ -430,32 +352,6 @@ globalThis.ROOMS=[
     "date": "2026-12-24"
    },
    {
-    "id": "fourier-circle-limit",
-    "draw": "whiskers",
-    "title": "円周を満たす波",
-    "line": "円の大きさを保ったまま、隣り合う矢印の間に新しい矢印を加えます。",
-    "tags": [
-     "解析",
-     "周期函数",
-     "Fourier 級数",
-     "Riemann 和"
-    ],
-    "date": "2026-12-11"
-   },
-   {
-    "id": "fourier-decomposition",
-    "draw": "epicycles",
-    "title": "波をほどく",
-    "line": "矢印の列を、一定の角度ずつ向きを変える波に分けます。",
-    "tags": [
-     "解析",
-     "離散 Fourier 変換",
-     "直交性",
-     "複素係数"
-    ],
-    "date": "2026-12-11"
-   },
-   {
     "id": "fourier-shift-eigenvectors",
     "draw": "shifted",
     "title": "ずらしても変わらない形",
@@ -465,19 +361,6 @@ globalThis.ROOMS=[
      "巡回群",
      "固有函数",
      "1の冪根"
-    ],
-    "date": "2026-12-11"
-   },
-   {
-    "id": "fourier-line-transform",
-    "draw": "packet",
-    "title": "円を開く",
-    "line": "円周を長くすると、そこに収まる波の周波数の間隔はどう変わるでしょうか。",
-    "tags": [
-     "解析",
-     "周期化",
-     "Fourier 積分",
-     "複素スペクトル"
     ],
     "date": "2026-12-11"
    },
@@ -506,19 +389,6 @@ globalThis.ROOMS=[
      "関数",
      "偶関数・奇関数",
      "群平均"
-    ],
-    "date": "2026-12-08"
-   },
-   {
-    "id": "motion-functions",
-    "draw": "velocity",
-    "title": "逆算する運動",
-    "line": "一区間だけ速度を変えると、その先の位置はどう変わるでしょうか。",
-    "tags": [
-     "解析",
-     "速度",
-     "積分",
-     "逆問題"
     ],
     "date": "2026-12-08"
    },
@@ -594,21 +464,6 @@ globalThis.ROOMS=[
     "date": "2026-12-11"
    },
    {
-    "id": "plane-partition-schur-process",
-    "draw": "interlace",
-    "title": "成長する分割、縮む分割",
-    "line": "箱の山の切り口を一つずつ送り、マスの増減と粒子の動きを見比べます。",
-    "tags": [
-     "組合せ論・表現論",
-     "平面分割",
-     "Schur過程",
-     "交錯",
-     "確率",
-     "分割"
-    ],
-    "date": "2026-12-11"
-   },
-   {
     "id": "plane-partition-state-space",
     "draw": "statespace",
     "title": "ありうる結晶のすべて",
@@ -623,99 +478,12 @@ globalThis.ROOMS=[
     "date": "2026-12-11"
    },
    {
-    "id": "lozenge-entropy-surface",
-    "draw": "contours",
-    "title": "自由度が形を決める",
-    "line": "窓の中で三色の割合を決めると、外まで含めて何通りの模様ができるでしょう。",
-    "tags": [
-     "統計力学",
-     "平面分割",
-     "敷き詰め",
-     "エントロピー",
-     "境界条件",
-     "局所から大域"
-    ],
-    "date": "2026-12-11"
-   },
-   {
     "id": "crystal-gaussian-free-field",
     "draw": "hump",
     "title": "結晶に残る揺らぎ",
     "line": "地形の一点を持ち上げたとき、周りはどこまで動くでしょう。",
     "tags": [
      "確率論・数理物理学"
-    ],
-    "date": "2026-12-11"
-   },
-   {
-    "id": "nonintersecting-random-matrices",
-    "draw": "squeeze",
-    "title": "互いを追い越せない粒子",
-    "line": "揺れる線を一本選び、隣の線との間隔や、帯全体の厚みを見比べます。",
-    "tags": [
-     "確率論",
-     "ランダム行列",
-     "Dyson Brownian motion",
-     "Wigner半円則",
-     "非交差経路"
-    ],
-    "date": "2026-12-11"
-   },
-   {
-    "id": "arctic-edge-airy",
-    "draw": "edge",
-    "title": "凍る境界を拡大する",
-    "line": "粒子の列のいちばん上を拡大し、同じ軌跡を二つの目盛で見比べます。",
-    "tags": [
-     "確率論・統計力学",
-     "ランダム行列",
-     "局所から大域",
-     "スケールを比べる",
-     "確率過程"
-    ],
-    "date": "2026-12-11"
-   },
-   {
-    "id": "dimer-cluster-mutation",
-    "draw": "swap",
-    "title": "模様を変えても残るもの",
-    "line": "四角形の角を外につなぎ、枠の内側の組み方を比べます。",
-    "tags": [
-     "組合せ論",
-     "ダイマー",
-     "完全マッチング",
-     "重み付き分配関数",
-     "urban renewal",
-     "局所置換"
-    ],
-    "date": "2026-12-11"
-   },
-   {
-    "id": "dimer-spectral-amoeba",
-    "draw": "tentacles",
-    "title": "相図を描く代数曲線",
-    "line": "三本の棒で輪を作れる場所を、色の地図で探します。",
-    "tags": [
-     "代数幾何",
-     "アメーバ",
-     "ダイマー",
-     "相図",
-     "対数平面",
-     "三角不等式"
-    ],
-    "date": "2026-12-11"
-   },
-   {
-    "id": "tropical-amoeba-degeneration",
-    "draw": "skeleton",
-    "title": "曲線が骨格になるとき",
-    "line": "帯の幅を測りながら、温度を下げたときに残る形を探します。",
-    "tags": [
-     "代数幾何",
-     "トロピカル幾何",
-     "アメーバ",
-     "複素曲線",
-     "極限"
     ],
     "date": "2026-12-11"
    },
@@ -848,32 +616,6 @@ globalThis.ROOMS=[
      "命題論理",
      "自然演繹",
      "直観主義"
-    ],
-    "date": "2026-12-09"
-   },
-   {
-    "id": "logic-proof-reduction",
-    "draw": "detour",
-    "title": "証明をほどく",
-    "line": "組み立てた証明から一手ずつ、回り道をほどいていく。",
-    "tags": [
-     "論理",
-     "命題論理",
-     "自然演繹",
-     "証明簡約"
-    ],
-    "date": "2026-12-09"
-   },
-   {
-    "id": "logic-algebra",
-    "draw": "hasse",
-    "title": "論理の形",
-    "line": "二つの図を選ぶと、「または」と「かつ」は地図のどこに現れるだろう。",
-    "tags": [
-     "論理",
-     "命題論理",
-     "ブール代数",
-     "ハイティング代数"
     ],
     "date": "2026-12-09"
    },

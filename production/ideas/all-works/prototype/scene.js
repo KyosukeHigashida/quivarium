@@ -153,9 +153,10 @@ function advance(dt){
  if(phase==='enter'){
   const d=calm.matches?.2:1.25;zoom=Math.min(1,zoom+dt/d)
   if(zoom===1&&(ready||since>10)&&!frameEl.classList.contains('on')){frameEl.classList.add('on');$('#bar').classList.add('on');$('#bar').inert=false;since=0;phase='open'}
- }else if(phase==='open'){if(since>.6)phase='inside'}
+ }else if(phase==='open'){if(since>.6){phase='inside';tell('in')}}
  else if(phase==='leave'){zoom=Math.max(0,zoom-dt/(calm.matches?.2:.9));if(!zoom){phase='wall';chosen=null;document.body.classList.remove('entering')}}
 }
+const tell=m=>{try{parent!==self&&parent.postMessage({allWorks:m},'*')}catch{}}
 function enter(c){
  if(phase!=='wall')return
  focus(c);chosen=c;phase='enter';since=0;zoom=0;ready=false;document.body.classList.add('entering');$('#q').blur()
@@ -167,7 +168,7 @@ function enter(c){
 }
 function leave(){
  if(!frameEl||phase==='leave'||phase==='wall')return
- const f=frameEl;frameEl=null;phase='leave';f.classList.remove('on');$('#bar').classList.remove('on');$('#bar').inert=true;setTimeout(()=>f.remove(),480);play()
+ const f=frameEl;frameEl=null;phase='leave';tell('out');f.classList.remove('on');$('#bar').classList.remove('on');$('#bar').inert=true;setTimeout(()=>f.remove(),480);play()
 }
 $('#back').onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape'){if(frameEl)leave();else reset()}})
 

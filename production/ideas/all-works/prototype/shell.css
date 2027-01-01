@@ -1,0 +1,39 @@
+/* 目録の三つの案に共通の枠。色と書体だけを案ごとに変える */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:500 15px/1.6 var(--font);overflow:hidden;overscroll-behavior:none}
+#wall{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#wall,button,h1,#note,#bar{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+header{position:fixed;left:0;right:0;top:0;padding:10px 18px 8px;display:flex;align-items:center;gap:2px 16px;pointer-events:none;transition:opacity .3s}
+header>*{pointer-events:auto}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:.06em;white-space:nowrap}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 10px;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:-1px;border-radius:6px}
+#themes{display:flex;flex:1}
+#themes button{position:relative}
+#themes button[aria-pressed=true]{font-weight:700}
+#themes button[aria-pressed=true]:after{content:"";position:absolute;left:10px;right:10px;bottom:7px;height:3px;background:var(--mark)}
+dialog{width:min(560px,100vw);height:100%;max-height:none;max-width:none;margin:0 0 0 auto;border:0;padding:0 20px 40px;background:var(--wall);color:inherit;overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0006}
+#head{position:sticky;top:0;background:var(--wall);display:flex;justify-content:space-between;align-items:center;padding:8px 0 4px}
+h2,h3{font-weight:700;margin:0;font-size:20px}h3{font-size:17px;margin:22px 0 2px}
+#list button{display:block;width:100%;text-align:left;white-space:normal;padding:7px 0;line-height:1.5}#list small{display:block;font-size:14px;opacity:.78}
+#find{display:flex;align-items:center;border-bottom:2px solid currentColor;width:200px}
+#find input{font:inherit;font-size:16px;color:inherit;border:0;background:none;min-width:0;flex:1;height:38px;padding:0 4px;border-radius:0;-webkit-appearance:none;appearance:none}
+#find input::placeholder{color:inherit;opacity:.72}
+#find input::-webkit-search-cancel-button{display:none}
+#clear{visibility:hidden;min-height:38px;padding:0 6px}
+.narrowed #clear{visibility:visible}
+#note{position:fixed;left:0;right:0;bottom:0;margin:0;text-align:center;padding:0 16px 7px;font-size:14px;line-height:22px;pointer-events:none;transition:opacity .3s}
+.held #note{opacity:0}
+.entering header,.entering #note{opacity:0;pointer-events:none}.entering header>*{pointer-events:none}
+#names{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#door iframe{position:fixed;left:0;top:46px;width:100%;height:calc(100% - 46px);border:0;background:#f9f8f3;opacity:0;pointer-events:none;transition:opacity .45s}
+#door iframe.on{opacity:1;pointer-events:auto}
+#bar{position:fixed;left:0;right:0;top:0;height:46px;padding:0 8px;display:flex;align-items:center;gap:6px;background:var(--wall);opacity:0;pointer-events:none;transition:opacity .45s}
+#bar.on{opacity:1;pointer-events:auto}
+#where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+@media(max-width:1180px){header{flex-wrap:wrap}h1{flex:1}#themes{order:5;flex:0 0 100%;margin-left:-10px}#themes button{min-height:40px}}
+@media(max-width:600px){header{padding:4px 10px;gap:0 4px}h1{font-size:19px}#find{width:44vw}#index{order:-1;padding:0 5px;font-size:14px}h1{order:-2}#themes{flex-wrap:wrap;margin:0;font-size:14px;justify-content:space-between}#themes button{padding:0 5px;min-height:36px}#themes button:after{left:5px;right:5px;bottom:4px}#note{font-size:13px}}
+@media(max-height:480px){header{padding-top:0;padding-bottom:0}#themes button{min-height:34px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}

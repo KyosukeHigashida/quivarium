@@ -1,62 +1,29 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>Quivarium 全作品</title>
-<meta name="claude:search" content="Quivarium の全作品が、それぞれの色の部屋になって一つの画面に並ぶ目録。検索とテーマで絞ると、合う部屋がふくらみ、ほかは小さな粒になって端へ流れる。">
+<meta name="claude:search" content="Quivarium の全作品を一度に見渡す目録の、四つの見せ方を見比べるページ。色の部屋、つりあうモビール、潮の島々、果てのない円盤。どれも検索と題材で絞り込め、作品を開ける。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light;--ink:#1d1b1a;--wall:#fffdf8}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:var(--wall);color:var(--ink);font:500 15px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;overscroll-behavior:none}
-#wall{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
-#wall,button,h1,#note,#bar{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-header{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 8px calc(18px + env(safe-area-inset-left));display:flex;align-items:center;gap:2px 16px;pointer-events:none;transition:opacity .3s}
-header>*{pointer-events:auto}
-h1{font-size:22px;font-weight:700;margin:0;letter-spacing:.06em;white-space:nowrap}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 10px;white-space:nowrap}
-button:focus-visible,input:focus-visible{outline:2px solid #2440d8;outline-offset:-1px;border-radius:6px}
-#themes{display:flex;gap:0;flex:1}
-#themes button{position:relative}
-#themes button[aria-pressed=true]{font-weight:700}
-#themes button[aria-pressed=true]:after{content:"";position:absolute;left:10px;right:10px;bottom:7px;height:3px;background:#e03c1f}
-#tools{display:flex;align-items:center;white-space:nowrap}
-select{font:inherit;font-size:16px;color:inherit;background:transparent;border:0;border-bottom:2px solid currentColor;border-radius:0;min-height:38px;margin:0 8px 0 6px;padding:0 2px}
-dialog{width:min(560px,100vw);height:100%;max-height:none;max-width:none;margin:0 0 0 auto;border:0;padding:0 20px 40px;background:var(--wall);color:inherit;overflow-y:auto;overscroll-behavior:contain}
-dialog::backdrop{background:#0005}
-#head{position:sticky;top:0;background:var(--wall);display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 0 4px}
-h2,h3{font-weight:700;margin:0;font-size:20px}h3{font-size:17px;margin:22px 0 2px}
-#list button{display:block;width:100%;text-align:left;white-space:normal;padding:7px 0;line-height:1.5}#list small{display:block;font-size:14px;color:#5a5550}
-#find{display:flex;align-items:center;border-bottom:2px solid currentColor;width:200px}
-#find input{font:inherit;font-size:16px;color:inherit;border:0;background:none;min-width:0;flex:1;height:38px;padding:0 4px;border-radius:0;-webkit-appearance:none;appearance:none}
-#find input::placeholder{color:#6b6661;opacity:1}
-#find input::-webkit-search-cancel-button{display:none}
-#clear{visibility:hidden;min-height:38px;padding:0 6px}
-.narrowed #clear{visibility:visible}
-#note{position:fixed;left:0;right:0;bottom:0;margin:0;text-align:center;padding:0 16px calc(7px + env(safe-area-inset-bottom));font-size:14px;line-height:22px;pointer-events:none;transition:opacity .3s}
-.entering header,.entering #note{opacity:0;pointer-events:none}.entering header>*{pointer-events:none}
-#names{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#door iframe{position:fixed;left:0;top:calc(46px + env(safe-area-inset-top));width:100%;height:calc(100% - 46px - env(safe-area-inset-top));border:0;background:#f9f8f3;opacity:0;pointer-events:none;transition:opacity .45s}
-#door iframe.on{opacity:1;pointer-events:auto}
-#bar{position:fixed;left:0;right:0;top:0;height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;display:flex;align-items:center;gap:6px;background:var(--wall);opacity:0;pointer-events:none;transition:opacity .45s}
-#bar.on{opacity:1;pointer-events:auto}
-#where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-@media(max-width:1320px){header{flex-wrap:wrap}h1{flex:1}#themes{order:5;flex:0 0 100%;margin-left:-10px}#themes button{min-height:40px}}
-@media(max-width:600px){header{padding:calc(4px + env(safe-area-inset-top)) 10px 4px;gap:0 8px}h1{font-size:19px;flex:1}#find{width:58vw}#tools{order:6;flex:0 0 100%;justify-content:space-between;font-size:14px}#tools label{margin-left:5px}#index{margin-left:auto;padding-right:5px}select{min-height:34px}#themes{flex-wrap:wrap;margin:0;font-size:14px;justify-content:space-between}#themes button{padding:0 5px;min-height:36px}#themes button:after{left:5px;right:5px;bottom:4px}#note{font-size:13px}}
-@media(max-height:480px){header{padding-top:0;padding-bottom:0}#themes button,select{min-height:34px}}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+html,body{height:100%;margin:0;overflow:hidden;background:#1d1b1a}
+nav{position:fixed;left:0;right:0;top:0;height:calc(44px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;box-sizing:border-box;display:flex;justify-content:center;gap:4px;background:#1d1b1a;color:#fffdf8;transition:opacity .3s}
+button{font:500 15px/1 "Hiragino Sans","Yu Gothic",sans-serif;color:inherit;background:none;border:0;padding:0 14px;min-height:44px;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;opacity:.72}
+button[aria-pressed=true]{opacity:1;font-weight:700;box-shadow:inset 0 -3px #fffdf8}
+button:focus-visible{outline:2px solid #fffdf8;outline-offset:-3px}
+iframe{position:fixed;left:0;top:calc(44px + env(safe-area-inset-top));width:100%;height:calc(100% - 44px - env(safe-area-inset-top));border:0;background:#fffdf8}
+.in nav{opacity:0;pointer-events:none}.in iframe{top:env(safe-area-inset-top);height:calc(100% - env(safe-area-inset-top))}
+@media(max-width:600px){button{padding:0 10px}}
 </style></head><body>
-<canvas id="wall" aria-hidden="true"></canvas>
-<header><h1>全作品</h1><div id="themes" role="group" aria-label="テーマで絞る"></div>
-<div id="tools"><label for="order">並べ方</label><select id="order"><option value="">題材の順</option><option value="date">作った順</option><option value="color">色の順</option></select><button id="index">文字の一覧</button></div>
-<div id="find" role="search"><input type="search" id="q" placeholder="作品をさがす" aria-label="作品をさがす" autocomplete="off" enterkeyhint="search"><button id="clear" aria-label="絞り込みをやめる">✕</button></div></header>
-<p id="note" role="status"></p>
-<nav id="names" aria-label="作品"></nav>
-<dialog id="sheet" aria-labelledby="st"><div id="head"><h2 id="st">文字の一覧</h2><button id="close">閉じる</button></div><div id="list"></div></dialog>
-<div id="door"></div>
-<div id="bar" inert><button id="back">‹ 全作品へ</button><span id="where"></span></div>
-<script src="figures-corridor.js"></script><script src="figures.js"></script>
-<script src="works.js"></script><script src="palette.js"></script><script src="art.js"></script>
-<script src="cells.js"></script><script src="scene.js"></script>
-</body></html>
+<nav aria-label="見せ方"></nav>
+<script>
+const PAGES=[['rooms','色の部屋'],['mobile','モビール'],['isles','潮の島々'],['disk','円盤']],nav=document.querySelector('nav');let frame
+function show(id){
+ if(frame?.dataset.id===id)return;frame?.remove();document.body.classList.remove('in')
+ frame=document.createElement('iframe');frame.dataset.id=id;frame.allow='fullscreen; autoplay';frame.title=PAGES.find(p=>p[0]===id)[1];frame.src=id+'.html';document.body.append(frame)
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.dataset.id===id)
+ if(location.hash!=='#'+id)try{history.replaceState(null,'','#'+id)}catch{}
+}
+for(const [id,name] of PAGES){const b=document.createElement('button');b.textContent=name;b.dataset.id=id;b.onclick=()=>show(id);nav.append(b)}
+// 作品を開いている間は、画面を広く使う
+addEventListener('message',e=>{if(e.source===frame?.contentWindow&&e.data?.allWorks)document.body.classList.toggle('in',e.data.allWorks==='in')})
+const pick=()=>{const id=location.hash.slice(1);show(PAGES.some(p=>p[0]===id)?id:'rooms')};addEventListener('hashchange',pick);pick()
+</script></body></html>
