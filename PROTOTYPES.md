@@ -209,3 +209,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第8版（2027-01-01）
 
 [ふたりのピコ](production/ideas/chasing-light-v8/prototype/dist/index.html) — 第7版を維持。使用レビューをもとに、説明の導線を作り直し。[指摘と直し方](production/ideas/chasing-light-v8/prototype/REVIEW.md)。担当 Claude。試作のみ。
+
+## 光を追いかける 第9版（2027-01-01）
+
+[分解はいやだ](production/ideas/chasing-light-v9/prototype/dist/index.html) — 第8版を維持。2回目の使用レビューをもとに、事件を物語にし、2画面の比較、縮む場面、図の章を作り直し。[指摘と直し方](production/ideas/chasing-light-v9/prototype/REVIEW.md)。担当 Claude。試作のみ。
