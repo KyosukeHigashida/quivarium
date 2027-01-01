@@ -205,3 +205,6 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光速の窓（仮題）｜企画・未着手（2027-01-01）
 
 [制作企画 SPEC.md](production/ideas/relativistic-sky/SPEC.md) — 相対論的光行差を宇宙船で体験し、同じ星空を天球・複素平面へ連続的に変換する独立作品。企画のみ、実装未着手。本番未反映。
+
+
+[ゼロの生まれ際 v2（発展編試作）](production/ideas/pascal-light/prototype/zero-origin/v2/) — 整数の足し算から剰余への移行、0の由来、フォーカス表示・操作領域の文字選択抑止。数学4試験合格、ブラウザ実操作未検証。v1.0は保持、本番未反映。
