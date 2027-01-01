@@ -1,0 +1,192 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;color:white;display:flex}iframe{border:0;flex:none}pre{white-space:pre-wrap;width:290px}</style>
+<iframe></iframe><pre></pre>
+<script>
+const f=document.querySelector('iframe'),report=document.querySelector('pre')
+const [width,height,scene,amount]=location.search.slice(1).split('x')
+f.width=Number(width);f.height=Number(height)
+const log=s=>report.textContent+=s+'\n'
+f.onload=async()=>{
+ const w=f.contentWindow,d=f.contentDocument,q=s=>d.querySelector(s)
+ const next=()=>new Promise(r=>w.requestAnimationFrame(r))
+ const rect=()=>q('canvas').getBoundingClientRect()
+ function pointer(type,x,y){
+  const r=rect()
+  q('canvas').dispatchEvent(new w.PointerEvent(type,{pointerId:1,pointerType:'touch',button:0,isPrimary:true,bubbles:true,clientX:r.x+r.width*x,clientY:r.y+r.height*y}))
+ }
+ function assert(b,msg){if(!b)throw Error(msg)}
+ const jump=n=>{
+  const marker=q('[data-n="'+n+'"]')
+  if(marker){marker.click();return}
+  const t=q('#time');t.value=Math.ceil((n===0?0:2.4+3.45*Math.log1p((n-1)/1.45))*1000000);t.dispatchEvent(new w.Event('input',{bubbles:true}))}
+ const go=i=>d.querySelectorAll('nav button')[i].click()
+ try{
+ await next()
+ const y=rect().y
+ if(scene==='check'){
+  const code=await (await fetch('interaction-quality.mjs')).text()
+  const s=d.createElement('script');s.textContent=code.replaceAll('export ','');d.body.append(s)
+  assert(q('#figures').getAttribute('aria-pressed')==='false'&&!q('#axis').offsetWidth,'quiet default')
+  q('#figures').click();assert(q('#axis').offsetWidth,'show axis')
+  q('#figures').click()
+  const watch=w.installSampler({marker:'#board',expected:1})
+  pointer('pointerdown',.1,.78)
+  for(let i=0;i<10;i++){pointer('pointermove',.1+i*.08,.89-.3*Math.sin(i*Math.PI/9));await next()}
+  pointer('pointermove',1.2,.95);pointer('pointercancel',1.2,.95)
+  log('draw '+JSON.stringify(w.summarizeInteraction(watch.take())))
+  q('#drop').click();q('#more').click()
+  const saved=q('#time').value;await next();assert(saved===q('#time').value,'pause')
+  q('#more').click();await next();assert(saved!==q('#time').value,'resume')
+  const waits=[]
+  async function settled(name){
+    await next()
+    const report=w.summarizeInteraction(watch.take())
+    waits.push(name+' '+Math.round(report.frameMs.max))
+  }
+  await settled('resume')
+  jump(10);assert(q('#total').textContent==='10 粒','10th landing')
+  jump(20);const first=q('canvas').ariaLabel, pic=q('canvas').toDataURL()
+  assert(q('#total').textContent==='20 粒','20th landing')
+  jump(10000)
+  if(!w.matchMedia('(prefers-reduced-motion:reduce)').matches){
+   assert(q('#total').textContent==='20 粒','first seek grows')
+   await next();await next()
+   assert(q('#total').textContent!=='10,000 粒','intermediate frame')
+  }
+  for(let j=0;j<500&&q('#total').textContent!=='10,000 粒';j++)await next()
+  assert(q('#total').textContent==='10,000 粒','full run')
+  assert(q('#lead').textContent.includes('予想'),'answer forecast '+q('#lead').textContent)
+  jump(20);assert(q('canvas').ariaLabel===first&&q('canvas').toDataURL()===pic,'replay')
+  await settled('replay')
+  go(1)
+  const steps=Array.from(d.querySelectorAll('#coins button'))
+  const directions=()=>steps.map(b=>b.textContent).join('')
+  assert(directions()==='右左右左左右右左右左','initial path')
+  assert(steps.every((b,i)=>b.ariaLabel===(i+1)+'段目、'+b.textContent),'step labels')
+  steps[0].click()
+  assert(steps[0].textContent==='左'&&q('#caption').textContent.includes('右 4回'),'flip one direction')
+  steps[0].click()
+  const moveStep=(type,b)=>{
+   const r=b.getBoundingClientRect()
+   steps[0].dispatchEvent(new w.PointerEvent(type,{pointerId:2,pointerType:'touch',button:0,isPrimary:true,bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))
+  }
+  moveStep('pointerdown',steps[0]);moveStep('pointermove',steps[1]);moveStep('pointerup',steps[1])
+  assert(directions()==='左右右左左右右左右左'&&q('#caption').textContent.includes('右 5回'),'swap keeps box')
+  q('#toss').click()
+  if(!w.matchMedia('(prefers-reduced-motion:reduce)').matches)assert(q('#caption').textContent==='落下中','early result')
+  pointer('pointerdown',.5,.7);pointer('pointerup',.5,.7)
+  q('#pascal').click();assert(q('#lead').textContent.includes('どの道も同じ確率'),'equally likely')
+  pointer('pointerdown',.5,.7);pointer('pointerup',.5,.7)
+  assert(q('#sum').textContent.includes('126 ＋ 126 ＝ 252'),'pascal')
+  assert(q('#lead').textContent.includes('252'),'coins')
+  assert(!q('#coinbar').offsetWidth,'focus on paths')
+  q('#figures').click();assert(q('#coinbar').offsetWidth,'change path while counting')
+  d.querySelector('#coins .heads').click()
+  q('#figures').click()
+  assert(q('#lead').textContent.includes('210'),'coin 252 to 210')
+  pointer('pointerdown',.02,.8);pointer('pointerup',.02,.8)
+  assert(q('#lead').textContent.includes('1通り'),'edge')
+  const advance=()=>{
+    const b=q('#next'),r=b.getBoundingClientRect()
+    assert(r.height&&b.contains(d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),'next button blocked')
+    b.click()
+  }
+  await settled('coins')
+  advance();assert(q('#depth').offsetWidth,'depth')
+  assert(q('#n').textContent==='10 段','matching depth')
+  assert(!q('#depthNote').offsetWidth,'hide fraction by default')
+  q('#figures').click();assert(q('#depthNote').offsetWidth,'show fraction')
+  assert(q('#depthNote').textContent.includes('1 / 1,024'),'same edge')
+  q('#pair').click();assert(q('#depthNote').textContent.includes('37.50%'),'pair4')
+  q('#pair').click();assert(q('#depthNote').textContent.includes('19.64%'),'pair16')
+  q('#depth').value=2;q('#depth').dispatchEvent(new w.Event('input'))
+  pointer('pointerdown',.5,.7);pointer('pointerup',.5,.7)
+  assert(q('#depthNote').textContent.includes('252 / 1,024'),'same 10-row centre')
+  pointer('pointerdown',.559,.7);pointer('pointerup',.559,.7)
+  assert(q('#depthNote').textContent.includes('210 / 1,024')&&q('#lead').textContent.includes('210通り')&&!q('#lead').textContent.includes('0.316'),'neighbour')
+  const selectDepth=i=>{q('#depth').value=i;q('#depth').dispatchEvent(new w.Event('input'))}
+  selectDepth(3);assert(q('#depthNote').textContent.includes('右9回'),'tracking')
+  selectDepth(2);assert(q('#depthNote').textContent.includes('210 / 1,024'),'return')
+  pointer('pointerdown',.5,.7);pointer('pointerup',.5,.7)
+  selectDepth(0);assert(q('#depthNote').textContent.includes('37.50%'),'4 rows')
+  selectDepth(3);assert(q('#depthNote').textContent.includes('19.64%'),'16 rows')
+  await settled('columns')
+  selectDepth(4);assert(q('#depthNote').textContent.includes('13.99%'),'32 rows')
+  pointer('pointerdown',.12,.4);pointer('pointermove',.99,.4);pointer('pointerup',.99,.4)
+  assert(q('#n').textContent==='1,024 段','depth 1024')
+  await settled('1024')
+  advance();assert(q('#mu').offsetWidth,'mean')
+  assert(q('#caption').textContent.includes('1,024'),'carry depth')
+  pointer('pointerdown',.59,.75);pointer('pointermove',.66,.65);pointer('pointerup',.66,.65)
+  assert(q('#sv').textContent==='1.65','spread')
+  await settled('spread')
+  const machine=q('#machine'),my=machine.getBoundingClientRect().y,mx=machine.getBoundingClientRect().x
+  await new Promise(r=>setTimeout(r,5250))
+  assert(machine.textContent==='範囲を塗る','manual only')
+  machine.click();q('#unit').click()
+  assert(Math.abs(my-machine.getBoundingClientRect().y)<1&&Math.abs(mx-machine.getBoundingClientRect().x)<1,'control shifted')
+  await new Promise(r=>setTimeout(r,1850))
+  assert(q('#mass').textContent.includes('68.27%'),'default interval')
+  q('#figures').click();assert(q('#share').offsetWidth&&q('#share').textContent.includes('約68％'),'shoulders')
+  q('#figures').click()
+  pointer('pointerdown',.5,.82);pointer('pointermove',.5+2/14.4,.82);pointer('pointerup',.5+2/14.4,.82)
+  assert(q('#mass').textContent.includes('47.72%'),'0 to 2')
+  q('#mu').value=1;q('#mu').dispatchEvent(new w.Event('input'))
+  assert(q('#mass').textContent.includes('68.27%'),'fixed interval')
+  pointer('pointerdown',.1,.83);pointer('pointermove',1.2,.77);pointer('pointercancel',1.2,.77)
+  assert(q('#mass').textContent.includes('68.27%'),'cancel range')
+  q('#center').click();q('#unit').click()
+  q('canvas').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowUp',shiftKey:true,bubbles:true}))
+  assert(q('#mass').textContent.includes('1.10'),'keyboard interval')
+  q('#center').click()
+  assert(!q('#next').offsetWidth,'no exit before the release')
+  q('#sample').click()
+  await new Promise(r=>setTimeout(r,3600))
+  const text=q('#share').textContent
+  assert(/面積 約68％　球 [0-9]+粒/.test(text),'100 balls '+text)
+  assert(Math.abs(Number(text.match(/球 ([0-9]+)/)[1])-68)<24,'five sigma '+text)
+  q('#sd').value=.7;q('#sd').dispatchEvent(new w.Event('input'))
+  assert(q('#share').textContent===text,'same balls follow the shoulders')
+  q('#unit').click()
+  assert(q('#next').offsetWidth&&q('#next').textContent.includes('最初の盤'),'way back')
+  await settled('area')
+  assert(d.documentElement.scrollWidth<=Number(width),'width overflow')
+  q('#about').click()
+  assert(!d.querySelectorAll('article')[3].hidden,'current chapter')
+  d.querySelectorAll('#chapters button')[2].click()
+  assert(d.querySelectorAll('#comparison svg').length===4,'compare observed and theoretical changes')
+  const read=q('.reading')
+  q('article:not([hidden]) details').open=true;read.scrollTop=read.scrollHeight
+  assert(read.scrollTop>0&&d.elementFromPoint(q('dialog button').getBoundingClientRect().x+22,q('dialog button').getBoundingClientRect().y+22)===q('dialog button'),'dialog close')
+  q('dialog button').click()
+  await settled('help')
+  go(0);assert(q('canvas').ariaLabel===first,'tab')
+  await settled('back')
+  jump(10000);q('#repeat').click();jump(10000);jump(9999);jump(10000);assert(q('#total').textContent==='10,000 粒','final landing')
+  await settled('repeat')
+  q('#overlay').click();assert(!q('#previous').hidden,'outline')
+  await settled('theory')
+  log('frame ms '+waits.join(' '))
+  const costs=[]
+  for(let n=0;n<12;n++){
+    const start=performance.now()
+    jump(9950-n*100)
+    costs.push(Math.round(10*(performance.now()-start))/10)
+    await next()
+  }
+  log('handler ms '+costs.join(' '))
+  log('seek '+JSON.stringify(w.summarizeInteraction(watch.take())))
+  watch.stop()
+  jump(10000);q('#reset').click();assert(!q('#prediction').hidden,'reset')
+  q('#drop').click();jump(20)
+ }else if(scene==='view'||scene==='compare'){
+  q('#drop').click()
+  if(scene==='compare'){jump(9999);jump(10000);q('#repeat').click();jump(9999)}
+  jump(Number(amount))
+ }
+ await next()
+ log('screen '+width+' / '+d.documentElement.scrollWidth+' top '+y+' / '+rect().y+' bottom '+q('#panel').getBoundingClientRect().bottom)
+ log('DONE '+q('#total').textContent)
+ }catch(e){log('FAIL '+e.stack)}
+}
+f.src='./index.html'
+</script>

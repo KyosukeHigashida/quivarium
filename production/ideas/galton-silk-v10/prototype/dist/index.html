@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#052727">
+<title>偶然のかたち ｜ Quivarium</title>
+<meta name="claude:search" content="釘の盤に球を落とすと山ができる、ゴルトンボードの数学作品。山の形を予想し、道を数え、釘の段を増やして正規分布に近づく様子を見て、最後に100粒を落として面積と割合を確かめる。深い緑と金の画面。">
+<link rel="stylesheet" href="./style.css">
+<header>
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="5" r="3"/><circle cx="10" cy="15" r="3"/><circle cx="22" cy="15" r="3"/><circle cx="4" cy="25" r="3"/><circle cx="16" cy="25" r="3"/><circle cx="28" cy="25" r="3"/></svg><span>偶然のかたち</span></div>
+<nav aria-label="実験"><button>山の予想</button><button>一粒の道</button><button>段を増やす</button><button>山を動かす</button></nav>
+<div class="tools"><button id="figures" aria-pressed="false" aria-label="数値を表示">数値</button>
+<button id="about"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"/></svg>解説</button></div>
+</header>
+<main>
+<div id="stage">
+<canvas id="board" tabindex="0" aria-label="釘の盤"></canvas>
+<span id="axis">右へ跳ねた回数</span><span id="caption"></span>
+<button id="motion" aria-label="アニメーションを止める"></button>
+</div>
+<div id="intro"><h1></h1><p id="lead"></p></div>
+<div id="panel">
+<section>
+<div id="prediction">
+<div class="actions"><button id="drop" class="primary">球を落とす</button><button id="clear" hidden>描き直す</button></div></div>
+<div id="experiment" hidden>
+<div class="meter"><output id="total">0 粒</output>
+<span id="guessKey" hidden>予想</span>
+<button id="previous" hidden>前回</button>
+<button id="overlay">理論値</button></div>
+<div class="scrub"><input id="time" aria-label="同じ実験を巻き戻す・進める" type="range" min="0" value="0" step="1">
+<div class="ticks"><button data-n="1" aria-label="1粒で止める">1</button><button data-n="10" aria-label="10粒で止める">10</button><button data-n="20" aria-label="20粒で止める">20</button><button data-n="100" aria-label="100粒で止める">100</button><button data-n="1000" aria-label="1000粒で止める">1,000</button><button data-n="10000" aria-label="10000粒で止める">10,000</button></div></div>
+<div class="actions"><button class="primary" id="more">一時停止</button><button id="repeat">新しく落とす</button></div>
+
+</div>
+</section>
+<section hidden>
+<div id="addition" hidden><button id="recount">もう一度数える</button><output id="sum"></output></div><div id="coinbar"><div id="coins" role="group" aria-label="各段で球が跳ねる向き"></div><div id="key">タップで反転　ドラッグで交換</div></div>
+<div class="actions"><button class="primary" id="pascal">道を数える</button><button id="toss">もう一度落とす</button></div>
+</section>
+<section hidden>
+<p id="ruler"></p>
+<label for="depth"><span>釘の段数</span><output id="n"></output></label>
+<input type="range" id="depth" value="2" min="0" max="9" step="1">
+<p id="depthNote" aria-live="polite"></p><button id="pair">4段と16段を比べる</button><div class="actions"><button id="grow" class="primary">段を増やす</button><button id="line">曲線を重ねる</button></div>
+</section>
+<section hidden>
+<div class="vars">
+<label for="mu">平均 <output id="mv"></output><input id="mu" type="range" min="-2" max="2" value="0" step=".01"></label>
+<label for="sd">標準偏差 <output id="sv"></output><input id="sd" type="range" min=".6" max="1.65" value="1" step=".01"></label>
+</div>
+<div id="measure"><output id="share" aria-live="polite"></output><output id="mass" aria-live="polite"></output><button id="center">両肩の間</button></div><div class="actions"><button id="unit">元の形</button><button id="machine">範囲を塗る</button><button id="sample" class="primary" disabled>100粒落とす</button></div>
+</section>
+<div class="links"><button id="reset" hidden>予想に戻る</button><button id="next" hidden></button></div>
+</div>
+</main>
+<dialog aria-label="偶然のかたちの解説">
+<form method="dialog"><button aria-label="閉じる">×</button></form>
+<div id="chapters" aria-label="解説の章"><button>山の予想</button><button>一粒の道</button><button>段を増やす</button><button>山を動かす</button></div>
+<div class="reading" tabindex="0">
+<article>
+<small>01　／　予想と実験</small>
+<h2>次の一粒、当てられますか。</h2>
+<p id="memory"></p>
+<p>同じ箱に続けて入ると、そろそろ反対側に行きそうな気がしませんか。でも、次の一粒は、さっきまでの山を知りません。どの釘でも、左と右は半々です。</p>
+<p class="keyline">それなのに、山の形なら当てられる。</p>
+<p>金の線は、描いた予想を今の粒数に合わせたものです。「新しく落とす」で、もう一度。紫の線は前回の山です。20粒で見比べてから、両方を1万粒まで進めてみてください。あれほど違っていた二つの山が、どこまで重なるでしょう。</p>
+<p>白い点は、この盤で箱ごとに期待できる粒数です。球を増やすほど、各箱に入る<strong>割合</strong>は、その箱に着く確率に近づいていきます。では、白い点は、どうして真ん中で高くなるのでしょう。</p>
+<details><summary>もっと知りたい人へ　大数の法則</summary>
+<p>実験では一粒ごとに、公平なコインを独立に32回投げるのと同じ抽選をします。球同士の衝突や釘の弾性は省いています。実験前に箱を選んだときだけ、その箱に着く道を例として見せます。</p>
+<p>ある箱に着く確率を p とすると、N 粒のうち、その箱に入る粒数の期待値は Np です。実際に入った割合は、N を増やすと p に収束します。これが大数の法則です。途中で白い点から遠ざかることもあります。</p>
+<p>青緑は実測、紫は前回の同じ粒数での実測。縦の縮尺は共通です。金は描いた予想で、最初は形だけを薄く残し、やがて高さの比に従って今の粒数に配分します。描かなかった列はゼロ、上の三角は表示範囲を超えた印です。</p></details>
+</article>
+<article>
+<small>02　／　左右の順番</small>
+<h2>右、右、右、右、右。<br>まだ真ん中に戻れる？</h2>
+<p>釘は全部で10段。残りの5回で、ずっと左に跳ねれば、ちょうど真ん中です。右と左を交互に繰り返しても、やっぱり真ん中。</p>
+<p class="keyline">道が違っても、着く箱は同じ。</p>
+<p>いちばん右の箱に着くには、10回とも右へ跳ねるしかありません。では、その隣の箱なら？</p>
+<p>一度だけ、左へ。その一度は、最初でも、最後でも、途中でもいい。これでもう<strong>10通り</strong>です。もう一つ内側なら45通り。真ん中なら、いくつでしょう。</p>
+<p>最後の一跳ねを巻き戻してみましょう。左隣まで来る道が126本。右隣までも126本。合わせて<strong>252本</strong>。どの道も同じ確率だから、たくさんの道が出会う箱ほど、球がよく入ります。</p>
+<p>それでも真ん中に入るのは、全体の約4分の1。残りの約4分の3は、ほかの箱に散らばります。</p>
+<details><summary>もっと知りたい人へ　二項分布</summary>
+<p>各段で球は、それまでの道に関係なく、半々の確率で左か右に跳ねます。「左」「右」と書いたコインを毎回投げて決めるのと同じです。</p><p>n 段のうち右へ跳ねた回数を X とします。どの順番で跳ねても、その道を通る確率は 1/2ⁿ。右へ跳ねる k 段の選び方は C(n, k) 通りです。</p>
+<div class="eq">P(X = k) = C(n, k) / 2ⁿ</div>
+<p>これが成功確率が半分の二項分布です。各点に集まる道の数を一つ上の左右から足すと、パスカルの三角形が現れます。中央は C(10, 5) = 252 通り、全経路は1,024通りです。</p></details>
+</article>
+<article>
+<small>03　／　二項分布から正規分布へ</small>
+<h2>あと百万粒、落としたら？</h2>
+<p>最初の盤には、釘が32段。どんなにたくさん球を落としても、箱は33個のまま。でこぼこが小さくなっても、階段の角は残ります。</p>
+<p class="keyline">では、釘の段を増やしたら？</p>
+<p>ここからは、すべての道を数えて棒を描きます。一粒も落とさずに、どの箱にどれだけ入りそうかがわかります。金の枠は選んだ箱です。32段では、最初の実験の結果を緑の横線で重ねます。</p>
+<div id="comparison"></div>
+<p>「段を増やす」を押すと、山はいったん横に広がって、低くなります。釘が増えたぶん、球の行き先も散らばるからです。</p>
+<p>このままでは、形を見比べられません。そこで、広がった山をもとの幅まで寄せます。横を半分に縮めたら、縦は2倍に。こうすれば、どの棒も面積は変わりません。</p>
+<p class="keyline">広がったぶん、寄せて比べる。</p>
+<p>緑の矢印は、山の広がりの目安。これを<strong>標準偏差</strong>といいます。4段なら右へ1回分、16段なら右へ2回分。釘の段が4倍になると、広がりは2倍です。</p>
+<p>4段から16段へ。真ん中の箱の取り分は、ほぼ半分に減ります。ところが、<strong>山のてっぺんはほとんど下がりません。</strong>どうしてでしょう。</p>
+<p>棒の横幅も、半分になったからです。箱の取り分を表すのは、棒の面積でした。細い棒をぎっしり並べていくと、階段の輪郭に、あの白い曲線が浮かび上がります。これが<strong>正規分布</strong>です。</p>
+<details><summary>もっと知りたい人へ　同じ物差しで比べる</summary>
+<p>右へ跳ねたら 1、左なら 0 と数えます。各段での平均は 1/2、分散は 1/4。各段での選択は独立なので、n 段で右へ跳ねた回数 X の平均は n/2、分散は n/4 です。平均を引き、標準偏差 √n/2 で割ります。</p>
+<div class="eq">Z = (X − n/2) / (√n/2) = (2X − n) / √n</div>
+<p>10段なら1目盛りは約1.58回分。右6回、左4回なら位置は約0.63です。段数を変えると、金の枠はこの物差しで最も近い箱を追います。段数が多いときは一部の釘だけを描き、計算には全段を使います。</p>
+<p>隣り合う箱の間隔は 2/√n。棒の高さを確率÷幅とすると、4段の中央は 0.375÷1、16段では約 0.1964÷0.5。高さは0.375から約0.393へ変わるだけです。</p>
+<p>中心極限定理により Z は標準正規分布に分布収束します。棒の高さが正規分布の密度に近づくことは局所中心極限定理で説明できます。</p></details>
+</article>
+<article>
+<small>04　／　正規分布</small>
+<h2>山を横に引っぱると、<br>何が残る？</h2>
+<p>金の頂点をつまむと、山ごと左右へ。緑の肩を引くと、裾は広がり、頂点は低くなります。広げたぶんだけ、低くなる。山全体の面積がいつも100％だからです。</p>
+<p>「範囲を塗る」を押して、両肩の間に注目してください。山を細く、もっと細く。塗られた部分の形はずいぶん変わりました。では、そこに入る割合は？</p>
+<p class="keyline">どんなに細くしても、約68％。</p>
+<p>左右の肩も、山と一緒に動くからです。</p>
+<p>では、その68％を落としてみましょう。「100粒落とす」と、塗った範囲に入った球が金色になります。68粒ちょうどとは限りません。でも、何度落としても、だいたいその近く。山の下をなぞれば、好きな範囲でも試せます。</p>
+<p class="keyline">塗った面積が、入る割合。</p>
+<p>真ん中の位置を<strong>平均</strong>、そこから片方の肩までの横の距離を<strong>標準偏差</strong>といいます。正規分布の形と位置は、この二つだけで決まります。</p>
+<p>最初の盤に戻って、次の一粒を見てください。100粒ならだいたい当てられるようになった今も、その一粒がどこに着くかは、まだわかりません。</p>
+<details><summary>もっと知りたい人へ　密度と確率</summary>
+<p>平均 μ と標準偏差 σ &gt; 0 を決めると、正規分布の密度がただ一つ決まります。標準化した位置 Z を μ + σZ に移したときの極限です。</p>
+<div class="eq">f(x) = exp(−(x − μ)² / (2σ²)) / (σ√(2π))</div>
+<p>横軸の区間に入る確率は、そこで曲線の下にある面積です。両肩の間は μ − σ から μ + σ まで。標準化すればいつも −1 から 1 までなので、約68.27％です。裾は画面の外にも続きます。</p>
+<p>「100粒落とす」では、標準正規分布に従う独立な乱数を100個とり、平均と標準偏差で移します。塗った範囲に入る確率を p とすると、入る粒数は平均 100p、標準偏差 10√(p(1 − p)) の二項分布に従います。両肩の間なら、68粒から前後5粒ほどのずれはよくあることです。山を動かす間は、同じ100個の乱数を使い続けます。</p></details>
+</article>
+<details><summary>操作の手引き</summary><p>開始前に箱をタップして道を選ぶ。実験中は盤をなぞって箱の粒数を読む。下のつまみで好きな時点を選ぶと一時停止する。予想は空の箱を横になぞって描く。「一粒の道」では、左から順に1段目、2段目と並ぶ。「右」か「左」をタップすると、その段で跳ねる向きが変わる。別の段までドラッグすると、二つの段の向きが入れ替わる。「数値」を押すと、目盛りや詳しい値が出る。「段を増やす」では釘を横になぞるか上下キーで段数を変える。棒を押すか左右キーで箱を選ぶ。</p><p>盤にキーボードで移動したら左右キーで箱を選び、上下キーで予想を描く。実験中は上下キーで一粒ずつ進めたり戻したりできる。「山を動かす」では「範囲を塗る」を押し、盤にキーボードで移動すると、Shift＋左右キーで範囲の左端、Shift＋上下キーで右端を動かせる。ほかの実験は「右」「左」のボタンや各スライダーでも操作できる。</p></details>
+</div></dialog>
+<div id="fail">盤を準備しています。表示されない場合は <a href="">再読み込み</a></div>
+<script src="./model.js"></script><script src="./rain.js"></script><script src="./view.js"></script>
+</html>
