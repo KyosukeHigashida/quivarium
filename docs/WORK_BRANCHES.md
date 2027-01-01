@@ -67,6 +67,30 @@ Claude・Codex 共通の保存先は [`work/quivarium-prototypes`](https://githu
 | 改名に伴う報告リンクと見出し | `claude/project-thread-47dh0x` | [#227](https://github.com/KyosukeHigashida/quivarium/pull/227) · [`c399ec1`](https://github.com/KyosukeHigashida/quivarium/commit/c399ec13235e1e0383d6169599c693ebed006f43) |
 | 曲面をひらく（`surface-cuts`） | `claude/project-thread-incyje` | [#226](https://github.com/KyosukeHigashida/quivarium/pull/226) · [`b7f9b7b`](https://github.com/KyosukeHigashida/quivarium/commit/b7f9b7b39ff6f6dbf9f1903baa6e61ad74f1fbf8) |
 
+## 収蔵庫から外した作品
+
+2027-01-02 JST、著者の決定で次の19作を公開から外した。外す直前の版は [`6aab5fc`](https://github.com/KyosukeHigashida/quivarium/tree/6aab5fcd719f5e95f1d5d59fd24dea5108dd9547/works)。著者の依頼なしに戻さない。戻すときは `git checkout 6aab5fc -- works/<slug>` と、あれば `assets/gallery-previews/<slug>.jpg` を取り出し、関連作品と展示の紹介文を見直す。
+
+- 曲率を解剖する（`curvature-contraction`）
+- 空間を切る方向（`sectional-curvature`）
+- 光の束が通る空間（`ricci-curvature`）
+- 模様を変えても残るもの（`dimer-cluster-mutation`）
+- 成長する分割、縮む分割（`plane-partition-schur-process`）
+- 凍る境界を拡大する（`arctic-edge-airy`）
+- 相図を描く代数曲線（`dimer-spectral-amoeba`）
+- 曲線が骨格になるとき（`tropical-amoeba-degeneration`）
+- 自由度が形を決める（`lozenge-entropy-surface`）
+- 互いを追い越せない粒子（`nonintersecting-random-matrices`）
+- 証明をほどく（`logic-proof-reduction`）
+- 論理の形（`logic-algebra`）
+- 波をほどく（`fourier-decomposition`）
+- 円を開く（`fourier-line-transform`）
+- 円周を満たす波（`fourier-circle-limit`）
+- 局所世界の縫い目（`local-gluing`）
+- 逆算する運動（`motion-functions`）
+- 対称性の分光器（`symmetry-spectrometer`）
+- 有限体の円環（`quadratic-residues`）
+
 ## 更新方法
 
 新しい作業先は作品別に1行ずつ追記する。同じ作品の別案は別行にし、担当・状態・確認日 JST・ブランチ・確認 SHA・PR・対象範囲・他の版との関係を記す。統合後は反映先を記して移動する。別の担当者の更新と重なったら、最新の一覧から該当行だけを編集し直す。進捗の詳細は [引き継ぎの書式](COLLABORATION.md#引き継ぎの書式) で残す。

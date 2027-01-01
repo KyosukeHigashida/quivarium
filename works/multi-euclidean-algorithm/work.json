@@ -10,7 +10,7 @@
   "series": ["数論", "invariants"],
   "prerequisites": ["正負の整数", "整数の引き算"],
   "status": "complete",
-  "relatedWorks": ["mutilated-chessboard", "quadratic-residues", "parity-ring"],
+  "relatedWorks": ["mutilated-chessboard", "parity-ring"],
   "introduction": "長い棒と短い棒を重ねると、右端に切れ端が残ります。数直線の上で、もとの棒の長さだけ何度でも左右に進めるとしたら、切れ端の長さと同じだけ進むには、どんな道があるでしょう。",
   "interpretation": [
     "長さ42の棒に長さ30の棒を重ねると、12だけ残ります。数直線でも、0から右に42進み、左に30戻れば12に着きます。逆に、右に12進んでからさらに30進めば、もとの42に届きます。",
