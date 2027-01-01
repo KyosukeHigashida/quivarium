@@ -1,5 +1,5 @@
 import { checkPublicNavigation } from "./public-navigation.mjs";
-import { checkPermanentWall } from "./permanent-wall.mjs";
+import { checkPermanentWall, withoutShadows } from "./permanent-wall.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -233,7 +233,8 @@ try {
           await page.waitForURL(base + "permanent.html");
           assert.equal(await page.locator(".selection li").count(), permanent.length);
           assert.equal(await page.title(), "常設展 | Quivarium");
-          await page.goto(base + "permanent.html#list");
+          await withoutShadows(page);
+          await page.goto(base + "permanent.html");
           const flow = page.locator("#kyokusui");
           await flow.waitFor();
           assert(await flow.evaluate(el => getComputedStyle(el).pointerEvents === "none" && el.width > 0));

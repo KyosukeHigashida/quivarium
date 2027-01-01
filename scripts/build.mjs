@@ -212,10 +212,10 @@ function permanentGallery({ workById }) {
       <ol>${cards.join("")}</ol>
     </main>
     <div id="wall">
-      <canvas tabindex="0" role="application" aria-label="常設展の壁。矢印キーで影から影へ灯りを運び、Enter キーで作品に入ります。右上の一覧からも選べます。"></canvas>
+      <canvas tabindex="0" role="application" aria-label="常設展の壁。矢印キーで影から影へ灯りを運び、Enter キーで作品に入ります。"></canvas>
       <p id="hint">灯りを運ぶ。気になる影を押すと、作品へ。</p>
       <div id="stage"></div>
-    </div>` }).replace("<a data-catalog-link", () => '<a id="to-list" href="#list">一覧</a><a id="to-wall" href="#wall">影の壁へ</a>\n    <a data-catalog-link');
+    </div>` });
 }
 
 function assessmentDetail(record) {

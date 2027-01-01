@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { permanent } from "../scripts/permanent.mjs";
 
+// Stands in for a device without WebGL 2, where the page stays a plain list.
+// Only this page is affected: works keep the graphics they need.
+export const withoutShadows = page => page.addInitScript(() => {
+  if (!location.pathname.endsWith("/permanent.html")) return;
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    return type === "webgl2" ? null : getContext.call(this, type, ...rest);
+  };
+});
+
 // Software WebGL must be asked for explicitly, so this check owns its browser.
 export async function checkPermanentWall(chromium, base) {
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"],
@@ -51,16 +61,15 @@ export async function checkPermanentWall(chromium, base) {
     await page.frameLocator("#stage iframe").locator("a.wordmark").click();
     await page.waitForURL(base);
 
-    await page.goto(base + "permanent.html");
-    await page.locator("#to-list").click();
-    assert(await page.locator(".selection").isVisible() && await page.locator("#wall").isHidden());
-    await page.locator("#to-wall").click();
-    assert(await page.locator("#wall canvas").isVisible() && await page.locator(".selection").isHidden());
-
+    // Without JavaScript or WebGL 2 the list takes the wall's place.
     const plain = await browser.newPage({ javaScriptEnabled: false });
-    await plain.goto(base + "permanent.html");
-    assert.equal(await plain.locator(".selection li:visible").count(), permanent.length);
-    assert(await plain.locator("#to-list, #to-wall, #wall").filter({ visible: true }).count() === 0);
+    const flat = await browser.newPage();
+    await withoutShadows(flat);
+    for (const list of [plain, flat]) {
+      await list.goto(base + "permanent.html");
+      assert.equal(await list.locator(".selection li:visible").count(), permanent.length);
+      assert(await list.locator("#wall").isHidden());
+    }
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 }

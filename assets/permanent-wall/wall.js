@@ -1,5 +1,5 @@
 // 常設展の壁。作品の影が並び、灯りが近づいた影だけが結ぶ。影を押すと、作品のページがそのまま開く。
-// 並びと問いは permanent.html の一覧から読む。一覧は、影を描けない端末と #list で使う本体でもある。
+// 並びと問いは permanent.html の一覧から読む。影を描けないときは、一覧のほうがそのまま画面に出る。
 // 影の点は T + δ(1-u)。δ は「その作品がきれいに結ぶ灯りの位置」からのずれ、u は部品の奥行きで決まる倍率。
 // 影を押すと u だけを大きくする。灯りが結ぶ位置にあるので、影は動かず、置物だけが壁から離れて手前に来る。
 import {figures} from './figures.js'
@@ -386,10 +386,9 @@ function leave(){
  phase='leave';pushed=false;document.title=home;const f=frameEl;frameEl=null;f.classList.remove('on');html.classList.remove('inside')
  setTimeout(()=>f.remove(),450);play()
 }
-// 住所に合わせる: 作品、一覧 (#list)、壁
+// 住所に合わせる: 作品か、壁か
 function route(){
- const id=history.state?.work,list=!id&&location.hash==='#list'
- if(html.classList.contains('list')!==list){html.classList.toggle('list',list);dispatchEvent(new Event('resize'))} // 一覧の背景の流れも、見えている間だけ動く
+ const id=history.state?.work
  if(id&&!chosen){const c=cells.find(c=>c.id===id);if(c){pushed=true;enter(c,false)}}
  else if(!id&&chosen)leave()
  play()
@@ -452,7 +451,7 @@ function loop(now){
  if(slow>45&&ratio>1){ratio=Math.max(1,ratio-.35);slow=-60;layout()}
  const dt=Math.min(.05,gap/1000||0);t+=dt;advance(dt);build();render()
  // 作品を見ている間は、部屋を描かない
- if(phase!=='inside'&&!html.classList.contains('list'))handle=requestAnimationFrame(loop)
+ if(phase!=='inside')handle=requestAnimationFrame(loop)
 }
 const play=()=>{cancelAnimationFrame(handle);if(!document.hidden){last=performance.now();handle=requestAnimationFrame(loop)}}
 document.addEventListener('visibilitychange',()=>{if(phase!=='inside')play()})

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { permanent } from "../scripts/permanent.mjs";
+import { withoutShadows } from "./permanent-wall.mjs";
 
 // Keep diagnostics outside the renderer so even a stalled page can report them.
 function observeNavigation(page) {
@@ -37,14 +38,14 @@ export async function checkPublicNavigation(browser, base, width) {
     viewport: { width, height: 812 }, hasTouch: true, reducedMotion: "reduce",
   });
   page.setDefaultTimeout(10000);
+  await withoutShadows(page); // The wall has its own check; this one is about the list.
   const diagnostics = observeNavigation(page);
   let stage = "open permanent gallery";
   let aborted = 0;
   try {
     for (const [slug] of permanent) {
-      // The list is the page itself where WebGL 2 is missing, and #list elsewhere.
       stage = "open the list before " + slug;
-      await page.goto(base + "permanent.html#list");
+      await page.goto(base + "permanent.html");
       stage = "visit " + slug;
       const target = "works/" + slug + "/?from=permanent";
       const card = page.locator('.selection a[href="' + target + '"]');
