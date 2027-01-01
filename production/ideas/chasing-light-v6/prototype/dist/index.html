@@ -1,0 +1,900 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e1e"><title>光を追いかける Ⅵ｜逃げる鏡</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060b17;color:#fff9eb;font:15px/1.5 system-ui,sans-serif;--cyan:#89ecff;--sun:#ffca81;--rim:#34425e;color-scheme:dark}button,input{font:inherit;cursor:pointer;accent-color:var(--sun);touch-action:manipulation}button{color:inherit;background:#17253b;border:1px solid var(--rim);border-radius:9px;min-height:42px;padding:0 12px;font-weight:600;-webkit-tap-highlight-color:transparent}button:active{filter:brightness(1.25)}[hidden]{display:none!important}
+main{width:min(100%,660px);margin:auto;height:100vh;height:100svh;min-height:551px;max-height:1060px;display:grid;grid-template-rows:48px minmax(0,1fr) 56px 214px;padding:0 10px max(8px,env(safe-area-inset-bottom));background:#090f20}
+header,#strip,#actions,#slot,.flex{display:flex;gap:7px;align-items:center}header{justify-content:space-between;font-size:13px}header b{letter-spacing:.1em}header i{color:var(--sun);font-style:normal}header button,#close{border:0;background:none;padding:0 5px;font-size:13px;color:#c4d4ed}#chapter{font-size:12px;color:var(--cyan)}
+#stage{position:relative;overflow:hidden;border:1px solid var(--rim);border-radius:12px;isolation:isolate}canvas{position:absolute;width:100%;height:100%;image-rendering:pixelated;inset:0}#glass{image-rendering:auto;touch-action:none;cursor:pointer}#hud{position:absolute;top:8px;left:8px;right:8px;justify-content:space-between;font-size:12px;pointer-events:none}#hud span{background:#050d20e8;border-radius:6px;padding:4px 7px;font-variant-numeric:tabular-nums}#state{color:var(--sun)}#hud .active{color:var(--cyan)}
+#rec{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--cyan);background:#0b1b30ee;min-height:36px;border-color:#5895af}#rec.new{animation:beacon 2s ease-in-out infinite}#strip button{font-size:13px;padding:0 8px;flex:1}#strip .on{color:var(--cyan);background:#113446;border-color:#3f8094}#strip #replay{flex:0 0 46px;font-size:19px}#strip #pause{flex:0 0 82px}
+article{position:relative;background:linear-gradient(115deg,#172841,#111b30);border:1px solid #35455f;border-radius:15px;padding:12px 14px;display:grid;grid-template-rows:auto 1fr 44px 46px;gap:1px;box-shadow:inset 0 2px #344766}h1{font-size:clamp(17px,4.8vw,22px);line-height:1.35;margin:0;color:var(--sun)}p{margin:5px 0;color:#e0e9f6;font-size:clamp(14px,3.75vw,16px);line-height:1.48}#slot{font-size:13px;color:var(--cyan);font-variant-numeric:tabular-nums}#slot input{min-width:42px;flex:1;height:42px}#slot button{min-height:37px;font-size:13px;flex:1;padding:0 4px}#actions button{flex:1;padding:0 5px;font-size:14px;height:44px}#actions button.solo{color:#17192a;background:var(--sun);border:0}button:disabled{cursor:default;opacity:.45}button.cue{border-color:var(--sun)!important;color:var(--sun);animation:beacon 1.8s infinite}#slot.cue{color:var(--sun)}
+@keyframes beacon{50%{box-shadow:0 0 10px #ffd48466,inset 0 0 12px #ffe8a223}}
+dialog{background:#101d32;color:#fffdf5;border:1px solid #4b607e;border-radius:16px;width:min(92%,455px);padding:16px;max-height:87svh}dialog::backdrop{background:#030814aa}dialog h2{margin:0;font-size:18px}dialog button{margin:4px 0;width:100%;text-align:left}#close{width:auto}dialog p{margin:12px 0}dialog b{color:var(--sun)}
+@media(max-height:710px),(max-width:359px){main{grid-template-rows:40px minmax(0,1fr) 50px 195px;padding-inline:6px}article{padding:9px 10px;grid-template-rows:auto 1fr 39px 43px}p{font-size:13px;margin-top:4px}#strip button,#slot button{font-size:12px;padding:0 3px}#actions button{font-size:13px}#strip #pause{flex-basis:68px}#strip #replay{flex-basis:38px}header b{letter-spacing:0}#hud{top:4px;left:4px;right:4px}#hud span{padding:3px 4px;font-size:11px}#rec{bottom:3px;min-height:33px}}
+@media(min-width:900px){body{display:grid;place-items:center;min-height:100svh}main{width:min(97vw,1290px);height:min(86vh,785px);grid-template-columns:1fr 358px;grid-template-rows:60px 1fr 228px 1fr 62px;gap:0 18px;padding:0 18px;border-radius:20px}header{grid-column:1/3}#stage{grid-row:2/5}#strip{grid-row:5;grid-column:1}article{grid-row:3;grid-column:2}p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main>
+<header><b>光を追いかける <i>Ⅵ</i></b><span id="chapter"></span><button id="menu">☰ 案内</button></header>
+<div id="stage"><canvas id="art"></canvas><canvas id="glass" aria-label="光時計の実験。金の鏡の予想をドラッグ"></canvas><div id="hud" class="flex"><span id="stamp"></span><span id="state"></span></div><button id="rec" hidden></button></div>
+<div id="strip"><button id="out">基地 A</button><button id="in">船内 B</button><button id="pause"></button><button id="replay" aria-label="巻き戻して再生">↶</button></div>
+<article><h1 id="title"></h1><p id="body" aria-live="polite"></p><div id="slot"></div><div id="actions"></div></article>
+</main>
+<dialog><div class="flex" style="justify-content:space-between"><h2 id="dt"></h2><button id="close">閉じる ×</button></div><div id="sheet"></div></dialog>
+<script>
+const $=s=>document.querySelector(s),art=$('#art'),glass=$('#glass'),C=glass.getContext('2d',{willReadFrequently:true}),P=art.getContext('2d',{alpha:false}),sky=document.createElement('canvas');
+let D=P,W,H,w,h,pix,scene=0,aboard=false,zoom=null,tm=0,play=false,b=.8,L=3,guess='',drag=null;
+const blue='#80efff',gold='#ffc36f',white='#fffef4',red='#ff6466',dim='#b5cae3',ink='#090d20',tau=Math.PI*2,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),near=(a,b)=>Math.abs(a-b)<1e-7;
+const rnd=n=>{let x=Math.sin(n*72.1+4)*25412.48;return x-Math.floor(x)};
+function rect(x,y,a,b,c){D.fillStyle=c;D.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
+function poly(c,...v){D.fillStyle=c;D.beginPath();for(let i=0;i<v.length;i+=2)D.lineTo(Math.round(v[i]),Math.round(v[i+1]));D.closePath();D.fill()}
+function disc(x,y,r,c){for(let j=-r;j<=r;j++){let a=Math.round(Math.sqrt(r*r-j*j));rect(x-a,y+j,2*a+1,1,c)}}
+function star(x,y,c){rect(x-1,y,3,1,c);rect(x,y-2,1,5,c);rect(x,y,1,1,white)}
+function glow(x,y,r,c){let g=D.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,c.slice(0,7)+'00');D.fillStyle=g;D.fillRect(x-r,y-r,2*r,2*r)}
+function skyBuild(){
+ sky.width=2*w;sky.height=h;D=sky.getContext('2d');
+ for(let y=0;y<h;y++)for(let x=0;x<2*w;x++){
+ let v=.5+.27*Math.sin(x*.051+y*.09)+.1*Math.sin(x*.21-y*.14)+.2*rnd(y*w+x);
+ let a=Math.exp(-(((y-h*.52+x*.24+6*Math.sin(x*.086))/(h*.24))**2))*v;
+ rect(x,y,1,1,['#090f26','#0d1531','#111c40','#19204b','#252657','#323164','#473973','#604586'][clamp(Math.floor(a*8),0,7)])
+ }
+ for(let i=0;i<w*2.2;i++){let x=rnd(i)*2*w,y=rnd(i+800)*h;rect(x,y,1,1,['#4a5686','#967baa','#9aa1cb','#6283af','#fccead'][i%5]);if(i%33===0)star(x,y,'#91c4dc')}
+ let x=Math.round(w*.74),y=Math.round(h*.34),r=Math.round(h*.205);
+ glow(x,y,r*1.65,'#347caf88');
+ function ring(front){for(let t=0;t<6;t++)for(let j=-r*2;j<=r*2;j++){let a=j/(r*1.8+t);if(Math.abs(a)>1)continue;let k=Math.sqrt(1-a*a)*(r*.34+t*.32)*(front?1:-1);if(t!==2)rect(x+j,y-j*.31+k,1,1,['#77a5cc','#b1a6cb','#58406d','#efaf9e','#da927f','#f7d299'][t])}}
+ ring(false);
+ for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+ let q=(i*i+j*j)/(r*r);if(q>1)continue;
+ let z=Math.sqrt(1-q),v=(-.51*i-.75*j)/r+.24*z;
+ let lat=Math.round(j+i*.23-z*5+Math.sin(i*.37+j*.2)*.8);
+ let band=Math.sin(lat*.6)*.07+rnd(lat)*.14+rnd(i+j*w)*.055;
+ let c=['#16132e','#212146','#303267','#3e4885','#49639e','#5283b2','#77b0c8','#a9d9dc','#ffdfbf'][clamp(Math.floor((v+band)*7.3),0,8)];
+ rect(x+i,y+j,1,1,q>.95&&v>.14?'#bceafa':c)
+ }
+ ring(true);D=P
+}
+function person(B,at){
+ D.save();let s=h/175*.76;
+ D.translate(B?w-1:1,h+1);D.scale(B?-s:s,s);
+ const edge=B?'#83eadf':'#ffc783',dark='#0c0d21',hair=B?'#263055':'#392438',lit=B?'#405581':'#794245',suit=B?'#304f6a':'#8a433e';
+ rect(12,-42,15,24,'#914749');rect(21,-40,7,17,'#ed9765');
+ poly(dark,-6,0,-5,-23,10,-30,11,-33,26,-32,27,-28,38,-24,44,-17,49,0);
+ poly(suit,0,0,1,-21,17,-30,27,-26,37,-23,42,-16,45,0);
+ poly(B?'#1e324e':'#51253a',1,0,1,-19,12,-24,27,-21,30,-14,23,-13,19,0);
+ poly(B?'#5e9aac':'#cd6551',24,-21,28,-25,37,-22,41,-16,35,-17,30,-14);
+ rect(36,-20,4,2,edge);rect(42,-14,1,6,edge);rect(43,-7,2,6,edge);
+ rect(30,-14,1,10,dark);rect(31,-17,4,2,dark);rect(34,-11,5,5,'#1b293e');rect(35,-10,3,1,edge);
+ poly(dark,6,-29,8,-35,26,-34,30,-28,28,-23,10,-24);
+ rect(9,-32,18,4,B?'#91c8cf':'#d07649');rect(13,-29,15,2,edge);
+ D.translate(0,Math.round(Math.sin(at*1.9)*.64));
+ poly(dark,3,-47,2,-56,8,-65,17,-69,30,-69,38,-63,40,-53,38,-48,41,-44,38,-42,36,-36,29,-33,20,-35,14,-32,6,-40);
+ poly('#b75f50',17,-59,36,-59,37,-48,39,-45,36,-43,35,-37,30,-35,19,-39);rect(34,-49,3,8,'#ffb176');rect(36,-46,3,2,'#ffce86');rect(32,-49,3,2,dark);
+ if(B){disc(9,-65,9,dark);disc(9,-65,7,hair);rect(4,-71,8,2,lit);rect(8,-60,10,4,edge)}
+ poly(hair,3,-57,10,-64,17,-66,29,-67,36,-62,39,-55,34,-57,32,-51,29,-53,26,-42,20,-38,19,-34,12,-38,9,-35,8,-41,4,-40,5,-48,1,-46);
+ poly(lit,5,-57,12,-64,24,-66,33,-64,37,-59,25,-62,19,-59,20,-62,10,-57);
+ rect(28,-66,5,2,edge);rect(34,-63,2,3,edge);rect(36,-60,2,4,edge);
+ for(let i=0;i<4;i++)rect(8+i*4,-52+i%2*4,2,4,lit);
+ rect(22,-54,9,13,dark);rect(23,-53,7,10,lit);rect(26,-51,4,6,edge);rect(22,-65,3,12,dark);rect(21,-65,1,11,lit);
+ if(B){poly('#143047',0,-7,0,-32,11,-38,19,-32,21,-23,16,-12,17,-5);rect(4,-28,2,18,lit)}
+ D.restore()
+}
+function room(B,at,scale){
+ let base=B?'#18304a':'#372335',mid=B?'#33536c':'#73414b',rim=B?'#67afb9':'#ca7451',lamp=B?'#6af4ed':'#ffbe6c';
+ let floor=Math.floor(h*.82),left=5;
+ for(let flip=0;flip<2;flip++){
+ D.save();if(flip){D.translate(w,0);D.scale(-1,1)}
+ poly(ink,0,0,38,0,left,26,left,floor-12,28,floor,0,h);rect(0,0,left-1,floor,base);
+ rect(left-3,26,2,floor-42,mid);rect(left,28,1,floor-45,rim);
+ for(let j=28;j<floor-20;j+=16){rect(0,j,left,3,ink);rect(1,j+3,2,6,mid)}
+ for(let j=0;j<12;j++)rect(left+j,24-j,2,2,rim);
+ rect(0,0,w/2+1,13,base);rect(0,12,w/2+1,2,ink);rect(21,14,w/2,1,mid);
+ for(let j=0;j<w/2;j+=20){rect(j,9,16,2,mid);rect(j,10,3,1,rim)}
+ D.restore()
+ }
+ rect(0,floor,w,h-floor,ink);rect(0,floor,w,3,mid);rect(0,floor,w,1,rim);
+ for(let x=3;x<w;x+=32){rect(x,floor+5,29,9,base);rect(x+2,floor+7,12,3,'#101528');for(let j=0;j<4;j++)rect(x+17+j*3,floor+7,2,2,(Math.floor(at*2+j+x)%5===1)?lamp:mid);rect(x+2,floor+11,22,1,mid)}
+ for(let x=0;x<w;x+=9){rect(x,floor+17,7,5,base);rect(x+1,floor+17,5,1,mid)}
+ let far=B?27:w-26;
+ D.save();D.translate(far,floor);
+ if(!B){
+ rect(-3,-8,11,8,'#995645');rect(-4,-8,13,2,'#ffb771');rect(0,-6,6,4,'#d9824e');
+ for(let i=0;i<11;i++){let dx=Math.round(9*Math.sin(i*2)),y=-8-i;rect(2,y,1,2,'#45776b');rect(2+dx/2,y,Math.abs(dx)/2+1,2,i%2?'#62815b':'#82b268');rect(2+dx/2,y-1,4,1,'#bad683')}
+ rect(-19,-9,10,9,'#c68b76');rect(-19,-8,6,7,'#ffe1a1');rect(-10,-7,4,5,'#e6b38d');rect(-10,-6,3,3,base);
+ for(let i=0;i<3;i++)rect(-14+Math.sin(at*2+i)*2,-11-((at*4+i*3)%9),1,3,'#fce8cf88')
+ }else{
+ rect(-13,-15,22,15,base);rect(-12,-14,20,12,'#07172c');for(let i=0;i<14;i++)rect(-10+i,-7-Math.sin(at*3+i*.8)*2,1,1,lamp);rect(-9,-12,6,1,mid);
+ }
+ D.restore();if(!B)person(B,at)
+}
+function resize(){
+ stale=true; sky.lastScroll=null;
+ W=glass.clientWidth;H=glass.clientHeight;let d=Math.min(W>650?1.5:2,devicePixelRatio||1);
+ glass.width=Math.round(W*d);glass.height=Math.round(H*d);C.setTransform(d,0,0,d,0,0);
+ pix=H/166;w=art.width=Math.round(W/pix);h=art.height=166;P.imageSmoothingEnabled=false;skyBuild()
+}
+function line(x,y,u,v,col,size=1,dash=[]){C.beginPath();C.strokeStyle=col;C.lineWidth=size;C.setLineDash(dash);C.moveTo(x,y);C.lineTo(u,v);C.stroke();C.setLineDash([])}
+function ring(x,y,r,c,fill=false){C.beginPath();C.arc(x,y,r,0,tau);C.lineWidth=1.3;C.strokeStyle=C.fillStyle=c;fill?C.fill():C.stroke()}
+function dot(x,y,c,r=4){C.save();C.shadowBlur=6;C.shadowColor=c;ring(x,y,r+1,c,true);ring(x,y,r*.54,white,true);C.restore()}
+function txt(str,x,y,col=white,a='center',size=13){
+ C.font='500 '+size+'px system-ui';C.textAlign=a;C.textBaseline='middle';C.lineJoin='round';C.lineWidth=3;C.strokeStyle='#090e23';C.strokeText(str,x,y);C.fillStyle=col;C.fillText(str,x,y)
+}
+function clock(x,y,n,c){ring(x,y,8,ink,true);ring(x,y,8,c);line(x,y,x+5*Math.sin(n*tau/12),y-5*Math.cos(n*tau/12),c,1.5)}
+function model(v,l){
+ const k=Math.sqrt(1-v*v),hit=3/k,up=2*hit,go=l/(1-v),ret=go+l/(1+v);
+ return {k,hit,up,go,ret,width:3*k}
+}
+let home=0,manual=false,q=0,back=false,stack=0,mark='',won=false,recorded=0,phase=0,spread=0,arm=0,course=.8
+const fmt=n=>String(+n.toFixed(2)),mix=(a,b,t)=>a+(b-a)*t
+const ball=()=>scene===1,dual=()=>scene>=5,trial=()=>scene===6||scene===7
+function frame(z=q){
+ const speed=course
+ let v=Math.tanh(Math.atanh(speed)*(1-z)),k=Math.sqrt(1-v*v),hit=3/k,up=2*hit,go=(1+v)*hit,l=3*k
+ let t=tm/k
+ if(mark==='gold')t=tm<=3?tm*go/3:go+(tm-3)*(up-go)/3
+ return {v,k,hit,up,go,l,t}
+}
+function anchor(which){
+ let {k,t,go,up}=frame()
+ tm=clamp(which==='gold'?(t<=go?3*t/go:3+3*(t-go)/(up-go)):t*k,0,6);mark=which
+}
+function rig(z,m,W,H,stage,pass,speed=b,wide=+(stage>=5),reach=+(stage===1)){
+ const {v,k,t,up,hit,go,l}=m,both=wide
+ const span=both*l,mid=span/2
+ const yaw=Math.PI*ease((z-.12)/.80),sn=Math.sin(yaw),cs=Math.cos(yaw)
+ const pitch=.48*sn**2,cp=Math.cos(pitch),sp=Math.sin(pitch)
+ const far=Math.min(W*(.065-.017*reach),H*(.096))
+ const close=Math.min(W*.127,H*.14)
+ const size=mix(far,close,ease(z)),d=24-12*ease(z/.38)-6.35*ease((z-.6)/.4)
+ const drift=clamp(v*(t-up/2),-.38*W/far+mid,.38*W/far-mid)
+ const travel=speed*(k*t-3)
+ const baseX=mid-mix(drift,travel,ease(z/.55))
+ const shift=-drift*(1-ease(z/.37))-.56*both*ease((z-.59)/.36),cy=.46*H
+ function project(x,y,depth=0){
+  let a=x-mid-shift,dy=y-1.5,r=sn*a+cs*depth
+  let dist=d-cp*r-sp*dy,s=size*d/Math.max(.08,dist)
+  return [W*.5+s*(cs*a-sn*depth),cy-s*(dy*cp-r*sp),dist,s]
+ }
+ const start=-v*t,peak=v*(hit-t),bounce=go-v*t
+ const bluePos=project(0,3-Math.abs(3-k*t)),goldPos=project(Math.min(t,2*go-t)-v*t,0)
+ return {p:project,cs,sn,mid,span,drift,baseX,size,d,far,bluePos,goldPos,
+ foot:project(0,0),ceiling:project(0,3),brass:project(l,0),origin:project(start,0),
+ topHit:project(peak,3),sideHit:project(bounce,0),floor:-.44,
+ B:[mix(mid-(1.3+.66*wide)*k,-.59*k,reach),-.44,mix(-2.68,-.19,reach)],station:[baseX,1.5,21]}
+}
+function face(color,...a){
+ if(a.some(i=>i[2]<.1))return
+ C.beginPath();for(let p of a)C.lineTo(p[0],p[1]);C.closePath()
+ C.fillStyle=color;C.fill()
+}
+function segment(a,b,col,r=1,dash=[]){if(a[2]>0&&b[2]>0)line(a[0],a[1],b[0],b[1],col,r,dash)}
+function spot(a,c,r=4){dot(a[0],a[1],c,r)}
+function block(p,x,y,z,X,Y,Z,colors,cs,sn){
+ const A=p(x,y,z),B=p(X,y,z),E=p(x,Y,z),F=p(X,Y,z),
+ G=p(x,y,Z),J=p(X,y,Z),K=p(x,Y,Z),M=p(X,Y,Z)
+ face(colors[0],...(cs>=0?[G,J,M,K]:[A,B,F,E]))
+ face(colors[1],...(sn>=0?[B,J,M,F]:[A,G,K,E]))
+ face(colors[2],E,F,M,K)
+}
+const sprite=document.createElement('canvas'),roomTex=document.createElement('canvas')
+function base(r,at){
+ const {p,baseX,station,cs,sn}=r
+ let [x,y,d,s]=p(...station)
+ if(d<.15||x<-s*6||x>W+s*6)return
+ if(cs>0){
+  // Project A's entire near window on the same plane as the base.
+  if(roomTex.width!==w||roomTex.height!==h){roomTex.width=w;roomTex.height=h}
+  if(roomTex.frame!==Math.floor(at*6)||roomTex.size!==w){D=roomTex.getContext('2d');D.clearRect(0,0,w,h);room(false,at);D=P;roomTex.frame=Math.floor(at*6);roomTex.size=w}
+  let k=s/(r.far*8)
+  C.drawImage(roomTex,x-W*.5*k,y-H*.46*k,W*k,H*k)
+ }else{
+  const windowX=baseX
+  function quad(a,b,c,e,col){face(col,p(windowX+a,b,21),p(windowX+c,b,21),p(windowX+c,e,21),p(windowX+a,e,21))}
+  quad(-5,1.31,5,1.72,'#708eaf')
+  for(let i of [-4.9,1.4]){
+   quad(i,.58,i+3.5,2.5,'#182c47');quad(i,2.38,i+3.5,2.58,'#e49765')
+   for(let j=0;j<5;j++)quad(i+.07+j*.69,.7,i+.62+j*.69,2.25,'#416091')
+  }
+  quad(-.56,-.48,.56,3.72,'#62768d');quad(-.29,2.7,.25,4,'#9cacc6')
+  quad(-1.52,.34,1.52,2.89,'#503744');quad(-1.4,.45,1.4,2.76,'#c77f5b')
+  quad(-1.21,.82,1.21,2.47,'#ffce87');quad(-1.1,.89,1.1,2.27,'#88453f')
+  quad(-.93,.89,-.31,1.55,'#b74e3e');quad(-.83,1.47,-.37,2.04,'#35283b');quad(-.52,1.56,-.35,1.82,'#ffac74')
+  quad(.48,.89,.83,1.23,'#ffe7af')
+  if(!zoom&&!manual&&!scene&&q>.87)txt('A君の基地',clamp(x+54,45,W-46),y-3*s-12,gold,'center',12)
+ }
+}
+function astronaut(r,at){
+ const {p,B,cs}=r
+ let [x,y,d,s]=p(...B)
+ const high=1.38*s,scale=high/80
+ if(d<=.2)return
+ if(sprite.width!==80){sprite.width=80;sprite.height=90}
+ if(sprite.frame!==Math.round(Math.sin(at*1.9)*.64)){sprite.frame=Math.round(Math.sin(at*1.9)*.64)
+ D=sprite.getContext('2d');D.clearRect(0,0,80,90);D.save();D.translate(60-w,80-h)
+ person(true,at);D.restore()
+ D.clearRect(23,78,45,12)
+ rect(32,76,24,6,'#17273d');rect(42,77,6,3,'#91c8cf');D=P}
+ face('#040a1988',...[[.46,0],[.28,.25],[-.28,.25],[-.46,0],[-.28,-.25],[.28,-.25]].map(([i,j])=>p(B[0]+i,B[1],B[2]+j)))
+ C.save();C.translate(x,y);let dir=cs>.91?-1:1
+ C.scale(dir*scale,scale)
+ for(let i of [-10,2]){
+ C.fillStyle='#091528';C.fillRect(i,-27,10,27)
+ C.fillStyle='#304f6a';C.fillRect(i+1,-26,7,16)
+ C.fillStyle='#557e9b';C.fillRect(i+1,-12,7,3)
+ C.fillStyle='#182941';C.fillRect(i-3,-6,12,6)
+ C.fillStyle='#71b4c7';C.fillRect(i-3,-3,11,2)
+ }
+ C.drawImage(sprite,-44,-106);C.restore()
+
+ if(arm>.02){
+  const f=ease(Math.min(tm,6-tm)*2.15),a=p(B[0],.33,B[2]),e=p(B[0]+.18*mScale(),-.02+.17*f,B[2]+.04),hand=p(-.16*f*mScale(),.41*f-.075,0)
+  function mScale(){return frame().k}
+  const unit=Math.max(1,s*.044)
+  function sleeve(a,b,r,color){
+   let n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/unit)
+   for(let i=0;i<=n;i++){
+    let t=i/(n||1),x=Math.round(mix(a[0],b[0],t)/unit),y=Math.round(mix(a[1],b[1],t)/unit)
+    C.fillStyle=color;C.fillRect((x-r)*unit,(y-r)*unit,2*r*unit,2*r*unit)
+   }
+  }
+  C.save();C.globalAlpha=arm
+  for(let [u,v,col] of [[a,e,'#406589'],[e,hand,'#77afc6']]){
+   sleeve(u,v,2.6,'#0b142b');sleeve(u,v,1.8,col);sleeve([u[0],u[1]-unit],[v[0],v[1]-unit],.7,'#a6d4dd')
+  }
+  sleeve(hand,[hand[0]+cs*unit*2,hand[1]-unit],1.8,'#e1a277')
+  C.restore()
+ }
+ if(!zoom&&!manual&&!scene&&q<.12)txt('B',x,y-high-10,blue,'center',11)
+}
+function vessel(r,m,at){
+ const {p,mid,cs,sn,size,floor,span}=r
+ const half=(2.42+.76*spread)*m.k+.32,lo=mid-half,hi=mid+half,z0=-3.52,z1=1.08
+ const navy=['#203552','#19243d','#38546e'],steel=['#7698b3','#395771','#c3deeb'],ice=['#ace9ee','#548a9c','#d7fff5'],fire=['#c55643','#843543','#ff9f6e']
+ const box=(a,b,c,x,y,z,cols)=>block(p,a,b,c,x,y,z,cols,cs,sn)
+ const rail=(z,front)=>{
+  for(let x of [lo,hi]){
+   box(x-.09,floor,z-.06,x+.09,3.54,z+.06,navy)
+   box(x-.05,.34,z-.08,x+.05,.94,z+.08,fire)
+   box(x-.05,2.08,z-.08,x+.05,3.23,z+.08,ice)
+  }
+  box(lo-.12,3.36,z-.12,hi+.12,3.69,z+.12,steel)
+  box(lo,3.32,z-.09,hi,3.36,z+.09,ice)
+  box(lo-.12,floor-.25,z-.12,hi+.12,floor,z+.12,steel)
+  for(let j=0;j<8;j++){
+   let a=lo+2*half*(j+.25)/8
+   box(a,3.44,z-.14,a+half*.105,3.54,z+.14,j===1?fire:navy)
+  }
+ }
+ function end(x,sign){
+  // Keep the near wall cut away as the camera passes around the bay.
+  C.save();C.globalAlpha*=1-ease(sn*sign*2.5)
+  const part=(a,b,c,i,j,k,col)=>box(Math.min(x+a*sign,x+i*sign),b,c,Math.max(x+a*sign,x+i*sign),j,k,col)
+  if(sign===(course<0?-1:1)){
+   part(0,-.4,-3.46,.63,3.43,1,steel);part(.55,-.16,-3.02,1.2,2.94,.85,steel)
+   part(1.1,.13,-2.78,1.63,2.25,.66,steel)
+   part(.23,1.26,-3.1,1.44,2.19,1.02,navy)
+   part(.24,1.92,-3.16,1.27,2.08,1.04,ice);part(.17,.21,-3.13,1.17,.48,1.04,fire)
+  }else{
+   for(let y of [.2,2.18]){
+    part(.5,y+.18,-2.35,1.99+Math.sin(at*10)*.15,y+.55,.1,ice)
+    part(0,y,-3,.98,y+.77,.94,navy);part(.56,y+.04,-3.04,.82,y+.74,.97,fire)
+    part(.14,y+.5,-3.06,.49,y+.69,.99,steel)
+   }
+  }
+  C.restore()
+ }
+ const far=cs>0?z0:z1,nearZ=cs>0?z1:z0
+ C.save();C.globalAlpha*=ease(Math.abs(cs)*2)
+ face(cs>0?'#05163582':'#05163520',p(lo,floor,far),p(hi,floor,far),p(hi,3.4,far),p(lo,3.4,far));C.restore()
+ C.save();C.globalAlpha*=.16+.84*ease(Math.abs(cs)*2);rail(far,false);C.restore()
+ box(lo,floor-.3,z0,hi,floor,z1,navy)
+ for(let j=0;j<=9;j++){
+  let x=lo+(hi-lo)*j/9
+  segment(p(x,floor,z0),p(x,floor,z1),'#54819a80')
+ }
+ for(let z of [-2.68,-1.6,-.52,.56])segment(p(lo,floor,z),p(hi,floor,z),'#87b4cd88')
+ for(let x of [lo,hi])segment(p(x,3.5,z0),p(x,3.5,z1),'#99c7d8',3)
+ end(lo,-1);end(hi,1)
+ C.save();C.globalAlpha*=1-.84*ease(sn*2)
+ rail(nearZ,true);C.restore()
+ // The optical table, vertical posts and mirrors all use the same local origins.
+ if(cs>=0)astronaut(r,at)
+ const table=span*(1-guessMask)
+ box(-.43,floor,-.23,table+.43,-.09,.23,navy)
+ box(-.49,-.10,-.25,table+.49,0,.25,steel)
+ box(-.32,0,-.12,.32,.075,.12,ice)
+ for(let a of [-.37,.37])segment(p(a,0,-.16),p(a,3,-.16),'#659eb57a',1.3)
+ box(-.53,3,-.12,.53,3.18,.12,steel)
+ if(spread>.01&&guessMask<.01)box(span-.04,0,-.16,span+.04,.59,.16,fire)
+ if(cs<0)astronaut(r,at)
+}
+
+// Tracks are measured records. Never project a recorded path through the orbit.
+let dust=[],inkStart=-1,previousPaths=[],flightWait=0
+const seconds=()=>performance.now()/1000
+const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+function scatter(){
+ if(back)return
+ let start=seconds()
+ dust=[]
+ if(!lessMotion) for(let [pts,col] of previousPaths){
+  for(let i=1;i<pts.length;i++){
+   let a=pts[i-1],b=pts[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2)
+   for(let j=0;j<n;j++){
+    let r=dust.length
+    dust.push({x:mix(a[0],b[0],j/n),y:mix(a[1],b[1],j/n),vx:rnd(r+32)*40-20,dy:8+rnd(r)*34,color:col,t:start,life:.31+.36*rnd(r+68)})
+   }
+  }
+ }
+ previousPaths=[];inkStart=-1
+}
+function particles(at){
+ if(!dust.length)return
+ C.save();let live=false
+ for(let d of dust){
+  let f=clamp((at-d.t)/d.life)
+  if(f>=1)continue
+  live=true;C.fillStyle=d.color;C.globalAlpha=(1-f)**1.4
+  C.fillRect(d.x+d.vx*f,d.y-d.dy*f*f,2.1-f,2.1-f)
+ }
+ if(!live)dust=[]
+ C.restore()
+}
+function arrive(){
+ inkStart=seconds()
+ flightWait=inkStart+(lessMotion?0:.34)
+}
+function strokeRecord(points,color,at){
+ previousPaths.push([points,color])
+ let amount=lessMotion?1:ease((at-inkStart)/.34)
+ let len=0
+ for(let j=1;j<points.length;j++)len+=Math.hypot(points[j][0]-points[j-1][0],points[j][1]-points[j-1][1])
+ let left=amount*len
+ for(let j=1;j<points.length&&left>0;j++){
+  const a=points[j-1],b=points[j],d=Math.hypot(b[0]-a[0],b[1]-a[1]),f=clamp(left/(d||1))
+  let x=mix(a[0],b[0],f),y=mix(a[1],b[1],f)
+  line(a[0],a[1],x,y,color,2)
+  if(f<1)ring(x,y,2,color,true)
+  left-=d
+ }
+}
+function prediction(v,width,t){
+ const {go,ret}=model(v,width),stop=Math.min(t,ret)
+ return {go,ret,x:Math.max(0,Math.min(stop,2*go-stop)-v*stop),leg:t>=ret-1e-7?2:t>=go?1:0}
+}
+function badge(x,y,str,col){
+ C.font='600 12px system-ui';let width=C.measureText(str).width+18
+ x=clamp(x,width/2+6,W-width/2-6)
+ C.fillStyle='#050e21ed';C.fillRect(x-width/2,y-11,width,22)
+ txt(str,x,y,col,'center',12)
+}
+function chart(at){
+ P.drawImage(sky,0,0);rect(0,0,w,h,'#050d20d9')
+ let {v,k,t,hit,go,up,l}=frame(),r=ease(stack*1.4),flat=ease((stack-.52)*2.1),scale=Math.min(W*.59/(Math.abs(v)*up+l),H*.54/up),left=Math.min(0,v*up),X=a=>W*.5+Math.cos(Math.PI*q)*(a-(v*up+l)/2)*scale,
+ Y=(a,alt=0)=>H*.76-a*scale*r-alt*(1-flat)*H*.083
+ if(flat>.4){
+ line(X(0),Y(0),X(v*up),Y(up),blue,2)
+ line(X(l),Y(0),X(v*up+l),Y(up),'#9cbbd6',1,[3,4])
+ line(X(0),Y(0),X(go),Y(go),gold,2);line(X(go),Y(go),X(v*up),Y(up),gold,2)
+ txt('時刻 ↑',W*.12,H*.17,dim);txt('左右の位置 →',W*.5,H*.86,dim)
+ }
+ function strip(a,active){
+ let x=X(v*a),y=Y(a),p=Y(a,3-Math.abs(3-a*k))
+ C.save();C.globalAlpha=active?1:.36
+ line(x,y,X(v*a+l),y,active?white:dim,1)
+ if(flat<1){line(x,y,x,Y(a,3),dim);line(x,Y(a,3),X(v*a+l),Y(a,3),dim);line(X(v*a+l),Y(a,3),X(v*a+l),y,dim)}
+ dot(x,p,blue,active?5:2);dot(X(Math.min(a,2*go-a)),y,gold,active?5:2)
+ C.restore()
+ }
+ for(let j=0;j<=Math.floor(stack*18);j++)strip(j*up/18,false)
+ strip(t,true)
+ if(flat>.75&&!zoom){
+ let x1=v*hit,delta=go-x1
+ line(X(x1),Y(hit),X(x1+delta),Y(hit+delta*v),'#ff99c8',2,[4,3])
+ txt('船内の同時刻',W*.69,H*.17,'#ff99c8','center',11)
+ line(W*.06,Y(t),W*.94,Y(t),'#e6e4ce99',1,[4,4])
+ for(let [a,p,c,n] of [[hit,v*hit,blue,'上の鏡'],[go,go,gold,'金の鏡']]){
+ ring(X(p),Y(a),6,c);txt(n+' '+fmt(a)+'秒',X(p),Y(a)+(n==='上の鏡'?-17:17),c,'center',11)
+ }
+ // Original apparatus inset
+ let h0=Math.min(62,H*.14),ox=aboard?13+h0:13,oy=H-13,dx=aboard?-h0:h0
+ C.fillStyle=ink;C.fillRect(9,oy-h0-4,h0+8,h0+8);C.strokeStyle=dim;C.strokeRect(ox,oy-h0,dx,h0)
+ dot(ox,oy-h0*(3-Math.abs(3-k*t))/3,blue,3);dot(ox+dx*(Math.min(t,2*go-t)-v*t)/l,oy,gold,3)
+ }
+}
+let guessMask=0,handle=null
+function draw(at){
+ const m=frame(),{v,t,hit,up,k,go,l}=m
+ const r=rig(q,ball()?{...m,t:t/.6,up:up/.6,hit:hit/.6}:m,W,H,scene,0,course,spread,arm)
+ if(ball()){
+  r.bluePos=r.p(0,3-Math.abs(3-tm/.6))
+  r.topHit=r.p(v*(hit-t/.6),3)
+ }
+ const {foot,ceiling,bluePos,goldPos,origin,topHit,sideHit,p,size:u,brass}=r
+ const [x,y]=foot,top=ceiling[1],moving=!!zoom
+ const pulse=lessMotion?0:Math.sin(at*4)*2
+ handle=null
+ const scroll=Math.round(ease((q-.12)/.8)*w*.98)
+ if(scroll!==sky.lastScroll||sky.blink!==Math.floor(at*4)){
+  sky.lastScroll=scroll;sky.blink=Math.floor(at*4)
+  P.drawImage(sky,-scroll,0)
+  for(let i=0;i<21;i++)if(Math.sin(at*1.5+i*4)>.66)star((w-scroll+rnd(i+12)*w)%w,rnd(i+3)*h,'#a4c6f2')
+ }
+ C.imageSmoothingEnabled=false
+ if(r.cs<=0)base(r,at)
+ vessel(r,m,at)
+ if(r.cs>0)base(r,at)
+ segment(foot,ceiling,'#74bcccaa',1,[3,4])
+ segment(p(-.49,3),p(.49,3),blue,3)
+ segment(p(-.33,0),p(.33,0),white,3);ring(x,y,6,white)
+ const predict=trial()&&(!won||compareMode)&&q===0
+ const twin=dual()&&!predict
+ if(spread>.01&&!predict){
+  segment(foot,brass,'#ffd27099',1.5,[3,4]);segment(p(r.span,-.1),p(r.span,.62),gold,4)
+ }
+ if(!moving&&scene===3&&!aboard&&t<=hit+.001){
+  C.save();C.beginPath();C.rect(0,34,W,H*.72);C.clip()
+  ring(origin[0],origin[1],t*u,'#60dcff18',true);ring(origin[0],origin[1],t*u,blue);C.restore()
+  if(!play&&t>0)ring(...ceiling.slice(0,2),11+pulse,white)
+ }
+ previousPaths=[]
+ if(!moving){
+  if(q===0&&t>.5){
+   ring(origin[0],origin[1],4,dim);segment(origin,foot,'#869db099',1,[2,4])
+   if(origin[0]>21&&!trial()&&scene)txt('発射',origin[0],origin[1]+18,dim,'center',11)
+  }
+  if(!ball()||tm<=3.6)strokeRecord(t<hit?[origin,bluePos]:[origin,topHit,bluePos],blue,at)
+  if(twin)strokeRecord(t<go?[origin,goldPos]:[origin,sideHit,goldPos],gold,at)
+  if(!ball()&&t>=hit-1e-6)ring(topHit[0],topHit[1],5,blue)
+ }
+ if(!ball()||tm<=3.6)spot(bluePos,blue)
+ if(ball()){
+  const bt=tm/.6/k,peak=5/k,src=p(-v*bt,0),a=p(v*(peak-bt),3),d=p(0,3-Math.abs(3-tm))
+  if(!moving)strokeRecord(tm<3?[src,d]:[src,a,d],red,at)
+  spot(d,red,5)
+ }
+ if(twin){
+  let goldDraw=goldPos
+  if(moving&&trial()&&(!won||compareMode)&&q<.38){
+   const start=prediction(course,L,tm/Math.sqrt(1-course*course)),f=ease(q/.38)
+   goldDraw=p(mix(start.x,Math.min(t,2*go-t)-v*t,f),0)
+   segment(p(mix(L,l,f),0),p(mix(L,l,f),.62),gold,3)
+  }
+  spot(goldDraw,gold)
+  if(!moving&&tm>=6-1e-6){ring(x,y,9,blue);ring(x,y,13+pulse,gold);spot(foot,white,3)}
+ }
+ if(predict)hypothesis(r,m,at,moving)
+ particles(at)
+ if(moving)return
+ if(scene===0){
+  ring(x,(y+top)/2,u*1.92+pulse*2,gold)
+  badge(clamp(x,55,W-55),Math.max(51,top-1.42*u),'Bさんの船',blue)
+ }
+ if(scene===3&&aboard)badge(W/2,H*.77,'上の鏡まで ３光秒',blue)
+ if(scene===4){
+  if(phase>=2&&!moving){
+   const f=ease((at-shutAt)/.55)
+   C.save(); C.globalAlpha=f
+   C.fillStyle='#061324ed';C.fillRect(0,34,W,H*.65)
+   for(let j=0;j<8;j++)line(0,35+H*.65*j/8,W,35+H*.65*j/8,'#162940',3)
+   for(let [xx,label,time,col] of [[.3,'船の光時計',6,blue],[.7,'船の腕時計',phase===3?6:null,gold]]){
+    let px=xx*W,py=H*.398,radius=Math.min(W*.113,H*.14)
+    ring(px,py,radius,col);txt(label,px,py-radius-15,col)
+    for(let i=0;i<12;i++){let a=i*tau/12;line(px+Math.cos(a)*(radius-4),py+Math.sin(a)*(radius-4),px+Math.cos(a)*radius,py+Math.sin(a)*radius,col)}
+    txt(time?'６秒':'？',px,py,col,'center',21)
+   }
+   C.restore()
+  }else if(!aboard&&t>=hit){
+   segment(p(v*(hit-t),0),topHit,'#ffffff99',1,[3,4])
+   badge(W/2,H*.23,'同じ光の一往復',white)
+  }
+  const dy=H*.76
+  badge(W*.26,dy,'基地 A  '+(tm/Math.sqrt(1-b*b)).toFixed(1)+' 秒',gold)
+  badge(W*.74,dy,'船内 B  '+tm.toFixed(1)+' 秒',blue)
+  
+ }
+ if(spread===1&&!predict){
+  const wall=brass[0]
+  badge(wall,y-.89*u,'◆',gold)
+  if(scene===5||scene===7)badge(W/2,H*.77,(aboard?'船内の幅  3':'基地の幅  '+fmt(l))+' 光秒',white)
+ }
+ if(scene>=8&&!(scene===9&&phase===0)){
+  const rail=Math.max(65,H*.174)
+  if(scene===8&&phase===0){
+   const f=clamp((at-syncStart)/1.65),a=ceiling,d=brass
+   for(let j of [a,d]){
+    const mx=(a[0]+d[0])/2,my=(a[1]+d[1])/2
+    line(mx,my,...j.slice(0,2),'#fbfbfb99',1,[3,3])
+    dot(mix(mx,j[0],f),mix(my,j[1],f),white,4)
+    if(f===1)clock(j[0],j[1],0,white);else ring(j[0],j[1],8,dim)
+   }
+   badge(W*.5,H*.76,f<1?'真ん中から合図':'両方とも ０秒',white)
+  }else{
+   for(let [pt,n,col,name,id] of [[topHit,hit,blue,'上','blue'],[sideHit,go,gold,'◆','gold']]){
+    const [a,h]=pt,seen=t>=n-1e-6
+    line(a,rail+10,a,h,col+'88',1,[2,4]);clock(a,rail,seen?n:t,col)
+    badge(a,Math.max(44,rail-21),name+' '+(seen?fmt(n)+'秒':'…'),col)
+    if(seen)ring(a,h,mark===id?12+pulse:7,col)
+   }
+  }
+ }
+}
+function hypothesis(r,m,at,moving){
+ const {p,foot,origin,size:u}=r,{v,t,up}=m
+ const {go,ret,x,leg}=prediction(v,L,t),wall=p(L,0),cap=p(L,3)
+ const dotAt=p(x,0),fold=p(go-v*t,0),last=leg===2?p(v*(ret-t),0):dotAt
+ C.fillStyle='#ffba3918';C.fillRect(foot[0],cap[1],L*u,3*u)
+ segment(wall,cap,gold,2,[4,3]);segment(p(L,.61),p(L,-.14),gold,5)
+ if(!moving)strokeRecord(leg?[origin,fold,last]:[origin,last],gold,at)
+ if(leg)ring(fold[0],fold[1],5,gold)
+ if(leg!==2||near(ret,t))spot(dotAt,gold)
+ else ring(last[0],last[1],7,gold)
+ if(moving)return
+ badge((wall[0]+foot[0])/2,cap[1]-25,'幅の予想  '+fmt(L),gold)
+ if(scene===6){
+  if(!play&&tm>0){ring(dotAt[0],dotAt[1],9,gold);ring(wall[0],wall[1],9,white)}
+  let gap=Math.max(0,L-(1-v)*t)
+  segment(p(x,-.56),p(L,-.56),gold,2)
+  for(let pos of [x,L])segment(p(pos,-.4),p(pos,-.72),gold,2)
+  let a=W*.16,y=H*.757,s=W*.68/3
+  line(a,y,a+3*s,y,'#385068',5)
+  for(let j=0;j<15;j++)line(a+j*.2*s,y,a+j*.2*s+.2*s-2,y,j<gap*5-1e-5?gold:'#385068',6)
+  badge(W*.5,y-19,'光と鏡の隙間  '+fmt(gap)+' 光秒',gold)
+ }else{
+  if(!play&&phase===0&&!paused&&!won){
+  handle=[wall[0],wall[1]-1.5*u,u]
+  const [a,b]=handle
+  C.fillStyle='#342938';C.fillRect(a-14,b-14,28,28);C.strokeStyle=gold;C.lineWidth=2;C.strokeRect(a-14,b-14,28,28);txt('↔',a,b,gold,'center',19)
+  if(!play&&phase===0)ring(a,b,21+(lessMotion?0:2*Math.sin(at*4)),gold)
+  }
+  if(!play&&tm>=5.999)badge(W/2,H*.746,leg===2?'金の到着  '+fmt(ret)+' 秒':leg===0?'金はまだ行きの途中':'金は帰り道',gold)
+ }
+}
+
+let target=0,after=null,paused=false,read=0,results=[],syncStart=0,seen=new Set(),miss='',visitedA=false,visitedB=false,compareMode=false,previous=0
+let stale=true,paintTime=0
+const done=()=>tm>=6-1e-6
+const names=['窓辺','寄り道','寄り道','光の速さ','時間','２本の光','追いかける','幅','同時？','逆向き']
+function tween(label,sec,tick,end){
+ play=false
+ zoom={start:seconds(),sec:lessMotion?.13:sec,tick,end,label}
+ refresh()
+}
+function seek(n,finish,label){
+ let a=tm
+ if(near(a,n)){finish();return}
+ tween(label||(n<a?'◀◀ 巻き戻し':'▶ 記録を送る'),.36+.64*Math.abs(n-a)/6,f=>{tm=mix(a,n,f)},finish)
+}
+function orbit(to,finish){
+ if(aboard===to){finish();return}
+ scatter()
+ let from=q
+ tween('回り込み',1.75,f=>{q=mix(from,+to,f);guessMask=trial()&&!won?1-ease(q*3):0},()=>{
+  q=+to;aboard=to;arrive();finish()
+ })
+}
+function view(to){
+ if(zoom||back||to===aboard||scene===0&&to===false)return
+ if(!scene){enter(3);return}
+ const run=play
+ if(scene===8&&phase>=1&&!mark&&near(tm,3))anchor('blue')
+ orbit(to,()=>{
+  if(scene===3&&tm>=3-1e-6&&to)visitedB=true
+  if(scene===8&&!to&&mark&&near(tm,3))seen.add(mark)
+  play=run;refresh()
+ })
+}
+function enter(n){
+ if(zoom)return
+ const dest=[1,3,5,8].includes(n),wide=+(n>=5),reach=+(n===1)
+ const newSpeed=n===9?-.8:.8
+ const keep=n===4&&scene===3&&near(tm,3)||n===7&&scene===6&&done()||n===8&&scene===7&&won&&done()
+ back=false;compareMode=false;paused=false;play=false;after=null
+ anchor('')
+ const change=()=>{
+  const from=spread,orig=arm,old=course,oldMask=guessMask
+  if(n>1)furthest=Math.max(n,furthest);scene=n;if(!n)home=0;b=Math.abs(newSpeed);phase=0;miss='';won=false;L=3;mark='';seen.clear();guess=''
+  visitedA=visitedB=false;
+  const finish=()=>{
+   course=newSpeed;spread=wide;arm=reach;guessMask=+trial()
+   if(n===7)tm=6
+   if(n===8)syncStart=seconds()
+   if(n===4)start(6)
+   else refresh()
+  }
+  if(from!==wide||orig!==reach||old!==newSpeed||oldMask!==+trial()){
+   tween('装置を準備',.82,f=>{spread=mix(from,wide,f);arm=mix(orig,reach,f);course=mix(old,newSpeed,f);guessMask=mix(oldMask,+trial(),f)},finish)
+  }else finish()
+ }
+ const position=()=>orbit(dest,()=>{
+  if(n===8&&keep)seek(0,change)
+  else change()
+ })
+ if(keep)position()
+ else seek(0,()=>{if(n===7)enter(6);else position()})
+}
+function start(to,fn){
+ if(zoom)return
+ paused=false;target=to;after=fn;play=true;miss='';refresh()
+}
+function rerun(to,fn){
+ if(zoom)return
+ anchor('');paused=false;seek(0,()=>start(to,fn))
+}
+function save(id,note){
+ if(results.some(a=>a.id===id))return
+ results.push({id,note});recorded=results.length
+}
+function arrived(){
+ play=false;paused=false
+ if(scene===3&&near(tm,3)){
+  if(aboard)visitedB=true;else visitedA=true
+ }
+ if(scene===4&&done())save(4,'光が上下に１往復。船では６秒、基地では '+fmt(6/Math.sqrt(1-b*b))+' 秒。')
+ if(scene===5&&done())save(5,'船内では２本の光が白い印で再会。')
+ if(scene===7&&done()&&won)save(7,'基地の幅は1.8光秒。青と金は10秒で再会。')
+ if(scene===8&&done()&&seen.size===2)save(8,'船では同時。基地では上が５秒、金が９秒。')
+ if(scene===9&&done())save(9,'逆向きでは金が１秒、上が５秒。')
+ let cb=after;after=null;cb?.();refresh()
+}
+function pause(){
+ if(play){anchor('');play=false;paused=true;refresh()}
+ else if(paused){paused=false;play=true;refresh()}
+}
+function reflect(id){
+ if(zoom)return
+ const m=frame()
+ anchor('')
+ const stop=id==='blue'?3:m.go*m.k
+ seek(stop,()=>{
+  anchor(id)
+  if(!aboard)seen.add(id)
+  phase=2;refresh()
+ },'反射を追跡')
+}
+function adjust(value){
+ if(zoom||play||scene!==7||won||aboard||phase!==0)return
+ let val=clamp(Math.round(value*10)/10,.6,3.5)
+ L=Math.abs(val-1.8)<.048?1.8:val;miss='';refresh()
+}
+function testWidth(){
+ let right=near(model(.8,L).ret,10)
+ phase=1
+ rerun(right?5.4:6,()=>{
+  if(right){phase=2}
+  else{phase=0;miss=L<1.8?'先着':'遅れ'}
+ })
+}
+function replay(){
+ if(zoom||!scene||back)return
+ if(scene===1)rerun(1.8)
+ if(scene===3){phase=1;rerun(aboard?3:3*frame().k)}
+ if(scene===4){phase=0;rerun(6)}
+ if(scene===5)rerun(6)
+ if(scene===6){phase=0;rerun(.6)}
+ if(scene===7){if(won)rerun(6);else if(!aboard)testWidth()}
+ if(scene===8){seen.clear();phase=1;rerun(3)}
+ if(scene===9&&phase)rerun(.6)
+}
+function loop(ms){
+ const at=ms/1000,dt=Math.min(.32,(ms-previous)/1000);previous=ms
+ if(document.hidden||dialog.open){requestAnimationFrame(loop);return}
+ const animating=scene===8&&phase===0&&at-syncStart<1.8||scene===4&&phase>=2&&at-shutAt<.75||back&&auto
+ if(!stale&&!zoom&&!play&&scene&&!animating&&at-paintTime<.25&&at-inkStart>.4){requestAnimationFrame(loop);return}
+ paintTime=at;stale=false
+ {
+ if(zoom){
+  let z=zoom,f=z.progress=Math.min(1,(z.progress||0)+Math.min(z.sec*.12,dt)/z.sec)
+  z.tick(ease(f))
+  if(f>=1){zoom=null;z.end()}
+ }else if(back){
+  if(auto){stack=clamp(stack+dt*.235);if(stack===1){auto=false;refresh()}}
+ }else if(!scene){home+=dt*.48;tm=3-3*Math.cos(home)}
+ else if(play&&at>=flightWait){
+  anchor('')
+  let rate=ball()?.6:1
+  tm=Math.min(target,tm+dt*frame().k*rate*(scene===6&&target<=1.2?1:1.68))
+  if(tm>=target-1e-7){tm=target;arrived()}
+ }
+ }
+ C.clearRect(0,0,W,H)
+ if(back)chart(at);else draw(at)
+ const t=frame().t/(ball()?.6:1)
+ $('#stamp').textContent=zoom&&zoom.label==='回り込み'?'同じ装置を追跡中':(aboard?'船内 B':'基地 A')+(scene?'　'+t.toFixed(2)+' 秒':'')
+ $('#state').textContent=zoom?zoom.label:back?'時空図':play||!scene?'▶ 再生中':'Ⅱ 一時停止中'
+ $('#state').classList.toggle('active',play||!scene)
+ if(back&&$('#range')){$('#range').value=stack*100;$('#val').textContent=1+Math.floor(stack*18)+'枚'}
+ requestAnimationFrame(loop)
+}
+
+function lesson(){
+ let m=frame(),t=m.t,top=tm>=3-1e-6,end=done(),outside=!aboard
+ const step=n=>()=>{if(scene===4&&n===2&&phase===0)shutAt=seconds();phase=n;miss='';refresh()}
+ if(back){
+  slider('記録を重ねる',0,100,stack*100,1,n=>{auto=false;stack=n/100;$('#val').textContent=1+Math.floor(stack*18)+'枚'},1+Math.floor(stack*18)+'枚')
+  return tell(stack<.99?'一瞬ずつ、積み上げる。':'同時なら、同じ高さ。',stack<.99?'１段が１枚の記録。上ほど後の時刻だ。天井を床に重ねてみよう。':'横は窓と同じ左右、縦は時刻。桃色は船で同時の２点。反射の高さを比べよう。',['実験へ戻る',closeChart])
+ }
+ if(!scene)return tell('窓の奥の、青い光。','ここはＡ君の基地。窓の向こうの宇宙船で、Ｂさんが青い光を見ている。',['船の窓をのぞく　→',()=>enter(3)])
+ if(paused){
+  const factor=(ball()?.6:1)*m.k
+  slider('時刻',0,1000,Math.round(tm/target*1000),1,n=>{tm=target*n/1000;$('#val').textContent=(tm/factor).toFixed(1)+' 秒';stale=true},(tm/factor).toFixed(1)+' 秒')
+  return tell('時間を止めました。','時刻を動かして、途中の様子を見直せます。',['▶ ここから再生',pause])
+ }
+ if(play){
+  let lines={1:['同じ高さへ。','赤い球と青い光。先に鏡に着くのは？'],3:[aboard?'真上の鏡を見よう。':'円のふちが、光の届くところ。',aboard?'光が出た白い印を覚えておこう。':'鏡も右へ動いている。円が触れるのはいつ？'],4:['白い印まで、あと少し。','青い光が戻ったら、２人の時計を比べよう。'],5:['２本はどこで出会う？','青は上へ。金は ◆ の鏡へ。白い印を見ていよう。'],6:['光と鏡の隙間に注目。','右に進む金の光と、逃げる鏡。下の金の目盛りが残りの距離だ。'],7:['この幅で間に合う？','青が白い印に着く瞬間、金はどこにいるだろう。'],8:['鏡のすぐそばの時計を読む。','目に届くまでの遅れを除いて、反射した瞬間を記録する。'],9:['船は左へ。金の光は右へ。','◆ の鏡と上の鏡。先に光るのはどっち？']}
+  return tell(...lines[scene],['Ⅱ　止めて観察',pause])
+ }
+ if(scene===1){
+  if(!tm)return tell('普通の物にも、同じことが？','思考実験。光速の80％の船で、赤い球を光速の60％で発射。青い光と同じ鏡を目指す。',['同時に放つ',()=>start(1.8)])
+  if(!top)return tell('青はもう鏡に着いた。','赤はまだ途中。同じ高さでも、進む速さが違う。',['赤が着くまで',()=>start(3)])
+  if(!end)return tell('赤も到着。','上まで船では光３秒、球５秒。基地では光５秒、球約8.33秒。視点を替えて比べよう。',['手に戻るまで',()=>start(6)])
+  return tell('戻る先は、同じ手。','球の速さは船で光速の60％、基地で約88％。光は両方で100％。球にも時間の遅れは働く。',['もう一度',replay],['本編に戻る',()=>enter(returnTo)])
+ }
+ if(scene===3){
+  if(aboard){
+   if(!top)return tell('光で、時間を測ろう。','光が１秒で進む距離を１光秒と呼ぶ。白い印から上の鏡まで３光秒。',['光を放つ',()=>start(3)])
+   if(!visitedA)return invite(false,'船では３秒で着いた。','光の速さは誰が測っても同じ。線は測定の記録だ。目に届く遅れを除いて、基地の時計で比べよう。')
+   return invite(false,'船では３秒。','基地の記録で、帰り道も調べよう。')
+  }
+  if(!tm)return tell('光の速さは、誰が測っても同じ。','基地では船が右へ進む。３秒後、光は上の鏡まで届くかな？',['３秒進める',()=>start(3*m.k)])
+  if(!top)return tell(t<2.99?'３秒まで進めてみよう。':'３秒。鏡はまだ円の外。','光が進む間に、鏡も右へ。光の速さは変わらない。もう少し時間を進めよう。',['鏡に触れるまで',()=>start(3)])
+  if(visitedB&&!visitedA&&phase===0)return tell('基地では５秒。でも３秒なら？','船の３秒で届いた光。基地で同じ３秒まで巻き戻して、光が届く円を見よう。',['３秒で止める',()=>{phase=1;seek(3*m.k,refresh)}])
+  if(!visitedB)return invite(true,'基地で '+fmt(m.hit)+' 秒。','鏡に着いた同じ瞬間を、船の時計で見てみよう。')
+  if(!phase&&!visitedA)return tell('同じ反射を比べた。','基地で３秒のとき、光の届く円を確かめよう。',['３秒へ',()=>{phase=1;seek(3*m.k,refresh)}])
+  slider('船の速さ',0,90,b*100,5,n=>{b=course=n/100;refresh()},Math.round(b*100)+'％ 光速')
+  return tell('船で３秒、基地で '+fmt(m.hit)+' 秒。','斜めに遠くまで同じ速さで進むから、時間がかかる。船速を変えて比べよう。帰りは80％で試す。',['帰り道を見る',()=>{let a=b;tween('船速を調整',.56,f=>{course=b=mix(a,.8,f)},()=>enter(4))}])
+ }
+ if(scene===4){
+  if(!end)return tell('帰り道も、斜めだ。','光が白い印まで戻れば、船の光時計がひと刻みする。',['戻るまで再生',()=>start(6)])
+  if(phase===0)return tell('同じ一往復、違う秒数。','船の光時計が６秒を刻む間に、基地では10秒が経った。船の腕時計はどうだろう？',['窓を閉めて考える',step(2)])
+  if(phase===2)return tell('船の腕時計は、何秒？','窓を閉めた。船内の実験だけでは、止まっているか、一定の速さで直進中かはわからない。',['６秒',step(3)],['10秒',step(4)])
+  if(phase===4)return tell('それだと動きがばれる。','もし光時計が６秒で腕時計が10秒なら、窓を閉めても２つのずれで動きがわかる。',['もう一度予想する',step(2)])
+  return tell('船の時計は、どれも６秒。','時計の種類でずれたら船内だけで動きを見抜ける。基地で測ると、船の時間全体がゆっくり進む。',['横にも鏡を置く　→',()=>enter(5)])
+ }
+ if(scene===5){
+  if(!aboard)return invite(true,'まず、船の中で。','反対側から見ると左右が入れ替わる。◆ が同じ金の鏡だ。')
+  if(!end)return tell('上にも横にも３光秒。','白い印から２本を同時に放つ。上と左の ◆ で跳ね返る。どちらが先に戻る？',['２本を放つ',()=>start(6)])
+  return tell('白い印で、２本が重なった。','白い印にセンサーが１つ。２本が一緒に来たら光る。基地で調べても、この反応は残るはずだ。',['基地から確かめる',()=>enter(6)])
+ }
+ if(trial()&&aboard)return invite(false,'船ではずっと３光秒。','◆ は船に固定されている。基地で測った幅を予想しているところだ。')
+ if(scene===6){
+  if(!tm)return tell('基地でも幅は３？','回り込むと ◆ は右。白い印と鏡の位置を同時に測った間隔が幅だ。まず船内と同じ３で試そう。',['１秒だけ進める',()=>start(.6)])
+  if(tm<1)return tell('光は１、鏡は0.8進んだ。','船の速さは光速の80％。隙間は３から2.8へ。金の目盛りが１つだけ減った。',['もう１秒進める',()=>start(1.2)])
+  if(!end)return tell('毎秒、たった0.2しか縮まらない。','青が戻るのは発射から10秒。金はそれまでに鏡に届くかな？',['10秒まで見る',()=>start(6)])
+  if(!phase)return tell('青が戻った。金はどこ？',miss||'白い印と ◆ の間を見よう。',['まだ行き',step(1)],['帰り道',()=>{miss='金と鏡の間に、まだ隙間が残っている。';refresh()}])
+  return tell('船で見た出会いが消えた。','幅３なら鏡に届くだけで15秒。光の速さも、青が戻る10秒も変えられない。',['幅の予想を変える',()=>enter(7)])
+ }
+ if(scene===7){
+  if(!won){
+   if(phase===2)return tell('９秒。金が折り返した。','白い印は右へ、金の光は左へ。最後の１秒、ふたつを追おう。',['あと１秒',()=>{won=true;guessMask=0;phase=3;start(6)}])
+   slider('幅の予想',60,350,L*100,10,n=>adjust(n/100),fmt(L)+' 光秒')
+   return tell(miss==='先着'?'金が先に着いた。':miss?'まだ金が戻らない。':'同じ出会いを取り戻そう。',miss==='先着'?'短すぎると、青を待たずに金が着く。↔ を動かし、もう一度試そう。':miss?'まだ遠い。10秒で白い印に戻るように、↔ を動かしてみよう。':'青が戻る10秒で停止中。金の ↔ を動かして、白い印から鏡までの幅を予想しよう。',['この幅で再生',testWidth])
+  }
+  if(compareMode)return tell('幅３なら、金はまだ行き。','同じ10秒の記録で比べている。船の改造はしていない。',['見つけた幅へ戻る',compareWidth])
+  if(phase===3)return tell('白い印で再会！','光の速さを変えずに再会できた。基地で測った白い印から ◆ までの幅は？',['船より短い',step(4)],['船と同じ',compareWidth])
+  extra('幅３と見比べる',compareWidth)
+  return tell('これが、長さの収縮。','船で３、基地で1.8光秒。短い幅なら行き９秒、帰り１秒。青と同じ10秒で戻れる。',['２枚の鏡は同時に光った？',()=>enter(8)])
+ }
+ if(scene===8){
+  if(phase===0)return tell('離れた時計をそろえる。','２枚の鏡の真ん中から合図。届いたら両方を０秒にする。基地でも同じ方法でそろえる。',['合図を再生',()=>{syncStart=seconds()}],['反射を記録',()=>{phase=1;start(3)}])
+  if(aboard){
+   if(!mark)return tell('船では両方とも３秒。','反射した場所の時計で測った。１つの反射を選んで基地まで追おう。',['上を追う',()=>reflect('blue')],['◆ を追う',()=>reflect('gold')])
+   return invite(false,'選んだ反射を見失わずに。','時計まで光が届くのを待つ必要はない。反射した場所で基地の時計を読む。')
+  }
+  if(seen.size<2){
+   let other=seen.has('blue')?'gold':'blue'
+   return tell(!seen.size?'２つの反射を選ぼう。':other==='gold'?'上は５秒。金はまだ途中。':'金は９秒。青はもう帰り道。','◆ は右へ逃げる。もう一方が光る時刻と比べよう。',[other==='gold'?'◆ の反射へ':'上の反射へ',()=>reflect(other)])
+  }
+  if(!end)return tell('上が５秒、金は９秒。','逃げる鏡に届くまで時間がかかった。帰りは白い印が迎えにくる。',['最後まで追う',()=>start(6)])
+  return tell('「同時」も、２人で違う。','離れた鏡の反射は、船では同時、基地では４秒差。同じ場所での再会は２人とも認める。',['船を逆向きにする',()=>enter(9)])
+ }
+ if(aboard)return invite(false,'船では同時。','今度は左へ走る船を基地で測る。')
+ if(!phase)return tell('船は左へ。金の光は右へ。','基地で測ると、どちらが先に反射する？',...['上','同時','金'].map(n=>[n,()=>{guess=n;phase=1;start(.6)}]))
+ if(tm<2.99)return tell((guess==='金'?'予想どおり！':'')+'金が先。','右の鏡が光に近づいた。たった１秒で反射した。',['上の反射まで',()=>start(3)])
+ if(!end)return tell('金が１秒、上が５秒。','反射の順が逆になった。最後の出会いはどうなる？',['再会を見届ける',()=>start(6)])
+ return tell('順番が逆でも、出会いはひとつ。','今度は金が先。最後はやはり同じ印に戻った。ふたりが残した記録を見比べよう。',['記録をひらく',journal],['窓辺へ',()=>enter(0)])
+}
+
+let shutAt=0,auto=false,returnTo=3
+const dialog=$('dialog')
+function button(label,fn){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!zoom)fn()};return b
+}
+function tell(a,b,...choices){
+ $('#title').textContent=a;$('#body').textContent=b
+ $('#actions').replaceChildren(...choices.map(([name,fn])=>{let k=button(name,fn);if(choices.length===1)k.className='solo';return k}))
+}
+function invite(to,title,body){
+ $(to?'#in':'#out').classList.add('cue')
+ tell(title,body,[to?'船内 B へ':'基地 A へ',()=>view(to)])
+}
+function extra(a,b){$('#slot').append(button(a,b))}
+function slider(name,min,max,value,step,fn,display){
+ const slot=$('#slot')
+ let el=$('#range')
+ if(!el||el.getAttribute('aria-label')!==name){
+  el=document.createElement('input');el.type='range';el.id='range';el.setAttribute('aria-label',name)
+  let out=document.createElement('span');out.id='val';slot.replaceChildren(name,el,out)
+ }
+ Object.assign(el,{min,max,step,value});el.oninput=()=>fn(+el.value);$('#val').textContent=display
+ slot.className='cue'
+}
+function refresh(){
+ stale=true
+ const pauseBtn=$('#pause')
+ $('#chapter').textContent=back?'観測記録':names[scene]
+ for(let [sel,s] of [['#in',true],['#out',false]]){
+  let b=$(sel);b.className=aboard===s?'on':''
+  b.disabled=!!zoom||aboard===s||scene===8&&!phase||scene===9&&!phase
+ }
+ const keepSlider=!zoom&&!play&&(paused||back||scene===7&&phase===0&&!won&&!aboard||scene===3&&phase===1&&!aboard)
+ if(!keepSlider){$('#slot').replaceChildren();$('#slot').className=''}
+ $('#rec').hidden=!recorded||back||!!zoom
+ $('#rec').className=recorded>read?'new':''
+ $('#rec').textContent='⌁  記録 '+recorded+'  ›'
+ pauseBtn.textContent=play?'Ⅱ 停止':paused?'▶ 再開':'Ⅱ 停止中'
+ pauseBtn.disabled=!!zoom||!play&&!paused
+ $('#replay').disabled=!!zoom||!scene||scene===9&&!phase||scene===8&&!phase||trial()&&aboard||compareMode
+ $('#menu').disabled=!!zoom;$('#menu').textContent=back?'実験へ戻る':'☰ 案内'
+ pauseBtn.hidden=$('#replay').hidden=back||!scene
+ if(zoom){
+  $('#actions').querySelectorAll('button').forEach(el=>el.disabled=true)
+  return
+ }
+ lesson()
+}
+function compareWidth(){
+ const a=L
+ compareMode=!compareMode
+ const dest=compareMode?3:1.8
+ tween('幅を比較',.6,f=>{L=mix(a,dest,f);guessMask=ease((L-1.8)/1.2)},refresh)
+}
+function sheet(title,body,list=[]){
+ $('#dt').textContent=title;$('#sheet').replaceChildren()
+ for(let note of body){let p=document.createElement('p');p.textContent=note;$('#sheet').append(p)}
+ for(let [name,fn] of list)$('#sheet').append(button(name,()=>{dialog.close();fn()}))
+ dialog.showModal()
+}
+function journal(){
+ read=recorded;$('#rec').className=''
+ const opt=results.filter(o=>o.id>=8).map(o=>['⌁ '+(o.id===8?'右へ走る船':'左へ走る船')+'の時空図',()=>openChart(o.id)])
+ sheet('ふたりの観測記録',results.map(o=>o.note),opt)
+}
+let memory
+function openChart(id){
+ memory={tm,scene,mark,play,b,course,aboard,q,paused}
+ scene=id;course=id===9?-.8:.8;b=.8;mark='';tm=6;back=true;play=false;paused=false;stack=0;auto=true;refresh()
+}
+function closeChart(){
+ ;({tm,scene,mark,play,b,course,aboard,q,paused}=memory)
+ back=false;auto=false;refresh()
+}
+function chartView(to){
+ if(aboard===to)return
+ orbit(to,refresh)
+}
+$('#close').onclick=()=>dialog.close()
+$('#menu').onclick=()=>{
+ if(back){closeChart();return}
+ let list=[['窓辺から始める',()=>{results=[];read=recorded=0;enter(0)}]]
+ if(!ball())list.push(['寄り道　赤い球と光を比べる',()=>{returnTo=scene||3;enter(1)}])
+ else list.push(['本編へ戻る',()=>enter(returnTo)])
+ for(let i of [3,4,5,6,7,8,9])if(i<=furthest&&i!==scene&&i!==7)list.push([names[i]+'から再実験',()=>enter(i)])
+ sheet('光を追いかける Ⅵ',['線はそれぞれの人の時計と物差しで測った記録。目に光が届くまでの遅れを取り除いています。','窓を回ると左右が逆になります。金の ◆ は同じ鏡です。移動中は測定を休みます。','↶ は巻き戻し。寄り道から本編に戻ると、その章の最初から再生できます。'],list)
+}
+$('#pause').onclick=pause
+$('#replay').onclick=replay
+$('#out').onclick=()=>back?chartView(false):view(false)
+$('#in').onclick=()=>back?chartView(true):view(true)
+$('#rec').onclick=journal
+glass.onpointerdown=e=>{
+ if(zoom||dialog.open)return
+ let r=glass.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
+ if(!scene){enter(3);return}
+ if(handle&&Math.abs(x-handle[0])<44&&Math.abs(y-handle[1])<75&&!play&&!paused){
+  drag={x,L,u:handle[2]};glass.setPointerCapture(e.pointerId)
+ }
+}
+glass.onpointermove=e=>{if(drag&&!zoom)adjust(drag.L+(e.clientX-glass.getBoundingClientRect().left-drag.x)/drag.u)}
+glass.onpointerup=glass.onpointercancel=()=>drag=null
+let furthest=0
+resize();new ResizeObserver(resize).observe(glass);refresh();requestAnimationFrame(loop)
+
+</script></html>
