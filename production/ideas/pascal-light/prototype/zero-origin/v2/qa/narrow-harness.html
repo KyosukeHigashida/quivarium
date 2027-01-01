@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ゼロの生まれ際 — 狭幅検証</title><style>
+body{font:15px system-ui;margin:20px;color:#173b37;background:#f8f6ee}button,select{font:inherit;padding:9px}main{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}iframe{border:1px solid #aaa;background:#f9f6ed;max-width:none;flex:none}pre{font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;background:#fff;padding:12px;max-width:630px}h1{font-size:21px;margin:0 0 10px}.controls{display:flex;gap:6px;margin-bottom:12px}#state{font-weight:600} .results{flex:1;min-width:270px;max-width:660px}
+</style></head><body><h1>ゼロの生まれ際 — 狭幅検証</h1><div class="controls"><select id="size"><option>375×812</option><option>320×568</option><option>390×844</option><option>430×932</option><option>812×375</option><option>1280×830</option></select><button id="open">サイズを表示</button><button id="run">全幅自動チェック</button></div><main><iframe title="検証対象" id="frame" width="375" height="812"></iframe><section class="results"><div id="state">待機中</div><pre id="out"></pre><p>自動チェックは同一オリジンの iframe 内 DOM と Canvas の同期状態、入力イベント、寸法を調べる。実端末・物理タッチ・コンポジタの表示遅延は別途確認する。</p></section></main>
+<script type="module">
+const frame=document.querySelector('#frame'),state=document.querySelector('#state'),out=document.querySelector('#out'),size=document.querySelector('#size');
+const sizes=[[320,568],[375,812],[390,844],[430,932],[812,375],[1280,830]];
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let running=false;
+function print(t){out.textContent+=t+'\n'}
+async function open(w,h){
+ frame.width=w;frame.height=h;const done=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('iframe load timeout')),12000);frame.onload=()=>{clearTimeout(timeout);resolve()}});frame.src='../v2/index.html?qa='+Date.now();await done;
+ const win=frame.contentWindow,doc=win.document;for(let i=0;i<30&&!doc.body?.dataset.ready;i++)await pause(100);if(!doc.body?.dataset.ready)throw Error('not ready');return {win,doc};
+}
+function mark(c,n,k){
+ const w=c.clientWidth,h=c.clientHeight,pad=12,ctx=c.getContext('2d');
+ const x=pad+(w-2*pad)*(.5+(k-n/2)/256),y=pad+(h-2*pad)*(n+.5)/256;
+ const px=Math.round(x*c.width/w),py=Math.round(y*c.height/h);
+ const d=ctx.getImageData(px-2,py-2,5,5).data;
+ for(let i=0;i<d.length;i+=4)if(d[i]>150&&d[i+1]<130&&d[i+2]<110&&d[i+3]>180)return true;
+ return false;
+}
+const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(x=>+x.toFixed(2))};
+const assert=(condition,msg)=>{if(!condition)throw Error(msg)};
+async function runOne(w,h){
+ const {win,doc}=await open(w,h),q=id=>doc.getElementById(id);
+ // Synthetic touch on the center of row 2, then preserve that very cell across modes.
+ const g=q('growth'),b=g.getBoundingClientRect(),step=Math.min(g.clientWidth/7.8,g.clientHeight/6.8),top=(g.clientHeight-step*6)/2;
+ g.dispatchEvent(new win.PointerEvent('pointerdown',{clientX:b.left+g.clientWidth/2,clientY:b.top+top+2*step,pointerType:'touch',pointerId:2,isPrimary:true,bubbles:true}));
+ assert(q('integer-sum').textContent==='1 ＋ 1 ＝ 2','integer selection '+q('integer-sum').textContent);
+ const growthOverflow=doc.documentElement.scrollWidth>win.innerWidth;
+ q('enter').click();await pause(80);
+ assert(q('coord').textContent==='第2段・第1列'&&q('value').textContent==='0','same cell transition');
+ assert(q('number-bridge').textContent.includes('1＋1＝2'),'original sum bridge');
+ const c=q('field'),initial=mark(c,2,1);
+ const layoutIds=['field','strip','lens','coord','before','after','below'];
+ const a=layoutIds.map(id=>rect(q(id)));
+ const start=performance.now();q('after').click();const sync128=mark(c,128,64),old2=mark(c,2,1),time128=performance.now()-start;
+ assert(q('coord').textContent==='第128段・第64列'&&q('value').textContent==='0','row128 selection');
+ q('fresh').click();
+ const origin=q('kind').textContent;
+ q('below').click();const continuation=q('kind').textContent;
+ assert(origin!==continuation&&q('value').textContent==='0','different zero origin');
+ const layout2=layoutIds.map(id=>rect(q(id)));
+ const maxDelta=Math.max(...a.flatMap((r,i)=>r.map((v,j)=>Math.abs(v-layout2[i][j]))));
+ // Discrete key input over distant rows: actual application renderer, no forced capture.
+ q('field').dispatchEvent(new win.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+ assert(q('coord').textContent.startsWith('第130段'),'keyboard');
+ const cs=win.getComputedStyle(c).userSelect,ls=win.getComputedStyle(q('lens')).userSelect,prose=win.getComputedStyle(doc.querySelector('.explanation')).userSelect;
+ const overflow=doc.documentElement.scrollWidth>win.innerWidth;
+ const mainEnd=Math.round(q('below').getBoundingClientRect().bottom);
+ return {width:win.innerWidth,height:win.innerHeight,initialMark:initial,newMarkSameTask:sync128,oldMarkSameTask:old2,canvasReadOK:initial&&sync128&&!old2,syncMs:+time128.toFixed(2),maxLayoutDelta:maxDelta,growthOverflow,overflow,comparisonEndY:mainEnd,canvasSelect:cs,lensSelect:ls,proseSelect:prose,zeroOrigin:origin,continued:continuation};
+}
+async function timing(){
+ const {win,doc}=await open(375,812);doc.getElementById('enter').click();
+ const baseline=[],during=[];let stop=false;
+ const sample=async (arr,action)=>{let last;const started=performance.now();let i=0;const tick=now=>{if(stop)return;if(last!=null)arr.push(Math.round(now-last));last=now;if(action)action(i++);if(performance.now()-started<1600)win.requestAnimationFrame(tick);};win.requestAnimationFrame(tick);await pause(2100);};
+ await sample(baseline,null);await sample(during,i=>doc.getElementById(i%2?'after':'before').click());stop=true;
+ return {baseline,during,warning:'Cloud iframe callback intervals include scheduling and are not a real-device rendering metric.'};
+}
+document.querySelector('#open').onclick=async()=>{if(running)return;const [w,h]=size.value.split('×').map(Number);state.textContent='個別表示';await open(w,h);};
+document.querySelector('#run').onclick=async()=>{if(running)return;running=true;out.textContent='';state.textContent='実行中';let fails=0;for(const [w,h] of sizes){try{const result=await runOne(w,h);print(JSON.stringify(result));if(!result.canvasReadOK||result.overflow||result.growthOverflow||result.canvasSelect!=='none'||result.lensSelect!=='none')fails++;}catch(e){fails++;print(w+'×'+h+' ERROR '+e.message)}}try{print('TIMING '+JSON.stringify(await timing()))}catch(e){print('TIMING ERROR '+e.message)}state.textContent='完了: '+(fails?'要確認 '+fails+'幅':'自動検査6幅一致');running=false;};
+open(375,812);
+</script></body></html>
