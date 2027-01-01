@@ -1,0 +1,19 @@
+// 使い方: python3 -m http.server 4181 を画面のフォルダで動かしておき、node check.cjs <画像の出力先>
+const {chromium}=require('playwright'),out=process.argv[2]||'/tmp',U='http://127.0.0.1:4181/';let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok ':'NG ',n,x)}
+;(async()=>{const b=await chromium.launch()
+const all=async()=>{const c=await b.newContext({viewport:{width:900,height:700}});let p=await c.newPage();await p.goto(U);const ids=await p.evaluate(()=>Wall.cells.map(c=>c.id));await p.close();const fail=[],q=[...ids]
+ await Promise.all(Array.from({length:6},async()=>{while(q.length){const id=q.shift(),p=await c.newPage();let e='';p.on('pageerror',x=>e+=x.message.slice(0,90));p.on('response',r=>{if(r.status()>399)e+=' 404 '+r.url().slice(-50)});try{await p.goto(U+'works/'+id+'/index.html?embedded=1');await p.waitForFunction(()=>document.documentElement.dataset.mounted,null,{timeout:8000})}catch(x){e+=' 開かない'}if(e)fail.push(id+':'+e);await p.close()}}));ok('全作品が開く',!fail.length,ids.length+' '+fail.join(' / '))}
+const pc=async()=>{const p=await b.newPage({viewport:{width:1280,height:800}});let er=[];p.on('pageerror',e=>er.push(e.message));await p.goto(U);await p.waitForTimeout(1500)
+ await p.fill('#q','フィボナッチ');await p.waitForTimeout(300);ok('言葉で絞る',(await p.evaluate(()=>Wall.state.hits))>=2);await p.reload();await p.waitForTimeout(800);ok('URLで戻る',await p.evaluate(()=>Wall.state.hits<10&&document.querySelector('#q').value==='フィボナッチ'))
+ await p.fill('#q','ぞうさん');ok('見つからない',(await p.textContent('#note')).includes('見つかりません'));await p.screenshot({path:out+'/none.png'});await p.keyboard.press('Escape');await p.click('#clear',{timeout:500}).catch(()=>{});await p.waitForTimeout(1500)
+ const at=()=>p.evaluate(()=>{const c=Wall.cells.find(c=>c.id==='hanoi');return [c.cx,c.cy]})
+ await p.mouse.click(...await at());for(const i of [1,2,3]){await p.waitForTimeout(330);await p.screenshot({path:`${out}/in${i}.png`})}
+ await p.waitForFunction(()=>Wall.state.phase==='inside',null,{timeout:15000}).catch(async()=>console.log(JSON.stringify(await p.evaluate(()=>Wall.state)),er));await p.waitForTimeout(400);await p.screenshot({path:out+'/in4.png'});ok('作品が出る',await p.locator('#door iframe.on').count()===1)
+ await p.click('#back');await p.waitForTimeout(2500);ok('戻る',await p.evaluate(()=>Wall.state.phase==='wall'&&!document.querySelector('iframe')))
+ await p.click('#index');ok('文字の一覧',await p.locator('#list button').count()===await p.evaluate(()=>Wall.cells.length));await p.screenshot({path:out+'/list.png'});await p.click('#close')
+ await p.evaluate(()=>document.querySelectorAll('#names button')[30].focus());await p.waitForTimeout(200);ok('キーボード',await p.evaluate(()=>Wall.state.hot===Wall.cells[30].id));ok('エラーなし(PC)',!er.length,er.join())}
+const sp=async()=>{const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2}),p=await c.newPage();let er=[];p.on('pageerror',e=>er.push(e.message));await p.goto(U);await p.waitForTimeout(1500)
+ const at=()=>p.evaluate(()=>{const c=Wall.cells.find(c=>c.id==='torus-threads');return [c.cx,c.cy]});await p.touchscreen.tap(...await at());await p.waitForTimeout(1800);ok('一度目でふくらむ',await p.evaluate(()=>Wall.state.hot==='torus-threads'&&Wall.state.phase==='wall'));await p.screenshot({path:out+'/sp2.png'})
+ await p.touchscreen.tap(...await at());await p.waitForTimeout(200);ok('二度目で開く',await p.evaluate(()=>Wall.state.phase!=='wall'));await p.waitForFunction(()=>Wall.state.phase==='inside',null,{timeout:15000});await p.screenshot({path:out+'/sp3.png'})
+ await p.click('#back');await p.waitForTimeout(2000);await p.setViewportSize({width:844,height:390});await p.waitForTimeout(1500);await p.screenshot({path:out+'/sp4.png'});ok('エラーなし(スマホ)',!er.length,er.join())}
+const only=process.argv[3];if(!only||only==='pc')await pc();if(!only||only==='sp')await sp();if(!only||only==='all')await all();await b.close();process.exit(bad?1:0)})()
