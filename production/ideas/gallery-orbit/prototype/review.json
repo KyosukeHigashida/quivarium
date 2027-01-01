@@ -1,0 +1,120 @@
+{
+  "work": "gallery-orbit",
+  "revision": "4a6c72572117e956132e5f00ca9a00042952e48e",
+  "producer": "Codex",
+  "scopeReason": "Navigation, layout, gesture and art changes",
+  "scope": "visual",
+  "status": "held",
+  "knowledgeStatus": "retrieved",
+  "references": [
+    "production/quality-gate/README.md"
+  ],
+  "gates": [
+    {
+      "id": "G-MATH",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "70 unique work ids, original models unchanged"
+    },
+    {
+      "id": "G-OVERLAP",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "Mobile middle view spaced away from audio controls; retested"
+    },
+    {
+      "id": "G-FIRST",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "Search and return tested"
+    },
+    {
+      "id": "G-UI",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "Long press on physical iOS pending"
+    },
+    {
+      "id": "G-READ",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "Entry label and search inspected"
+    },
+    {
+      "id": "G-MOTION",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "Final pan and return checked, physical pinch pending"
+    },
+    {
+      "id": "G-PERF",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "PC frame max 166ms, isolated rerun 85ms. Mobile input-to-RAF max 13ms"
+    },
+    {
+      "id": "G-HANDOFF",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "Local build tested. Physical device review pending"
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "id": "FC-SELECT",
+      "reviewer": "implementation QA",
+      "scopeReason": "Long press",
+      "applies": true,
+      "status": "unverified",
+      "evidence": "iOS pending"
+    },
+    {
+      "id": "FC-FOCUS",
+      "reviewer": "implementation QA",
+      "scopeReason": "Zoom continuity",
+      "applies": true,
+      "status": "pass",
+      "evidence": "Selected work tracked through return"
+    },
+    {
+      "id": "FC-PREMISE",
+      "reviewer": "implementation QA",
+      "scopeReason": "No new prerequisites",
+      "applies": false,
+      "status": "not_applicable",
+      "evidence": "Gallery navigation"
+    }
+  ],
+  "axes": {
+    "experience": {
+      "reviewer": "navigation",
+      "status": "pass",
+      "evidence": "First use on both widths; Hanoi and proof"
+    },
+    "art": {
+      "reviewer": "art",
+      "status": "pass",
+      "evidence": "Middle margins and edge prints verified at both widths"
+    }
+  },
+  "recurrences": [],
+  "metrics": {
+    "initialDefects": null,
+    "authorDefects": null,
+    "authorRevisionRequests": 0,
+    "activeMinutes": 9,
+    "authorWaitMinutes": 0,
+    "otherPausedMinutes": 0
+  },
+  "measurement": {
+    "cycle": "3c2003a4-871b-4a7c-97a1-39130fcdfe40",
+    "complete": true,
+    "totalsMs": {
+      "active": 538385,
+      "author-wait": 0,
+      "other-paused": 0,
+      "unknown": 0
+    }
+  },
+  "conclusion": "試作。実機性能の検証待ち。"
+}
