@@ -1,0 +1,112 @@
+{
+  "work": "pascal-light / zero-origin v2",
+  "revision": "2ba69277f8f1e809f9ac1119f1c3a98014a6a23d (prototype dist blobs verified)",
+  "producer": "prototype implementer",
+  "scope": "visual",
+  "scopeReason": "ordinary integers, linked overview, and explanation layout changed",
+  "status": "held",
+  "knowledgeStatus": "retrieved",
+  "references": [
+    "production/quality-gate/README.md (PR #259 trial v2)",
+    "docs/WORK_READING_EXPERIENCE.md",
+    "docs/INTERACTION_MOTION.md",
+    "production/ideas/pascal-light/prototype/zero-origin/v2/README.md"
+  ],
+  "gates": [
+    {
+      "id": "G-MATH",
+      "status": "pass",
+      "evidence": "Node v24.24.0, 4 independent reference-comparison tests passed (98,688 cells); live PC comparison agreed.",
+      "reviewer": "resumed verifier"
+    },
+    {
+      "id": "G-OVERLAP",
+      "status": "unverified",
+      "evidence": "1363x936 PC observed without work overlap; narrow final revision not independently confirmed.",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "G-FIRST",
+      "status": "unverified",
+      "evidence": "PC selected central integer, entered residues, toggled zero origins and dragged overview; narrow independent review pending.",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "G-UI",
+      "status": "unverified",
+      "evidence": "PC selection empty after manipulation, canvas user-select none; touch long-press and copy of prose not independently confirmed.",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "G-READ",
+      "status": "unverified",
+      "evidence": "PC original integer and residue matched at same selected cell; independent narrow first-time comprehension untested.",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "G-MOTION",
+      "status": "unverified",
+      "evidence": "One captured frame after 128-row selection showed old overview position; following frame correct. Cause unresolved.",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "G-PERF",
+      "status": "unverified",
+      "evidence": "Cloud browser frame timing not reliable; actual input-to-render performance not measured.",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "G-HANDOFF",
+      "status": "pass",
+      "evidence": "Owner-only static preview deployed from matching five source blobs; independently opened and operated on PC.",
+      "reviewer": "independent experience reviewer"
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "id": "FC-SELECT",
+      "applies": true,
+      "status": "unverified",
+      "scopeReason": "Interactive canvases and buttons; explanatory prose separate",
+      "evidence": "PC operation did not create selection; actual touch and prose copying still unverified",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "FC-FOCUS",
+      "applies": true,
+      "status": "unverified",
+      "scopeReason": "Whole triangle, row strip, and lens correspond",
+      "evidence": "PC drag updated corresponding point and detail. One transitional capture showed stale marker; mobile still unverified.",
+      "reviewer": "independent experience reviewer"
+    },
+    {
+      "id": "FC-PREMISE",
+      "applies": true,
+      "status": "unverified",
+      "scopeReason": "Addition recurrence prerequisite for residue patterns",
+      "evidence": "PC selected 6, switched to same row/column and original sum, then compared zeros. Mobile comprehension not independently validated.",
+      "reviewer": "independent experience reviewer"
+    }
+  ],
+  "axes": {
+    "experience": {
+      "status": "unverified",
+      "evidence": "PC walkthrough completed; mobile verification and transient alignment outstanding.",
+      "reviewer": "independent experience reviewer"
+    },
+    "art": {
+      "status": "unverified",
+      "evidence": "Independent aesthetic review pending.",
+      "reviewer": "independent art reviewer"
+    }
+  },
+  "recurrences": [],
+  "metrics": {
+    "initialDefects": null,
+    "authorDefects": null,
+    "authorRevisionRequests": null,
+    "activeMinutes": null,
+    "authorWaitMinutes": null,
+    "otherPausedMinutes": null
+  }
+}
