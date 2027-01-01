@@ -22,37 +22,37 @@
     {
       "id": "G-OVERLAP",
       "status": "unverified",
-      "evidence": "1363x936 PC observed without work overlap; narrow final revision not independently confirmed.",
+      "evidence": "PC no overlap; six simulated widths showed no horizontal overflow. 320x568 comparison controls finish at y=699, 812x375 y=428; short-height layout candidate kept separate.",
       "reviewer": "independent experience reviewer"
     },
     {
       "id": "G-FIRST",
       "status": "unverified",
-      "evidence": "PC selected central integer, entered residues, toggled zero origins and dragged overview; narrow independent review pending.",
+      "evidence": "Independent manual 375x812 iframe walkthrough passed original integer selection, residue transition, zero-origin comparison and overview dragging. 320x568 comparison requires scrolling.",
       "reviewer": "independent experience reviewer"
     },
     {
       "id": "G-UI",
       "status": "unverified",
-      "evidence": "PC selection empty after manipulation, canvas user-select none; touch long-press and copy of prose not independently confirmed.",
+      "evidence": "Six simulated widths: canvas and lens computed user-select:none, prose text. Synthetic touch selection and keyboard succeeded. Physical touch and long press remain unverified.",
       "reviewer": "independent experience reviewer"
     },
     {
       "id": "G-READ",
       "status": "unverified",
-      "evidence": "PC original integer and residue matched at same selected cell; independent narrow first-time comprehension untested.",
+      "evidence": "Independent 375x812 manual walkthrough selected 6, preserved row/column into residue 0, observed 128 and 129 zero origin and overview drag. 320 comparison below initial viewport.",
       "reviewer": "independent experience reviewer"
     },
     {
       "id": "G-MOTION",
       "status": "unverified",
-      "evidence": "One captured frame after 128-row selection showed old overview position; following frame correct. Cause unresolved. Independent art review also saw older capture immediately after modulus/row switch; next capture aligned. Added focus-paint.scenario.mjs; syntax checked, browser execution unverified.",
+      "evidence": "All six simulated widths: in the same JS task new canvas marker drawn, former marker absent. Captured frames can lag; baseline iframe RAF intervals 1016 and 300 ms without interaction, during 17,17,17,1016,1016 ms. App bitmap synchronous; compositor diagnosis unconfirmed.",
       "reviewer": "independent experience reviewer"
     },
     {
       "id": "G-PERF",
       "status": "unverified",
-      "evidence": "Cloud browser frame timing not reliable; actual input-to-render performance not measured.",
+      "evidence": "Six simulated widths: synchronous switch took 1.3–2.3ms, excluding compositor and device; cloud baseline RAF intervals include 1016ms. Actual device timing unverified.",
       "reviewer": "independent experience reviewer"
     },
     {
@@ -68,7 +68,7 @@
       "applies": true,
       "status": "unverified",
       "scopeReason": "Interactive canvases and buttons; explanatory prose separate",
-      "evidence": "PC operation did not create selection; actual touch and prose copying still unverified",
+      "evidence": "Six simulated widths: canvas and lens computed user-select:none, prose text. Synthetic touch selection and keyboard succeeded. Physical touch and long press remain unverified.",
       "reviewer": "independent experience reviewer"
     },
     {
@@ -76,7 +76,7 @@
       "applies": true,
       "status": "unverified",
       "scopeReason": "Whole triangle, row strip, and lens correspond",
-      "evidence": "PC drag updated corresponding point and detail. One transitional capture showed stale marker; mobile still unverified.",
+      "evidence": "All six simulated widths: in the same JS task new canvas marker drawn, former marker absent. Captured frames can lag; baseline iframe RAF intervals 1016 and 300 ms without interaction, during 17,17,17,1016,1016 ms. App bitmap synchronous; compositor diagnosis unconfirmed.",
       "reviewer": "independent experience reviewer"
     },
     {
@@ -84,14 +84,14 @@
       "applies": true,
       "status": "unverified",
       "scopeReason": "Addition recurrence prerequisite for residue patterns",
-      "evidence": "PC selected 6, switched to same row/column and original sum, then compared zeros. Mobile comprehension not independently validated.",
+      "evidence": "Independent 375x812 manual walkthrough selected 6, preserved row/column into residue 0, observed 128 and 129 zero origin and overview drag. 320 comparison below initial viewport.",
       "reviewer": "independent experience reviewer"
     }
   ],
   "axes": {
     "experience": {
       "status": "unverified",
-      "evidence": "PC walkthrough completed; mobile verification and transient alignment outstanding.",
+      "evidence": "375x812 manual simulated viewport passed; 320x568 initial view clips comparison controls. Six-width automated input and pixel checks passed. Physical touch and presentation timing unresolved.",
       "reviewer": "independent experience reviewer"
     },
     "art": {
