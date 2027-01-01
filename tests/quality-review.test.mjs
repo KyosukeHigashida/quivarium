@@ -7,7 +7,7 @@ const fixture = ()=>({
   references:["public fixture"],
   gates:gates.map(id=>({id,status:"pass",evidence:"fixture observation",reviewer:"checker"})),
   axes:{experience:{status:"pass",evidence:"fixture first action",reviewer:"ux"},art:{status:"pass",evidence:"fixture frames",reviewer:"art"}},
-  recurrences:[],metrics:{initialDefects:0,authorDefects:null,authorRevisionRequests:null,elapsedMinutes:12}
+  recurrences:[],metrics:{initialDefects:0,authorDefects:null,authorRevisionRequests:null,activeMinutes:12,authorWaitMinutes:720,otherPausedMinutes:0}
 });
 test("complete record",()=>assert.deepEqual(checkReview(fixture()),[]));
 test("missing cross-work gate",()=>{const r=fixture();r.gates.pop();assert.match(checkReview(r).join(),/G-HANDOFF/);});
@@ -23,3 +23,7 @@ test("held incomplete work can be truthfully recorded",()=>{const r=fixture();r.
 test("narrow scope can omit unrelated axes",()=>{const r=fixture();r.scope="narrow";delete r.axes;for(const g of r.gates)if(!["G-MATH","G-OVERLAP","G-READ","G-HANDOFF"].includes(g.id))g.status="not_applicable";assert.deepEqual(checkReview(r),[]);});
 test("unknown metric not coerced to zero",()=>{const r=fixture();delete r.metrics.authorDefects;assert.match(checkReview(r).join(),/authorDefects/);});
 test("invalid recurrence",()=>{const r=fixture();r.recurrences=[{id:"G-UI",cause:"bad"}];assert.match(checkReview(r).join(),/invalid recurrence/);});
+
+test("timing requires separate active and waiting fields",()=>{const r=fixture();delete r.metrics.activeMinutes;r.metrics.elapsedMinutes=732;assert.match(checkReview(r).join(),/activeMinutes/);});
+test("author wait is recorded separately and does not block readiness",()=>{const r=fixture();r.metrics.authorWaitMinutes=10080;assert.deepEqual(checkReview(r),[]);});
+test("unknown timing is not zero; negative timing is invalid",()=>{const r=fixture();r.metrics.activeMinutes=null;r.metrics.otherPausedMinutes=null;assert.deepEqual(checkReview(r),[]);r.metrics.authorWaitMinutes=-1;assert.match(checkReview(r).join(),/authorWaitMinutes/);});
