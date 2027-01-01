@@ -223,6 +223,83 @@ function ribbon(a, m, b) {
   side(neck, 12.5)
   return 'M' + [...left, at(to), ...right].map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L') + 'Z'
 }
+// 自分の席にいる駒の紐は、駒をとりまく輪。離れるにつれて、弓なりの紐へほどける
+function strand(home, end) {
+  const q = cord(home, end),
+    k = ease(gap(home, end) / 42)
+  if (k === 1) return q
+  return q.map((p, i) => {
+    const t = Math.PI / 2 - (2 * Math.PI * i) / (q.length - 1)
+    return [mix(home[0] + 29 * Math.cos(t), p[0], k), mix(home[1] + 29 * Math.sin(t), p[1], k)]
+  })
+}
+const line = (q) => 'M' + q.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')
+// 絵の同心円と同じ、平らな色の帯。まん中に細い溝が一本通る
+const band = (q, color, width) => {
+  const d = line(q)
+  return [
+    [BACK.PAPER, width + 5],
+    [color, width],
+    [BACK.PAPER, width > 5 ? 1.3 : 0],
+  ]
+    .filter((x) => x[1])
+    .map(([c, w]) => '<path d="' + d + '" stroke="' + c + '" stroke-width="' + w + '"/>')
+    .join('')
+}
+// 紐の、席の側の端
+const knob = (p, r = 4.6) =>
+  '<circle cx="' +
+  p[0].toFixed(1) +
+  '" cy="' +
+  p[1].toFixed(1) +
+  '" r="' +
+  r +
+  '" fill="' +
+  BACK.INK +
+  '" stroke="' +
+  BACK.PAPER +
+  '" stroke-width="2.4"/>'
+// 輪の内側を、輪と同じ形の同心の色面で満たす。盤の絵の、円や波と同じ描き方
+function nest(q, color, bloom = 1) {
+  const c = [0, 1].map((k) => q.reduce((t, p) => t + p[k], 0) / q.length)
+  return (
+    '<g class="nest" opacity="' +
+    bloom.toFixed(2) +
+    '">' +
+    [
+      [1, color, 0.2],
+      [0.76, color, 0.42],
+      [0.54, BACK.PAPER, 1],
+      [0.36, color, 0.9],
+      [0.16, BACK.PAPER, 1],
+    ]
+      .map(
+        ([r, fill, o]) =>
+          '<path d="' +
+          line(q.map((p) => p.map((x, k) => mix(c[k], x, r * mix(0.6, 1, bloom))))) +
+          'Z" style="fill:' +
+          fill +
+          '" fill-opacity="' +
+          o +
+          '"/>',
+      )
+      .join('') +
+    '</g>'
+  )
+}
+const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
+// 輪ごとに色を決める。つなぎ替わっても、大きい輪から順に、前の色をなるべく受けつぐ
+function dye(a, old = {}) {
+  const used = new Set(),
+    hue = {},
+    palette = [...RINGS, ...HUES]
+  for (const l of Model.loops(a).sort((x, y) => y.length - x.length)) {
+    const c = l.map((v) => old[v]).find((c) => c && !used.has(c)) || palette.find((q) => !used.has(q))
+    used.add(c)
+    for (const v of l) hue[v] = c
+  }
+  return hue
+}
 // 扉の向こうに見えるもの。裏は輪、裏の裏は三枚の巡り、表は紙の白。
 function portal(kind) {
   const ring = (look, colors) =>
@@ -327,6 +404,7 @@ class Board {
     this.only = null // 結び終えた紐だけを見せる時の、{駒: 伸びた割合}
     this.call = -1
     this.plan = null
+    this.bloom = null
     this.cancel()
     this.art = art
     this.w = w
@@ -415,11 +493,15 @@ class Board {
                   '</text>')
             : last
               ? ''
-              : '<rect x="10" y="10" width="80" height="80" rx="5" fill="' +
-                tile +
-                '" stroke="' +
-                edge +
-                '"/>') +
+              : '<g class="etch" clip-path="url(#' +
+                id +
+                'p)"><g transform="translate(' +
+                -x +
+                ' ' +
+                -y +
+                ')">' +
+                pic +
+                '</g></g>') +
         '</g></g></g>'
       tops +=
         '<g class="top" data-v="' +
@@ -443,7 +525,9 @@ class Board {
     this.svg.innerHTML =
       '<defs><clipPath id="' +
       id +
-      'c"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/></clipPath></defs><g>' +
+      'c"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/></clipPath><clipPath id="' +
+      id +
+      'p"><rect x="6.5" y="6.5" width="87" height="87" rx="3"/></clipPath></defs><g>' +
       cells +
       '</g><g class="tiles">' +
       tiles +
@@ -590,12 +674,7 @@ class Board {
         '</g></g>'
     }
     const j = this.drag?.target
-    if (
-      this.lift &&
-      j >= 0 &&
-      j !== this.drag.i &&
-      (j !== this.drag.z || Model.near(this.w, j, this.drag.i))
-    ) {
+    if (this.lift && j >= 0 && j !== this.drag.i) {
       const [x, y] = this.at(j)
       hint =
         '<rect x="' +
@@ -606,9 +685,9 @@ class Board {
         mark +
         '" fill="none" stroke-width="5"/>'
     }
-    // つまんだ駒が空きの隣なら、そこへも動かせる
+    // つまんだ駒は、空きへも置ける
     const z = Model.hole(this.a)
-    if (this.picked >= 0 && !this.ontap && Model.near(this.w, this.a.indexOf(this.picked), z)) {
+    if (this.picked >= 0 && !this.ontap) {
       const [x, y] = this.at(z)
       hint =
         '<rect x="' +
@@ -632,6 +711,7 @@ class Board {
     }
     if (hint !== this.hintShown) this.hintLayer.innerHTML = this.hintShown = hint
     let s = this.thread ? this.threadPath() : ''
+    if (this.bloom) s += nest(this.loopLine(this.bloom.start), this.bloom.color, this.bloom.u)
     if (this.strings) {
       for (let v = 0; v < this.n; v++) {
         const o = this.at(v),
@@ -639,40 +719,17 @@ class Board {
           e = [this.p[v][0] + 50, this.p[v][1] + 50],
           grown = this.only ? this.only[v] || 0 : 1,
           // 紐は、駒から席へ向かって伸びる
-          q = cord(home, e).slice(Math.round((1 - grown) * 40)),
-          d = 'M' + q.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')
-        const c = this.lit?.[v] ?? (v === this.n - 1 ? blank : INK),
-          far = Math.hypot(home[0] - e[0], home[1] - e[1])
-        const hot = this.emphasis?.includes(v)
+          q = strand(home, e).slice(Math.round((1 - grown) * 40)),
+          dyed = this.lit?.[v],
+          far = gap(home, e)
         if (!grown) continue
         s +=
           '<g opacity="' +
-          (this.emphasis && !hot ? 0.16 : 1) +
-          '"><path d="' +
-          d +
-          '" stroke="' +
-          PAPER +
-          '" stroke-width="5.5"/><path d="' +
-          d +
-          '" stroke="' +
-          c +
-          '" stroke-width="' +
-          (hot ? 4 : 2.4) +
-          '"/>'
-        if (far > 30 && grown === 1) {
-          const k = q.find((p) => Math.hypot(p[0] - home[0], p[1] - home[1]) > 22) || home
-          s +=
-            '<circle cx="' +
-            k[0] +
-            '" cy="' +
-            k[1] +
-            '" r="3.6" fill="' +
-            PAPER +
-            '" stroke="' +
-            c +
-            '" stroke-width="1.8"/>'
-        }
-        s += '</g>'
+          (this.emphasis && !this.emphasis.includes(v) ? 0.34 : 1) +
+          '">' +
+          band(q, dyed || (v === this.n - 1 ? blank : World.undyed), dyed ? 7.5 : 4) +
+          (far > 30 && grown === 1 ? knob(q.find((p) => gap(p, home) > 23) || home) : '') +
+          '</g>'
       }
     }
     if (s || this.cordLayer.firstChild) this.cordLayer.innerHTML = s
@@ -825,29 +882,47 @@ class Board {
     })
   }
   // Follow the strand from each piece back to its own seat.
-  trace(start) {
+  loopLine(start) {
     const points = []
     let i = start
     do {
       const v = this.a[i],
         center = (k) => this.at(k).map((x) => x + 50)
-      points.push(...cord(center(v), center(i)).reverse())
+      points.push(...strand(center(v), center(i)).reverse())
       i = v
     } while (i !== start)
-    const d = 'M' + points.map((p) => p.join(' ')).join('L')
-    const color = this.lit[this.a[start]]
-    const path =
+    return points
+  }
+  trace(start) {
+    if (quiet) return
+    const q = this.loopLine(start)
+    this.cordLayer.insertAdjacentHTML(
+      'beforeend',
       '<path d="' +
-      d +
-      '" stroke="' +
-      color +
-      '" stroke-width="5" pathLength="1" stroke-dasharray="1" class="trace"/>'
-    this.cordLayer.insertAdjacentHTML('beforeend', path)
-    if (!quiet)
-      this.cordLayer.lastChild.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-        duration: Math.max(800, points.length * 8),
-        iterations: 1,
-      })
+        line(q) +
+        '" stroke="' +
+        BACK.INK +
+        '" stroke-width="7.5" pathLength="1" stroke-dasharray="0.16 1" class="trace"/>',
+    )
+    // 光が輪を一周して、消える
+    const el = this.cordLayer.lastChild
+    el.animate([{ strokeDashoffset: 0.16 }, { strokeDashoffset: -1 }], {
+      duration: Math.max(800, q.length * 8),
+      easing: 'ease-in-out',
+      fill: 'both',
+    }).finished.then(
+      () => el.remove(),
+      () => {},
+    )
+  }
+  // 閉じた輪の内側が、色で満ちる
+  async fill(start, color) {
+    const bloom = (this.bloom = { start, color, u: 0 })
+    await run(700, (u) => {
+      if (this.bloom !== bloom) return
+      bloom.u = ease(u)
+      this.draw()
+    })
   }
   go(v, to, ms, { hop = 0, flow = false } = {}) {
     this.tween[v] = { from: this.p[v].slice(), to, t: performance.now(), ms: quiet ? 1 : ms, hop, flow }
@@ -898,7 +973,7 @@ class Board {
     this.a = this.state.a
     this.picked = -1
     this.hinted = -1
-    this.go(v, this.at(j), ms, { hop: Number(type === 'lift'), flow })
+    this.go(v, this.at(j), ms, { hop: Number(type !== 'slide'), flow })
     this.go(u, this.at(i), ms, { flow })
     this.refresh()
     if (this.strings && this.lift) this.emphasis = [v, u]
@@ -944,7 +1019,7 @@ class Board {
     if (this.picked >= 0) {
       const j = this.a.indexOf(this.picked)
       if (i === z && this.slide(j)) return
-      if (i !== j && i !== z) this.change(j, i, 'lift')
+      if (i !== j) this.change(j, i, i === z ? 'place' : 'lift')
       else {
         this.picked = -1
         this.refresh()
@@ -1045,8 +1120,8 @@ class Board {
     if (e.type !== 'pointerup' || j < 0) return back()
     if (!this.lift) return d.p > 42 ? this.change(d.i, d.z, 'slide', 120) : back()
     if (j === d.i) return back()
-    if (j === d.z) return Model.near(this.w, d.i, d.z) ? this.change(d.i, j, 'slide', 120) : back()
-    this.change(d.i, j, 'lift', 220)
+    if (j === d.z && Model.near(this.w, d.i, d.z)) return this.change(d.i, j, 'slide', 120)
+    this.change(d.i, j, j === d.z ? 'place' : 'lift', 220)
   }
   lock(on) {
     if (on && this.drag) this.cancel()
@@ -1059,7 +1134,7 @@ class Board {
     this.plan = null
     this.netLayer.replaceChildren()
     this.el.classList.remove('done', 'opened')
-    for (const k of ['thread', 'emphasis', 'lit', 'only']) this[k] = null
+    for (const k of ['thread', 'emphasis', 'lit', 'only', 'bloom']) this[k] = null
     this.star()
     this.offer()
     this.cover(a, false)

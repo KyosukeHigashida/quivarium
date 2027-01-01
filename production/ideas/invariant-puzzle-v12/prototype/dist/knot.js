@@ -33,7 +33,7 @@ class Knot {
   tangled(a) {
     const at = (i) => [(i % 3) * S + 50, Math.floor(i / 3) * S + 50],
       bead = a.map((_, v) => at(a.indexOf(v)))
-    return { bead, edge: a.map((_, v) => resample(cord(at(v), bead[v]).reverse())) }
+    return { bead, edge: a.map((_, v) => resample(strand(at(v), bead[v]).reverse())) }
   }
   // ほどいた輪。前の場所からなるべく動かないように、置き場所と向きを選ぶ
   untied(a, from) {
@@ -110,56 +110,33 @@ class Knot {
     return { bead, edge }
   }
   paint() {
-    const used = new Set(),
-      hue = {},
-      palette = [...RINGS, ...HUES]
-    for (const l of Model.loops(this.a).sort((x, y) => y.length - x.length)) {
-      const old = l.map((v) => this.hue[v]).filter((c) => c && !used.has(c)),
-        c = old[0] || palette.find((q) => !used.has(q))
-      used.add(c)
-      for (const v of l) hue[v] = c
-    }
-    this.hue = hue
+    this.hue = dye(this.a, this.hue)
   }
   set(a) {
     this.a = a
     this.hue = {}
     this.paint()
     this.g = this.tangled(a)
+    this.bloom = 0
     this.draw()
   }
   // cut: 切れて、つなぎ直される紐。reach はその伸び
   draw(cut = [], reach = 1) {
     const { bead, edge } = this.g
     let s = ''
+    if (this.bloom)
+      for (const l of Model.loops(this.a))
+        s += nest(
+          l.flatMap((v) => edge[v]),
+          this.hue[l[0]],
+          this.bloom,
+        )
     edge.forEach((q, v) => {
       const open = cut.includes(v),
         list = open ? q.slice(0, Math.max(2, Math.round(reach * KNOT_N) + 1)) : q,
-        d = 'M' + list.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'),
-        end = open && reach < 1 ? list.at(-1) : q.findLast((p) => gap(p, q.at(-1)) > 21) || q.at(-1)
-      const hot = open || (this.picked >= 0 && this.a[v] === this.picked)
-      s +=
-        '<path d="' +
-        d +
-        '" stroke="' +
-        BACK.PAPER +
-        '" stroke-width="9"/><path d="' +
-        d +
-        '" stroke="' +
-        (hot ? BACK.INK : this.hue[v]) +
-        '" stroke-width="' +
-        (hot ? 5.5 : 3.5) +
-        '"/><circle cx="' +
-        end[0].toFixed(1) +
-        '" cy="' +
-        end[1].toFixed(1) +
-        '" r="' +
-        (hot ? 6 : 3.8) +
-        '" fill="' +
-        (hot ? BACK.INK : BACK.PAPER) +
-        '" stroke="' +
-        (hot ? BACK.INK : this.hue[v]) +
-        '" stroke-width="2"/>'
+        end = open && reach < 1 ? list.at(-1) : q.findLast((p) => gap(p, q.at(-1)) > 22) || q.at(-1),
+        hot = open || (this.picked >= 0 && this.a[v] === this.picked)
+      s += band(list, hot ? BACK.INK : this.hue[v], hot ? 10 : 8.5) + knob(end, hot ? 6 : 4.6)
     })
     bead.forEach(([x, y], v) => {
       const on = v === this.picked || this.pair?.includes(v)
@@ -198,9 +175,16 @@ class Knot {
       this.draw(cut, reach)
     })
   }
+  blossom(from, to, ms) {
+    return run(ms, (t) => {
+      this.bloom = mix(from, to, ease(t))
+      this.draw()
+    })
+  }
   async untie() {
     this.busy = true
     await this.move(this.untied(this.a, this.g), 1300)
+    await this.blossom(0, 1, 500)
     this.busy = false
   }
   async tap(v) {
@@ -219,19 +203,21 @@ class Knot {
     this.pair = [u, v]
     this.onpair?.('cut')
     // 二本の端がはずれ、行き先を取りかえて、つながる
-    await run(520, (t) => this.draw(cut, mix(1, 0.5, ease(t))))
+    await run(520, (t) => {
+      this.bloom = 1 - ease(t)
+      this.draw(cut, mix(1, 0.5, ease(t)))
+    })
     await run(260, () => {})
     this.a = Model.swap(this.a, ...cut)
     await this.move(this.untied(this.a, this.g), 1000, cut, 0.5)
     await run(480, (t) => this.draw(cut, mix(0.5, 1, ease(t))))
     this.paint()
     this.pair = null
-    this.draw()
+    await this.blossom(0, 1, 450)
     this.busy = false
     this.onpair?.(this.count < before ? 'join' : 'split')
   }
 }
-const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
 const middle = (l) => [0, 1].map((k) => l.reduce((t, p) => t + p[k], 0) / l.length)
 const resample = (q) =>
   Array.from({ length: KNOT_N + 1 }, (_, k) => q[Math.round((k / KNOT_N) * (q.length - 1))])

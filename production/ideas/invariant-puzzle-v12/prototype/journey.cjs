@@ -11,6 +11,23 @@ async function journey(b, width, height, reduce) {
     reducedMotion: reduce ? 'reduce' : 'no-preference',
   })
   p.setDefaultTimeout(12000)
+  // 3×3 の盤の大きさと位置を、毎コマ見張る。一度でも動けば失敗
+  await p.addInitScript(() => {
+    window.places = {}
+    const look = () => {
+      const el = document.querySelector('#world #board')
+      if (el && el.style.getPropertyValue('--w') === '3' && el.style.getPropertyValue('--h') === '3') {
+        const r = el.getBoundingClientRect()
+        window.places[[r.x, r.y, r.width, r.height].map((x) => x.toFixed(1)).join()] ??=
+          location.hash + ' ' + document.getElementById('message').textContent
+      }
+      const lead = document.getElementById('lead')
+      if (innerWidth < 761 && lead && lead.scrollHeight > lead.clientHeight + 2)
+        window.spill = lead.textContent
+      requestAnimationFrame(look)
+    }
+    addEventListener('DOMContentLoaded', look)
+  })
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   const el = (s) => p.locator('#world ' + s) // 扉をくぐる間は、古い世界の写しも残っている
@@ -160,6 +177,9 @@ async function journey(b, width, height, reduce) {
     await p.waitForSelector('#veil', { state: 'hidden' })
     assert.match(await el('#message').innerText(), /理由を知っている/)
     await shot('home')
+    const [places, spill] = await p.evaluate(() => [window.places, window.spill])
+    assert.equal(Object.keys(places).length, 1, '盤が動いた ' + JSON.stringify(places))
+    assert(!spill, '見出しの文が二行に収まらない ' + spill)
     assert.deepEqual(errors, [])
     console.log('ok', width, height, reduce)
   } catch (e) {

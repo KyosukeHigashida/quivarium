@@ -16,12 +16,19 @@ function moveRecord(w, before, i, j, type) {
     a[i] == null ||
     a[j] == null ||
     a[i] === a.length - 1 ||
-    (type === 'slide' ? j !== Model.hole(a) || !Model.near(w, i, j) : type !== 'lift' || j === Model.hole(a))
+    (type === 'slide'
+      ? j !== Model.hole(a) || !Model.near(w, i, j)
+      : type === 'place'
+        ? j !== Model.hole(a)
+        : type !== 'lift' || j === Model.hole(a))
   )
     throw Error('invalid move')
+  // 離れた空きへの置き直し(place)は、明るさの違うマスへならすべらせて届く並びになる。同じ明るさなら届かない
+  const jump =
+    type === 'lift' || (type === 'place' && Model.shade(w, i, a.length) === Model.shade(w, j, a.length))
   return Object.freeze({
     before,
-    after: snapshot(w, Model.swap(a, i, j), before.lifts + Number(type === 'lift')),
+    after: snapshot(w, Model.swap(a, i, j), before.lifts + Number(jump)),
     type,
     i,
     j,

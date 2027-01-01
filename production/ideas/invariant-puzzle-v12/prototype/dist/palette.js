@@ -24,21 +24,22 @@ const BACK = {
   SKY: '#7a4a66',
   hole: '#0a0b0f',
   mark: '#ffcf6b',
-  light: '#b9b7ab',
-  dark: '#3c3e49',
+  light: '#d8cfb8',
+  dark: '#523a5a',
   tile: '#1b1c25',
-  edge: '#6f7180',
+  edge: '#767a96',
+  etch: '#484b6e',
   blank: '#ffcf6b',
 }
 const HUES = [
-    '#ff8f73',
-    '#8fb0ff',
-    '#6fd6b4',
-    '#d79bff',
-    '#f48fb8',
-    '#9fdcf0',
-    '#c6d86c',
-    '#ffffff',
+    '#e9805f',
+    '#8ea2f0',
+    '#5fc3b4',
+    '#d98bb0',
+    '#f1eee2',
+    '#b7cf7a',
+    '#9fd0e8',
+    '#b79bea',
     '#c9a27a',
   ],
   GOLDEN = '#ffcf6b'
@@ -57,6 +58,7 @@ const CAST = ['#f0b43c', '#f0674a', '#a9c3f7']
 // 輪のつなぎ替えに使う二色
 const RINGS = ['#ffcf6b', '#5fc3b4']
 const World = {
+  undyed: '#a9a6b8', // まだ数えていない輪
   deepPaper: '#121d4f',
   deepLift: '#2b3d8c',
   deepSoft: '#b7c2ee',

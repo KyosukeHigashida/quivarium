@@ -252,9 +252,64 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
       return '紐のつなぎ替え 60 回、いつも一つだけ増減'
     })
   }
+  // 裏では、離れた空きへも置き直せる。つまんでも、二つを順に押しても
+  const placing = async () => {
+    const p = await start('swap', 'no-preference')
+    const at = (i) =>
+      p.evaluate((i) => {
+        const r = board.cells.children[i].getBoundingClientRect()
+        return [r.x + r.width / 2, r.y + r.height / 2]
+      }, i)
+    const touch = await p.context().newCDPSession(p)
+    const drag = async (i, j) => {
+      const [f, t] = [await at(i), await at(j)],
+        send = (type, q) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: q })
+      await send('touchStart', [{ x: f[0], y: f[1] }])
+      for (let k = 1; k <= 10; k++) {
+        await send('touchMove', [{ x: f[0] + ((t[0] - f[0]) * k) / 10, y: f[1] + ((t[1] - f[1]) * k) / 10 }])
+        await p.waitForTimeout(16)
+      }
+      await send('touchEnd', [])
+      await p.waitForTimeout(450)
+    }
+    const now = () => p.evaluate(() => [board.a.join(), swapping.count])
+    await drag(0, 8) // 同じ明るさのマスへ。すべらせては届かない
+    assert.deepEqual(await now(), ['8,1,2,3,4,5,6,7,0', 1])
+    assert.match(await p.innerText('#message'), /一回と数える/)
+    for (const i of [7, 0]) await p.touchscreen.tap(...(await at(i))) // 明るさの違うマスへ
+    await p.waitForTimeout(500)
+    assert.deepEqual(await now(), ['7,1,2,3,4,5,6,8,0', 1])
+    assert.match(await p.innerText('#message'), /回数はそのまま/)
+    await p.evaluate(() => open('why'))
+    for (const look of [false, true]) {
+      if (look) await p.evaluate(() => (why.look(), why.tie()))
+      await p.waitForTimeout(900)
+      for (let n = 0; n < 9; n++) {
+        const [i, z, before, odd] = await p.evaluate((n) => {
+          const z = Model.hole(board.a),
+            i = (z + 1 + (n % 8)) % 9
+          return [i, z, board.state, Model.shade(3, i, 9) !== Model.shade(3, z, 9)]
+        }, n)
+        if (await p.evaluate(() => board.hinted >= 0)) await p.evaluate(() => (board.hinted = -1))
+        if (n % 2) await drag(i, z)
+        else for (const k of [i, z]) await p.touchscreen.tap(...(await at(k)))
+        await p.waitForTimeout(800)
+        const [state, sides] = await p.evaluate(() => [
+          board.state,
+          [...document.querySelectorAll('#cards .card')].map((c) => c.dataset.side === 'front'),
+        ])
+        assert.equal(state.a[z], before.a[i])
+        assert.equal(state.a[i], 8)
+        assert.notEqual(state.loops, before.loops)
+        assert.equal(state.hole !== before.hole, odd)
+        assert.deepEqual(sides, [state.loops, state.hole])
+      }
+    }
+    return '離れた空きへ置き直せる。札と回数も合う'
+  }
   let bad = 0
   await Promise.all(
-    [repairs, homecoming, scrub, hands, rings, worlds, knots].map((f) =>
+    [repairs, homecoming, scrub, hands, rings, worlds, knots, placing].map((f) =>
       f().then(
         (s) => console.log('ok', s),
         (e) => {

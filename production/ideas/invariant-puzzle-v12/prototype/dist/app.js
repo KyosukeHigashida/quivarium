@@ -383,6 +383,11 @@ const swapping = {
       say('message', Copy.swapping21)
       this.show()
     }
+    if (type === 'place') {
+      this.count = after.lifts
+      say('message', after.lifts > before.lifts ? Copy.placeFar : Copy.placeNear)
+      this.show()
+    }
     if (this.count && Model.solved(after.a)) this.result()
   },
 }
@@ -511,7 +516,6 @@ const why = {
     say('title', Copy.walkTitle)
     say('lead', Copy.why13)
     help('', '')
-    scrollTo(0, 0)
     this.walk = []
     board.ontap = (i) => this.follow(i)
     this.walkShow()
@@ -542,7 +546,9 @@ const why = {
     $('extra').hidden = true
     if (closed) {
       say('lead', Copy.walkWhy)
-      if (!quiet) board.trace(board.a.indexOf(done[0]))
+      const start = board.a.indexOf(done[0])
+      if (!board.bloom) board.fill(start, RINGS[0])
+      board.trace(start)
     }
     say(
       'message',
@@ -559,6 +565,8 @@ const why = {
     const rest = board.a.filter((v) => !this.walk.includes(v)),
       b = board
     this.release()
+    b.bloom = null
+    b.lit = dye(b.a, b.lit)
     b.grow(rest).then(() => (b.only = null))
     this.reveal()
     say('message', Copy.walkCount + board.state.count + Copy.walkAsk)
@@ -624,7 +632,6 @@ const why = {
     say('message', Copy.labUntie)
     actions(button(Copy.labBack, () => this.tieAgain()))
     showCards(lab)
-    scrollTo(0, 0)
     rest(350)
       .then(() => lab.untie())
       .then(() => {
@@ -676,11 +683,7 @@ const why = {
       ;[a[i], a[j]] = [a[j], a[i]]
     }
     this.redraw(a)
-    const lit = {}
-    Model.loops(a).forEach((c, k) =>
-      c.forEach((i) => (lit[a[i]] = c.some((q) => a[q] === 8) ? GOLDEN : HUES[k])),
-    )
-    board.lit = lit
+    board.lit = dye(a)
     board.only = {}
     const b = board
     b.grow(a, 800).then(() => (b.only = null))
@@ -689,6 +692,8 @@ const why = {
   redraw(a) {
     board.set(3, 3, a, { look: this.inside ? 'plain' : 'art', art: lastArt })
     board.lock(false)
+    if (this.inside) board.lit = dye(a)
+    board.draw()
     showCards()
   },
   back() {
@@ -696,30 +701,27 @@ const why = {
     this.redraw(Model.goal(9))
     say('message', this.inside ? Copy.why17 : Copy.why2b)
   },
-  // つなぎ替わる輪に色を付ける。動く間はもとの輪の色、着いたら新しい輪の色
+  // つなぎ替わる輪だけを明るく残す。動く間はもとの輪の色、着いたら新しい輪の色
   rewire(before, after, v, u) {
-    const paint = (a) => {
-      const lit = {},
-        rings = Model.loops(a).filter((c) => c.some((i) => a[i] === v || a[i] === u))
-      rings.forEach((c, k) => c.forEach((i) => (lit[a[i]] = RINGS[k])))
-      board.lit = lit
-      board.emphasis = Object.keys(lit).map(Number)
-      return rings
-    }
-    paint(before.a)
-    const b = board
+    const rings = (a) => Model.loops(a).filter((c) => c.some((i) => a[i] === v || a[i] === u)),
+      show = (a) => (board.emphasis = rings(a).flatMap((c) => c.map((i) => a[i]))),
+      b = board
+    show(before.a)
     board.landed = () => {
       if (board !== b) return
-      const rings = paint(after.a)
-      board.draw()
-      for (const c of rings) board.trace(c[0])
+      b.lit = dye(after.a, b.lit)
+      show(after.a)
+      b.draw()
+      for (const c of rings(after.a)) b.trace(c[0])
     }
   },
-  moved({ type, before, after, v, u }) {
+  moved({ type: how, before, after, v, u }) {
+    // 空きへの置き直しは、札の返り方で見分ける
+    const type = before.hole !== after.hole ? 'slide' : 'lift'
     const x = before.count,
       y = after.count
     this.seen[type] = (this.seen[type] || 0) + 1
-    this.flip(this.inside ? (type === 'slide' ? 300 : 520) : type === 'slide' ? 90 : 230)
+    this.flip(this.inside ? (how === 'slide' ? 300 : 520) : how === 'slide' ? 90 : 230)
     if (this.inside) {
       this.rewired = true
       this.rewire(before, after, v, u)
@@ -782,7 +784,7 @@ const judge = {
     }
     this.start = a
     board.ontap = (i) => this.count(i)
-    board.set(3, 3, a, { look: 'plain' })
+    board.set(3, 3, a, { look: 'plain', art: lastArt })
     board.lock(false)
     showCards(board.state, { open: false })
     say('message', Copy.judge3)
@@ -959,7 +961,8 @@ function open(name, given) {
     repair.pending()
     repair.pending = null
   }
-  scrollTo(0, 0)
+  // 読み進めて盤が隠れている時だけ、上へ戻る
+  if (board.el.getBoundingClientRect().top < 0) scrollTo(0, 0)
   history.replaceState?.(null, '', '#' + name)
 }
 // 世界を渡る。いまの盤と、行き先の盤は、いつも同じ絵の同じ並びにそろえてから重ねる。
