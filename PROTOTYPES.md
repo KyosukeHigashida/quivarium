@@ -2,6 +2,19 @@
 
 共同作業用の保存先は `work/quivarium-prototypes`。このブランチは試作の受け渡し用です。一般展示への採用・著者承認は別途判断します。ブランチ全体を main にマージしないでください。
 
+## 天翔ける轍・轍の裏側 v2（2027-01-01）
+
+[試作ソース](production/ideas/soaring-flat-torus/prototype/v2/) 。走行中に「開く」→「広げる」。複製した正方形の上で、実際の経路を金色で追う。通常画面は `?drive=1` → メニューの折り目から。元の運転状態は別に保持する。計量の変更に伴い別の記録を開始。本番未反映。
+
+本体の基点は main の `7291c2c7085df643b098e599a2f676f6bb9b1cfd` 。上の v2 ディレクトリで以下を実行。
+
+```sh
+git -C "$(git rev-parse --show-toplevel)" archive 7291c2c7085df643b098e599a2f676f6bb9b1cfd works/soaring-tracks | tar -x
+python3 src/build.py works/soaring-tracks
+node test.cjs
+python3 -m http.server 8000 --directory dist
+```
+
 ## 天翔ける轍・数学モード v1（2027-01-01）
 
 [平坦トーラスの試作](production/ideas/soaring-flat-torus/prototype/dist/index.html) を直接開く。走行中に「開く」→「広げる」。傾き 2/3 と √2 の比較、ハンドルで旋回。ドーナツは貼り合わせの模型。試験は prototype/ で `node test.cjs`。本番未反映。
