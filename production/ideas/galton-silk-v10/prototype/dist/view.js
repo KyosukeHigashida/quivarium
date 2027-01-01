@@ -312,7 +312,7 @@ function pile(l,r,unit,height,lift,alpha){
   if(t<=0)break
   const x=mu+sd*drops.z[i],c=Math.floor((x-l)/w),level=tops.get(c)||0
   tops.set(c,level+1)
-  const y=base-(level+.5)*h*height,from=lift-radius,u=Math.min(1,t)**2
+  const y=base-(level+.5)*h*height,from=lift+radius+2,u=Math.min(1,t)**2
   const inside=x>=l&&x<=r
   ctx.globalAlpha=alpha*(inside?1:.5)*clamp(t*5,0,1)
   gem(mid+(l+(c+.5)*w)*unit,from+(y-from)*u,radius,inside?sun:pearl)
