@@ -491,6 +491,11 @@ function draw(at){
  }
  if(predict)hypothesis(r,m,at,moving)
  particles(at)
+ if(moving&&spread>.95){
+  const width=trial()&&(!won||compareMode)?mix(l,3*widthScale(k,q,true,L),unfold):l
+  const a=p(width,.61)
+  txt('◆',a[0],a[1],gold,'center',15)
+ }
  if(moving)return
  if(scene===0){
   ring(x,(y+top)/2,u*1.92+pulse*2,gold)
@@ -520,7 +525,7 @@ function draw(at){
    for(let [pt,n,col,name,id] of [[topHit,hit,blue,'上','blue'],[sideHit,go,gold,'◆','gold']]){
     const [a,h]=pt,seen=t>=n-1e-6
     line(a,rail+10,a,h,col+'88',1,[2,4]);clock(a,rail,seen?n:t,col)
-    badge(a,Math.max(44,rail-21),name+' '+(seen?fmt(n)+'秒':'…'),col)
+    badge(a,Math.max(44,rail-21),name+' '+(seen?fmt(n)+'秒':'未着'),col)
     if(seen)ring(a,h,mark===id?12+pulse:7,col)
    }
   }
@@ -736,6 +741,7 @@ function lesson(){
    return tell('同じ鏡に光を放つ。','~青い光~が白い印に戻るまで、*船の時計*で何秒かかる？',['Ⅱ　止めて観察',pause])
   }
   let lines={1:['同じ高さへ。','赤い球と青い光。先に鏡に着くのは？'],3:[aboard?'真上の鏡を見よう。':'円のふちが、光の届くところ。',aboard?'光が出た白い印を覚えておこう。':'鏡も右へ動いている。円が触れるのはいつ？'],4:['白い印まで、あと少し。','青い光が戻るまで、２人はそれぞれ何秒と測る？'],5:['２本はどこで出会う？','青は上へ。金は ◆ の鏡へ。白い印を見ていよう。'],6:['光と鏡の隙間に注目。','右に進む金の光と、逃げる鏡。下の金の目盛りが残りの距離だ。'],7:['この幅で間に合う？','青が白い印に着く瞬間、金はどこにいるだろう。'],8:['鏡のすぐそばの時計を読む。','目に届くまでの遅れを除いて、反射した瞬間を記録する。'],9:['船は左へ。金の光は右へ。','◆ の鏡と上の鏡。先に光るのはどっち？']}
+  if(scene===9&&target>.6)lines[9]=target===3?['金はもう帰り道。','次は~上の鏡~が光る瞬間を見よう。']:['２本とも帰り道。','~青~と@金@は、もう一度白い印で出会うかな？']
   return tell(...lines[scene],['Ⅱ　止めて観察',pause])
  }
  if(scene===1){
@@ -773,7 +779,7 @@ function lesson(){
    meter('停泊中　６秒','直進中　６秒')
    return tell('光の動きは、同じだった。','停泊中も等速直進中も、*船内の物理法則は同じ*。これを「相対性原理」として、次の実験を考えよう。',['腕時計で見破れる？',step(2)])
   }
-  meter('船の光時計　６秒',phase===3?'船の腕時計　６秒':'船の腕時計　？')
+  meter('船の光時計　６秒',phase===3?'船の腕時計　６秒':phase===4?'仮に腕時計　10秒':'船の腕時計　？')
   if(phase===2)return tell('船の腕時計は何秒？','停泊中はぴったりそろう時計。*直進中だけずれたら*、窓を閉めても動きがわかるかな？',['６秒',step(3)],['10秒',step(4)])
   if(phase===4)return tell('それなら、窓はいらない。','仮に腕時計だけ10秒なら、*２つのずれ*で直進中だとわかる。相対性原理と合わない。',['もう一度予想する',step(2)])
   return tell('船の腕時計も６秒。','遅れるのは光時計だけじゃない。@基地で10秒@たつ間に、~船では６秒~たつ。',['横にも鏡を置く　→',()=>enter(5)])
@@ -813,13 +819,13 @@ function lesson(){
   if(phase===0)return tell('離れた時計をそろえる。','２枚の鏡の真ん中から合図。届いたら両方を０秒にする。基地でも同じ方法でそろえる。',['合図を再生',()=>{syncStart=seconds()}],['反射を記録',()=>{phase=1;start(3)}])
   if(aboard){
    if(!mark)return tell('船では両方とも３秒。','反射した場所の時計で測った。１つの反射を選んで基地まで追おう。',['上を追う',()=>reflect('blue')],['◆ を追う',()=>reflect('gold')])
-   return invite(false,'選んだ反射を見失わずに。','時計まで光が届くのを待つ必要はない。反射した場所で基地の時計を読む。')
+   return invite(false,mark==='gold'?'金が反射した瞬間を追う。':'青が反射した瞬間を追う。','*選んだ反射*に合わせて基地の時計を読む。もう片方の光も、そのとき鏡にいるかな？')
   }
   if(seen.size<2){
    let other=seen.has('blue')?'gold':'blue'
    return tell(!seen.size?'２つの反射を選ぼう。':other==='gold'?'上は５秒。金はまだ途中。':'金は９秒。青はもう帰り道。','◆ は右へ逃げる。もう一方が光る時刻と比べよう。',[other==='gold'?'◆ の反射へ':'上の反射へ',()=>reflect(other)])
   }
-  if(!end)return tell('上が５秒、金は９秒。','逃げる鏡に届くまで時間がかかった。帰りは白い印が迎えにくる。',['最後まで追う',()=>start(6)])
+  if(!end)return tell('反射の記録は青５秒、金９秒。',mark==='blue'?'いまは@基地の５秒@。金はあと４秒たってから反射する。':'いまは@基地の９秒@。青は４秒前に反射した。帰りは白い印が金を迎えにくる。',['最後まで追う',()=>start(6)])
   return tell('「同時」も、２人で違う。','離れた鏡の反射は、船では同時、基地では４秒差。同じ場所での再会は２人とも認める。',['船を逆向きにする',()=>enter(9)])
  }
  if(aboard)return invite(false,'船では同時。','今度は左へ走る船を基地で測る。')
