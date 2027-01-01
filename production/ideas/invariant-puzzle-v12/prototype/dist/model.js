@@ -100,6 +100,62 @@ const Model = (() => {
     }
     return { board: a, path }
   }
+  // そろう盤を、どれも同じ確からしさで選ぶ
+  function random(w, h) {
+    for (;;) {
+      let a = goal(w * h)
+      for (let i = a.length - 1; i > 0; i--) a = swap(a, i, Math.floor(Math.random() * (i + 1)))
+      if (!solvable(w, a))
+        a = swap(
+          a,
+          ...a
+            .map((_, i) => i)
+            .filter((i) => a[i] !== a.length - 1 && i < 3)
+            .slice(0, 2),
+        )
+      if (!solved(a)) return a
+    }
+  }
+  // 大きな盤の次の一手。上の段と左の列を順に片づけ、残りの 3×3 は表で最短に
+  function advise(w, h, a) {
+    if (w * h <= 9) return best(w, h, a)
+    const done = new Set(),
+      n = w * h
+    for (const group of [
+      [0, 1],
+      [2, 3],
+      [4, 8, 12],
+    ]) {
+      if (!group.every((v) => a[v] === v)) return toward(w, a, group, done)
+      group.forEach((v) => done.add(v))
+    }
+    const inner = [5, 6, 7, 9, 10, 11, 13, 14, 15],
+      i = best(
+        3,
+        3,
+        inner.map((p) => inner.indexOf(a[p])),
+      )
+    return i < 0 ? -1 : inner[i]
+  }
+  // 空きと group の駒の場所だけを見て、いちばん近い道の一歩目
+  function toward(w, a, group, fixed) {
+    const start = [hole(a), ...group.map((v) => a.indexOf(v))],
+      queue = [[start, -1]],
+      seen = new Set([start.join()])
+    for (const [pos, first] of queue) {
+      if (group.every((v, k) => pos[k + 1] === v)) return first
+      for (let i = 0; i < a.length; i++) {
+        if (fixed.has(i) || !near(w, i, pos[0])) continue
+        const next = pos.map((p, k) => (k === 0 ? i : p === i ? pos[0] : p)),
+          key = next.join()
+        if (!seen.has(key)) {
+          seen.add(key)
+          queue.push([next, first < 0 ? i : first])
+        }
+      }
+    }
+    return -1
+  }
   // Relabel two pieces so the requested destination reads as the identity.
   function remaining(a, x, y) {
     if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v < 8) || x === y || solvable(3, a))
@@ -174,6 +230,8 @@ const Model = (() => {
     table,
     distance,
     best,
+    advise,
+    random,
     mix,
   }
 })()

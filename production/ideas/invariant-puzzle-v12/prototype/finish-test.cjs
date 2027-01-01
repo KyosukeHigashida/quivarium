@@ -66,9 +66,9 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
   }
   const homecoming = async () => {
     const p = await start('repair', 'no-preference')
-    await p.evaluate(() => repair.leave())
+    await p.evaluate(() => void repair.leave())
     await p.waitForFunction(() => tab === 'play' && !crossing)
-    await p.waitForTimeout(2300)
+    await p.waitForTimeout(1500)
     await p.evaluate(() => open('swap'))
     await p.waitForTimeout(400)
     assert.equal(await p.locator('#extra .tally').count(), 1)
@@ -182,9 +182,79 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
     assert(await p.evaluate(() => board.only === null))
     return '紐を一本ずつたどって輪が閉じる。途中で離れても続きから'
   }
+  // 渡る前と渡った後で、絵も並びも同じ
+  const worlds = async () => {
+    const p = await start('play')
+    return p.evaluate(async () => {
+      const kinds = {}
+      doorRule.unlocked = true
+      // 世界が替わる直前の盤を控える
+      let before
+      const change = open
+      open = (...list) => {
+        before = [board.a.join(), board.n]
+        return change(...list)
+      }
+      const jump = async (dest, opt) => {
+        const from = tab
+        await cross(dest, opt)
+        if (crossing || document.getElementById('world').inert) throw Error('閉じ込め')
+        if (before[1] === 9 && before[0] !== board.a.join() && !play.mixing)
+          throw Error(from + '→' + dest + ' ' + before + ' ' + board.a)
+        if (dest === 'play' && !Model.solvable(3, board.a)) throw Error('表にそろわない盤')
+        kinds[from + dest] = 1
+      }
+      for (let n = 0; n < 40; n++) {
+        if (tab === 'play') {
+          if (n % 4 === 1) play.deal()
+          lastArt = (lastArt + 1) % 6
+          await jump(n % 3 ? 'swap' : 'circle')
+        } else if (['circle', 'carry', 'repair'].includes(tab)) await jump('swap')
+        else {
+          open(['swap', 'why', 'judge'][n % 3])
+          if (tab === 'swap')
+            board.change(
+              0,
+              board.a[1] === 8 ? 2 : board.a[0] === 8 ? 1 : 1,
+              board.a[0] === 8 || board.a[1] === 8 ? 'slide' : 'lift',
+            )
+          if (tab === 'why' && !why.named && n % 2) why.look()
+          await jump(n % 5 === 0 ? 'circle' : 'play')
+        }
+        await new Promise((r) => setTimeout(r, 10))
+      }
+      return '行き来 ' + Object.keys(kinds).length + ' 通り、同じ並びのまま渡る'
+    })
+  }
+  const knots = async () => {
+    const p = await start('why')
+    return p.evaluate(async () => {
+      why.look()
+      why.tie()
+      why.untie()
+      const lab = why.lab
+      while (!lab.ready) await new Promise((r) => setTimeout(r, 10))
+      for (let n = 0; n < 60; n++) {
+        const x = lab.count,
+          v = Math.floor(Math.random() * 9),
+          u = (v + 1 + Math.floor(Math.random() * 8)) % 9,
+          same = lab.loopOf(v) === lab.loopOf(u)
+        await lab.tap(v)
+        await lab.tap(u)
+        if (lab.count - x !== (same ? 1 : -1)) throw Error('増減')
+        if (lab.g.bead.some((p) => p.some((c) => !(c > 12 && c < 288)))) throw Error('はみ出し ' + lab.count)
+        for (let a = 0; a < 9; a++)
+          for (let b = 0; b < a; b++)
+            if (gap(lab.g.bead[a], lab.g.bead[b]) < 31) throw Error('重なり ' + lab.count)
+        const said = document.getElementById('message').textContent
+        if (!said.startsWith(same ? '一つの輪が' : '二つの輪が')) throw Error(said)
+      }
+      return '紐のつなぎ替え 60 回、いつも一つだけ増減'
+    })
+  }
   let bad = 0
   await Promise.all(
-    [repairs, homecoming, scrub, hands, rings].map((f) =>
+    [repairs, homecoming, scrub, hands, rings, worlds, knots].map((f) =>
       f().then(
         (s) => console.log('ok', s),
         (e) => {

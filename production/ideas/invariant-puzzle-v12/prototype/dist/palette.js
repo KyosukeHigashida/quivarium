@@ -53,11 +53,12 @@ const DEEP = {
   blank: '#ffffff', // 空きと、その通り道の糸
 }
 // 追いかける三枚（選んだ駒、6、8）
-const CAST = ['#ffd166', '#ff9a8b', '#8be0d4']
+const CAST = ['#f0b43c', '#f0674a', '#a9c3f7']
 // 輪のつなぎ替えに使う二色
 const RINGS = ['#ffcf6b', '#5fc3b4']
 const World = {
   deepPaper: '#121d4f',
+  deepLift: '#2b3d8c',
   deepSoft: '#b7c2ee',
   deepRule: '#36458f',
   backPaper: '#14151c',

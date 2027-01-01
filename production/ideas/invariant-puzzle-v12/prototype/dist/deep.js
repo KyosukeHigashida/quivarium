@@ -526,9 +526,6 @@ const repair = {
     this.enter(a)
   },
   leave() {
-    lastDeep = 'circle'
-    cross(false, null, 'play', () => {
-      play.homecoming()
-    })
+    cross('play', { to: Model.goal(9), after: () => play.homecoming(Copy.playHome) })
   },
 }

@@ -202,6 +202,27 @@ function cord(home, end) {
     ey = end[1] - q[n][1]
   return q.map(([x, y], k) => [x + (ex * k) / n, y + (ey * k) / n])
 }
+// 絵の帯と同じ、切り紙のような矢印。細い尾から太くなり、平らな矢じりで終わる
+function ribbon(a, m, b) {
+  const at = (t) => [0, 1].map((k) => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * m[k] + t * t * b[k]),
+    long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    from = 15 / long,
+    to = 1 - 10 / long,
+    neck = to - 21 / long,
+    left = [],
+    right = []
+  const side = (t, w) => {
+    const p = at(t),
+      q = at(t + 0.01),
+      l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+      n = [(-(q[1] - p[1]) / l) * w, ((q[0] - p[0]) / l) * w]
+    left.push([p[0] + n[0], p[1] + n[1]])
+    right.unshift([p[0] - n[0], p[1] - n[1]])
+  }
+  for (let k = 0; k <= 16; k++) side(mix(from, neck, k / 16), mix(1.2, 5.4, k / 16))
+  side(neck, 12.5)
+  return 'M' + [...left, at(to), ...right].map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L') + 'Z'
+}
 // 扉の向こうに見えるもの。裏は輪、裏の裏は三枚の巡り、表は紙の白。
 function portal(kind) {
   const ring = (look, colors) =>
@@ -299,7 +320,7 @@ class Board {
     })
   }
   // look: 'art' 絵 / 'plain' 無地に丸い番号
-  set(w, h, a, { art = 0, look = 'art', trail = [], lifts = 0, shade = false } = {}) {
+  set(w, h, a, { art = 0, look = 'art', lifts = 0, shade = false } = {}) {
     const { INK, PAPER, BLUE, light, dark, hole, tile, edge, blank } = this.look
     this.emphasis = null
     this.thread = null
@@ -314,7 +335,6 @@ class Board {
     this.a = this.state.a
     this.n = w * h
     this.kind = look
-    this.trail = trail.slice()
     this.open = false
     this.picked = -1
     this.hinted = -1
@@ -351,7 +371,7 @@ class Board {
         (last ? ' opacity="0"' : '') +
         '>' +
         (last && look !== 'plain' ? '<g class="beyond" opacity="0"></g>' : '') +
-        '<g class="leaf">' +
+        '<g class="swing"><g class="leaf">' +
         (deep
           ? ['engrave', 'colour']
               .map(
@@ -371,7 +391,7 @@ class Board {
               .join('') +
             (last
               ? ''
-              : '<rect class="frame rim" x="5" y="5" width="90" height="90" rx="15"/><rect class="frame" x="5" y="5" width="90" height="90" rx="15"/><g class="corner"><path class="gap" d="M7 25V15A8 8 0 0 1 15 7H25M75 7H85A8 8 0 0 1 93 15V25M93 75V85A8 8 0 0 1 85 93H75M25 93H15A8 8 0 0 1 7 85V75"/><path d="M7 25V15A8 8 0 0 1 15 7H25M75 7H85A8 8 0 0 1 93 15V25M93 75V85A8 8 0 0 1 85 93H75M25 93H15A8 8 0 0 1 7 85V75"/></g><g class="badge"><circle cx="17" cy="17" r="12.5"/><text x="17" y="22.2" font-size="15">' +
+              : '<rect class="frame" x="4.5" y="4.5" width="91" height="91"/><g class="badge"><circle cx="17" cy="17" r="12.5"/><text x="17" y="22.2" font-size="15">' +
                 (v + 1) +
                 '</text></g><g class="cover"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/><path d="M50 22L74 64H26Z"/><text x="50" y="59" font-size="22">？</text></g>')
           : look === 'art'
@@ -400,7 +420,7 @@ class Board {
                 '" stroke="' +
                 edge +
                 '"/>') +
-        '</g></g>'
+        '</g></g></g>'
       tops +=
         '<g class="top" data-v="' +
         v +
@@ -559,11 +579,15 @@ class Board {
             '" stroke-width="4"/>') +
         '<g transform="rotate(' +
         r +
-        ')"><circle cx="34" r="13" fill="' +
-        (deep ? INK : mark) +
-        '"/><path d="M28 0H40M35 -5L40 0L35 5" stroke="' +
-        PAPER +
-        '" stroke-width="2.4" fill="none"/></g></g>'
+        ')">' +
+        (deep
+          ? '<path class="wedge" d="M23 -16L45 0L23 16Z" fill="' + INK + '" stroke="' + PAPER + '"/>'
+          : '<circle cx="34" r="13" fill="' +
+            mark +
+            '"/><path d="M28 0H40M35 -5L40 0L35 5" stroke="' +
+            PAPER +
+            '" stroke-width="2.4" fill="none"/>') +
+        '</g></g>'
     }
     const j = this.drag?.target
     if (
@@ -694,7 +718,7 @@ class Board {
   cover(list, on) {
     for (const v of list) this.tiles[v].classList.toggle('covered', on)
   }
-  // 空きが通った道。足あとの点を一マスに十ずつ置く。古いところほど薄い
+  // 空きが通った道。彗星の尾のように、古いところほど細い
   threadPath() {
     const { seats, loop } = this.thread,
       c = (i) => this.at(i).map((x) => x + 50),
@@ -702,15 +726,36 @@ class Board {
       q = [...seats, ...(loop || []).slice(1)].map(c)
     if (q.length < 2) return ''
     q[q.length - 1] = end
-    const d = (list) => 'M' + list.map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L')
-    let s = '<path class="bed" d="' + d(q) + '"/>'
-    for (let k = 1; k < q.length; k++)
-      s +=
-        '<path class="steps" opacity="' +
-        Math.max(0.38, 1 - (q.length - 1 - k) * 0.13).toFixed(2) +
-        '" d="' +
-        d([q[k - 1], q[k]]) +
-        '"/>'
+    const xy = (p) => p.map((x) => x.toFixed(1)).join(' '),
+      toward = (p, r, l = gap(p, r)) => p.map((x, k) => (l ? mix(x, r[k], Math.min(24, l / 2) / l) : x)),
+      // 角は絵の曲線に合わせて丸く曲がる。曲がり角ごとに一切れ
+      piece = q.slice(1).map((p, k) => {
+        const from = k ? toward(q[k], p) : q[0],
+          next = q[k + 2]
+        return (
+          'M' +
+          xy(from) +
+          'L' +
+          xy(next ? toward(p, q[k]) : p) +
+          (next ? 'Q' + xy(p) + ' ' + xy(toward(p, next)) : '')
+        )
+      })
+    // 新しいところほど太く、明るい帯
+    let s = ''
+    for (const cls of ['bed', 'band'])
+      piece.forEach((d, k) => {
+        const age = Math.min(1, (piece.length - 1 - k) / 8)
+        s +=
+          '<path class="' +
+          cls +
+          '" opacity="' +
+          mix(1, 0.5, age).toFixed(2) +
+          '" stroke-width="' +
+          (mix(5, 1.6, age) + (cls === 'bed' ? 4 : 0)).toFixed(1) +
+          '" d="' +
+          d +
+          '"/>'
+      })
     return s
   }
   // これから回る三枚の、行き先の矢印。[[今の席, 行き先, 色], …]。動いている間も残す
@@ -753,43 +798,15 @@ class Board {
       const h = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
         side = nx * (h[0] - mid[0]) + ny * (h[1] - mid[1])
       if (starts.length > 2 && side < 0) ((nx = -nx), (ny = -ny))
-      const bend = d * 0.34,
+      const bend = d * (d < 110 ? 0.2 : 0.34),
         m = [h[0] + nx * bend, h[1] + ny * bend],
-        cut = (p) => {
-          const l = Math.hypot(m[0] - p[0], m[1] - p[1])
-          return [p[0] + ((m[0] - p[0]) * 16) / l, p[1] + ((m[1] - p[1]) * 16) / l]
-        },
-        s = cut(a),
-        e = cut(b),
-        w = Math.atan2(e[1] - m[1], e[0] - m[0]),
-        head = [2.55, -2.55]
-          .map(
-            (t) =>
-              'M' + e.join(' ') + 'L' + (e[0] + 13 * Math.cos(w + t)) + ' ' + (e[1] + 13 * Math.sin(w + t)),
-          )
-          .join(''),
-        path = 'M' + s.join(' ') + 'Q' + m.join(' ') + ' ' + e.join(' '),
         g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
       g.style.color = colors[k]
-      g.innerHTML =
-        '<path class="casing" d="' +
-        path +
-        head +
-        '"/><path d="' +
-        path +
-        '" pathLength="1" class="arc"/><path d="' +
-        head +
-        '"/>'
+      g.style.setProperty('--k', k)
+      g.innerHTML = '<path d="' + ribbon(a, m, b) + '"/>'
       this.netLayer.append(g)
       if (quiet || planned) return
-      g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: k * 170, fill: 'backwards' })
-      g.querySelector('.arc').animate(
-        [
-          { strokeDasharray: '1 1', strokeDashoffset: 1 },
-          { strokeDasharray: '1 1', strokeDashoffset: 0 },
-        ],
-        { duration: 480, delay: k * 170, easing: 'ease-out', fill: 'backwards' },
-      )
+      g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: k * 170, fill: 'backwards' })
     })
   }
   // 紐を、駒から席まで伸ばす
@@ -874,10 +891,6 @@ class Board {
     if (this.strings && this.lift) ms = Math.max(ms, type === 'slide' ? 420 : 680)
     this.el.classList.remove('done', 'opened')
     if (!this.plan) this.netLayer.replaceChildren()
-    if (type === 'slide') {
-      if (this.trail.at(-1) === i) this.trail.pop()
-      else this.trail.push(j)
-    }
     const focus = this.cells.contains(document.activeElement)
     const record = moveRecord(this.w, this.state, i, j, type),
       { v, u } = record
@@ -1040,12 +1053,37 @@ class Board {
     this.locked = on
     this.refresh()
   }
+  // 盤ごと、別の並びへ。世界を渡る前に、行き先の盤と形を合わせる
+  async morph(a, ms = 520) {
+    this.cancel()
+    this.plan = null
+    this.netLayer.replaceChildren()
+    this.el.classList.remove('done', 'opened')
+    for (const k of ['thread', 'emphasis', 'lit', 'only']) this[k] = null
+    this.star()
+    this.offer()
+    this.cover(a, false)
+    this.hinted = this.picked = this.call = -1
+    this.open = false
+    const old = this.a
+    this.state = snapshot(this.w, a, this.state.lifts)
+    this.a = this.state.a
+    a.forEach((v, i) => {
+      if (old[i] !== v) this.go(v, this.at(i), ms, { hop: v === this.n - 1 ? 0 : 0.8 })
+    })
+    this.refresh()
+    await new Promise((r) => {
+      this.landed = r
+      this.wake()
+    })
+  }
   // そろうと最後の一枚が現れる。door があれば、その一枚が扉になって開く
   finish() {
     this.el.classList.add('done')
     if (!this.door) return
     const tile = this.tiles[this.n - 1],
-      leaf = tile.querySelector('.leaf'),
+      // 蝶番は左の辺。隣の駒に付いたまま開く
+      leaf = tile.querySelector('.swing'),
       beyond = tile.querySelector('.beyond'),
       t0 = performance.now() + (quiet ? 0 : 1150),
       me = this.a

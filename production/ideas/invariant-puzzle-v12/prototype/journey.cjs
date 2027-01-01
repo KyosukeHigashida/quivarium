@@ -76,7 +76,9 @@ async function journey(b, width, height, reduce) {
     await tap(cell(2))
     await p.waitForTimeout(700)
     await shot('cards')
-    await tap('輪って、なに？')
+    assert.match(await el('#cards').innerText(), /？？？/)
+    assert.doesNotMatch(await el('#cards').innerText(), /輪|空き/)
+    await tap('札は、何を見ている？')
     for (const i of [4, 0, 2]) {
       await p.waitForFunction((i) => !document.querySelectorAll('#world #board button')[i].disabled, i)
       await tap(cell(i))
@@ -84,12 +86,28 @@ async function journey(b, width, height, reduce) {
     await tap('ほかの紐も結ぶ')
     assert.match(await el('#message').innerText(), /7 個/)
     await shot('walk')
+    assert.match(await el('#cards').innerText(), /輪の数は/)
     await tap('混ぜてみる')
-    await tap('そろった盤に戻す')
-    await tap(cell(2))
-    await tap(cell(1))
+    await tap(el('#board button[aria-label^="1 "]'))
+    await tap(el('#board button[aria-label^="2 "]'))
     await p.waitForTimeout(1500)
     await shot('why')
+    await tap('なぜ、いつも一つだけ変わる？')
+    await p.getByText('輪が二つ。').waitFor()
+    const bead = (i) => el('.beads button').nth(i)
+    for (const [a, c, said] of [
+      [0, 1, /一つにつながった/],
+      [0, 3, /二つに分かれた/],
+    ]) {
+      await tap(bead(a))
+      await tap(bead(c))
+      await p.waitForFunction(
+        (t) => new RegExp(t).test(document.getElementById('message').textContent),
+        said.source,
+      )
+      await shot('knot' + c)
+    }
+    await tap('盤にもどる')
     await tap('見ぬいてみる')
     await tap(cell(1))
     await shot('judge')

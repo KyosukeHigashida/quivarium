@@ -43,11 +43,11 @@ function help(q, a) {
 
 /* ---- 遊ぶ: 必ずそろう盤 ---- */
 const SHAPES = [
-  [2, 2, [3, 5, 6]],
-  [3, 2, [4, 8, 13, 18]],
-  [3, 3, [4, 7, 11, 16, 22, 28]],
-  [4, 4, [12, 26, 45, 80]],
-]
+  [2, 2, [4, 6]],
+  [3, 2, [9, 15]],
+  [3, 3, [12, 18]],
+  [4, 4, []],
+] // はじめの盤の手数。そのあとと、裏を見たあとは、完全にでたらめ
 let lastArt = 0
 const play = {
   shape: 2,
@@ -59,11 +59,13 @@ const play = {
     board.lift = false
     board.strings = false
     board.ontap = null
+    if (given) this.shape = 2
     say('title', Copy.play1)
     say('lead', Copy.play2)
     help('', '')
     this.shapes()
-    this.deal(given)
+    this.deal(given, this.judged)
+    this.judged = false
   },
   shapes() {
     $('shapes').replaceChildren(
@@ -78,33 +80,28 @@ const play = {
       }),
     )
   },
-  deal(given) {
+  // judged: 見ぬいて持ち帰った盤。そろえると、二つ目の扉が開く
+  deal(given, judged = false) {
     halt()
     const [w, h, steps] = SHAPES[this.shape],
-      k = steps[Math.min(this.level[this.shape], steps.length - 1)]
-    let a = given,
-      path = []
-    if (!a)
-      for (let t = 0; t < 900; t++) {
-        const m = Model.mix(
-          w,
-          h,
-          w * h > 9 ? k : k + 2 * Math.floor(t / 60) + (t % 60 > 20 ? Math.floor(Math.random() * 30) : 0),
-        )
-        a = m.board
-        path = m.path
-        if (w * h > 9 ? !Model.solved(a) : Math.abs(Model.distance(w, h, a) - k) <= 1 && !Model.solved(a))
-          break
-      }
-    this.deep = doorRule.qualifies(given)
+      k = found ? 0 : steps[this.level[this.shape]]
+    let a = given || Model.random(w, h)
+    if (!given && k) while (Math.abs(Model.distance(w, h, a) - k) > 1) a = Model.random(w, h)
+    this.deep = judged && doorRule.qualifies(given)
     this.done = false
-    this.art = this.round++ % 6
+    this.art = given ? lastArt : this.round++ % 6
     board.door = null
-    board.set(w, h, a, { art: this.art, trail: path })
+    board.set(w, h, a, { art: this.art })
     board.lock(false)
     say(
       'message',
-      given ? Copy.play3 : this.wins.length ? Copy.play4[Math.min(this.wins.length, 3) - 1] : Copy.play5,
+      judged
+        ? Copy.play3
+        : given
+          ? Copy.playSame
+          : this.wins.length
+            ? Copy.play4[Math.min(this.wins.length, 3) - 1]
+            : Copy.play5,
     )
     this.side()
   },
@@ -140,7 +137,7 @@ const play = {
       )
   },
   hint() {
-    const i = board.n <= 9 ? Model.best(board.w, board.h, board.a) : board.trail.at(-1)
+    const i = Model.advise(board.w, board.h, board.a)
     if (i >= 0) {
       board.hinted = i
       board.draw()
@@ -154,7 +151,7 @@ const play = {
     this.wins.push([board.w, board.h, this.art])
     // 三枚そろえると、最後の一枚が扉になる
     if (this.wins.length >= 3 || found) {
-      board.door = () => cross(true)
+      board.door = () => cross('swap')
       board.portal = 'back'
       found = true
       $('gate').hidden = false
@@ -165,7 +162,7 @@ const play = {
     if (this.deep) {
       doorRule.unlock()
       $('deepGate').hidden = false
-      board.door = () => cross(true, null, 'circle')
+      board.door = () => cross('circle')
       board.portal = 'deep'
     }
     board.locked = true
@@ -176,24 +173,24 @@ const play = {
     this.collect()
   },
   // 裏の裏から帰る。そろった絵が、目の前ですべって混ざり、つぎの盤になる
-  async homecoming() {
+  async homecoming(text) {
     this.shape = 2
     this.shapes()
     this.deal()
     const t = job,
       art = (this.art = lastArt),
-      { board: a, path } = Model.mix(3, 3, 17),
+      { board: a, path } = Model.mix(3, 3, 24),
       way = [...path.slice(1), Model.hole(a)]
     this.done = this.mixing = true
     board.set(3, 3, Model.goal(9), { art })
     board.lock(true)
     this.side()
     actions()
-    say('message', Copy.playHome)
+    say('message', text)
     await new Promise((r) => setTimeout(r, quiet ? 1 : 1900))
     for (const i of way) {
       if (t.stop) break
-      await board.step(i, 135)
+      await board.step(i, 115)
     }
     if (t.stop) return
     this.settle()
@@ -256,7 +253,7 @@ const play = {
 
 /* ---- 裏・入れかえる: 一回ごとに、そろう・そろわないが入れかわる ---- */
 const swapping = {
-  enter() {
+  enter(given) {
     halt()
     this.count = 0
     this.record = {}
@@ -266,7 +263,7 @@ const swapping = {
     board.lift = true
     board.strings = false
     board.ontap = null
-    board.set(3, 3, Model.goal(9), { art: lastArt })
+    board.set(3, 3, given || Model.goal(9), { art: lastArt })
     board.lock(false)
     say('title', Copy.swapping1)
     say('lead', Copy.swapping2)
@@ -391,9 +388,11 @@ const swapping = {
 }
 
 /* ---- なぜ: 二枚の札 ---- */
-// detail=false のあいだは、輪をまだ数えていないので、札だけを見せる
-function showCards(a, { open = true, detail = true } = {}) {
-  const c = board.state
+// of: 札に映す盤のようす。「二枚の札」では、名前が明かされるまで ？？？ のまま
+function showCards(of = board.state, { open = true } = {}) {
+  const c = of instanceof Knot ? snapshot(3, of.a) : of,
+    secret = tab === 'why' && !why.named
+  $('cards').classList.toggle('secret', secret)
   if (!$('cards').firstChild) {
     $('cards').innerHTML = ['loops', 'hole']
       .map((k) => '<div class="card" data-k="' + k + Copy.swapping22)
@@ -418,8 +417,10 @@ function showCards(a, { open = true, detail = true } = {}) {
             ? Copy.swapping31
             : Copy.swapping32
           : Copy.swapping33
-    el.firstElementChild.innerHTML =
-      '<b>' + Copy.cardName[k] + '</b>' + (detail ? '<span>' + more + '</span>' : '')
+    el.firstElementChild.innerHTML = secret
+      ? '<b>' + Copy.cardSecret + '</b>'
+      : '<b>' + Copy.cardName[k] + '</b><span>' + more + '</span>'
+    el.hidden = of instanceof Knot && k === 'hole'
   }
 }
 // 1 が 5 の席に、3 が 1 の席に、5 が 3 の席にいる盤。たどると三角の輪になる
@@ -433,11 +434,13 @@ const why = {
     board.allowed = null
     this.stuck = 0
     this.inside = false
+    this.named = false
+    this.lab = null
     $('shapes').replaceChildren()
     board.lift = true
     board.strings = false
     board.ontap = null
-    board.set(3, 3, Model.goal(9), { art: lastArt, shade: true })
+    board.set(3, 3, Model.goal(9), { art: lastArt })
     board.lock(false)
     say('title', Copy.why1)
     say('lead', Copy.why2)
@@ -445,7 +448,7 @@ const why = {
     help('', '')
     board.hinted = 7
     board.draw()
-    showCards(board.a, { detail: false })
+    showCards()
     this.show()
   },
   // 札は、駒が着くのに合わせて返す
@@ -454,7 +457,7 @@ const why = {
     const b = board
     this.timer = setTimeout(
       () => {
-        if (board === b) showCards(b.a, { detail: this.inside })
+        if (board === b) showCards()
       },
       quiet ? 0 : ms,
     )
@@ -472,11 +475,13 @@ const why = {
       '<ul class="rules">' + row('slide', Copy.why5, Copy.why6) + row('lift', Copy.why7, Copy.why8) + '</ul>'
     const all = this.seen.slide && this.seen.lift
     $('extra').hidden = this.inside
+    if (this.inside) say('title', Copy.why12)
     actions(
       all && !this.inside && button(Copy.why9, () => this.look(), { main: true }),
-      all && button(Copy.why10, () => open('judge'), { main: this.inside && this.rewired }),
+      this.inside && this.rewired && button(Copy.labButton, () => this.untie(), { main: !this.understood }),
+      this.inside && button(Copy.why10, () => open('judge'), { main: !!this.understood }),
       this.inside && button(Copy.mixButton, () => this.mix()),
-      button(Copy.why11, () => this.back()),
+      !this.inside && button(Copy.why11, () => this.back()),
     )
   },
   look() {
@@ -503,7 +508,7 @@ const why = {
       board.el.append(old)
       old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 620 }).finished.then(() => old.remove())
     }
-    say('title', Copy.why12)
+    say('title', Copy.walkTitle)
     say('lead', Copy.why13)
     help('', '')
     scrollTo(0, 0)
@@ -533,7 +538,7 @@ const why = {
     board.allowed = closed ? [] : [board.call]
     board.refresh()
     board.draw()
-    showCards(board.a, { open: false })
+    showCards()
     $('extra').hidden = true
     if (closed) {
       say('lead', Copy.walkWhy)
@@ -554,9 +559,8 @@ const why = {
     const rest = board.a.filter((v) => !this.walk.includes(v)),
       b = board
     this.release()
-    say('lead', Copy.walkWhy)
     b.grow(rest).then(() => (b.only = null))
-    showCards(board.a)
+    this.reveal()
     say('message', Copy.walkCount + board.state.count + Copy.walkAsk)
   },
   release() {
@@ -565,7 +569,102 @@ const why = {
     board.allowed = null
     board.call = -1
     board.refresh()
-    help(Copy.why15, Copy.why16)
+    this.show()
+  },
+  // 札の名前が、波紋といっしょに現れる
+  reveal() {
+    this.named = true
+    showCards()
+    say('lead', Copy.why13b)
+    if (quiet) return
+    ;[...$('cards').children].forEach((card, k) => {
+      const delay = k * 380
+      for (const el of card.firstElementChild.children)
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: delay + 180, fill: 'backwards' })
+      card.lastElementChild.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
+        { duration: 520, delay },
+      )
+      for (const [n, color] of [BACK.BLUE, BACK.RED, BACK.GOLD].entries()) {
+        const ring = document.createElement('u')
+        ring.style.borderColor = color
+        card.append(ring)
+        ring
+          .animate(
+            [
+              { transform: 'scale(0.1)', opacity: 1 },
+              { transform: 'scale(' + (1 - n * 0.2) + ')', opacity: 0 },
+            ],
+            { duration: 1000, delay: delay + n * 110, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'both' },
+          )
+          .finished.finally(() => ring.remove())
+      }
+    })
+  },
+  // 紐をほどいて、つなぎ替えだけを見る
+  untie() {
+    clearTimeout(this.timer)
+    board.cancel()
+    const el = document.createElement('div')
+    el.className = 'knot'
+    board.el.append(el)
+    board.el.classList.add('untied')
+    const lab = (this.lab = new Knot(el, {
+      onpick: () => this.labShow(),
+      onpair: (kind) => {
+        lab.last = kind
+        if (kind !== 'cut') lab[kind] = true
+        if (lab.join && lab.split) this.understood = true
+        if (tab === 'why' && this.lab === lab) this.labShow()
+      },
+    }))
+    lab.set(KNOT)
+    say('title', Copy.labTitle)
+    say('lead', Copy.labLead)
+    say('message', Copy.labUntie)
+    actions(button(Copy.labBack, () => this.tieAgain()))
+    showCards(lab)
+    scrollTo(0, 0)
+    rest(350)
+      .then(() => lab.untie())
+      .then(() => {
+        lab.ready = true
+        if (tab === 'why' && this.lab === lab) this.labShow()
+      })
+  },
+  labShow() {
+    const { lab } = this
+    if (!lab.ready) return
+    if (lab.last !== 'cut') showCards(lab)
+    const both = lab.join && lab.split,
+      next = lab.count === 1 || lab.join ? Copy.labSame : Copy.labApart
+    if (lab.picked < 0)
+      say(
+        'message',
+        lab.last === 'cut'
+          ? Copy.labCut
+          : !lab.last
+            ? Copy.labStart
+            : (lab.last === 'join' ? Copy.labJoin : Copy.labSplit) + (both ? Copy.labBoth : next),
+      )
+    if (both && lab.last !== 'cut') say('lead', Copy.labWhy)
+    actions(
+      both && button(Copy.why10, () => open('judge'), { main: true }),
+      button(Copy.labBack, () => this.tieAgain()),
+    )
+  },
+  leave() {
+    if (!this.lab) return
+    this.lab = null
+    board.el.classList.remove('untied')
+    board.el.querySelector('.knot').remove()
+  },
+  tieAgain() {
+    this.leave()
+    say('title', Copy.why12)
+    say('lead', Copy.why13b)
+    say('message', Copy.labReturn)
+    showCards()
     this.show()
   },
   // でたらめに混ぜても、紐は輪だけになる
@@ -588,9 +687,9 @@ const why = {
     say('message', Copy.mixed + board.state.count + Copy.mixedEnd)
   },
   redraw(a) {
-    board.set(3, 3, a, { look: this.inside ? 'plain' : 'art', art: lastArt, shade: true })
+    board.set(3, 3, a, { look: this.inside ? 'plain' : 'art', art: lastArt })
     board.lock(false)
-    showCards(board.a, { detail: this.inside })
+    showCards()
   },
   back() {
     clearTimeout(this.timer)
@@ -667,41 +766,25 @@ const judge = {
     halt()
     this.round++
     this.answer = null
+    this.pending = false
     this.found = []
-    // 一回めはそろわない盤、二回めはそろう盤。そのあとは、どちらか
-    const swaps = this.round < 3 ? this.round : 1 + Math.floor(Math.random() * (this.round > 3 ? 4 : 2)),
-      slides =
-        this.round === 2 ? 1 : this.round > 1 ? Math.floor(Math.random() * (this.round > 3 ? 14 : 4)) : 0
-    // 二つ目の扉がまだなら、そろう盤は、持ち帰って自分でそろえられる手数にする
-    const gentle = swaps % 2 === 0 && !doorRule.unlocked
+    // 一回めは二枚だけ逆の盤、二回めはそろう盤。そのあとは、でたらめ
     let a
-    do {
-      if (gentle) {
-        a = Model.mix(3, 3, 13).board
-        continue
-      }
-      a = Model.goal(9)
-      for (let i = 0; i < swaps; i++) {
-        const p = Math.floor(Math.random() * 8),
-          q = (p + 1 + Math.floor(Math.random() * 7)) % 8
+    if (this.round === 1) {
+      const p = Math.floor(Math.random() * 8)
+      a = Model.swap(Model.goal(9), p, (p + 1 + Math.floor(Math.random() * 7)) % 8)
+    } else {
+      a = Model.random(3, 3)
+      if (this.round > 2 && Math.random() < 0.5) {
+        const [p, q] = a.map((v, i) => i).filter((i) => a[i] !== 8)
         a = Model.swap(a, p, q)
       }
-      let last = -1
-      for (let i = 0; i < slides; i++) {
-        const z = Model.hole(a),
-          j = pick(Model.neighbours(3, a).filter((x) => x !== last))
-        a = Model.swap(a, z, j)
-        last = z
-      }
-    } while (
-      !Model.distance(3, 3, a) ||
-      (gentle && (Model.distance(3, 3, a) < 7 || Model.distance(3, 3, a) > 13))
-    )
+    }
     this.start = a
     board.ontap = (i) => this.count(i)
     board.set(3, 3, a, { look: 'plain' })
     board.lock(false)
-    showCards(a, { open: false })
+    showCards(board.state, { open: false })
     say('message', Copy.judge3)
     this.show()
   },
@@ -742,7 +825,7 @@ const judge = {
     board.draw()
     board.trace(i)
     if (this.found.flat().length === 9) {
-      showCards(this.start)
+      showCards()
       say('message', Copy.judge8)
     }
     this.show()
@@ -753,7 +836,7 @@ const judge = {
     this.answer = g
     board.ontap = null
     board.lit = null
-    showCards(this.start, {})
+    showCards()
     say('message', Copy.judge9)
     actions()
     board.lock(true)
@@ -776,7 +859,7 @@ const judge = {
     el.classList.remove('busy', 'quietly')
     if (t.stop) return
     this.pending = false
-    showCards(board.a)
+    showCards()
     board.lock(true)
     if (truth) board.finish()
     else board.net([6, 7], [BACK.mark, BACK.mark])
@@ -801,21 +884,20 @@ const judge = {
         button(
           Copy.judge14,
           () => {
-            play.shape = 2
             repair.source = this.start
-            cross(false, this.start)
+            play.judged = true
+            cross('play', { to: this.start })
           },
           { main: !doorRule.unlocked },
         ),
     )
   },
   moved() {
-    if (!board.busy || this.runs++ < 3) showCards(board.a)
+    if (!board.busy || this.runs++ < 3) showCards()
   },
 }
 const stages = { play, swap: swapping, why, judge, circle, carry, repair }
 const beyond = ['circle', 'carry', 'repair']
-let lastDeep = 'circle'
 function open(name, given) {
   if (name === tab && !given) return
   halt()
@@ -823,7 +905,6 @@ function open(name, given) {
   tab = name
   const back = name !== 'play',
     deep = beyond.includes(name)
-  if (deep) lastDeep = name
   $('deepGate').hidden = deep || !doorRule.unlocked
   let scene = scenes.get(name)
   const fresh = !scene || !!given
@@ -861,6 +942,7 @@ function open(name, given) {
   else if (name === 'play' && play.mixing) play.settle()
   else if (deep) stages[name].show()
   else if (name === 'why' && why.walk) why.walkShow()
+  else if (name === 'why' && why.lab) why.labShow()
   else if (name === 'judge' && judge.pending) judge.run(job, Model.solvable(3, judge.start), judge.answer)
   else if (name === 'swap' && swapping.auto) {
     swapping.auto = false
@@ -870,7 +952,7 @@ function open(name, given) {
   }
   if (back && !deep && board.kind === 'art' && board.art !== lastArt) {
     const done = board.el.classList.contains('done')
-    board.set(3, 3, board.a, { art: lastArt, lifts: board.state.lifts, shade: name === 'why' })
+    board.set(3, 3, board.a, { art: lastArt, lifts: board.state.lifts })
     if (done) board.finish()
   }
   if (name === 'repair' && repair.pending) {
@@ -880,45 +962,84 @@ function open(name, given) {
   scrollTo(0, 0)
   history.replaceState?.(null, '', '#' + name)
 }
-// 扉をくぐる。最後の一枚のあったところから、もう一つの世界が広がる。
-// 古い世界は写しを残して後ろに置き、新しい世界を円く切り抜いて重ねる。
+// 世界を渡る。いまの盤と、行き先の盤は、いつも同じ絵の同じ並びにそろえてから重ねる。
+// 表で成り立たない並びは、裏にいるうちに二枚を入れかえておく。
 let crossing = false
-function cross(inward, given, dest = inward ? 'swap' : 'play', after, byGate) {
+async function cross(dest, { to, after, from } = {}) {
   if (crossing) return
+  crossing = true
   halt()
-  const go = () => {
-    open(dest, given)
-    after?.()
+  clearTimeout(why.timer)
+  const world = $('world'),
+    rect =
+      board.open && !from
+        ? board.cells.lastElementChild.getBoundingClientRect()
+        : from || pressed || document.body.getBoundingClientRect(),
+    nine = board.n === 9,
+    here = board.a
+  if (tab === 'play') lastArt = play.art
+  let swapped = false
+  if (!to) {
+    to = Model.goal(9)
+    if (dest !== 'circle' && nine) {
+      to = here
+      if (!Model.solvable(3, to)) {
+        const [p, q] = [6, 7].map((v) => to.indexOf(v))
+        to = Model.swap(to, p, q)
+        swapped = true
+      }
+    }
   }
+  world.inert = true
+  if (tab === 'why') why.leave()
+  // 並びを変えて去る場面は、次に来た時はじめから
+  if (['judge', ...beyond].includes(tab) || (tab === 'why' && why.walk)) scenes.delete(tab)
+  if (nine && here.join() !== to.join()) {
+    board.lock(true)
+    board.ontap = null
+    await board.morph(to, quiet ? 1 : 560)
+    await rest(140)
+  }
+  const go = () => {
+      if (dest !== 'play') open(dest, to)
+      else if (after) {
+        open('play')
+        after()
+      } else if (Model.solved(to)) {
+        open('play')
+        play.homecoming(Copy.playSolved)
+      } else {
+        open('play', to)
+        if (swapped) say('message', Copy.playSwapped)
+      }
+    },
+    end = () => {
+      world.inert = false
+      crossing = false
+    }
   if (quiet) {
     go()
+    end()
     return
   }
-  const world = $('world'),
-    r =
-      board.open && !byGate
-        ? board.cells.lastElementChild.getBoundingClientRect()
-        : byGate || pressed || document.body.getBoundingClientRect(),
-    x = r.x + r.width / 2,
-    y = r.y + r.height / 2,
+  const x = rect.x + rect.width / 2,
+    y = rect.y + rect.height / 2,
     ghost = world.cloneNode(true),
     veil = $('veil'),
     far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 20,
     time = { duration: 1050, easing: 'cubic-bezier(.62,.02,.3,1)', fill: 'both' }
-  crossing = true
   ghost.id = 'ghost'
   ghost.setAttribute('aria-hidden', 'true')
   ghost.inert = true
   ghost.style.top = -scrollY + 'px'
   document.body.append(ghost)
-  world.inert = true
   go()
   veil.replaceChildren(
-    ...(inward
-      ? dest === 'swap'
-        ? [BACK.BLUE, BACK.RED, BACK.GOLD]
-        : CAST
-      : [FRONT.BLUE, FRONT.RED, FRONT.GOLD]
+    ...(dest === 'swap'
+      ? [BACK.BLUE, BACK.RED, BACK.GOLD]
+      : dest === 'circle'
+        ? CAST
+        : [FRONT.BLUE, FRONT.RED, FRONT.GOLD]
     ).map((color, k) => {
       const ring = document.createElement('i')
       Object.assign(ring.style, {
@@ -947,16 +1068,14 @@ function cross(inward, given, dest = inward ? 'swap' : 'play', after, byGate) {
       ghost.remove()
       veil.hidden = true
       veil.replaceChildren()
-      world.inert = false
-      crossing = false
+      end()
     })
 }
-$('deepGate').onclick = (e) => cross(true, null, lastDeep, null, e.currentTarget.getBoundingClientRect())
-$('gate').onclick = (e) => {
-  const r = e.currentTarget.getBoundingClientRect()
-  if (beyond.includes(tab)) cross(false, null, 'judge', null, r)
-  else cross(tab === 'play', null, undefined, null, r)
-}
+$('deepGate').onclick = (e) => cross('circle', { from: e.currentTarget.getBoundingClientRect() })
+$('gate').onclick = (e) =>
+  cross(tab === 'play' || beyond.includes(tab) ? 'swap' : 'play', {
+    from: e.currentTarget.getBoundingClientRect(),
+  })
 addEventListener('keydown', (e) => {
   const k = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: board.w, ArrowDown: -board.w }[e.key]
   if (!k || board.drag || board.locked || board.ontap || !e.target.closest?.('#board')) return

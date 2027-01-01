@@ -218,11 +218,14 @@ svg text {
   font-weight: 600;
   text-anchor: middle;
 }
-.leaf,
-.num,
 .ring {
   transform-box: fill-box;
   transform-origin: center;
+}
+.leaf,
+.num {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
 }
 .tile {
   transition: opacity 0.5s;
@@ -250,19 +253,16 @@ svg text {
     transform: scale(1.09);
   }
 }
-.cords path,
-.net path {
+.cords path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .net path {
-  stroke: currentColor;
-  stroke-width: 4.5;
-}
-.net .casing {
+  fill: currentColor;
   stroke: var(--paper);
-  stroke-width: 10;
+  stroke-width: 5;
+  paint-order: stroke;
 }
 .fading {
   position: absolute;
@@ -460,6 +460,66 @@ svg text {
 .first .back {
   border-color: var(--World-backEdge);
 }
+.secret .turn i {
+  color: transparent;
+}
+.secret .turn i:not(.shut)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle,
+    var(--mono) 0 5px,
+    transparent 5.6px 9px,
+    var(--mono) 9.6px 11.4px,
+    transparent 12px 15px,
+    var(--mono) 15.6px 16.6px,
+    transparent 17.2px
+  );
+}
+.turn .front {
+  --mono: var(--World-backPaper);
+}
+.turn .back {
+  --mono: var(--BACK-INK);
+}
+/* 名前が現れる時の波紋 */
+.card {
+  position: relative;
+}
+.card u {
+  position: absolute;
+  right: -72px;
+  top: 50%;
+  width: 200px;
+  height: 200px;
+  margin-top: -100px;
+  border: 4px solid;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.untied > svg,
+.untied > .cells {
+  visibility: hidden;
+}
+.knot,
+.beads {
+  position: absolute;
+  inset: 0;
+}
+.knot path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.beads button {
+  position: absolute;
+  width: 15%;
+  height: 15%;
+  min-height: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
 .shut {
   background: var(--World-backClosed);
   color: var(--soft);
@@ -594,41 +654,62 @@ details p {
   opacity: 1;
   transition-duration: 0.3s;
 }
+/* 追う三枚は、色紙に紺一色で刷った版画。余白の細い枠が付く */
 .frame {
   fill: none;
-  stroke: var(--star);
-  stroke-width: 0;
+  stroke: none;
+  stroke-width: 2.5;
+}
+.star .colour {
+  opacity: 0;
+}
+.star .engrave * {
+  fill: var(--star);
+  stroke: var(--DEEP-PAPER);
+  stroke-width: 2.2;
+}
+.star .engrave [fill='none'] {
+  fill: none;
 }
 .star .frame {
-  stroke-width: 3.5;
-}
-.star .rim {
   stroke: var(--DEEP-PAPER);
-  stroke-width: 10;
 }
-/* 選べる席は、四隅だけの枠 */
-.corner {
-  display: none;
-  fill: none;
+.badge circle {
+  fill: var(--DEEP-INK);
+}
+.badge text {
+  fill: var(--DEEP-PAPER);
+}
+.star .badge circle {
+  fill: var(--DEEP-PAPER);
+}
+.star .badge text {
+  fill: var(--star);
+}
+.done .star .colour {
+  opacity: 1;
+}
+.done .star .frame {
+  stroke: none;
+}
+/* 選べる席は、地の色が静かに明るむ */
+.offer .frame {
   stroke: var(--DEEP-INK);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.corner .gap {
-  stroke: var(--DEEP-hole);
-  stroke-width: 7.5;
-}
-.offer .corner {
-  display: inline;
   animation: blink 1.9s ease-in-out infinite;
 }
+.offer .engrave * {
+  fill: var(--World-deepLift);
+}
+.offer .engrave [fill='none'] {
+  fill: none;
+}
 .glow {
-  opacity: 0.32;
+  opacity: 0.3;
   animation: glow 1.5s ease-in-out infinite;
 }
 @keyframes glow {
   50% {
-    opacity: 0.06;
+    opacity: 0.05;
   }
 }
 .call {
@@ -645,20 +726,6 @@ details p {
 .seats text {
   font-size: 11px;
   opacity: 0.9;
-}
-.badge circle {
-  fill: var(--DEEP-INK);
-}
-.badge text {
-  fill: var(--DEEP-PAPER);
-}
-.star .badge circle {
-  fill: var(--star);
-  r: 15px;
-}
-.done .star .frame,
-.done .star .rim {
-  stroke-width: 0;
 }
 .seat {
   fill: var(--DEEP-INK);
@@ -697,43 +764,32 @@ details p {
 .covered .colour,
 .covered .engrave,
 .covered .frame,
-.covered .corner,
 .covered .badge {
   visibility: hidden;
 }
 .oku .done .void {
   opacity: 0;
 }
-/* 空きの足あと */
+/* 空きの通り道 */
 .cords .bed {
-  stroke: var(--DEEP-hole);
-  stroke-width: 11;
-  opacity: 0.55;
+  stroke: var(--DEEP-PAPER);
 }
-.cords .steps {
+.cords .band {
   stroke: var(--DEEP-blank);
-  stroke-width: 4;
-  stroke-dasharray: 0 10;
 }
-/* これから回る向き。矢印の中を、点が流れる */
-.plan path {
-  stroke-width: 3.5;
-}
-.plan .casing {
-  stroke: var(--DEEP-hole);
-  stroke-width: 9;
-  opacity: 0.75;
+/* これから回る向き。三つの矢印が、順にふくらむ */
+.plan g {
+  animation: pass 1.8s ease-in-out calc(var(--k) * 0.3s) infinite;
 }
 .far {
-  opacity: 0.5;
+  opacity: 0.55;
 }
-.plan .arc {
-  stroke-dasharray: 0.06 0.05;
-  animation: flow 1.6s linear infinite;
-}
-@keyframes flow {
-  to {
-    stroke-dashoffset: -0.22;
+@keyframes pass {
+  25% {
+    filter: brightness(1.22);
+  }
+  50% {
+    filter: none;
   }
 }
 .route {
@@ -1159,4 +1215,35 @@ nav,
 #actions [aria-pressed='true'] {
   background: var(--ink);
   color: var(--paper);
+}
+
+.wedge {
+  stroke-width: 5;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.home.offer .frame {
+  stroke-width: 4;
+  filter: drop-shadow(0 0 1.5px var(--DEEP-PAPER));
+}
+
+/* 表にも裏の帯の分だけ間を置き、渡る時に盤が同じ所で重なるようにする */
+@media (max-width: 760px) {
+  [data-tab='play'] #stage {
+    padding-top: 50px;
+  }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  [data-tab='play'] #stage {
+    padding-top: 46px;
+  }
+  [data-tab='play'] .goal {
+    margin: 2px 0;
+  }
+  .goal > svg,
+  .shelf svg,
+  .shelf i {
+    height: 40px;
+  }
 }

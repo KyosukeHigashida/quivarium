@@ -117,6 +117,37 @@ assert.equal(Math.min(...lengths), 8)
 assert.equal(Math.max(...lengths), 26)
 console.log('28 targets, radius 31, nonzero distances 8–26')
 const goal = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+// 完全にでたらめな盤と、大きな盤の道案内
+for (const [w, h] of [
+  [2, 2],
+  [3, 2],
+  [3, 3],
+  [4, 4],
+]) {
+  const seen = new Set()
+  for (let n = 0; n < 3000; n++) {
+    const a = M.random(w, h)
+    assert(M.solvable(w, a) && !M.solved(a))
+    seen.add(a.join())
+  }
+  if (w === 2) assert.equal(seen.size, 11)
+  if (w * h === 6) assert.equal(seen.size, 359)
+}
+let most = 0,
+  sum = 0
+for (let n = 0; n < 150; n++) {
+  let a = M.random(4, 4),
+    k = 0
+  for (; !M.solved(a); k++) {
+    assert(k < 200)
+    const i = M.advise(4, 4, a)
+    assert(M.near(4, i, M.hole(a)))
+    a = M.swap(a, i, M.hole(a))
+  }
+  most = Math.max(most, k)
+  sum += k
+}
+console.log('4x4 random boards solved by hints, mean', Math.round(sum / 150), 'max', most)
 const flat = (t) => [...t.out, ...t.turn, ...t.back]
 assert.deepEqual(travel(goal, [7, 4, 5, 8]), [0, 1, 2, 3, 5, 7, 6, 4, 8])
 for (const x of [0, 1, 2, 3, 4, 6]) {
