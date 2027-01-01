@@ -189,3 +189,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第5版（2027-01-01）
 
 [ふたりの記録](production/ideas/chasing-light-v5/prototype/dist/index.html) — 回り込み中の記録の分離、幅の予想と再会、時空図。第4.1版を保持。担当 Codex。試作のみ。
+
+## ゼロの生まれ際（2027-01-01）
+
+[足し算が彫る三角形・ゼロの生まれ際 v0.1](production/ideas/pascal-light/prototype/zero-origin/) の dist/ を HTTP で開く。第128段と第129段で「A 余り」「B 0の由来」を比較。基点 7291c2c、比較元 v1.0 は親ディレクトリに保持。node --test test.mjs。試作限定。

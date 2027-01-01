@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {pick,table,edge,fullPoint,localPoint} from './dist/model.js';
+test('all displayed cells vs exact integers; nonzero counts, sum of parents, hit positions',()=>{
+ for(const p of [2,3,5])for(let n=0;n<256;n++){
+  let b=1n,total=0;
+  for(let k=0;k<=n;k++){
+   const s=pick(n,k,p),v=Number(b%BigInt(p));
+   assert.equal(s.v,v);total+=+(v!==0);
+   if(n)assert.equal((s.l+s.r)%p,v);
+   assert.deepEqual(fullPoint(.5+(k-n/2)/256,(n+.5)/256,p),s);
+   if(k>0)assert.deepEqual(localPoint(s,-.5,-1),pick(n-1,k-1,p));
+   b=b*BigInt(n-k)/BigInt(k+1);
+  }
+  assert.equal(pick(n,0,p).count,total);
+ }
+});
+test('adjacent full and empty interiors; no composite extrapolation',()=>{
+ for(const p of [2,3,5]){
+  const n=edge(p);
+  assert.equal(pick(n-1,0,p).count,n);
+  assert.equal(pick(n,0,p).count,2);
+  for(let i=1;i<n;i++)assert.equal(table(p)[n-1][i-1]+table(p)[n-1][i],p);
+ }
+ assert.throws(()=>table(4),RangeError);
+ assert.equal(6%4,2); // fourth row middle for composite modulus 4
+ assert.deepEqual(fullPoint(-1,2,2),pick(255,0,2));
+});
+
+import {origins} from './dist/model.js';
+test('independent classification from integer parent coefficients',()=>{
+ for(const p of [2,3,5]){
+  let up=[];
+  for(let n=0;n<256;n++){
+   const row=[],m=origins(p)[n];
+   let a=0,b=0;
+   for(let k=0;k<=n;k++){
+    const L=up[k-1]??0n,R=up[k]??0n,P=BigInt(p);
+    const value=n?L+R:1n;row.push(value);
+    const fresh=value%P===0n&&L%P!==0n&&R%P!==0n;
+    assert.equal(m.born[k],+fresh);
+    a+=+fresh;b+=+(n>0&&L%P===0n&&R%P===0n);
+   }
+   assert.equal(a,m.births);assert.equal(b,m.continued);
+   assert.equal(a+b+pick(n,0,p).count,n+1);
+   up=row;
+  }
+  const r=edge(p);
+  assert.equal(origins(p)[r].births,r-1);
+  assert.equal(origins(p)[r+1].continued,r-2);
+  assert.equal(origins(p)[r+1].births,0);
+ }
+ // Both kinds can coexist on one row. Sum greater than p need not be zero.
+ assert.ok(origins(2).some(x=>x.births*x.continued>0));
+ assert.equal(pick(80,40,3).v,1);
+ assert.equal(origins(3)[80].born[40],0);
+});
