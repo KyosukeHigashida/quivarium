@@ -1,0 +1,328 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>天翔ける轍 · 平坦トーラス</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#040c16;color:#edf7f8;font:14px system-ui,sans-serif;overscroll-behavior:none;--gold:#ffdb95;--aqua:#8cece4;--edge:#30495b}
+main{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#0c293b 0, #071725 43%,#040b14 80%)}
+header,.row,.rail,.tools,.instruments{display:flex;align-items:center;justify-content:space-between}
+header{padding:14px 18px 0;width:100%;max-width:1100px;margin:auto;gap:9px}
+small{font:10px Georgia;letter-spacing:2.4px;color:var(--gold)}
+h1{font-size:19px;font-weight:500;letter-spacing:2px;margin:3px 0}
+button{font:inherit;cursor:pointer;background:#0b1b29;color:inherit;min-height:42px;border-radius:24px;border:1px solid var(--edge);padding:0 14px;touch-action:manipulation}
+button:active,button:hover{background:#193447}
+#help{font:italic 21px Georgia;width:42px}
+#slope{margin-left:auto;color:var(--gold);font:17px Georgia}#slope span{font:12px system-ui;color:#b0c3cc;margin-right:7px}
+figure{position:relative;flex:1;min-height:0;margin:0;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#mini{position:absolute;right:4%;top:8px;width:clamp(62px,18vw,102px);aspect-ratio:1;padding:0;background:#081a26ad;border-radius:10px}
+#caption{position:absolute;top:12px;left:5%;font-size:12px;color:#b3cbd6;line-height:1.8;pointer-events:none}
+#caption b{display:block;color:var(--aqua);font:16px Georgia;letter-spacing:1px}
+footer{margin:auto;width:min(94%,500px);padding-bottom:6px}
+#hint{text-align:center;font-size:13px;color:#c8dde5;letter-spacing:.5px;min-height:21px}
+.rail{position:relative;margin:1px 0 4px}
+.rail button{background:none;border:0;position:relative;color:#9bb4c4;font-size:14px;min-width:78px;padding:0 5px;letter-spacing:1px}
+.rail button.active{color:var(--gold);font-weight:bold}
+.rail button.next{border:1px solid #bd9757;color:var(--gold);background:#503c2045}
+input{margin:0;accent-color:var(--gold);cursor:pointer;touch-action:none}
+#unfold{display:block;width:calc(100% - 64px);margin:auto;height:24px;appearance:none;background:transparent}
+#unfold::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#eebc72 var(--p,0%),#406070 var(--p,0%))}
+#unfold::-webkit-slider-thumb{appearance:none;border:3px solid #ffda91;background:#123044;border-radius:50%;width:17px;height:17px;margin-top:-7px;box-shadow:0 0 12px #ffc75f74}
+.tools{gap:6px;justify-content:center;margin:8px 0}
+.tools button{font-size:13px;flex:1;padding:0 4px;white-space:nowrap}
+#pause{color:var(--gold)}
+.instruments{justify-content:space-around;margin:auto;max-width:420px;height:clamp(100px,17dvh,145px);position:relative}
+#helm{height:100%;width:auto;aspect-ratio:1;touch-action:none;cursor:grab}
+#dial{height:94%;width:auto;aspect-ratio:1;cursor:pointer}
+.pedal{position:relative;width:56px;height:92%;background:linear-gradient(90deg,#162838,#04101b 35%,#09121a 65%,#263543);border:1px solid #b59e70;border-radius:15px;box-shadow:inset 0 0 0 3px #08121c;touch-action:none}
+.pedal:before{content:'';position:absolute;inset:10px 8px;background:repeating-linear-gradient(#9aaeb6 0 1px,transparent 1px 8px);width:5px}
+#foot{position:absolute;width:72%;height:30%;left:14%;border-radius:7px;background:repeating-linear-gradient(0deg,#3b403f 0 2px,#ddbf82 2px 4px);border:3px solid #ebd8ac;box-shadow:0 4px 7px black}
+dialog{background:#0a1b2a;color:#e0f0f6;border:1px solid #476074;border-radius:22px;width:min(92vw,405px);padding:22px;line-height:1.8;max-height:88dvh}
+dialog::backdrop{background:#010810a8}h2{margin:0;font-size:18px;color:var(--gold)}dialog button{margin:4px 2px}p strong{color:var(--aqua)}
+#angle{width:100%;height:38px}.go{background:var(--gold);color:#132232;width:100%;font-weight:bold}.go:hover{color:white}
+@media(max-height:690px){header{padding-top:4px}.instruments{height:94px}.tools{margin:2px 0}#caption{top:2px}#mini{width:52px;top:0}.rail{margin:0}#unfold{height:17px}h1{font-size:16px}}
+@media(min-aspect-ratio:6/5) and (max-height:570px){main{display:grid;grid-template-columns:1fr 315px;grid-template-rows:55px 1fr}footer{grid-column:2;grid-row:1/3}header{grid-column:1}figure{grid-column:1}}
+header, #slope{white-space:nowrap}
+@media(max-width:385px){header{padding-inline:12px;gap:6px}small{font-size:9px;letter-spacing:1px}#slope{padding-inline:9px;font-size:15px}#slope span{margin-right:3px}#help{padding:0;flex:none}}
+@media(max-width:340px){small{letter-spacing:0;font-size:8px}header{padding-inline:8px}#slope{padding-inline:5px}}
+</style>
+<main><header><div><small>天翔ける轍　/　数学モード</small><h1>平坦トーラス</h1></div><button id="slope"><span>傾き</span><output id="value">2/3</output> ﹀</button><button id="help" aria-label="遊び方">i</button></header>
+<figure><canvas id="stage" aria-label="平坦トーラス上の一輪車と轍"></canvas><div id="caption"><b id="laps"></b><span id="label"></span></div><button id="mini" aria-label="曲面と展開図を切り替える"><canvas id="map"></canvas></button></figure>
+<footer><div id="hint">走ったまま、輪を開いてみよう。</div>
+<input id="unfold" type="range" min="0" max="2000" value="0" aria-label="曲面を開く量">
+<div class="rail"><button class="active">曲面</button><button class="next">開く</button><button>広げる</button></div>
+<div class="tools"><button id="reset">↺ 出発点</button><button id="clear">轍を消す</button><button id="pause">Ⅱ 停止</button><button id="fast">▶▶ 1×</button></div>
+<div class="instruments">
+<svg id="helm" viewBox="-75 -75 150 150" role="slider" aria-label="ハンドル" tabindex="0" aria-valuemin="-100" aria-valuemax="100">
+<defs><linearGradient id="brass" x2=".8" y2="1"><stop stop-color="#966833"/><stop offset=".24" stop-color="#fff1ca"/><stop offset=".46" stop-color="#d1a765"/><stop offset=".73" stop-color="#fff2c7"/><stop offset="1" stop-color="#916a3c"/></linearGradient>
+<g id="arm"><path fill="url(#brass)" d="M-14 0L-9-60L9-60L14 0Z"/><rect x="-4" y="-53" width="8" height="27" rx="4" fill="#142433"/></g></defs>
+<circle r="68" fill="#06131e" stroke="#64563d"/><circle r="61" fill="none" stroke="url(#brass)" stroke-width="11"/><circle r="54" fill="none" stroke="#87774f"/>
+<use href="#arm" transform="rotate(-65)"/><use href="#arm" transform="rotate(65)"/><use href="#arm" transform="rotate(180)"/>
+<circle r="21" fill="#112733" stroke="url(#brass)" stroke-width="5"/><path d="M-9 6L0-7L9 6L0 2Z" fill="#ffdd9b"/><path d="M0-69V-55" stroke="#1a414a" stroke-width="5"/></svg>
+<canvas id="dial" aria-label="進行方向を設定" role="button" tabindex="0"></canvas>
+<div class="pedal" id="pedal" role="slider" aria-label="アクセル" tabindex="0" aria-valuemin="0" aria-valuemax="100"><div id="foot"></div></div>
+</div></footer></main>
+<dialog id="info"><div class="row"><h2>どこまで、まっすぐ？</h2><button onclick="info.close()">閉じる</button></div>
+<p><strong>開く</strong>と、輪が筒を経て正方形に。右から出れば左へ、上から出れば下へ続きます。左辺の水色の点は、左右の辺を通過した高さです。下のつまみで途中の形も見られます。</p>
+<p><strong>広げる</strong>と、隣の正方形が現れます。曲がった場所は、ハンドルを切ったところ。左のハンドルを左右にドラッグ、右のアクセルを上下に動かしてみてください。</p>
+<p><strong>傾き</strong>で向きを選び直せます。2/3 なら横に3周、縦に2周で出発点へ。√2 では同じ点に戻らず、どこまでも隙間を埋めていきます。</p>
+<p>ドーナツはつながりを表す模型です。長さや角度は正方形で測ります。曲面をドラッグすると回転、展開図を二本指でつまむと縮小できます。</p></dialog>
+<dialog id="aim"><div class="row"><h2>進む向き</h2><button onclick="aim.close()">閉じる</button></div><p>横に 1 進む間に、縦にいくつ進む？</p><div id="choices"></div><p>方位　<output id="degrees"></output><input id="angle" type="range" min="-180" max="180" step=".1"></p><button id="launch" class="go">この向きで出発</button></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),{sin,cos,PI,atan2,hypot,floor,abs,min,max,sqrt}=Math,T=2*PI;
+const clamp=(a,l=0,r=1)=>min(r,max(l,a)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),frac=x=>x-floor(x),mix=(x,y,p)=>x+(y-x)*p;
+const stage=$('stage'),map=$('map'),dial=$('dial'),helm=$('helm'),pedal=$('pedal'),bar=$('unfold'),rail=[...document.querySelectorAll('.rail button')];
+let speed=.38,rate=1,paused=false,heading=Math.atan(2/3),nameOfSlope='2/3',steer=0,bank=0,turn=0,phase=0,target=0,auto=false,yaw=-.32,pitch=.68;
+let x,y,dist,route,roll=0,epoch=0;
+function start(pre=0){
+ x=.135;y=.16;dist=0;wasTurning=false;route=[[x,y]];epoch++;advance(pre)
+}
+function advance(d){
+ if(!d)return;
+ let a=heading+turn*d*.5;heading+=turn*d;
+ x+=d*cos(a);y+=d*sin(a);dist+=d;roll+=d*38;
+ let n=route.length;
+ if(abs(turn)>.0001){nameOfSlope='';route.push([x,y]);}
+ else if(n===1||wasTurning)route.push([x,y]);else route[n-1]=[x,y];
+ wasTurning=abs(turn)>.0001;
+}
+let wasTurning=false;start(1.18);
+function fit(canvas){
+ let box=canvas.getBoundingClientRect(),r=min(2,devicePixelRatio||1),w=box.width,h=box.height;
+ if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
+ let c=canvas.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);return [c,w,h]
+}
+function line(c,points,color,w=1){
+ if(!points.length)return;c.beginPath();c.moveTo(...points[0].slice(0,2));for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.strokeStyle=color;c.lineWidth=w;c.stroke()
+}
+function dot(c,p,r,color){c.fillStyle=color;c.beginPath();c.arc(p[0],p[1],r,0,T);c.fill()}
+function glow(c,p,r,rgb){let g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],r);g.addColorStop(0,'rgba('+rgb+',.45)');g.addColorStop(1,'rgba('+rgb+',0)');dot(c,p,r,g)}
+// Bend a square into a tube and its centreline into a ring. Sinc limits keep both cuts continuous.
+function project(t,w,h,small=false){
+ const a=1-smooth(t*2),b=1-smooth(2*t-1),k=small?-.32*a:yaw*a,tilt=small?.68*a:pitch*a+.3*(b-a),C=cos(tilt),S=sin(tilt),R=mix(.16,mix(.113,.077,a),b),L=mix(1,1.51,a);
+ function raw(u,v){
+ let U=(u-.5)*T*a,V=(v-.5)*T*b,rad=R*cos(V),ax=a?L*sin(U)/(a*T):L*(u-.5),az=a?-2*L*sin(U/2)**2/(a*T):0;
+ let X=ax+rad*sin(U),Z=az+rad*cos(U),Y=b?mix(1,T*R,b)*sin(V)/(b*T):v-.5;
+ let q=X*cos(k)+Z*sin(k),z=Z*cos(k)-X*sin(k);
+ return [q,-C*Y+S*z,S*Y+C*z]
+ }
+ let l=10,r=-10,top=10,bot=-10;for(let i=0;i<=24;i++)for(let j=0;j<=12;j++){let [X,Y]=raw(i/24,j/12);l=min(l,X);r=max(r,X);top=min(top,Y);bot=max(bot,Y)}
+ const s=min(w*(small?.91:.9)/(r-l),h*(small?.89:.89)/(bot-top));
+ return (u,v)=>{let p=raw(u,v);return [w/2+s*(p[0]-(l+r)/2),h/2+s*(p[1]-(top+bot)/2),p[2]*s]}
+}
+// Split the lifted polyline exactly at integer grid crossings, including negative travel.
+function pieces(visit,points=route){
+ for(let i=1;i<points.length;i++){
+ let [u,v]=points[i-1],dx=points[i][0]-u,dy=points[i][1]-v,ts=[0,1];
+ for(let [p,d] of [[u,dx],[v,dy]])for(let j=floor(min(p,p+d))+1;j<max(p,p+d);j++)ts.push((j-p)/d);
+ ts.sort((a,b)=>a-b);
+ for(let k=1;k<ts.length;k++){
+ let p=ts[k-1],q=ts[k],m=(p+q)/2;if(q-p<1e-10)continue;
+ let I=floor(u+m*dx),J=floor(v+m*dy);
+ visit(u+p*dx-I,v+p*dy-J,dx*(q-p),dy*(q-p),I,J)
+ }
+ }
+}
+function mesh(c,F,t,small){
+ let n=small?12:32,m=small?8:16,N=t===1?1:small?28:80;
+ c.lineJoin='round';
+ for(let axis=0;axis<2;axis++){
+ let num=axis?m:n;
+ for(let i=0;i<=num;i++){
+ let ps=[];for(let j=0;j<=N;j++)ps.push(axis?F(j/N,i/num):F(i/num,j/N));
+ let cut=(i===0||i===num),highlight=(axis?1-abs(frac(y)-.5)*2:1-abs(frac(x)-.5)*2);
+ let strength=cut?1-clamp(highlight*7):0;
+ let col=cut?(axis?'#f4b786':'#75eee7'):(i%4===0?'#7ccad9':'#61b6ce');
+ c.globalAlpha=cut?.56+.42*strength:small?.3:t===1?(i%4?.12:.3):(i%4?.32:.57);
+ line(c,ps,col,cut?1.35+strength:small?.55:i%4?.65:.96);
+ }
+ }
+ c.globalAlpha=1
+}
+const trails=new WeakMap();
+function ink(c,F,t,small){
+ const key=[small?0:yaw,small?0:pitch,t,c.canvas.width,c.canvas.height,epoch].join('/');
+ let saved=trails.get(c);
+ if(!saved||key!==saved.key||saved.n>route.length){
+   saved={key,n:1,path:new Path2D(),at:route[0]};trails.set(c,saved)
+ }
+ function append(path,u,v,dx,dy){
+  const n=t===1?1:Math.max(1,Math.ceil(hypot(dx,dy)*(small?20:80)));
+  for(let j=0;j<=n;j++){let p=F(u+dx*j/n,v+dy*j/n);if(j)path.lineTo(p[0],p[1]);else path.moveTo(p[0],p[1])}
+ }
+ let extra=new Path2D();
+ let period=({'2/3':3,'1/2':2,'1':1})[nameOfSlope];
+ let end=route[route.length-1];
+ if(period&&route.length===2&&end[0]-route[0][0]>period)end=[route[0][0]+period,route[0][1]+Math.round(period*Math.tan(heading))];
+ if(hypot(end[0]-saved.at[0],end[1]-saved.at[1])>.65 || saved.n<route.length-1){
+  pieces((...args)=>append(saved.path,...args),[saved.at,...route.slice(saved.n,-1),end]);
+  saved.at=end;saved.n=route.length-1
+ }else pieces((...args)=>append(extra,...args),[saved.at,end]);
+ c.lineWidth=small?.95:dist>20&&!period?.8:1.65;c.strokeStyle='#ffcf77';
+ if(!small&&dist<12){c.shadowBlur=6;c.shadowColor='#ff913c99'}c.stroke(saved.path);c.stroke(extra);c.shadowBlur=0;
+ let h=F(frac(route[0][0]),frac(route[0][1]));dot(c,h,small?2:4,'#ffe5ac');dot(c,h,small?1:2.4,'#102435')
+}
+function unit(v){let l=hypot(...v)||1;return v.map(z=>z/l)}
+function cross([a,b,c],[x,y,z]){return[b*z-c*y,c*x-a*z,a*y-b*x]}
+let hot=[0,0];
+function wheel(c,F,u,v){
+ let p=F(u,v),a=F(u+.0002*cos(heading),v+.0002*sin(heading)),b=F(u-.0002*sin(heading),v+.0002*cos(heading));
+ let forward=unit(a.map((z,i)=>z-p[i])),up=unit(cross(b.map((z,i)=>z-p[i]),forward)),left=cross(up,forward);
+ // Mild oblique view of the wheel at the contact point keeps its rim readable from overhead.
+ let lean=bank*.35;
+ up=up.map((z,i)=>z*cos(lean)+left[i]*sin(lean));
+ let r=clamp(c.canvas.width/min(2,devicePixelRatio||1)*.031,10,15);
+ let dx=forward[0],dy=forward[1],dd=hypot(dx,dy)||1;
+ let oblique=smooth((phase-.65)/.35);
+ if(oblique>0){
+   up[0]=mix(up[0],dy/dd*(.72+bank*.28)+dx/dd*.12,oblique);
+   up[1]=mix(up[1],-dx/dd*(.72+bank*.28)+dy/dd*.12,oblique)
+ }
+ function pos(s,h){return [p[0]+r*(s*forward[0]+h*up[0]),p[1]+r*(s*forward[1]+h*up[1])]}
+ hot=pos(0,1);glow(c,p,32,'255,175,70');
+ let rim=[];for(let j=0;j<=36;j++)rim.push(pos(cos(j*T/36),1+sin(j*T/36)));
+ line(c,rim,'#051423',5);line(c,rim,'#ffda8d',2.7);line(c,rim,'#fff7d8',1);
+ for(let i=0;i<8;i++){let t=i*T/8-roll;line(c,[hot,pos(cos(t),1+sin(t))],'#ffdfa9',.8)}
+ line(c,[hot,pos(0,2.55)],'#061622',4);line(c,[hot,pos(0,2.55)],'#8efbf2',2.2);
+ line(c,[pos(-.5,2.65),pos(.5,2.65)],'#affefa',4);
+ dot(c,hot,3,'#fffbea');dot(c,p,2.6,'#ffffff');
+ line(c,[pos(1.28,.2),pos(1.85,0),pos(1.28,-.2)],'#fff3ca',1.8)
+}
+let focusX=0,focusY=0;
+function render(){
+ let [c,w,h]=fit(stage),[g,mw,mh]=fit(map),miniT=phase<.65?1:0,t=min(1,phase);
+ let mf=project(miniT,mw,mh,true);
+ mesh(g,mf,miniT,true);ink(g,mf,miniT,true);dot(g,mf(frac(x),frac(y)),3,'#faffff');
+ let pad=clamp((mw+12)*smooth((t-.28)*2),0,h*.19);
+ c.save();c.translate(0,pad);h-=pad;
+ let F=project(t,w,h),U=frac(x),V=frac(y);
+ if(phase<=1){
+ mesh(c,F,t,false);ink(c,F,t,false);
+ if(t===1){
+   pieces((u,v,dx,dy)=>{
+     if(Math.abs(u)<1e-9&&dx>0 || Math.abs(u-1)<1e-9&&dx<0)dot(c,F(0,v),2.35,'#91fff6')
+   })
+ }
+ wheel(c,F,U,V);
+ }else{
+ let k=smooth(phase-1),size=min(.9*w,.89*h)/(1+4.5*k);
+ if(k>=.98 || abs(x-focusX-.5)>.5+2*k || abs(y-focusY-.5)>.5+2*k){focusX=floor(x);focusY=floor(y)}
+ let cx=mix(focusX+.5,x,k),cy=mix(focusY+.5,y,k);
+ let plane=(i,j)=>[w/2+(i-cx)*size,h/2-(j-cy)*size,0];
+ let tile=(i,j)=>plane(i+focusX,j+focusY);
+ c.save();c.globalAlpha=k*.62;
+ for(let i=Math.floor(cx-w/2/size);i<cx+w/2/size;i++)line(c,[plane(i,cy-20),plane(i,cy+20)],'#538eab');
+ for(let i=Math.floor(cy-h/2/size);i<cy+h/2/size;i++)line(c,[plane(cx-20,i),plane(cx+20,i)],'#538eab');
+ c.restore();
+ // Keep an outline of the cut square as the camera follows the lift.
+ c.save();c.globalAlpha=1-smooth(k);let tl=tile(0,1);c.fillStyle='#26546544';c.fillRect(tl[0],tl[1],size,size);
+ for(let z of [0,1]){line(c,[tile(z,0),tile(z,1)],'#72ddd8');line(c,[tile(0,z),tile(1,z)],'#efae79')}
+ c.restore();
+ if(k<.68){
+   c.save();c.globalAlpha=1-smooth(k/.68);
+   // Unstack the pieces into their own lattice cells, recent crossings first.
+   c.beginPath();pieces((u,v,dx,dy,I,J)=>{
+    let di=I-focusX,dj=J-focusY;
+    if(abs(di)+abs(dj)>9)return;
+    let f=smooth(k/.62),a=tile(u+f*di,v+f*dj),b=tile(u+f*di+dx,v+f*dj+dy);
+    c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])
+   });c.lineWidth=1.4;c.strokeStyle='#ffcd74';c.stroke();c.restore()
+ }
+ c.save();c.globalAlpha=smooth(k/.52);
+ let linePts=route.map(([i,j])=>plane(i,j));line(c,linePts,'#ffcd74',1.7);
+ dot(c,linePts[0],3,'#fff0c6');c.restore();wheel(c,plane,x,y)
+ }
+ c.restore();hot[1]+=pad;
+}
+function gauges(){
+ let [c,w,h]=fit(dial),r=min(w,h)/2;c.translate(w/2,h/2);c.scale(r/64,r/64);dot(c,[0,0],62,'#b59c67');dot(c,[0,0],60,'#081826');dot(c,[0,0],56,'#102936');
+ for(let i=0;i<60;i++){let a=i*T/60;line(c,[[cos(a)*54,sin(a)*54],[cos(a)*(i%5?51:46),sin(a)*(i%5?51:46)]],i%5?'#719297':'#f9db9c',i%5?.8:1.6)}
+ c.textAlign='center';c.font='10px system-ui';c.fillStyle='#abd0d6';c.fillText('進行方向',0,-20);
+ line(c,[[-11*cos(heading),11*sin(heading)],[42*cos(heading),-42*sin(heading)]],'#ffcf81',2.8);dot(c,[0,0],5,'#f3c984');dot(c,[0,0],2,'#18374b');
+ c.font='15px Georgia';c.fillStyle='#ffdf9b';c.fillText((atan2(sin(heading),cos(heading))*180/PI).toFixed(1)+'°',0,31);
+ helm.style.transform='rotate('+(-bank*74)+'deg)';$('foot').style.top=66-62*speed+'%';
+ $('laps').textContent='横 '+abs(floor(x))+'　縦 '+abs(floor(y));
+ $('label').textContent=phase===0?'輪の模型':phase<1?'切り開く途中':phase===1?'展開図':'平面を直進中';
+ if(phase>1&&!nameOfSlope)$('label').textContent='つないだ平面';
+ $('value').textContent=nameOfSlope||(abs(cos(heading))<.001?'∞':Math.tan(heading).toFixed(2));
+ bar.value=Math.round(phase*1000);bar.style.setProperty('--p',phase*50+'%')
+}
+function ui(){
+ rail.forEach((b,i)=>{b.className=i===Math.round(target)?'active':i===Math.round(target)+1?'next':''});
+ rail[1].textContent=target<.98?'開く':'展開図';
+ $('hint').textContent=target<.98?'走ったまま、輪を開いてみよう。':target<1.8?'端の向こうへ、平面を広げてみよう。':nameOfSlope?'同じ轍が、一本の直線に。':'ハンドルを離すと、そこから直進。';
+ $('pause').textContent=paused?'▶ 再開':'Ⅱ 停止';$('fast').textContent='▶▶ '+rate+'×'
+}
+function move(q,instant=false){
+ q=clamp(q,0,2);target=q;auto=!instant;
+ if(instant){if(phase<=1&&q>1){focusX=floor(x);focusY=floor(y)}phase=q}
+ ui()
+}
+rail.forEach((b,i)=>b.onclick=()=>move(i));bar.oninput=()=>move(+bar.value/1000,true);
+$('mini').onclick=()=>move(phase<.65?1:0);
+$('fast').onclick=()=>{rate=rate===1?4:rate===4?12:1;ui()};
+$('pause').onclick=()=>{paused=!paused;ui()};
+$('reset').onclick=()=>{start();focusX=focusY=0;ui()};
+$('clear').onclick=()=>{route=[[x,y]];dist=0;epoch++;ui()};
+$('help').onclick=()=>$('info').showModal();
+let nextAngle,nextName;
+function setAim(a,n=''){
+ nextAngle=a;nextName=n;$('angle').value=a*180/PI;$('degrees').textContent=(a*180/PI).toFixed(1)+'°'+(n?'　傾き '+n:'')
+}
+for(let [n,s] of [['1/2',.5],['2/3',2/3],['1',1],['√2',sqrt(2)],['φ',(1+sqrt(5))/2]]){
+ let b=document.createElement('button');b.textContent=n;b.onclick=()=>setAim(Math.atan(s),n);$('choices').append(b)
+}
+$('angle').oninput=()=>setAim(+$('angle').value*PI/180);
+$('slope').onclick=dial.onclick=()=>{setAim(atan2(sin(heading),cos(heading)),nameOfSlope);$('aim').showModal()};
+$('launch').onclick=()=>{heading=nextAngle;nameOfSlope=nextName;bank=turn=steer=0;paused=false;if(speed<.01)speed=.38;$('reset').click();$('aim').close()};
+function control(el,act,end){
+ let id=null;
+ el.onpointerdown=e=>{if(id!==null)return;id=e.pointerId;el.setPointerCapture(id);act(e,true)};
+ el.onpointermove=e=>{if(id===e.pointerId)act(e,false)};
+ el.onlostpointercapture=e=>{if(id===e.pointerId){id=null;end()}}
+}
+let initialX;
+control(helm,(e,down)=>{if(down)initialX=e.clientX;steer=clamp((initialX-e.clientX)/48,-1,1);helm.setAttribute('aria-valuenow',Math.round(-100*steer))},()=>steer=0);
+control(pedal,e=>{let r=pedal.getBoundingClientRect();speed=clamp((.82-(e.clientY-r.top)/r.height)/.65);pedal.setAttribute('aria-valuenow',Math.round(speed*100))},()=>{});
+let fingers=new Map(),sep,original,pressed;
+function separation(){let [a,b]=[...fingers.values()];return hypot(a.x-b.x,a.y-b.y)}
+stage.onpointerdown=e=>{
+ stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);pressed=e;
+ if(fingers.size===2){sep=separation();original=phase;pressed=null}
+};
+stage.onpointermove=e=>{
+ let f=fingers.get(e.pointerId);if(!f)return;fingers.set(e.pointerId,e);
+ if(fingers.size===2){move(original+(sep-separation())/135,true);return}
+ if(phase<1){yaw+=(e.x-f.x)*.009;pitch=clamp(pitch+(e.y-f.y)*.008,-1.45,1.45)}
+};
+stage.onlostpointercapture=e=>{
+ fingers.delete(e.pointerId);let r=stage.getBoundingClientRect();
+ if(pressed&&hypot(pressed.x-e.x,pressed.y-e.y)<7&&hypot(pressed.x-r.left-hot[0],pressed.y-r.top-hot[1])<34)dial.click();
+ pressed=null
+};
+onkeydown=e=>{if(document.querySelector('dialog[open]')||e.target===bar)return;
+ if(e.key==='ArrowLeft')steer=1;if(e.key==='ArrowRight')steer=-1;
+ if(e.key==='ArrowUp')speed=clamp(speed+.06);if(e.key==='ArrowDown')speed=clamp(speed-.06);
+ if(e.key==='Enter'&&e.target===dial)dial.click();
+ if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('pause').click()}
+};
+onkeyup=()=>steer=0;onblur=()=>{steer=0;fingers.clear()};
+let last=performance.now();
+function frame(now){
+ let dt=clamp((now-last)/1000,0,.075);last=now;
+ if(auto){
+ let prev=phase;
+ phase+=clamp(target-phase,-dt*.47,dt*.47);
+ if(prev<=1&&phase>1){focusX=floor(x);focusY=floor(y)}
+ if(abs(target-phase)<.0001){phase=target;auto=false}
+ }
+ bank+=(steer-bank)*(1-Math.exp(-10*dt));
+ if(abs(bank)<.002&&!steer)bank=0;
+ turn=bank*6.2;if(turn&&nameOfSlope&&!paused&&speed){nameOfSlope='';epoch++;ui()}
+ if(!paused&&!$('aim').open&&!$('info').open){
+ let d=dt*speed*.58*rate,n=Math.ceil(d/.012);
+ if(!turn)advance(d);else for(let i=0;i<n;i++)advance(d/n)
+ }
+ render();gauges();requestAnimationFrame(frame)
+}
+ui();requestAnimationFrame(frame)
+</script></html>
