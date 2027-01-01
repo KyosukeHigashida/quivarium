@@ -285,7 +285,7 @@ const grand = {
     board.set(w, w, g.a, { art: g.art, look: 'grand' })
     board.lock(false)
     this.rings = Model.rings(w, g.a)
-    board.fuse(this.rings, this.rings > 0)
+    board.fuse(this.rings)
     say('message', g.moves ? Copy.grandResume : Copy.grandStart)
     this.keep()
     this.shapes()
@@ -354,6 +354,7 @@ const grand = {
   },
   hint() {
     board.hinted = Model.peel(this.size, board.a).path[0]
+    board.star({ [board.a[board.hinted]]: CARRY[0] })
     board.draw()
   },
   // ほかの場面から戻ってきた時
@@ -364,9 +365,10 @@ const grand = {
     halt()
     this.running = false
     board.carry = null
+    board.star()
     board.lock(false)
     board.wake()
-    board.fuse(this.rings, this.rings > 0)
+    board.fuse(this.rings)
     say('message', Copy.grandStopped)
     this.keep()
     this.show()
@@ -377,7 +379,7 @@ const grand = {
       grew = k > this.rings
     if (k === this.rings) return false
     this.rings = k
-    board.fuse(k, k > 0 || this.running)
+    board.fuse(k)
     return grew
   },
   left() {
@@ -391,7 +393,6 @@ const grand = {
     this.running = this.game.helped = true
     board.lock(true)
     board.hinted = -1
-    board.fuse(this.rings, true)
     this.show()
     const from = this.rings
     if (from === w - 2) say('message', Copy.grandTwo)
@@ -404,6 +405,7 @@ const grand = {
           stage.side === 'left' ? Copy.grandSide : stage.pieces[1] ? Copy.grandPair : Copy.grandTop,
         )
       board.carry = stage.pieces.map((v, k) => [v, CARRY[k]])
+      board.star(Object.fromEntries(board.carry))
       board.draw()
       await pause(from === this.rings ? 420 : 160)
       const path = stage.path.slice()
@@ -419,6 +421,7 @@ const grand = {
       if (this.grew) {
         this.grew = false
         board.carry = null
+        board.star()
         if (!Model.solved(board.a)) {
           say('message', this.left())
           await pause(1150)
@@ -434,6 +437,7 @@ const grand = {
     const g = this.game
     g.a = after.a
     g.moves++
+    if (!this.running) board.star()
     const grew = this.ring()
     if (this.running) {
       this.grew ||= grew
@@ -450,9 +454,10 @@ const grand = {
       old = this.best[w]
     this.done = true
     board.carry = null
+    board.star()
     board.draw()
     board.lock(true)
-    board.fuse(w, false)
+    board.fuse(w)
     board.finish()
     delete this.games[w]
     if (!helped && (!old || moves < old.moves)) this.best[w] = { moves, art }

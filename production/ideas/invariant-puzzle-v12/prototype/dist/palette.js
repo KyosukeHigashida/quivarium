@@ -57,6 +57,16 @@ const DEEP = {
 const CAST = ['#f0b43c', '#f0674a', '#a9c3f7']
 // 大きな盤で、いま席へ帰す駒
 const CARRY = [FRONT.RED, FRONT.BLUE]
+// 残りの盤をふちどる色の帯。外から内へ [色, 幅]
+const RIPPLE = [
+  [FRONT.PAPER, 5],
+  [FRONT.BLUE, 9],
+  [FRONT.PAPER, 4],
+  [FRONT.GOLD, 9],
+  [FRONT.PAPER, 4],
+  [FRONT.RED, 9],
+  [FRONT.PAPER, 5],
+]
 // 輪のつなぎ替えに使う二色
 const RINGS = ['#ffcf6b', '#5fc3b4']
 const World = {

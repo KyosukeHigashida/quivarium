@@ -10,6 +10,7 @@ const Copy = {
   app1: '入れかえる',
   app2: '二枚の札',
   app3: '見ぬく',
+  digits: '数字',
   playTab: '遊ぶ',
   grandTab: '大きな盤',
   grandTitle: '大きな盤に挑む',

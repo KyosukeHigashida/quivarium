@@ -203,12 +203,12 @@ function cord(home, end) {
   return q.map(([x, y], k) => [x + (ex * k) / n, y + (ey * k) / n])
 }
 // 絵の帯と同じ、切り紙のような矢印。細い尾から太くなり、平らな矢じりで終わる
-function ribbon(a, m, b) {
+function ribbon(a, m, b, f = 1, start = 15 * f) {
   const at = (t) => [0, 1].map((k) => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * m[k] + t * t * b[k]),
     long = Math.hypot(b[0] - a[0], b[1] - a[1]),
-    from = 15 / long,
-    to = 1 - 10 / long,
-    neck = to - 21 / long,
+    from = start / long,
+    to = 1 - (10 * f) / long,
+    neck = to - (21 * f) / long,
     left = [],
     right = []
   const side = (t, w) => {
@@ -219,8 +219,8 @@ function ribbon(a, m, b) {
     left.push([p[0] + n[0], p[1] + n[1]])
     right.unshift([p[0] - n[0], p[1] - n[1]])
   }
-  for (let k = 0; k <= 16; k++) side(mix(from, neck, k / 16), mix(1.2, 5.4, k / 16))
-  side(neck, 12.5)
+  for (let k = 0; k <= 16; k++) side(mix(from, neck, k / 16), f * mix(1.2, 5.4, k / 16))
+  side(neck, 12.5 * f)
   return 'M' + [...left, at(to), ...right].map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L') + 'Z'
 }
 // 自分の席にいる駒の紐は、駒をとりまく輪。離れるにつれて、弓なりの紐へほどける
@@ -286,6 +286,36 @@ function nest(q, color, bloom = 1) {
       .join('') +
     '</g>'
   )
+}
+// 角を中心にした四半円から、右と下へ流れる色の帯
+function ripple(w) {
+  const f = w / 8,
+    far = w * S + 2 * S
+  let out = RIPPLE.reduce((t, [, wide]) => t + wide, 0),
+    s = ''
+  for (const [color, wide] of RIPPLE) {
+    const r = (out - wide / 2) * f
+    s +=
+      '<path d="M' +
+      -r +
+      ' ' +
+      far +
+      'V0A' +
+      r +
+      ' ' +
+      r +
+      ' 0 0 1 0 ' +
+      -r +
+      'H' +
+      far +
+      '" fill="none" stroke="' +
+      color +
+      '" stroke-width="' +
+      (wide * f + 0.6) +
+      '"/>'
+    out -= wide
+  }
+  return s
 }
 const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
 // 輪ごとに色を決める。つなぎ替わっても、大きい輪から順に、前の色をなるべく受けつぐ
@@ -478,7 +508,7 @@ class Board {
           : look === 'art' || big
             ? '<g clip-path="url(#' +
               id +
-              'c)"><g transform="translate(' +
+              'c)"><g class="print" transform="translate(' +
               -x +
               ' ' +
               -y +
@@ -538,7 +568,13 @@ class Board {
       (big
         ? '<defs><clipPath id="' +
           id +
-          'e"><path/></clipPath></defs><g class="fused" clip-path="url(#' +
+          'e"><path/></clipPath><clipPath id="' +
+          id +
+          'b"><rect width="' +
+          w * S +
+          '" height="' +
+          w * S +
+          '"/></clipPath></defs><g class="fused" clip-path="url(#' +
           id +
           'e)">' +
           grandArt(art, w) +
@@ -566,7 +602,7 @@ class Board {
             .join('') +
           '</g>'
         : '') +
-      (big ? '<rect class="rest"/><rect class="rest ink"/>' : '') +
+      (big ? '<g clip-path="url(#' + id + 'b)"><g class="ripple">' + ripple(w) + '</g></g>' : '') +
       '<g class="cords"></g><g class="net"></g><g class="hint"></g><g class="tops">' +
       tops +
       '</g>'
@@ -674,29 +710,44 @@ class Board {
       const [x, y] = this.p[h],
         z = this.at(Model.hole(this.a)),
         r = (Math.atan2(z[1] - y, z[0] - x) * 180) / Math.PI,
-        deep = this.kind === 'deep'
+        deep = this.kind === 'deep',
+        f = this.kind === 'grand' ? 0.8 + this.w * 0.1 : 1
       hint =
-        '<g transform="translate(' +
-        (x + 50) +
-        ' ' +
-        (y + 50) +
-        ')"><rect' +
-        (deep
-          ? ' class="glow" x="-48" y="-48" width="96" height="96" rx="3" fill="' + INK + '"/>'
-          : ' x="-47" y="-47" width="94" height="94" rx="3" fill="none" stroke="' +
+        this.kind === 'grand'
+          ? '<path class="wedge" transform="translate(' +
+            (x + 50) +
+            ' ' +
+            (y + 50) +
+            ') rotate(' +
+            r +
+            ') translate(50 0) scale(' +
+            f +
+            ')" d="M-10 -19L16 0L-10 19Z" fill="' +
             mark +
-            '" stroke-width="4"/>') +
-        '<g transform="rotate(' +
-        r +
-        ')">' +
-        (deep
-          ? '<path class="wedge" d="M23 -16L45 0L23 16Z" fill="' + INK + '" stroke="' + PAPER + '"/>'
-          : '<circle cx="34" r="13" fill="' +
-            mark +
-            '"/><path d="M28 0H40M35 -5L40 0L35 5" stroke="' +
+            '" stroke="' +
             PAPER +
-            '" stroke-width="2.4" fill="none"/>') +
-        '</g></g>'
+            '"/>'
+          : '<g transform="translate(' +
+            (x + 50) +
+            ' ' +
+            (y + 50) +
+            ')"><rect' +
+            (deep
+              ? ' class="glow" x="-48" y="-48" width="96" height="96" rx="3" fill="' + INK + '"/>'
+              : ' x="-47" y="-47" width="94" height="94" rx="3" fill="none" stroke="' +
+                mark +
+                '" stroke-width="4"/>') +
+            '<g transform="rotate(' +
+            r +
+            ')">' +
+            (deep
+              ? '<path class="wedge" d="M23 -16L45 0L23 16Z" fill="' + INK + '" stroke="' + PAPER + '"/>'
+              : '<circle cx="34" r="13" fill="' +
+                mark +
+                '"/><path d="M28 0H40M35 -5L40 0L35 5" stroke="' +
+                PAPER +
+                '" stroke-width="2.4" fill="none"/>') +
+            '</g></g>'
     }
     const j = this.drag?.target
     if (this.lift && j >= 0 && j !== this.drag.i) {
@@ -710,26 +761,29 @@ class Board {
         mark +
         '" fill="none" stroke-width="5"/>'
     }
-    // 席へ帰す駒と、その席。同じ色の枠で結ぶ
-    for (const [v, color] of this.carry || [])
-      for (const [[x, y], wide] of [
-        [this.at(v), 5],
-        [this.p[v], 10],
-      ])
-        for (const [c, more] of [
-          [PAPER, 6],
-          [color, 0],
-        ])
-          hint +=
-            '<rect x="' +
-            (x + 7) +
-            '" y="' +
-            (y + 7) +
-            '" width="86" height="86" rx="3" fill="none" stroke="' +
-            c +
-            '" stroke-width="' +
-            (wide + more) +
-            '"/>'
+    // 席へ帰す駒から、その席へ。絵の帯と同じ、切り紙の矢印
+    for (const [v, color] of this.carry || []) {
+      const a = this.p[v].map((x) => x + 50),
+        b = this.at(v).map((x) => x + 50),
+        d = gap(a, b)
+      if (d < 130) continue
+      const f = 0.55 + this.w * 0.14,
+        side = a[0] < b[0] || (a[0] === b[0] && a[1] > b[1]) ? 1 : -1,
+        m = [
+          (a[0] + b[0]) / 2 + ((b[1] - a[1]) / 2) * 0.35 * side,
+          (a[1] + b[1]) / 2 - ((b[0] - a[0]) / 2) * 0.35 * side,
+        ]
+      hint +=
+        '<path class="lead" d="' +
+        ribbon(a, m, b, f, 46) +
+        '" fill="' +
+        color +
+        '" stroke="' +
+        PAPER +
+        '" stroke-width="' +
+        7 * f +
+        '"/>'
+    }
     // つまんだ駒は、空きへも置ける
     const z = Model.hole(this.a)
     if (this.picked >= 0 && !this.ontap) {
@@ -1245,8 +1299,8 @@ class Board {
       this.landed = r
     })
   }
-  // そろった端は、継ぎ目が消えて一枚の絵になる。枠は、残りの小さな盤を囲む
-  fuse(k, framed) {
+  // そろった端は、番号と継ぎ目が消えて一枚の絵になる。残りの小さな盤は、色の帯がふちどる
+  fuse(k) {
     const X = this.w * S,
       x = k * S,
       w = this.w
@@ -1257,20 +1311,20 @@ class Board {
         k >= w ? 'M0 0H' + X + 'V' + X + 'H0Z' : 'M0 0H' + X + 'V' + x + 'H' + x + 'V' + X + 'H0Z',
       )
     this.tiles.forEach((el, v) => el.classList.toggle('set', v % w < k || Math.floor(v / w) < k))
-    for (const el of this.svg.querySelectorAll('.rest')) {
-      el.classList.toggle('on', !!framed && k < w)
-      for (const [name, value] of Object.entries({
-        x: x - 5,
-        y: x - 5,
-        width: X - x + 10,
-        height: X - x + 10,
-      }))
-        el.style[name] = Math.max(0, value) + 'px'
-    }
-    if (!quiet && k)
-      this.svg
-        .querySelector('.fused')
-        .animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' })
+    // そろい終わると、帯は右下へ抜けていく
+    const to = k < w ? x : X + S
+    this.svg.querySelector('.ripple').style.transform = 'translate(' + to + 'px,' + to + 'px)'
+  }
+  // 数字を消す、出す。左上から右下へ、さざ波のように
+  bare(on, sweep) {
+    if (this.a)
+      this.a.forEach((v, i) =>
+        this.tiles[v].style.setProperty(
+          '--d',
+          sweep ? (((i % this.w) + Math.floor(i / this.w)) / (this.w + this.h)) * 0.5 + 's' : '0s',
+        ),
+      )
+    this.el.classList.toggle('bare', on)
   }
   // pace(k): k 手目にかける時間
   async play(token, path = null, pace = (k) => Math.max(112, 210 - k * 16)) {

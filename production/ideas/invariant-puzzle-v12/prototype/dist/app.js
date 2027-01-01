@@ -18,9 +18,16 @@ const FRONT_TABS = [
   ['play', Copy.playTab],
   ['grand', Copy.grandTab],
 ]
+// 駒の数字を見せるか。表のどの盤でも共通
+let digits = true
+function showDigits(sweep) {
+  $('digits').setAttribute('aria-pressed', digits)
+  board.bare(tab === 'play' || tab === 'grand' ? !digits : false, sweep)
+}
 let found = false
 try {
   found = localStorage.getItem('invariant-door') === '1'
+  digits = localStorage.getItem('invariant-digits') !== '0'
 } catch {}
 const template = $('stage').cloneNode(true)
 let board
@@ -925,6 +932,17 @@ function open(name, given) {
     el.classList.toggle('oku', deep)
   }
   $('world').dataset.tab = name
+  // 数字の出し入れは、表だけ
+  $('digits').hidden = back
+  $('digits').lastElementChild.textContent = Copy.digits
+  $('digits').onclick = () => {
+    digits = !digits
+    try {
+      localStorage.setItem('invariant-digits', digits ? '1' : '0')
+    } catch {}
+    showDigits(true)
+  }
+  showDigits()
   board.look = deep ? DEEP : back ? BACK : FRONT
   say('name', deep ? Copy.stagesDeep : back ? Copy.stages1 : Copy.stages2)
   $('story').hidden = name === 'play'

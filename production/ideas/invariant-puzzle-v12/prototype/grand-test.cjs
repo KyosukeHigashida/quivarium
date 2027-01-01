@@ -154,6 +154,42 @@ function solver() {
     console.log('ok 8×8 をおまかせで', Math.round((Date.now() - t0) / 1000), '秒、50ms を超えたコマ', r[2])
     await p.close()
   }
+  // 数字は少しずつ薄れ、次に開いた時も、ほかの盤でも、そのまま。裏では要るので出す
+  {
+    const p = await fresh(390, 844)
+    const seen = () =>
+      p.evaluate(() =>
+        [...document.querySelectorAll('#world .label')].map((e) => +getComputedStyle(e).opacity),
+      )
+    assert((await seen()).every((x) => x === 1))
+    await p.evaluate(() => {
+      window.steps = []
+      const tick = () => {
+        steps.push(+getComputedStyle(document.querySelector('#world .label')).opacity)
+        requestAnimationFrame(tick)
+      }
+      tick()
+    })
+    await key(p, '数字').tap()
+    await p.waitForTimeout(1400)
+    assert((await seen()).every((x) => x === 0))
+    const steps = await p.evaluate(() => steps)
+    assert(new Set(steps).size > 8 && steps.every((x, i) => !i || x <= steps[i - 1]), 'なめらかに消える')
+    await p.click('nav [data-tab=grand]')
+    assert((await seen()).every((x) => x === 0))
+    await p.reload()
+    await p.waitForTimeout(900)
+    assert((await seen()).every((x) => x === 0))
+    await p.evaluate(() => open('swap'))
+    assert((await seen()).every((x) => x === 1))
+    assert(await p.locator('#digits').isHidden())
+    await p.evaluate(() => open('grand'))
+    await key(p, '数字').tap()
+    await p.waitForTimeout(1400)
+    assert((await seen()).every((x) => x === 1))
+    await p.close()
+  }
+  console.log('ok 数字の出し入れ')
   // 裏への扉があれば、大きな盤からも行き来できる
   {
     const p = await fresh(390, 844)
