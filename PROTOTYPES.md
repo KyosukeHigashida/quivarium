@@ -205,3 +205,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第7版（2027-01-01）
 
 [見破れない、追いつけない](production/ideas/chasing-light-v7/prototype/dist/index.html) — 第6.1版を維持。筋道を相対性原理→光速→時間→同時→長さ→時空図に組み替え。[第6.1版の批評](production/ideas/chasing-light-v7/prototype/REVIEW.md)。担当 Claude。試作のみ。
+
+## 光を追いかける 第8版（2027-01-01）
+
+[ふたりのピコ](production/ideas/chasing-light-v8/prototype/dist/index.html) — 第7版を維持。使用レビューをもとに、説明の導線を作り直し。[指摘と直し方](production/ideas/chasing-light-v8/prototype/REVIEW.md)。担当 Claude。試作のみ。
