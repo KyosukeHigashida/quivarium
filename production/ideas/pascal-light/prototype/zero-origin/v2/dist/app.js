@@ -40,7 +40,8 @@ const planes=new Map();
 let sizeKey='';
 function overview(){
  const [g,w,h]=surface(field);if(!g)return;
- const {n,k,p}=s,x=w*(.5+(k-n/2)/256),y=h*(n+.5)/256;
+ const pad=12,iw=Math.max(1,w-2*pad),ih=Math.max(1,h-2*pad);
+ const {n,k,p}=s,x=pad+iw*(.5+(k-n/2)/256),y=pad+ih*(n+.5)/256;
  const key=[field.width,field.height,p].join('/');
  if(key!==sizeKey){planes.clear();sizeKey=key}
  let scaled=planes.get(showOrigin);
@@ -51,15 +52,11 @@ function overview(){
 
   image.width=0;planes.set(showOrigin,scaled);
  }
- g.drawImage(scaled,0,0,w,h);
- g.strokeStyle='#c54b25';g.lineWidth=1.3;
- const margin=(255-n)*w/512;
- g.beginPath();g.moveTo(0,y);g.lineTo(Math.max(4,margin-2),y);
- g.moveTo(w,y);g.lineTo(w-Math.max(4,margin-2),y);g.stroke();
+ g.drawImage(scaled,pad,pad,iw,ih);
  // Exact overview range of the three visible lens rows, plus a light position reticle.
  const lensWidth=lens.clientWidth,dx=Math.min(62,lensWidth>=310?lensWidth/7:lensWidth/5);
  const extent=Math.max(1,Math.floor((lensWidth/2-dx*.375)/dx));
- const rw=(extent*2+1)*w/256,rh=3*h/256;
+ const rw=(extent*2+1)*iw/256,rh=3*ih/256;
  g.strokeStyle=accent;g.lineWidth=.9;g.strokeRect(x-rw/2,y-rh/2,rw,rh);
  g.beginPath();g.arc(x,y,10,0,2*Math.PI);g.strokeStyle='#b3391a';g.lineWidth=1;g.stroke();
  disk(g,x,y,2.5,accent,'white',.8);
@@ -172,7 +169,7 @@ function move(e){
  const u=e.clientX-b.left,v=e.clientY-b.top;
  let next;
  if(c===strip)next=pick(start.n,Math.floor((start.n+1)*u/b.width),start.p);
- else if(c===field)next=fullPoint(u/b.width,v/b.height,s.p);
+ else if(c===field)next=fullPoint((u-12)/Math.max(1,b.width-24),(v-12)/Math.max(1,b.height-24),s.p);
  else{
   const dx=e.clientX-x,dy=e.clientY-y;
   if(Math.hypot(dx,dy)>8)drag.moved=true;
