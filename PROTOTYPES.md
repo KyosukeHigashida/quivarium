@@ -164,3 +164,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第4版（2027-01-01）
 
 [ふたりの宇宙 Ⅳ](production/ideas/chasing-light-v4/prototype/dist/index.html) 窓のタップで船内外を移動。２本の光の記録が灯ったら、下の小さな装置から裏面へ。
+
+## 光を追いかける 第4.1版（2027-01-01）
+
+[窓の向こうへ](production/ideas/chasing-light-orbit/prototype/dist/index.html) 装置のまわりを180度回るカメラ。船をタップ、または２つの視点の間のつまみをドラッグ。
