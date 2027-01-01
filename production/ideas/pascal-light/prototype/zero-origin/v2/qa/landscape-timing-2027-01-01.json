@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "cycle": "zero-resume-landscape",
+  "work": "zero-origin",
+  "startedAt": "2027-01-01T08:16:19.436Z",
+  "finishedAt": "2027-01-01T08:19:19.820Z",
+  "outcome": "held",
+  "elapsedMs": 180384,
+  "complete": true,
+  "totalsMs": {
+    "active": 180384,
+    "author-wait": 0,
+    "other-paused": 0,
+    "unknown": 0
+  },
+  "phaseMs": {
+    "plan": 158,
+    "verify": 59171,
+    "review": 120873,
+    "handoff": 182
+  },
+  "roundMs": {
+    "0": 158,
+    "1": 180226
+  },
+  "metrics": {
+    "activeMinutes": 3,
+    "authorWaitMinutes": 0,
+    "otherPausedMinutes": 0
+  },
+  "openSpans": [],
+  "abandonedSpans": [],
+  "scope": "Measured only post-CSS-change deployment, verification and independent review; not entire work cycle. Active review includes coordinator and independent reviewers executing. Earlier unmeasured time excluded; quality gate remains held."
+}
