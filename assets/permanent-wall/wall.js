@@ -156,7 +156,7 @@ const hdr=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_co
 const maskT=target(gl.RGBA8,gl.UNSIGNED_BYTE),room=target(hdr?gl.RGBA16F:gl.RGBA8,hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE)
 
 /* ---------- the wall ---------- */
-const ROOMS=[{name:'常設展',sub:'影の原郷',works:cards}]
+const ROOMS=[{name:'常設展',works:cards}]
 const COL=3.15,ROW=3.34,GAP=1.05,TOP=ROW/2+.12,LOW=-ROW/2+.12,FLOOR=LOW-1.98,CEIL=TOP+1.42
 const cells=[],seams=[];let edge=0
 ROOMS.forEach((room,r)=>{
@@ -186,11 +186,11 @@ function letter(){
  const font=n=>n+'px "Shippori Mincho Wall","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'
  g.textBaseline='middle';let x=4,y=4
  const size=.66
- for(const room of ROOMS)for(const [text,size,shift] of [[room.name,.66,0],[room.sub,.19,.60]]){
-  const n=[...text],w=k*size*1.2,h=k*size*1.22*n.length
+ for(const room of ROOMS){
+  const n=[...room.name],w=k*size*1.2,h=k*size*1.22*n.length
   g.font='500 '+font(k*size);g.textAlign='center'
   n.forEach((c,i)=>g.fillText(c,x+w/2,y+k*size*1.22*(i+.5)))
-  const W0=w/k,H0=h/k,cx=room.x-.05+shift,cy=shift?TOP+.02+.66*1.22*room.name.length/2-H0/2-.06:TOP+.02
+  const W0=w/k,H0=h/k,cx=room.x-.05,cy=TOP+.02
   labels.push({box:[cx-W0/2,cy-H0/2,cx+W0/2,cy+H0/2],part:[x,y,x+w,y+h],ink:.9});x+=w+6
  }
  x=4;y+=k*size*1.22*3+10;const s=.198
@@ -459,7 +459,7 @@ document.addEventListener('visibilitychange',()=>{if(phase!=='inside')play()})
 addEventListener('resize',()=>{layout();if(phase==='inside'){build();render()}})
 canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(handle);if(!chosen)giveUp()})
 layout();camX=camGoal=clamp(gaze[0],...spanX());camY=clamp(gaze[1]*.9,...spanY())
-document.fonts?.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask).join('')+'影の原郷常設展').then(letter,()=>{})
+document.fonts?.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask).join('')+'常設展').then(letter,()=>{})
 // 試験用: 時計を外から進める
 globalThis.permanentWall={freeze(){cancelAnimationFrame(handle)},play,walkTo:i=>walkTo(cells[i]),
  run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}build();render();gl.finish()},
