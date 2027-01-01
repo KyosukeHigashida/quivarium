@@ -201,3 +201,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第6.1版（2027-01-01）
 
 [窓を閉じた船](production/ideas/chasing-light-v6-1/prototype/dist/index.html) — 第6版を維持。相対性原理・全長の測定・前後関係。担当 Codex。試作のみ。
+
+## 光を追いかける 第7版（2027-01-01）
+
+[見破れない、追いつけない](production/ideas/chasing-light-v7/prototype/dist/index.html) — 第6.1版を維持。筋道を相対性原理→光速→時間→同時→長さ→時空図に組み替え。[第6.1版の批評](production/ideas/chasing-light-v7/prototype/REVIEW.md)。担当 Claude。試作のみ。

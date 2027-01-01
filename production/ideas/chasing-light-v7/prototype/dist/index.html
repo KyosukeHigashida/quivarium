@@ -1,0 +1,45 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e1e"><title>光を追いかける</title><link rel="stylesheet" href="style.css"></head><body>
+<main>
+<header><b>光を追いかける</b><nav id="dots" aria-label="章"></nav><button id="why">解説</button></header>
+<div id="stage"><canvas id="art"></canvas><canvas id="glass" role="img" aria-label="基地の窓と宇宙船"></canvas><button id="grab" hidden></button></div>
+<div id="eyes"><button id="eyeA"><canvas width="44" height="40"></canvas>Aの目<small>基地</small></button><button id="eyeB"><canvas width="44" height="40"></canvas>Bの目<small>船</small></button></div>
+<article><h1 id="title"></h1><p id="body" aria-live="polite"></p><div id="slot"></div><div id="actions"></div></article>
+</main>
+<section id="more">
+<h2>光は、だれからも同じ速さで逃げる</h2>
+<p>走っている電車の中でも、ジュースはいつもどおりに注げます。揺れずにまっすぐ走る船の中からは、自分が走っているのか止まっているのか、見破る方法がありません。</p>
+<p>もうひとつ、光は追いかけても速さが変わりません。光の8割の速さで追いかけたBからも、光はいつもの速さで逃げていきました。</p>
+<p class="key">見破れない。追いつけない。この作品で使ったのは、この２つだけです。</p>
+<h3>時間　— 光の道がのびたぶん、時間がのびる</h3>
+<p>船で真上へ放った光は、Aから見ると、船といっしょに前へ進みながら上がります。道はななめになり、長くなります。光の速さは同じなので、長い道には長い時間がかかります。Bの時計で6秒のあいだに、Aの時計では10秒たっていました。</p>
+<h3>同時　— 後ろの壁は迎えにいき、前の壁は逃げる</h3>
+<p>船のまん中から前後へ出た光は、Bには同時に壁へ届きます。Aから見ると、後ろの壁は光へ近づき、前の壁は遠ざかります。だから後ろが先です。離れた場所の「同時」は、見る人によって違います。</p>
+<h3>長さ　— 星が灯ったことは、だれにも変えられない</h3>
+<p>２つの光がいっしょに戻ると灯る星が、Bの船で灯りました。灯ったという出来事は、Aにとっても本当です。ところが船の長さをそのままにして計算すると、Aの記録では２つの光がばらばらに戻ってしまいます。光の速さは変えられず、高さも変えられません。残った長さが、もとの6割になっていました。</p>
+
+<div class="next"><span>もっと知りたい人へ</span></div>
+<h2>縮んでいるのは、どちらの船か</h2>
+<p>Bから見ると、動いているのはAの基地です。だから今度は、基地のほうが縮み、Aの時計のほうがゆっくり進みます。お互いに「あなたが縮んでいる」と言い合って、どちらも正しいのです。</p>
+<p>動いているものの長さを測るには、前の端と後ろの端の場所を「同時に」記録します。Aが同時に付けた２つの印を、Bは「前を先に、後ろをあとから付けた」と記録します。同時が違うので、測った長さも違います。</p>
+<p>高さにはこの逃げ道がありません。すれ違う一瞬に背の高さを比べれば、どちらが低いかは２人の意見が一致してしまいます。もし走る側だけ背が低くなるなら、どちらが走っているのか決まってしまいます。だから高さは変わりません。</p>
+<p>船も中の物も、押しつぶされてはいません。Bにはいつもの船です。また、ここに描いた「Aの目」「Bの目」は、光が目に届くまでの遅れを差し引いた記録です。写真に写る姿は、これとは少し違います。</p>
+
+<div class="next"><span>さらに本格的な話へ</span></div>
+<details><summary>数式でたどる</summary>
+<p>船の速さを <math><mi>v</mi></math>、光の速さを <math><mi>c</mi></math>、船で測ったまん中から鏡までの距離を <math><mi>D</mi></math> とします。等速でまっすぐ動く２人の間で、重力は考えません。</p>
+<h3>時間の遅れ</h3>
+<p>Aの記録で、上の鏡まで <math><mi>t</mi></math> かかったとします。光の道、船の進み、高さは直角三角形をつくります。</p>
+<math display="block"><msup><mrow><mo>(</mo><mi>c</mi><mi>t</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><msup><mrow><mo>(</mo><mi>v</mi><mi>t</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mi>D</mi><mn>2</mn></msup><mspace width="1em"/><mo>⇒</mo><mspace width="1em"/><mi>t</mi><mo>=</mo><mi>γ</mi><mfrac><mi>D</mi><mi>c</mi></mfrac><mo>,</mo><mspace width=".6em"/><mi>γ</mi><mo>=</mo><mfrac><mn>1</mn><msqrt><mn>1</mn><mo>−</mo><msup><mi>v</mi><mn>2</mn></msup><mo>/</mo><msup><mi>c</mi><mn>2</mn></msup></msqrt></mfrac></math>
+<p>光の8割なら <math><mi>γ</mi><mo>=</mo><mn>5</mn><mo>/</mo><mn>3</mn></math>。船の6秒が、基地の10秒になります。</p>
+<h3>長さの収縮</h3>
+<p>Aが測る、まん中から前の鏡までの長さを <math><mi>L</mi></math> とします。行きは鏡が逃げるので差の速さ <math><mi>c</mi><mo>−</mo><mi>v</mi></math>、帰りは船のまん中が迎えにくるので <math><mi>c</mi><mo>+</mo><mi>v</mi></math> で距離が縮まります。上の光と同時に戻る条件は</p>
+<math display="block"><mfrac><mi>L</mi><mrow><mi>c</mi><mo>−</mo><mi>v</mi></mrow></mfrac><mo>+</mo><mfrac><mi>L</mi><mrow><mi>c</mi><mo>+</mo><mi>v</mi></mrow></mfrac><mo>=</mo><mi>γ</mi><mfrac><mrow><mn>2</mn><mi>D</mi></mrow><mi>c</mi></mfrac><mspace width="1em"/><mo>⇒</mo><mspace width="1em"/><mi>L</mi><mo>=</mo><mfrac><mi>D</mi><mi>γ</mi></mfrac></math>
+<h3>同時のずれと時空図</h3>
+<p>船で測った位置と時刻を <math><mi>x</mi><mo>,</mo><mi>t</mi></math>、基地で測ったものを <math><mi>X</mi><mo>,</mo><mi>T</mi></math> とすると</p>
+<math display="block"><mi>X</mi><mo>=</mo><mi>γ</mi><mo>(</mo><mi>x</mi><mo>+</mo><mi>v</mi><mi>t</mi><mo>)</mo><mo>,</mo><mspace width="1em"/><mi>T</mi><mo>=</mo><mi>γ</mi><mo>(</mo><mi>t</mi><mo>+</mo><mfrac><mrow><mi>v</mi><mi>x</mi></mrow><msup><mi>c</mi><mn>2</mn></msup></mfrac><mo>)</mo></math>
+<p>船で同時の２つの出来事は、<math><mi>t</mi></math> が等しくても <math><mi>x</mi></math> が違えば <math><mi>T</mi></math> が違います。時空図でBの「いま」が傾くのはこの項のためで、傾きは <math><mi>v</mi><mo>/</mo><mi>c</mi></math> です。目を替えても <math><msup><mrow><mo>(</mo><mi>c</mi><mi>T</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>−</mo><msup><mi>X</mi><mn>2</mn></msup></math> は変わりません。光の線が45度のままなのは、この値がいつも0だからです。</p>
+</details>
+</section>
+<dialog><h2 id="dt"></h2><div id="sheet"></div><button id="close">閉じる</button></dialog>
+<script src="art.js"></script><script src="physics.js"></script><script src="stage.js"></script><script src="story.js"></script>
+</body></html>
