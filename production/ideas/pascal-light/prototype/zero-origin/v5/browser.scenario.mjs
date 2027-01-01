@@ -53,7 +53,7 @@ for(const {width,height,dpr,touch} of dimensions)test(`continuity ${width}×${he
     await page.evaluate(()=>{
       window.__continuity=[];
       const c=document.querySelector('#field');const g=c.getContext('2d');
-      let painted=false;
+      let painted=false,lastPixels=null,finished=false;
       function tick(){
         const b=document.body.dataset,r=c.getBoundingClientRect(),front=Number(b.waveFront??b.dyedRows??0);
         const item={rect:[r.x,r.y,r.width,r.height],bitmap:[c.width,c.height],wave:front,phase:b.transition,scroll:scrollY};
@@ -68,6 +68,15 @@ for(const {width,height,dpr,touch} of dimensions)test(`continuity ${width}×${he
           }
           if(rr>=0){item.tile=[rr-l+1,bb-t+1];painted=true}
         }
+        if(b.transition==='wave'&&front>254){
+          lastPixels=g.getImageData(0,0,c.width,c.height).data;
+        }else if(!finished&&b.transition==='idle'&&lastPixels){
+          const after=g.getImageData(0,0,c.width,c.height).data;let changes=0;
+          for(let i=0;i<after.length;i+=4){
+            if(Math.abs(after[i]-lastPixels[i])+Math.abs(after[i+1]-lastPixels[i+1])+Math.abs(after[i+2]-lastPixels[i+2])+Math.abs(after[i+3]-lastPixels[i+3])>20)changes++;
+          }
+          item.terminalPixelChange=changes/(c.width*c.height);finished=true;
+        }
         window.__continuity.push(item);
         if(window.__continuity.length<900)requestAnimationFrame(tick);
       }
@@ -76,11 +85,14 @@ for(const {width,height,dpr,touch} of dimensions)test(`continuity ${width}×${he
     await action('#remainders');
     await page.waitForFunction(()=>document.body.dataset.transition==='idle'&&document.body.dataset.dyedRows==='256');
     const finished=await page.evaluate(snap);same(initial,finished);
+    await page.waitForFunction(()=>window.__continuity.some(f=>f.terminalPixelChange!==undefined));
     const frames=await page.evaluate(()=>window.__continuity);
     const moving=frames.filter(f=>f.phase==='wave');
     assert.ok(moving.length>=10,'not enough observed animation frames');
     assert.ok(moving.some(f=>f.wave>5&&f.wave<240),'middle propagation missing');
     for(const f of moving)same(initial,f);
+    const terminal=frames.find(f=>f.terminalPixelChange!==undefined)?.terminalPixelChange;
+    assert.ok(terminal<.015,'terminal paint discontinuity: '+terminal);
     const tile=moving.find(f=>f.tile)?.tile;
     assert.ok(tile&&Math.abs(tile[0]-tile[1])<=2,'first colored tile is not square: '+JSON.stringify(tile));
 
