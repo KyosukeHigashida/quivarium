@@ -1,0 +1,29 @@
+[data-example="sliding-puzzle-beyond"] {
+  --stage: min(1240px, 100vw - 64px);
+  width: var(--stage);
+  margin-inline: calc((100% - var(--stage)) / 2);
+  margin-block: 1rem 2rem;
+}
+[data-example="sliding-puzzle-beyond"] > iframe {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 64px);
+  height: calc(100svh - 64px);
+  min-height: 560px;
+  max-height: 860px;
+  border: 0;
+  border-radius: clamp(10px, 1.4vw, 20px);
+}
+/* 狭い画面では、盤と文とボタンが一度に見える高さを使い切る */
+@media (max-width: 824px) {
+  [data-example="sliding-puzzle-beyond"] { width: auto; margin-inline: -32px; }
+  [data-example="sliding-puzzle-beyond"] > iframe { height: 100vh; height: 100svh; border-radius: 0; }
+}
+@media (max-width: 520px) {
+  [data-example="sliding-puzzle-beyond"] { margin-inline: -16px; }
+}
+/* 横向きのスマホでは高さを使い切り、左右に余白を残す */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-example="sliding-puzzle-beyond"] { --stage: calc(100vw - 48px); width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2); }
+  [data-example="sliding-puzzle-beyond"] > iframe { height: 100vh; height: 100svh; min-height: 0; }
+}
