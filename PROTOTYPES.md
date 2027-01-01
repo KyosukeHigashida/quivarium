@@ -168,3 +168,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第4.1版（2027-01-01）
 
 [窓の向こうへ](production/ideas/chasing-light-orbit/prototype/dist/index.html) 装置のまわりを180度回るカメラ。船をタップ、または２つの視点の間のつまみをドラッグ。
+
+## 光を追いかける 第5版（2027-01-01）
+
+[ふたりの記録](production/ideas/chasing-light-v5/prototype/dist/index.html) — 回り込み中の記録の分離、幅の予想と再会、時空図。第4.1版を保持。担当 Codex。試作のみ。
