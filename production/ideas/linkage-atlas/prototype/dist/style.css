@@ -303,3 +303,23 @@ main .atlasTools{flex-wrap:wrap}
 @media(max-width:365px){
  .stage h2{letter-spacing:0}
 }
+
+/* Keep the operation cue independent of the changing point or camera state.
+   The title's first line reserves space for the conditional reveal control. */
+.live .surfaceTitle{height:62px;flex-direction:column;justify-content:center;gap:3px}
+.live #surfaceName{line-height:1.2}
+.surfaceHint{font-size:12px;line-height:1.3;font-weight:400;letter-spacing:.03em;color:var(--sea);white-space:nowrap}
+.live #front{top:0}
+.live .mechanism{margin-top:62px}
+.live #linkName{top:-62px;height:62px}
+@media(orientation:portrait){
+ .live .surfaceTitle{height:47px;justify-content:center;align-items:flex-start;padding-inline:4px;gap:2px}
+ .surfaceHint{font-size:11px}
+ .live .mechanism{margin-top:3px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .live .surfaceTitle{height:42px;gap:1px}
+ .surfaceHint{font-size:10px}
+ .live .mechanism{margin-top:42px}
+ .live #linkName{top:-42px;height:42px}
+}
