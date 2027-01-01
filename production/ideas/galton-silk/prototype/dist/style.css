@@ -1,9 +1,8 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--ink:#f1f2e7;--gold:#f1ca84;--light:#b6d2ca;--line:#b7ded02e;--mint:#95e7d2;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
 body{margin:0 auto;color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans CJK JP",sans-serif;background:radial-gradient(ellipse at 32% 44%,#104847 0%,#092f30 41%,#041f21 80%);min-height:100svh;max-width:1500px;padding:0 5vw;display:flex;flex-direction:column}
-header,footer,nav,.brand,#about,.actions,#key,.meter,label,.vars,#coins{display:flex;align-items:center;justify-content:space-between}
-header,footer{border-bottom:1px solid var(--line);height:86px;flex-shrink:0}
-footer{height:56px;border-top:1px solid var(--line);border-bottom:0;font:12px Georgia;letter-spacing:.16em;color:#98b9b4}
+header,nav,.brand,#about,.actions,#key,.meter,label,.vars,#coins{display:flex;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid var(--line);height:86px;flex-shrink:0}
 .brand{font:500 22px var(--serif);letter-spacing:.13em;gap:16px}
 svg{color:var(--gold)}
 button{background:none;border:0;padding:0;margin:0;color:inherit;min-height:44px;cursor:pointer;font:inherit;font-size:15px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -18,12 +17,10 @@ main{margin:auto 0;display:grid;grid-template-columns:58% 35%;grid-template-rows
 canvas{display:block;width:100%;height:clamp(480px,min(72vh,54vw),820px);touch-action:none;cursor:crosshair}
 #motion{position:absolute;left:1%;top:2%;width:44px;line-height:1;color:var(--light);display:grid;place-items:center}
 #motion svg{color:inherit}
-#eyebrow{font:14px var(--serif);letter-spacing:.12em;color:var(--gold)}
 h1{font:500 clamp(30px,3.3vw,56px)/1.5 var(--serif);margin:18px 0 20px;letter-spacing:.06em}
 p{margin:0;line-height:2;color:#c5ddd7}
 #lead{max-width:24em;min-height:6em}
-#panel{align-self:start;margin-top:22px;min-height:236px;max-width:430px}
-#guide{color:var(--gold);font-size:15px}
+#panel{align-self:start;margin-top:12px;min-height:236px;max-width:430px}
 .actions{gap:10px;margin-top:20px}
 .actions button,.meter button{border:1px solid #a9d4c456;border-radius:100px;flex:1;min-height:51px}
 .actions .primary{background:linear-gradient(115deg,#f8da9f,#e5b86c);color:#122f2a;border:none;font-weight:600;flex:1.45}
@@ -48,7 +45,7 @@ summary{cursor:pointer}dialog p,.eq{margin-top:14px}.eq{text-align:center;font:i
 [hidden]{display:none!important}
 
 #caption{position:absolute;top:13px;right:4px;font:14px var(--serif);letter-spacing:.04em;color:var(--light);pointer-events:none}
-#depthNote,#guide,#key{font-size:14px;line-height:1.6}
+#depthNote,#key{font-size:14px;line-height:1.6}
 #depthNote{color:var(--light)}
 .links{display:flex;align-items:center;justify-content:space-between;font-size:14px}
 #next{margin-left:auto;font-size:14px}#next:after{content:'　→'}
@@ -81,18 +78,17 @@ input::-moz-range-thumb{width:15px;height:15px;border-radius:50%;border:1px soli
  header{height:94px;flex-wrap:wrap;padding-top:4px}.brand{font-size:18px;gap:10px}.brand svg{width:23px}
  nav{order:3;width:100%;gap:0}nav button,#about{font-size:14px;letter-spacing:0}
  main{display:flex;flex:1;justify-content:center;flex-direction:column;padding:9px 0 4px;align-items:stretch;margin:0 auto;gap:3px;width:100%;max-width:570px}
- #eyebrow{display:none}h1{font-size:clamp(20px,5.85vw,30px);line-height:1.5;margin:0 0 4px;letter-spacing:.02em}h1 br{display:none}
- #intro{min-height:106px}#lead{font-size:14px;line-height:1.55;min-height:0;max-width:100%;text-wrap:pretty}
+ h1{font-size:clamp(20px,5.85vw,30px);line-height:1.5;margin:0 0 4px;letter-spacing:.02em}h1 br{display:none}
+ #intro{min-height:84px}#lead{font-size:14px;line-height:1.55;min-height:0;max-width:100%;text-wrap:pretty}
  #stage{order:2;margin:0 auto}canvas{height:clamp(225px,min(calc(100svh - 463px),111vw),630px)}
  #panel{order:3;max-width:none;min-height:201px;margin:0;width:100%}
- #guide{text-align:center}#prediction{padding-top:14px}.actions{margin-top:9px}
+ .actions{margin-top:9px}
  .actions button{min-height:46px}#coins span{width:min(7.9vw,36px)}
  #caption{top:10px;font-size:12px}#motion{left:-6px;top:0}
- footer{height:34px;font-size:10px}
  #total{font-size:20px}
 }
 @media(max-height:730px) and (orientation:portrait){
- header{height:86px}footer{display:none}
+ header{height:86px}
  main{padding:5px 0 0}canvas{height:clamp(215px,calc(100svh - 412px),340px)}
 }
 @media(max-width:360px), (min-width:681px) and (max-width:840px){
@@ -103,7 +99,7 @@ input::-moz-range-thumb{width:15px;height:15px;border-radius:50%;border:1px soli
  body{padding:0 3vw}header{height:48px}.brand{font-size:16px;gap:8px}.brand svg{width:22px}nav{gap:2vw}nav button{font-size:14px}
  main{grid-template-columns:50% 46%;column-gap:4%;padding:5px 0;grid-template-rows:auto auto}
  canvas{height:clamp(289px,83svh,470px)}#panel{min-height:188px}
- #eyebrow,footer,h1 br{display:none}h1{font-size:21px;margin:0 0 6px}#lead{min-height:4.8em}p,#guide{line-height:1.6;font-size:14px}
+ h1 br{display:none}h1{font-size:21px;margin:0 0 6px}#lead{min-height:4.8em}p{line-height:1.6;font-size:14px}
  #panel,.actions,#experiment .actions{margin-top:5px}.actions button{min-height:42px}
 }
 
@@ -208,12 +204,12 @@ main,header{-webkit-user-select:none;user-select:none}
 #comparison div:nth-child(odd){border-top:1px solid var(--line);padding-top:10px}
 
 #return:disabled{visibility:hidden}
-#lead{min-height:5.4em}
+#lead{min-height:3.6em}
 #coins{isolation:isolate}
 #measure output{white-space:nowrap}
 @media(max-width:840px),(max-height:610px){
  #lead{min-height:0}
- #intro{min-height:106px}
+ #intro{min-height:84px}
 }
 @media(max-width:360px){#measure output{font-size:12px}}
 @media(max-height:400px) and (orientation:landscape){#intro{min-height:102px}}
@@ -228,3 +224,34 @@ main,header{-webkit-user-select:none;user-select:none}
 @media(max-width:840px) and (orientation:portrait),(max-width:680px){
  #ruler{text-align:center;margin:-4px 0 4px}
 }
+
+/* The diagram is the default. Full scales and readings share one switch. */
+.tools{display:flex;align-items:center;gap:14px;color:var(--light)}
+#figures{min-width:44px;font-size:14px}
+#figures[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px}
+body:not(.figures) :is(#ruler,#depthNote,#mass,#mv,#sv),.figures #share{display:none}
+#measure #share{font:16px var(--serif)}
+#next:after{content:'　→'}
+#next{text-decoration:none}
+#key{font-size:13px}
+#caption:empty{display:none}
+@media(max-width:840px) and (orientation:portrait),(max-width:680px){
+ canvas{height:clamp(215px,min(calc(100svh - 425px),116vw),630px)}
+ .tools{gap:8px}
+ #about svg{width:17px}
+}
+@media(max-height:730px) and (orientation:portrait){
+ canvas{height:clamp(215px,calc(100svh - 408px),340px)}
+}
+@media(max-width:360px){
+ .brand{font-size:16px;gap:5px}
+ .tools{gap:5px}
+}
+#coinbar[hidden]+.actions #pascal{flex:0 1 50%}
+#coinbar[hidden]+.actions{justify-content:center}
+body:not(.figures) #addition output{display:none}
+body:not(.figures) #addition{justify-content:center}
+body:not(.figures) #recount{color:var(--light);text-decoration:none}
+body:not(.figures) #measure:has(#center[hidden]){justify-content:center}
+.vars label:first-child{color:var(--gold)}
+.vars label:last-child{color:var(--mint)}

@@ -4,7 +4,14 @@ const cv=$('#board'),ctx=cv.getContext('2d'), tabs=$$('nav button'), panels=$$('
 const gold='#f3c477',mint='#8ce6d3',white='#f6f6e9',dim='#b0d1c9'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const titles=['どんな山が<br>できるだろう？','真ん中には、<br>なぜ集まる？','段を増やすと、<br>どんな形に？','山の形を決める<br>二つの数']
-const mottos=['01　／　予想と実験','02　／　左右の順番','03　／　二項分布','04　／　正規分布']
+let figures=false,barSelected=false
+$('#figures').onclick=()=>{
+ figures=!figures
+ document.body.classList.toggle('figures',figures)
+ $('#figures').setAttribute('aria-pressed',figures)
+ status();if(mode===1&&showNumbers)countStep();if(mode===2)depth(true)
+ draw()
+}
 let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,ballR,mode=0,paused=reduced,clock=0
 let bin=5,path=route(toBin(bin)),net=edges(bin),showNumbers=false
 let bits=[1,0,1,0,0,1,1,0,1,0],coinTime=2.6
@@ -27,7 +34,7 @@ function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fil
 function gem(x,y,r,s=pearl){ctx.drawImage(s,x-r,y-r,2*r,2*r)}
 function stroke(c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
 function line(x,y,u,v,c,w=1){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);stroke(c,w)}
-function label(s,x,y,color=dim,size=13,align='center',family='sans-serif'){
+function label(s,x,y,color=dim,size=13,align='center',family='"Hiragino Sans","Noto Sans CJK JP",sans-serif'){
  ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=color;ctx.font=size+'px '+family;ctx.fillText(s,x,y)
 }
 function resize(){
@@ -157,7 +164,7 @@ function countStep(){
  const row=Math.min(10,Math.floor(cascade)+1),j=path[row]
  const a=pathways(row-1,j-1),b=pathways(row-1,j)
  const eq=a&&b?a+' ＋ '+b+' ＝ '+(a+b):'端の道は1通り'
- const word=cascade===10&&bin===5?eq+'（約1/4）':row+'段目　'+eq
+ const word=(figures?row+'段目　':'')+eq
  if($('#sum').textContent!==word)$('#sum').textContent=word
 }
 function beginCount(replay=false){
@@ -208,7 +215,7 @@ function cases(){
    column(x,dx,h*rise,fill,on?1:.6)
    if(on&&cascade===10)line(x-dx*.4,base-h,x+dx*.4,base-h,gold,2.5)
   }
-  label(showNumbers?(cascade===10||!countAll?choose(10,k):""):k,x,base+15,on?gold:dim,Math.min(dx*.43,15),'center','Georgia')
+  if(figures||showNumbers&&(on||k===0||k===5||k===10))label(showNumbers?(cascade===10||!countAll?choose(10,k):""):k,x,base+15,on?gold:dim,Math.min(dx*.43,15),'center','Georgia')
  }
 }
 function pos(path,t){
@@ -233,7 +240,7 @@ function track(path,t){
 function slots(){
  boardBase()
  if(showNumbers)network()
- pins(showNumbers)
+ pins(showNumbers&&figures)
  cases()
  if(!showNumbers){
   if(oldPath){
@@ -271,7 +278,9 @@ function readArea(){
  const n=depths[carry],k=anchorBox(n),p=laws[carry][k]
  $('#mass').textContent=showMachine?'金の枠の面積　'+displayP(p):
   fixed(l)+' 〜 '+fixed(r)+'　'+displayP(intervalMass(l,r,mu,sd))
- $('#center').hidden=showMachine
+ $('#share').textContent=showMachine?'':area?displayP(intervalMass(l,r,mu,sd)):'両肩の間　約68％'
+ $('#center').hidden=showMachine||(!area&&!figures)
+ $('#measure').style.visibility=showMachine&&!figures?'hidden':''
  $('#center').disabled=!area
 }
 function machine(on){
@@ -366,10 +375,11 @@ function plot(){
    const guide=new Path2D()
    for(let j=0;j<=n;j++){
     const h=trial.counts[j]*scale
+    if(!trial.counts[j])continue
     if(h>base-20)label('▲',f.x(j),12,mint,10)
-    guide.lineTo(f.x(j),base-Math.min(base-20,h))
+    guide.moveTo(f.x(j)-width*.44,base-Math.min(base-20,h));guide.lineTo(f.x(j)+width*.44,base-Math.min(base-20,h))
    }
-   ctx.save();ctx.globalAlpha=.9*tween;ctx.setLineDash([3,4]);ctx.lineWidth=1.8;ctx.strokeStyle=mint;ctx.stroke(guide);ctx.restore()
+   ctx.save();ctx.globalAlpha=.9*tween;ctx.lineWidth=2.5;ctx.strokeStyle=mint;ctx.stroke(guide);ctx.restore()
   }
   if(!example||example.length!==n+1||clock-origin>3.24){
    example=route(toss(n));origin=clock-(paused?2.9:0)
@@ -382,14 +392,14 @@ function plot(){
  }
  ctx.globalAlpha=1-morph
  if(normal)line(3,base,W-3,base,'#d5cba8ad')
- if(normal){
+ if(normal&&figures){
   const ticks=mix>.5?6:5
   for(let i=-ticks;i<=ticks;i++){
    let x=X(i)
    line(x,base,x,base+5,'#a2cebfaa')
    label(i,x,base+15,dim,14,'center','Georgia')
   }
- }else{
+ }else if(!normal&&figures){
   // Match actual box centres to the new scale. Nonintegral standard deviations
   // are not rounded to whole counts when we position a tick.
   const k=inspectBar??n/2, z=(2*k-n)/Math.sqrt(n),x=X(z), gap=2*unit/Math.sqrt(n)
@@ -411,6 +421,17 @@ function plot(){
    label(i,X(i),now,dim,14,'center','Georgia')
   }
   label(Number.isInteger(z)?z:'≈'+fixed(z),dx,now,gold,14)
+ }else if(!normal&&matchRows){
+  // Both samples use the same two anchors, one standard deviation apart.
+  const y=base+14
+  line(mid,y,X(1),y,mint,1.2)
+  dot(mid,y,3,gold);dot(X(1),y,3,mint)
+  label('右'+n/2+'回',mid-8,y,gold,13,'right')
+  label('右'+(n/2+Math.sqrt(n)/2)+'回',X(1)+8,y,mint,13,'left')
+  label('約'+Math.round(100*law[n/2])+'％',mid,y+22,gold,14)
+ }else if(!normal&&barSelected){
+  const k=inspectBar??n/2
+  label('右'+k+'回　'+displayP(law[k]),clamp(X((2*k-n)/Math.sqrt(n)),64,W-64),base+17,gold,14)
  }
  ctx.globalAlpha=1
  if(normal||lineFade>0){
@@ -440,7 +461,7 @@ function plot(){
    ctx.lineWidth=4;ctx.strokeStyle='#072f30';ctx.strokeText(word,x,y)
    label(word,x,y,c,14,align)
   }
-  {
+  if(figures){
    const yy=yOf(m+s)+15
    line(cx,yy,X(m+s),yy,white)
    for(const u of [cx,X(m+s)])line(u,yy-4,u,yy+4,white)
@@ -473,45 +494,48 @@ function plot(){
 }
 function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slots();else plot();dirty=false}
 function ending(){
- writeLead(showMachine?'金の頂点をつまんで、山を右へ。緑の肩を引いて、山を広く。金の枠の面積は変わった？':
- area?'塗った場所をそのままに、山をずらそう。次の一粒がここに入る確率は？':
- '緑の肩を引いても、両肩の間には約68％。山の下をなぞると、次の一粒がそこに入る確率がわかる。')
+ writeLead(showMachine?'金の頂点を横へ。緑の肩を外へ。':
+ area?'山をずらすと、塗った場所に入る確率は？':
+ '山の下をなぞって、次の一粒を待とう。')
  $('h1').innerHTML=showMachine?titles[3]:'山はわかった。<br>次の一粒は？'
 }
 function status(){
  let lead, title=titles[mode]
  if(mode===1){
-   const side=bin<5?'右':'左',few=Math.min(bin,10-bin)
-   const count=choose(10,bin)
-   const why=few===0?'端は10回とも同じ向きの1通り。隣は10通り。':few===1?side+'へ1回。その順番は10通り。':few===5?'中央は252通りで最多。それでも約4分の3はほかの箱へ。':'右'+bin+'回、左'+(10-bin)+'回の並べ方は'+count+'通り。'
-   lead=showNumbers?'どの道も同じ確率、1/1,024。'+(cascade<9?'上の二つを足すと、次はいくつ？':why+(few!==5?'　中央は？':'')):
-   feedback||(few===0?'10回とも'+(bin?'右':'左')+'へ。どこか一度だけ、逆に跳ねたら？':'左から順に、球が跳ねた向き。「右」と「左」を一つずつ入れ替えたら、着く箱も変わる？')
+   const few=Math.min(bin,10-bin),count=choose(10,bin)
+   const why=few===0?'端へは1通り。隣の箱を押すと？':few===5?'端は1通り。真ん中は252通り。':'ここへは'+count+'通り。真ん中へは？'
+   if(showNumbers&&cascade>=9&&few===5)title='道が多いほど、<br>よく入る。'
+   lead=showNumbers?'どの道も同じ確率。'+(cascade<9?'上の二つを足そう。':why):
+    feedback||(few===0?'一度だけ逆に跳ねたら？':'「右」と「左」をひとつずつ、入れ替えてみよう。')
    $('#addition').hidden=!showNumbers
    $('#key').hidden=showNumbers
+   $('#coinbar').hidden=showNumbers&&!figures
+   $('#toss').hidden=showNumbers&&!figures
  }else if(mode===2){
-   lead=depthLead()
+   lead=depthLead();title=depthTitle()
  }else{
    lead=""
    readArea()
  }
- writeLead(lead);$('h1').innerHTML=title;$('#eyebrow').textContent=mottos[mode]
+ writeLead(lead);$('h1').innerHTML=title
  if(mode===3)ending()
- $('#axis').hidden=mode!==0
+ $('#axis').hidden=mode!==0||!figures
  $('#reset').hidden=true
  $('#next').hidden=mode===3
- $('#next').textContent=['なぜこの形に？','段数を変える','正規分布に触れる'][mode]||''
+ $('#next').textContent=['一粒の道へ','段を増やす','山を動かす'][mode]||''
  $('#pascal').setAttribute('aria-pressed',showNumbers);$('#pascal').textContent=showNumbers?'一粒に戻る':'道を数える'
  $('#line').setAttribute('aria-pressed',showLine)
  $('#return').disabled=showMachine
  $('#machine').classList.toggle('primary',showMachine)
- $('#machine').textContent=showMachine?'釘を隠す':'釘を戻す'
+ $('#machine').textContent=showMachine?'範囲を塗る':'釘を戻す'
  document.body.classList.toggle('final',mode===3&&!showMachine)
- $('#caption').textContent=mode===1?(showNumbers?'箱を押して比較':landed()?'左 '+(10-bin)+'回　右 '+bin+'回':'落下中'):mode===2?depthCaption():mode===3?(showMachine?depths[carry].toLocaleString('en-US')+' 段の山':'全体の面積 ＝ 1'):''
+ $('#caption').hidden=mode===3&&!figures
+ $('#caption').textContent=mode===1?(showNumbers?'箱をタップ':landed()?'左 '+(10-bin)+'回　右 '+bin+'回':'落下中'):mode===2?depthCaption():mode===3?(showMachine?depths[carry].toLocaleString('en-US')+' 段の山':'全体の面積 ＝ 1'):''
  $('#motion').setAttribute('aria-label',paused?'動かす':'一時停止')
  $('#motion').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'+(paused?'<path d="M6 3L21 12L6 21Z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>')+'</svg>'
  $('#motion').hidden=mode===2&&matchRows||mode===1&&(showNumbers?cascade>=10:coinTime>=2.1)
  if(mode===0)trialUI()
- else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。左右キーで道を選ぶ。':mode===2?'標準化した二項分布。左右キーで段数を変更。':'正規分布。左右キーで平均、上下キーで幅を変更。')
+ else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。'+(showNumbers?choose(10,bin)+'通り。':'')+'左右キーで道を選ぶ。':mode===2?'標準化した二項分布。左右キーで段数を変更。':'正規分布。左右キーで平均、上下キーで幅を変更。')
  dirty=true
 }
 function inspect(k){feedback='';oldPath=null;bits=toBin(k);syncCoins(true)}
@@ -529,6 +553,7 @@ function setMode(m){
  pointer=null;clearCoin()
  transition=1
  const bridge=m===2&&mode===1
+ if(m===2)barSelected=false
  if(bridge){
   $('#depth').value=depths.indexOf(10);inspectBar=bin;matchRows=false
   depthN=10;pairTween=1;targetZ=(2*bin-10)/Math.sqrt(10)
@@ -551,26 +576,24 @@ function setMode(m){
 }
 function depthCaption(){
  const n=depths[+$('#depth').value]
- return matchRows?'点線は'+prevN+'段':n===32&&trial?.n>=20?'点線は実測':'道から計算'+(n>=64?'・釘は一部':'')
+ return matchRows?'点線は'+prevN+'段':n===32&&trial?.n>=20?'緑の横線は実測':figures?'道から計算'+(n>=64?'・釘は一部':''):''
 }
 function depthLead(){
  const n=depths[+$('#depth').value]
- if(matchRows)return n===4?'4段なら1目盛りは右1回分。16段にすると、真ん中の棒の幅は？':'16段なら1目盛りは右2回分。幅は半分。面積もほぼ半分だから、高さはあまり変わらない。'
- const k=inspectBar??n/2
- if(n===10)return '金の枠へは'+choose(n,k)+'通り。右に跳ねる回数の平均を0に、広がりを表す標準偏差を1目盛りにしよう。'
- if(n===36)return '右18回が中心。1目盛りは3回分。右21回の箱は、どの目盛りに来る？'
- if(n===32&&trial?.n){
-  const pct=(100*trial.counts[k]/trial.n).toFixed(1)
-  return '最初の'+trial.n.toLocaleString('en-US')+'粒では、金の箱に'+pct+'％。球を増やすと実測の割合は、棒が表す確率に近づく。'
- }
- if(n===1024&&showLine)return '中心と広がりをそろえて、釘は1,024段。階段の角が見える？　この先の白い曲線が正規分布だ。'
- if(n>=64)return '中心と広がりをそろえて、もっと細かく。金の枠は同じ位置にいちばん近い箱を追う。'
- return '中心を0に。広がりを1に。段数が変わると、1目盛りにいくつの箱が並ぶ？'
+ if(matchRows)return n===4?'中心と広がりをそろえて、重ねよう。':'幅は半分。中央に入る割合も、ほぼ半分。'
+ if(n===10)return barSelected||figures?'金の箱へは'+choose(n,inspectBar??5)+'通り。棒の面積が、入る確率。':'球を増やしても、箱の数は変わらない。'
+ if(n===32&&trial?.n>=20)return '球を増やすと、実測の山が棒に近づく。'
+ if(n===1024&&showLine)return '中心と広がりをそろえると、棒の輪郭はこの線へ。'
+ if(n>=64)return '中心と広がりをそろえると、棒はどんどん細くなる。'
+ return '山を重ねて比べるため、中心と広がりをそろえよう。'
+}
+function depthTitle(){
+ return depthN===1024&&showLine?'この曲線が、<br>正規分布。':matchRows?'高さは<br>変わった？':depthN===10&&!barSelected&&!figures?'今度は、<br>釘を増やそう。':titles[2]
 }
 function depth(keep=false){
  const i=+$('#depth').value,n=depths[i]
  if(!keep){
-  prevN=depthN;previousBar=inspectBar??prevN/2
+  barSelected=false;prevN=depthN;previousBar=inspectBar??prevN/2
   matchRows=false;inspectBar=anchorBox(n)
   pairTween=n!==prevN&&!reduced&&!paused?0:1
   if(n===1024&&prevN!==1024)showLine=true
@@ -582,7 +605,7 @@ function depth(keep=false){
  $('#n').textContent=n.toLocaleString('en-US')+' 段'
  if(i===depths.length-1){if(growing)showLine=true;growing=false}
  if(mode===2){
-  writeLead(depthLead())
+  $('h1').innerHTML=depthTitle();writeLead(depthLead())
   $('#caption').textContent=depthCaption()
  }
  const k=inspectBar??n/2,p=laws[i][k]*100
@@ -597,11 +620,12 @@ function depth(keep=false){
  $('#depthNote').textContent=matchRows?'中央の高さ　'+(n===4?'0.375':'0.393')+'　　面積　'+value:place+'の面積　'+frac+value
  $('#pair').textContent=matchRows?(n===4?'16段と重ねる':'4段と重ねる'):'4段と16段を比べる'
  $('#motion').hidden=matchRows
- $('#eyebrow').textContent='03　／　二項分布'
+
  $('#grow').textContent=growing?'止める':i===depths.length-1?'4段に戻す':'段を増やす'
  $('#line').setAttribute('aria-pressed',showLine);dirty=true
 }
 function readBar(x){
+ barSelected=true
  const n=depths[+$('#depth').value]
  transition=1;growing=false
  matchRows=false;pairTween=1;inspectBar=clamp(Math.round((x-mid)*5.4*Math.sqrt(n)/W+n/2),0,n)
@@ -735,8 +759,8 @@ function flip(i,j=i){
  const same=bits[i]===bits[j]
  oldPath=i!==j&&same?null:path
  if(i===j)bits[i]=1-bits[i];else [bits[i],bits[j]]=[bits[j],bits[i]]
- feedback=i===j?(i+1)+'段目を'+(bits[i]?'右':'左')+'に変えたら、着く箱も一つ'+(bits[i]?'右':'左')+'へ。':
- same?'同じ向きなら、道も箱もそのまま。今度は「右」と「左」を入れ替えてみよう。':'道は変わった。箱は同じ。右へ跳ねた回数は、入れ替える前も後も'+bin+'回。'
+ feedback=i===j?'箱も一つ、'+(bits[i]?'右':'左')+'へ。':
+ same?'同じ向きだと、道もそのまま。':'道は変わった。着く箱は同じ。'
  syncCoins(true);draw()
 }
 for(let i=0;i<10;i++){
@@ -784,6 +808,7 @@ $('#return').onclick=()=>{setMode(0);resetTrial();startTrial()}
 $('#center').onclick=()=>{area=null;readArea();ending();dirty=true}
 $('#pair').onclick=()=>{
  const current=depths[+$('#depth').value]
+ barSelected=false
  const dest=matchRows&&current===4?16:4
  prevN=dest===4?16:4;previousBar=prevN/2;showLine=false;lineFade=0
  pairTween=matchRows&&!paused&&!reduced?0:1

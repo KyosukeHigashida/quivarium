@@ -25,6 +25,7 @@ function profile(f,height,colour,dashes=[],thick=1.55){
 function slotLabel(f,k){
  let x=f.x(k)
  if(k===null){
+  if(!figures)return
   for(let j=0;j<BINS;j+=4)label(j,clamp(f.x(j),14,W-18),f.floor+15,dim,13,'center','Georgia,serif')
   return
  }
@@ -83,7 +84,7 @@ function beforeTrial(f){
  const t=Math.min(1,demoTime/2.4)
  moving(f,sample,1,t,f.floor-f.r,true)
  if(forecast.some(Boolean))profile(f,k=>forecast[k]*f.depth,gold,[],2)
- else{
+ else if(k===null){
   const y=(f.lip+f.floor)*.5
   ctx.setLineDash([2,5]);line(5,y,mid-85,y,'#bedfd955');line(mid+85,y,W-5,y,'#bedfd955');ctx.setLineDash([])
   ctx.fillStyle='#092e2ef5';ctx.beginPath();ctx.roundRect(mid-83,y-15,166,30,15);ctx.fill()
@@ -107,7 +108,10 @@ function inTrial(f){
  }
  // Draw comparisons between the column fill and its individual pearls.
  if(previous)profile(f,k=>prior.counts[k]*pitchY,lilac,[5,3],1.7)
- if(theory)profile(f,k=>law32[k]*n*pitchY,white,[1,4],2.15)
+ if(theory){
+  // Mark the expectation per box, distinct from the later continuous curve.
+  for(let k=0;k<BINS;k++)dot(f.x(k),f.floor-law32[k]*n*pitchY,1.9,white)
+ }
  if(ratios){
   const ghost=1-clamp(n/60,0,1)
   if(ghost>0){
@@ -126,13 +130,16 @@ function inTrial(f){
   for(let k=0;k<BINS;k++)for(let i=0;i<counts[k];i++)gem(f.x(k),f.floor-(i+.5)*pitchY,radius)
   ctx.globalAlpha=1
  }
+ if(n===LIMIT&&ratios&&!theory){
+  line(f.x(13.5),f.floor,f.x(18.5),f.floor,gold,2.5)
+ }
  if(probe!==null||theory){
   const key=probe??16
   ctx.fillStyle='#ffe4a236';ctx.fillRect(f.x(key-.5),f.lip,f.pitch,f.floor-f.lip)
  }
  if(theory){
   const j=probe??16,avg=law32[j]*n
-  label((j===16?'中央':'右'+j+'回')+'　実測 '+counts[j]+'粒　理論値 '+(avg>0&&avg<.01?'0.01粒未満':avg.toFixed(2)+'粒'),mid,f.floor+15,gold,14)
+  label((j===16?'中央':'右'+j+'回')+'　実測 '+counts[j]+'粒　理論値 '+(avg>0&&avg<.01?'0.01粒未満':figures||avg<1?avg.toFixed(2)+'粒':'約'+Math.round(avg)+'粒'),mid,f.floor+15,gold,14)
  }else slotLabel(f,probe)
  if(!reduced&&n!==LIMIT){
   const last=reached(time,startAt)
@@ -163,10 +170,10 @@ function trialUI(){
  $('#experiment').hidden=!running
  $('#motion').hidden=running
  $('#next').hidden=!finished
- $('#eyebrow').textContent=mottos[0]
+ $('#axis').hidden=!figures
  $('#reset').hidden=!running
- $('#caption').textContent=running?'実測 ・ 32段':selected===null?'練習の一粒':'選んだ道の例'
- $('h1').innerHTML=running?'一粒ずつ、<br>どんな山になる？':'どんな山が<br>できるだろう？'
+ $('#caption').textContent=running?(figures?'実測 ・ 32段':''):selected===null?'':'道の一例'
+ $('h1').innerHTML=running?'次の一粒は、<br>どこへ？':'どんな山が<br>できるだろう？'
  if(running){
   $('#more').textContent=finished?'同じ順で再生':stopped?'再開':'一時停止'
   $('#overlay').setAttribute('aria-pressed',theory)
@@ -177,12 +184,10 @@ function trialUI(){
  }else{
   const k=selected,painted=forecast.some(Boolean)
   $('#clear').hidden=!painted&&k===null
-  $('#guide').hidden=false
-  $('#guide').textContent=painted?'金の線があなたの予想。結果と比べよう。':'箱をタップすると、そこへ着く道が見える。'
-  writeLead(k===null?'釘に当たるたび、左か右かは半々。1万粒が落ちたら？　下の箱に予想を描いてみよう。':
-   k===0||k===ROWS?'端に着く道は一本だけ。32回とも同じ向きに跳ねる。真ん中の箱はどうだろう？':
-   k===16?'右へ16回、左へ16回。順番が違っても、真ん中に着く。端の箱には何通り？':
-   '右へ'+k+'回、左へ'+(ROWS-k)+'回。この箱に着く道の一例です。順番を変えても、着く箱は同じ。')
+  writeLead(k===null?(painted?'金の線が、あなたの予想。':'釘に当たるたび、左と右は半々。'):
+   k===0||k===ROWS?'端へは一本道。真ん中へは？':
+   k===16?'左右が同じ回数なら、どの順でも真ん中。':
+   '跳ねる順番が違っても、同じ箱に着く。')
   cv.setAttribute('aria-label','32段の盤。左右キーで箱を選び、上下キーで山を描く。'+(k===null?'':'右に'+k+'回の箱。'))
  }
  dirty=true
@@ -196,31 +201,24 @@ const joinedTrial=n=>compare&&prior&&prior.seen>=n
 function observation(n){
  if(n===LIMIT&&ratios&&!theory){
   const guess=Math.round(100*ratios.slice(14,19).reduce((a,b)=>a+b,0))
-  const actual=(trial.counts.slice(14,19).reduce((a,b)=>a+b,0)/100).toFixed(1)
-  return '真ん中の5箱に、予想は'+guess+'％。実際は'+actual+'％。金の線と比べて、山の幅はどうだった？'
+  const actual=trial.counts.slice(14,19).reduce((a,b)=>a+b,0)/100
+  return '中央の5箱。予想は'+guess+'％、結果は'+Math.round(actual)+'％。'
  }
- if(theory&&n===LIMIT)return '白い点線は32段の全ての道から計算した平均粒数。箱を押して、実際の粒数と比べよう。'
- if(theory)return '白い点線は32段の全ての道から計算した平均粒数。球を増やすと実測の山はどう変わる？'
- const joined=joinedTrial(n)
- if(fast&&n<LIMIT)return '一粒ずつの行き先はばらばら。山の輪郭は、どう変わっていく？'
- if(n<4)return '釘を通るたび、左右は半々。次の一粒も同じ箱に入るかな？　数字を押すとその粒数で止まる。'
- if(joined&&n===LIMIT){
-  prior.setCount(n)
-  const peak=a=>a.indexOf(Math.max(...a))
-  return '前回の頂上は右'+peak(prior.counts)+'回、今回は右'+peak(trial.counts)+'回の箱。20粒に戻すと、二つの山はどれくらい違う？'
- }
- if(joined)return n<100?'紫の破線は前回の同じ粒数。どの箱がいちばん違う？':'紫の破線は前回の同じ粒数。20粒と1万粒を押して、二つの山の違いを見比べよう。'
- if(n===20&&stopped)return '20粒で、球の入った箱は'+trial.counts.filter(Boolean).length+'個。次は「10,000」を押すと、この続きが見える。'
- if(n<40)return '同じ箱に続けて入った？　空いた箱はある？　20粒で止めるには下の「20」を押そう。'
- if(n<1000)return '山のいちばん高いところはどの箱？　箱を押すと粒数が分かる。「理論値」で全ての道から求めた山と比べよう。'
- if(n===LIMIT){
- return '20粒の山と、1万粒の山。どちらがでこぼこ？　「20」に戻って見比べよう。'
- }
- return '一粒ずつの行き先はまだ読めない。最初の20粒の山と、今の山はどこが違う？'
+ if(theory)return '白い点は、箱ごとに予想される粒数。'
+ if(joinedTrial(n))return n<100?'紫は前回。どこが違う？':'20粒に戻すと、紫の山と重なる？'
+ if(n===LIMIT)return '粒を増やすと、でこぼこが小さくなる。'
+ if(fast)return 'でこぼこだった山が、どう変わる？'
+ if(ratios&&n<60)return '金の線は、今の粒数に合わせた予想。'
+ if(n<4)return '右も左も、毎回半々。'
+ if(n<40)return 'まだ空っぽの箱もある。'
+ if(n<1000)return '箱を押すと、入った粒数が見える。'
+ return '20粒のときも、こんな形だった？'
 }
 function metrics(){
  const n=trial.n
  const count=n.toLocaleString('en-US')+' 粒'
+ const title=n===LIMIT?'なぜ、真ん中に<br>集まるんだろう？':n<40?'次の一粒は、<br>どこへ？':'山が<br>見えてきた？'
+ if($('h1').innerHTML!==title)$('h1').innerHTML=title
  const lead=observation(n)
  writeLead(lead)
  for(const b of ticks)b.classList.toggle('here',+b.dataset.n===n)
