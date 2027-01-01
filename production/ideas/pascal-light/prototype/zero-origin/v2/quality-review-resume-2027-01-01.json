@@ -46,7 +46,7 @@
     {
       "id": "G-MOTION",
       "status": "unverified",
-      "evidence": "One captured frame after 128-row selection showed old overview position; following frame correct. Cause unresolved.",
+      "evidence": "One captured frame after 128-row selection showed old overview position; following frame correct. Cause unresolved. Independent art review also saw older capture immediately after modulus/row switch; next capture aligned. Added focus-paint.scenario.mjs; syntax checked, browser execution unverified.",
       "reviewer": "independent experience reviewer"
     },
     {
@@ -96,7 +96,7 @@
     },
     "art": {
       "status": "unverified",
-      "evidence": "Independent aesthetic review pending.",
+      "evidence": "Independent PC visual review 1363x936: form and spacing satisfactory; dense blue and other colors at modulus 5 are difficult to distinguish; mobile untested. Desktop art provisionally positive only.",
       "reviewer": "independent art reviewer"
     }
   },
