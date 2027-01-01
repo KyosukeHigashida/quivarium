@@ -95,7 +95,8 @@ for (const path of pages) {
     if (!work.authorReview) assert(!html.includes("<dt>著者による鑑賞・評価</dt>"), slug);
   }
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
-  assert(title?.endsWith("Quivarium"), path);
+  if (path === "index.html") assert.equal(title, "Quivarium（クイバリウム）｜触れて楽しむ数学の美術館", path);
+  else assert(title?.endsWith("Quivarium"), path);
   for (const tag of [
     'property="og:site_name" content="Quivarium"',
     `property="og:url" content="${url}"`,
