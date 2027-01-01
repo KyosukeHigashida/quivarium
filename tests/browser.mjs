@@ -1,5 +1,6 @@
 import { checkPublicNavigation } from "./public-navigation.mjs";
 import { checkPermanentWall, withoutShadows } from "./permanent-wall.mjs";
+import { checkPermanentArrival } from "./permanent-arrival.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -171,6 +172,7 @@ try {
         if (engine === chromium) {
           context = "chromium wall of shadows";
           await checkPermanentWall(chromium, base);
+          await checkPermanentArrival(chromium, base);
           console.log("PASS", context);
         }
       }

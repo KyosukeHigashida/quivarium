@@ -128,6 +128,7 @@ export default async function ({ page, work, assert }) {
 - 常設展 `permanent.html` の作品・順番・問いは `scripts/permanent.mjs` で選ぶ。作品本体は収蔵庫と共有し、常設展のリンクから開いた場合は戻り先を常設展にする。
   - WebGL 2 が使える端末では、同じ一覧を `assets/permanent-wall/wall.js` が読み、作品の影が並ぶ壁として描く。使えない端末、JavaScript が無効なとき、描画に失敗したときは一覧がそのまま出る。切り替えの操作は置かない。
   - 影を押すと、作品のページを重ねて読み込み、履歴と住所も作品のものに変える。ブラウザの「戻る」と作品の「常設展に戻る」は壁へ帰る。作品側の変更は要らない。
+  - 入口の「常設展」を押すと、魚の群れが題字に集まり (`depart.js`)、その位置を `sessionStorage` で受け取った壁が同じ絵から続ける (`arrive.js` と `wall.js` の `arrive`)。二度押し、動きを減らす設定、影を描けない端末では、普通のリンクとしてすぐ移る。
   - 影の図は `assets/permanent-wall/figures.js` に作品の slug ごとに置く。常設展に作品を加えるときは図も一つ描く（ないと `tests/permanent-wall.test.mjs` が失敗し、画面は一覧になる）。一つの壁は5〜9作が目安。
   - 壁の書体は、仮名と今の題名・問いの字だけを抜いた Shippori Mincho（OFL 同梱）。入っていない字は端末の明朝になるので、題名や問いを変えたら作り直す。
 - 収蔵庫 `archive.html` は `works/` 全作品を扱う。制作状況や著者レビューは公開範囲を決めない。
