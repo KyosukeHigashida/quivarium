@@ -48,13 +48,18 @@ dialog input{appearance:auto;touch-action:auto;user-select:text;height:44px}
 #list small{display:inline-block;width:38px;color:#ffb885}
 nav button{opacity:1}
 @media(max-width:380px){#title{letter-spacing:.08em}#title small{letter-spacing:.15em}}
+/*PORTAL_CSS*/
 </style></head><body>
 <canvas aria-label="二十四枚のパネル。ドラッグで移動、ピンチかホイールで拡大縮小"></canvas>
 <header><div id="title"><small>QUIVARIUM</small>影の原郷</div><div id="walk"><button id="before" aria-label="前のパネル">‹</button><button id="count" aria-label="全体を見渡す">01 / 24</button><button id="after" aria-label="次のパネル">›</button></div><nav><button id="home">常設展</button><button id="all">全70作</button><button id="garden">曲水</button></nav></header>
 <footer><div id="status"><span id="hint">影に触れる　／　ピンチで近づく</span></div>
-<div id="rail"><input aria-label="距離" type="range" min="-1" max="2" step=".001" value="-.54"><div id="stops"><button>全景</button><button>遠景</button><button>中景</button><button>近景</button></div></div>
+<div id="rail"><input aria-label="距離" type="range" min="-1" max="3" step=".001" value="-.54"><div id="stops"><button>全景</button><button>遠景</button><button>中景</button><button>近景</button><button>本編</button></div></div>
 <div id="tools"><button id="reset" hidden>初期化</button><button id="sound" aria-pressed="false" aria-label="音を出す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4M12 2v20M22 10v4"/><path d="M7 6v12M17 5v14"/></svg><span>音を出す</span></button><button id="pause" aria-label="動きを止める">Ⅱ</button></div></footer>
 <a id="entry" hidden></a>
+<div id="light" hidden></div>
+<div id="door" hidden></div>
+<div id="exitBar" hidden><button id="retreat">‹ 展示へ</button><span id="exitName"></span><input id="pull" type="range" min="0" max="1" step=".001" value="1" aria-label="左へ引いて展示に戻る"></div>
+<div id="notice" role="status" hidden>作品を開けませんでした。もう一度お試しください。</div>
 <dialog><div><input type="search" placeholder="作品名・分野で探す" aria-label="作品を絞り込む"><button id="close" aria-label="閉じる">×</button></div><section id="list"></section></dialog>
 <script>
 /* Quivarium / math_lab: works/hanoi/model.js, works/emerging-boundaries/model.js */
@@ -290,7 +295,7 @@ let gg=grain.getContext('2d'),noise=gg.createImageData(220,220)
 for(let i=0;i<noise.data.length;i+=4){let v=rand()<.5?0:255;noise.data.set([v,v,v,rand()*10],i)}
 gg.putImageData(noise,0,0);const pat=g.createPattern(grain,'repeat')
 function size(){
- W=c.clientWidth;H=c.clientHeight;D=Math.min(2,devicePixelRatio);c.width=Math.round(W*D);c.height=Math.round(H*D)
+ W=c.clientWidth;H=c.clientHeight;D=Math.min(2,devicePixelRatio,Math.sqrt(2100000/(W*H)));c.width=Math.round(W*D);c.height=Math.round(H*D)
  let prev=portrait;portrait=H>W*1.03
  const upper=$('header').getBoundingClientRect().bottom,lower=$('footer').getBoundingClientRect().top
  $("#entry").style.top=(upper+6)+"px"
@@ -363,7 +368,19 @@ const studies=Array.from({length:69},(_,i)=>{
  }
  return paths
 })
+// Shared by projection, hit testing and the camera. Settle as the viewer approaches.
 function layout(n,v=z){
+ const a=anchor(n,v)
+ if(!n||v>=1)return a
+ const phase=t*.62+n*2.39996,k=(1-S(v))*(.85+.6*S(-v))
+ a[0]+=.135*k*sin(phase*.83)
+ a[1]+=.18*k*cos(phase)
+ a[3]+=.054*k*sin(phase+.5)
+ a[4]+=.093*k*cos(phase*.73)
+ a[2]*=1+.052*k*sin(phase*.61)
+ return a
+}
+function anchor(n,v=z){
  if(!n)return [0,0,1,0,0,portrait?1:0]
  const panels=portrait?[
  [-2.06,-.86,.61,-.13,.10,1],[1.45,-1.24,.55,.16,-.14,1],
@@ -382,9 +399,11 @@ function layout(n,v=z){
   const f=S(v)
   return [mix((portrait?3.4:7.9)*cos(a)-.6,ring[0]*(portrait?1.85:4.3),f),mix((portrait?6:5.2)*sin(a),ring[1]*(portrait?4.35:1.99),f),mix(.49,1,f),.12*sin(a)*(1-f),.14*cos(a)*(1-f),portrait?1:0]
  }
- let [x,y,r,k,lean,vert]=panels[n-1],f=S(v)
+ // Consecutive topics follow neighboring slots around the central triptych.
+ const slot=(portrait?[5,2,4,6,8,3,1,7]:[4,7,2,8,6,5,1,3])[n-1]
+ let [x,y,r,k,lean,vert]=panels[slot-1],f=S(v)
  let order=portrait?[7,5,2,1,0,4,3,6,8]:[3,4,7,1,0,2,5,6,8]
- const i=order.indexOf(n)
+ const i=order.indexOf(slot)
  return [mix(x,(i%3-1)*(portrait?1.85:4.3),f),mix(y,(Math.floor(i/3)-1)*(portrait?4.35:1.99),f),mix(r,1,f),k*(1-f),lean*(1-f),mix(vert,portrait?1:0,f)]
 }
 function camera(v,n,j){
@@ -497,11 +516,22 @@ function horizon(depth,s,cx,cy0){
  g.globalCompositeOperation='lighter'
  for(let [u,v,k] of dust)dot((u*W+t*.21*k)%W,v*H,k*.92,'rgba(243,207,168,'+(.12+.43*k)+')')
  g.translate(cx,cy0)
- g.rotate((portrait?-1.16:-.32)+.035*sin(.037*t))
+ const angle=(portrait?-1.16:-.32)+.052*sin(.21*t)
+ g.rotate(angle)
+ const ca=cos(angle),sa=sin(angle)
  for(let i=0;i<tiers.length;i++){
   const {r,points}=tiers[i],rad=unit*r,tilt=.49+.024*sin(i*2),lift=(i%3-1)*.42*unit
   const hue=i%3===1?'#c5b7ff':'#ffc48c'
-  g.save();g.translate(0,lift);g.rotate(.018*sin(i*3+t*.023))
+  g.save();g.translate(0,lift);g.rotate(.028*sin(i*3+t*.18))
+  if(rad>Math.hypot(W,H)*1.7) {g.restore();continue}
+  const phi=t*(i%2?.24:-.18)+i*2.4
+  for(let j=0;j<16;j++){
+   const a=phi-j*.009*(i%2?1:-1)
+   g.globalAlpha=d*(1-j/16)**2
+   dot(rad*cos(a),rad*tilt*sin(a),j?1.4:2.5,hue)
+  }
+  g.globalAlpha=d;halo(rad*cos(phi),rad*tilt*sin(phi),13,'#ffb65fa6')
+
   g.strokeStyle=hue
   for(let j=0;j<5;j++){
    const R=rad+unit*(j-2)*.11
@@ -509,9 +539,12 @@ function horizon(depth,s,cx,cy0){
    g.lineWidth=j===2?.95:.52;g.globalAlpha=d*(j===2?.28:.13)
    g.stroke()
   }
-  let spin=t*(i%2?.018:-.012)/Math.sqrt(r/9)+i*.45
+  let spin=t*(i%2?.041:-.031)/Math.sqrt(r/9)+i*.45
   for(let [a,h,l,k] of points){
    let u=cos(a+spin),v=sin(a+spin),x=u*rad,y=v*rad*tilt
+   const px=cx+ca*x-sa*(y+lift),py=cy0+sa*x+ca*(y+lift)
+   const pad=unit*1.6+rad*.04
+   if(px< -pad||py< -pad||px>W+pad||py>H+pad)continue
    let bright=(.56+.32*v)*d*(.78+.22*sin(t*.45+13*l))
    let t1=unit*(.20+h*.58),t2=unit*(.16+l*.53)
    g.globalAlpha=bright*(.12+.68*k)
@@ -535,6 +568,7 @@ function horizon(depth,s,cx,cy0){
 }
 function universe(){
  let f=S(z),s=scale,[x,y]=screen([0,0]),u=x-s*(portrait?1.10:2.42),v=y-s*.07
+ if(z> -1){
  let L=-.04*W-f*.35*W,B=H*(.14-.24*f)+sin(t*.11)*12
  let sky=g.createLinearGradient(0,0,W,H)
  sky.addColorStop(0,'#8f5868');sky.addColorStop(.3,'#4c2c53');sky.addColorStop(.8,'#241832');sky.addColorStop(1,'#100e26');g.fillStyle=sky;g.fillRect(0,0,W,H)
@@ -547,6 +581,7 @@ function universe(){
  halo(L,B,W*.22,'#ffb37b');halo(L,B,W*.095,'#ffdf9d')
  g.restore()
 
+ }
  horizon(-z,s,x-s*.69,y)
  const r=s*(portrait?.225:.24),ang=t*.103+.35
  let dots=lattice.map(([a,b,d,h])=>{let xx=a*cos(ang)+d*sin(ang),zz=d*cos(ang)-a*sin(ang);return [u+r*xx,v+r*(b+zz*.36-.22*xx),h]})
@@ -816,7 +851,7 @@ function draw(){
  })
  galleries(q)
  document.body.style.color='#ffebd9'
- rail.value=z;nav.forEach((b,i)=>b.classList.toggle('on',false))
+ if(!workFrame)rail.value=z;nav.forEach((b,i)=>b.classList.toggle('on',false))
  const counter=String(panel+1).padStart(2,'0')+' / 24'
  if($('#count').textContent!==counter)$('#count').textContent=counter
  const current=panel*3+id,item=catalog[current]
@@ -826,7 +861,7 @@ function draw(){
   entry.dataset.index=current;entry.textContent=item.title+(current<70?'　作品に入る →':'　→')
   entry.href=item.url+'?orbit=1&at='+current
  }
- const message=z<-.13?'光の環をタップ':z<.68?'影に触れて近づく':z<1.73?'ひとつ選んで拡大':panel?'作品名を押して入る':['頂点を選ぶ','丸と三角をつなぐ','住人を動かす'][id]
+ const message=z<-.13?'光の環をタップ':z<.68?'影に触れて近づく':z<1.73?item.group+' ｜ 影を選ぶ':'さらに拡大して本編へ'
  if(hint.textContent!==message)hint.textContent=message
  $('#reset').hidden=!!panel||z<1.75
 }
@@ -889,10 +924,40 @@ function tap(x,y,d){
  pending={x,y,id:d?.id,time:performance.now(),fn,timer:setTimeout(fn,300)}
 }
 let pointers=new Map(),down
-function travel(v,i=focus,n=panel){
+// A short screen-space glide avoids travelling across unrelated panels.
+let slide=null
+function clearSlide(){
+ if(!slide)return
+ slide.old.remove();slide.play.cancel();slide=null;dirty=true
+}
+function shiftPanel(n,i,v,dir){
+ clearSlide()
+ const old=document.createElement('canvas')
+ old.width=c.width;old.height=c.height;old.style.pointerEvents='none'
+ old.getContext('2d').drawImage(c,0,0)
+ c.after(old)
+ panel=n;focus=i;anim=null;recenter(v);draw()
+ const timing={duration:640,easing:'cubic-bezier(.28,0,.22,1)'}
+ const play=c.animate([{transform:'translateX('+dir*100+'%)',opacity:1},{transform:'none',opacity:1}],timing)
+ old.animate([{transform:'none',opacity:1},{transform:'translateX('+(-dir*100)+'%)',opacity:1}],timing)
+ $('#entry').animate([{opacity:0},{opacity:0,offset:.65},{opacity:1}],timing)
+ slide={old,play}
+ play.onfinish=()=>{if(slide?.play===play)clearSlide()}
+}
+function travel(v,i=focus,n=panel,dir=0){
+ if(workFrame)return
+ if(v>2){
+  if(z<1.95){travel(2,focus,panel);anim.thenEnter=true}
+  else enter(panel*3+nearest())
+  return
+ }
+ clearSlide()
  targetIndex=null
  cancelTap()
  const cross=n!==panel&&z>.4,old=panel,was=focus
+ if(cross&&z>=.95&&Math.abs(v-z)<.16&&!reduce.matches){
+  shiftPanel(n,i,z,dir||Math.sign(n-panel));return
+ }
  let [a,b]=camera(z,old,was)
  anim={time:performance.now(),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:cross?1150:600+Math.abs(z-v)*255,
  from:z,to:v,old,was,n,i,cross,dx:ox-a,dy:oy-b}
@@ -900,7 +965,7 @@ function travel(v,i=focus,n=panel){
 }
 function stepPanel(delta){
  let n=(panel+delta+24)%24
- travel(z>1.72?2:1,focus,n)
+ travel(z>=.95?z:1,focus,n,delta)
 }
 $('#before').onclick=()=>stepPanel(-1)
 $('#after').onclick=()=>stepPanel(1)
@@ -933,23 +998,24 @@ function glide(dx,dy){
  let axis=Math.abs(dx)>Math.abs(dy)?0:1
  if(Math.max(Math.abs(dx),Math.abs(dy))<Math.min(40,W*.091)){travel(z);return}
  let dir=(axis?dy:dx)<0?1:-1
- if(z>1.65&&axis===(portrait?1:0)&&focus+dir>=0&&focus+dir<3){travel(2,focus+dir);return}
+ if(z>1.65&&axis===(portrait?1:0)&&focus+dir>=0&&focus+dir<3){travel(z,focus+dir);return}
+ if(axis===0){stepPanel(dir);return}
  let [x,y]=layout(panel,1),best=Infinity,to=-1
  for(let i=0;i<24;i++){
   let [a,b]=layout(i,1),u=a-x,v=b-y
   let d=(axis?v:u)*dir,cross=Math.abs(axis?u:v)
   if(d>.1&&cross<.1&&d<best){best=d;to=i}
  }
- if(to<0)stepPanel(dir);else travel(z>1.65?2:1,focus,to)
+ if(to<0)stepPanel(dir);else travel(z>=.95?z:1,focus,to,dir)
 }
 function distance(k){return clamp(k<base?Math.log(k/base)/Math.log(8):k<mid?Math.log(k/base)/Math.log(mid/base):1+Math.log(k/mid)/Math.log(near/mid),-1,2)}
 function pair(){let [a,b=a]=pointers.values();return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])||1]}
 c.onpointerdown=e=>{
- targetIndex=null;anim=null;c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])
+ clearSlide();targetIndex=null;anim=null;c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])
  down=pointers.size===1?pair():null
  drag=down?hit(...down):null
  swipe=down&&!drag?down:null
- if(!down)cancelTap()
+ if(!down){cancelTap();swipe=null}
  dirty=true
 }
 c.onpointermove=e=>{
@@ -959,25 +1025,33 @@ c.onpointermove=e=>{
  if(down){cancelTap();down=null}
  if(drag){
   drag.moved=true;[drag.x,drag.y]=local(drag.id,a,b);dirty=true
- }else at(distance(metrics(z)*l/K),X,Y,a,b)
+ }else if(pointers.size>1){
+  zoomBy(l/K,X,Y)
+  if(workFrame)clearTimeout(releaseId)
+ }else if(!workFrame)at(z,X,Y,a,b)
 }
 c.onpointerup=e=>{
  pointers.delete(e.pointerId)
+ if(workFrame){aim(goal>.27?1:0);swipe=drag=down=null;return}
  if(down)tap(down[0],down[1],drag)
  else if(drag?.moved)action(drag)
  else if(swipe)glide(e.clientX-swipe[0],e.clientY-swipe[1])
  swipe=null
  drag=down=null;dirty=true
 }
-c.onpointercancel=e=>{pointers.delete(e.pointerId);swipe=drag=down=null;cancelTap();dirty=true}
-c.onwheel=e=>{e.preventDefault();cancelTap();anim=null;at(distance(metrics(z)*Math.exp(-e.deltaY*(e.deltaMode?.036:.0018))),e.clientX,e.clientY)}
-rail.oninput=()=>{cancelTap();anim=null;recenter(+rail.value)}
+c.onpointercancel=e=>{if(workFrame)aim(goal>.35?1:0);pointers.delete(e.pointerId);swipe=drag=down=null;cancelTap();dirty=true}
+c.onwheel=e=>{e.preventDefault();cancelTap();anim=null;zoomBy(Math.exp(-e.deltaY*(e.deltaMode?.12:e.ctrlKey?.012:z>=1.98?.004:.0018)),e.clientX,e.clientY)}
+rail.oninput=()=>{cancelTap();anim=null;zoomTo(+rail.value)}
+rail.onchange=()=>{if(workFrame)aim(+rail.value>2.25?1:0)}
 const menu=$('dialog'),search=$('dialog input')
 function renderList(){
  const list=$('#list');list.replaceChildren()
  catalog.slice(0,70).forEach(({title,field},i)=>{
-  if(!(title+field).includes(search.value.trim()))return
-  const b=document.createElement('button')
+  if(!(title+field+catalog[i].group).includes(search.value.trim()))return
+  if(list.lastElementChild?.dataset.section!==catalog[i].group){
+   const h=document.createElement('h3');h.textContent=catalog[i].group;list.append(h)
+  }
+  const b=document.createElement('button');b.dataset.section=catalog[i].group
   const number=document.createElement('small');number.textContent=String(i+1).padStart(2,'0')
   b.append(number,title);b.onclick=()=>{menu.close();travel(2,i%3,Math.floor(i/3))}
   list.append(b)
@@ -993,12 +1067,14 @@ function leave(url,i=panel*3+focus){
 }
 $('#garden').onclick=()=>leave('garden.html')
 $('#home').onclick=()=>leave('permanent.html')
-$('#entry').onclick=e=>{e.preventDefault();const i=Number(e.currentTarget.dataset.index);leave(catalog[i].url,i)}
+$('#entry').onclick=e=>{e.preventDefault();const i=Number(e.currentTarget.dataset.index);enter(i)}
 
 document.querySelectorAll('#stops button').forEach((el,i)=>el.onclick=()=>travel(i-1))
 function pauseUI(){ $('#pause').textContent=paused?'▷':'Ⅱ';$('#pause').setAttribute('aria-label',paused?'動かす':'動きを止める')}
 $('#pause').onclick=()=>{paused=!paused;pauseUI()}
-onkeydown=e=>{if(menu.open||e.target===rail)return;if(e.key==='Escape')travel(0);if(e.key==='ArrowRight')stepPanel(1);if(e.key==='ArrowLeft')stepPanel(-1)}
+onkeydown=e=>{if(workFrame){if(e.key==="Escape")retreat();return}if(menu.open||e.target===rail)return;if(e.key==='Escape')travel(0);if(e.key==='ArrowRight')stepPanel(1);if(e.key==='ArrowLeft')stepPanel(-1)}
+/*PORTAL_JS*/
+let audioFocus=()=>{}
 // One audio clock. Each arrangement shares the same 16 bars and loop boundary.
 const music=(()=>{
  const btn=$('#sound'),label=btn.querySelector('span')
@@ -1108,6 +1184,13 @@ const music=(()=>{
   btn.setAttribute('aria-label',on?'音を消す':'音を出す')
  }
  const audible=()=>on&&!away&&!blurred&&!document.hidden
+ let attenuation=1
+ audioFocus=value=>{
+  attenuation=1-S(value)
+  if(!value)blurred=false
+  if(ready&&audible())ramp(.82*attenuation,value===1?.68:value===0?.78:.32)
+  if(ctx&&on&&!value&&ctx.state==='suspended')refresh()
+ }
  function ramp(value,seconds){
   let p=master.gain,now=ctx.currentTime
   if(p.cancelAndHoldAtTime){const current=p.value;p.cancelAndHoldAtTime(now);p.setValueAtTime(current,now)}
@@ -1136,7 +1219,7 @@ const music=(()=>{
   }
   if(token!==generation||!audible())return
   if(!ready&&!busy){busy=true;try{await build()}finally{busy=false}}
-  if(audible()&&ready){mixAt();ramp(.82,.25)}
+  if(audible()&&ready){mixAt();ramp(.82*attenuation,.42)}
  }
  btn.onclick=async()=>{
   try{
@@ -1146,7 +1229,7 @@ const music=(()=>{
  }
  function refresh(){sync().catch(()=>{on=false;ui()})}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)blurred=false;refresh()})
- window.addEventListener('blur',()=>{blurred=true;refresh()})
+ window.addEventListener('blur',()=>{if(!workFrame){blurred=true;refresh()}})
  window.addEventListener('focus',()=>{blurred=false;refresh()})
  window.addEventListener('pagehide',()=>{away=true;refresh()})
  window.addEventListener('pageshow',()=>{away=false;blurred=false;refresh()})
@@ -1159,6 +1242,7 @@ const music=(()=>{
 let timer=0
 function animate(now){
  if(document.hidden||menu.open)return
+ if(workFrame){advanceDoor(now);return}
 
  if(anim||dirty||(!paused&&now-last>(z<0?40:31))){
   if(!paused)t+=Math.min(.075,(now-last)/1000)
@@ -1166,26 +1250,26 @@ function animate(now){
   if(anim){
    let f=anim,u=f.duration?clamp((now-f.time)/f.duration):1,v=S(u)
    z=mix(f.from,f.to,v)
-   if(f.cross)z=mix(z,.38,sin(Math.PI*v)**2)
-   else if(f.from>1.7&&f.to>1.7&&f.was!==f.i)z-=.9*sin(Math.PI*v)**2
+   
+   
    const a=camera(z,f.old,f.was),b=camera(z,f.n,f.i)
    ox=mix(a[0]+f.dx,b[0],v);oy=mix(a[1]+f.dy,b[1],v)
    if(f.cross){panel=v<.5?f.old:f.n;focus=v<.5?f.was:f.i}
-   if(u>=1)anim=null
+   if(u>=1){anim=null;if(f.thenEnter){draw();enter(panel*3+focus);return}}
   }
   draw();music();dirty=false
  }
 }
 function frame(now){
  clearTimeout(timer)
- if(now>last)animate(now)
+ if(workFrame?depth!==(loaded?goal:Math.min(.14,goal))||goal===0:now>last)animate(now)
  if(anim)watch()
  requestAnimationFrame(frame)
 }
 // When a visible browser throttles frame callbacks, keep camera and audio interpolation in step.
 function watch(){
  clearTimeout(timer)
- if(!anim||document.hidden)return
+ if(!anim||document.hidden||workFrame)return
  timer=setTimeout(()=>{if(anim&&!document.hidden){animate(performance.now());watch()}},35)
 }
 size();pauseUI();onresize=size;

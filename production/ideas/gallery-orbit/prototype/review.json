@@ -1,8 +1,8 @@
 {
   "work": "gallery-orbit",
-  "revision": "4a6c72572117e956132e5f00ca9a00042952e48e",
+  "revision": "d19ca56ed0ef4c9473997f008427a8a26ada945c",
   "producer": "Codex",
-  "scopeReason": "Navigation, layout, gesture and art changes",
+  "scopeReason": "Visual: zoom, audio, floating panels, lateral movement and topic layout",
   "scope": "visual",
   "status": "held",
   "knowledgeStatus": "retrieved",
@@ -20,13 +20,13 @@
       "id": "G-OVERLAP",
       "reviewer": "implementation QA",
       "status": "pass",
-      "evidence": "Mobile middle view spaced away from audio controls; retested"
+      "evidence": "Retested lateral slide and entrance / exit on both widths. Double exposure resolved."
     },
     {
       "id": "G-FIRST",
       "reviewer": "implementation QA",
       "status": "pass",
-      "evidence": "Search and return tested"
+      "evidence": "Pinch in/out and fixed zoom when moving at 375/1280."
     },
     {
       "id": "G-UI",
@@ -50,13 +50,13 @@
       "id": "G-PERF",
       "reviewer": "implementation QA",
       "status": "unverified",
-      "evidence": "PC frame max 166ms, isolated rerun 85ms. Mobile input-to-RAF max 13ms"
+      "evidence": "Final full-view drag x2 per viewport. Input-to-RAF maxima 12/17ms, frame maxima 40/80ms. Real iOS unverified."
     },
     {
       "id": "G-HANDOFF",
       "reviewer": "implementation QA",
       "status": "unverified",
-      "evidence": "Local build tested. Physical device review pending"
+      "evidence": "70 mounted, private preview deployed. Physical device review pending."
     }
   ],
   "feedbackChecks": [
@@ -89,32 +89,32 @@
     "experience": {
       "reviewer": "navigation",
       "status": "pass",
-      "evidence": "First use on both widths; Hanoi and proof"
+      "evidence": "Pinch in/out and fixed zoom when moving at 375/1280."
     },
     "art": {
       "reviewer": "art",
       "status": "pass",
-      "evidence": "Middle margins and edge prints verified at both widths"
+      "evidence": "Retested lateral slide and entrance / exit on both widths. Double exposure resolved."
     }
   },
   "recurrences": [],
   "metrics": {
     "initialDefects": null,
     "authorDefects": null,
-    "authorRevisionRequests": 0,
-    "activeMinutes": 9,
+    "authorRevisionRequests": 1,
+    "activeMinutes": 8,
     "authorWaitMinutes": 0,
     "otherPausedMinutes": 0
   },
   "measurement": {
-    "cycle": "3c2003a4-871b-4a7c-97a1-39130fcdfe40",
+    "cycle": "6c9a583a-5a34-4bc7-9472-306aa4590fdb",
     "complete": true,
     "totalsMs": {
-      "active": 538385,
+      "active": 495871,
       "author-wait": 0,
       "other-paused": 0,
       "unknown": 0
     }
   },
-  "conclusion": "試作。実機性能の検証待ち。"
+  "conclusion": "第2版。全70作起動、音量とピンチ試験済み。実機性能と全作品の内部操作は未確認。"
 }

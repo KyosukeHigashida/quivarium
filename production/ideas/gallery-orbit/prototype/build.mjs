@@ -11,13 +11,23 @@ const entries=fs.readdirSync(out+'/works').map(id=>{
  const photo='assets/gallery-previews/'+id+'.jpg'
  return {id,title,field,url:'works/'+id+'/',image:fs.existsSync(out+'/'+photo)?photo:'works/'+id+'/preview.png'}
 }).sort((a,b)=>a.field.localeCompare(b.field,'ja'))
-const items=[...featured.map(id=>entries.find(w=>w.id===id)),...entries.filter(w=>!featured.includes(w.id)),
+const source=[...featured.map(id=>entries.find(w=>w.id===id)),...entries.filter(w=>!featured.includes(w.id)),
  {title:'曲水',url:'garden.html'},{title:'収蔵庫',url:'archive.html'}]
+const groups=JSON.parse(read(new URL('groups.json',import.meta.url)))
+const byId=new Map(source.map(w=>[w.id||w.url,w]))
+const items=groups.flatMap(([group,...ids])=>ids.map(id=>{
+ if(!byId.has(id))throw Error('Unknown gallery work '+id)
+ return {...byId.get(id),group}
+}))
+if(new Set(items.map(w=>w.url)).size!==source.length)throw Error('Duplicate or missing gallery entry')
 if(items.length!==72||items[0].id!=='hanoi'||items[1].id!=='logic-proof-studio'||items[2].id!=='emerging-boundaries')throw Error('Check panel order')
 write('garden.html',read(out+'/index.html'))
 for(const file of ['garden.html','permanent.html','archive.html',...entries.map(w=>w.url+'index.html')]){
  const back=file.startsWith('works/')?'../../':'./'
- const html=read(out+'/'+file)
+ const html=read(out+'/'+file).replace('await mount(root);','await mount(root); document.documentElement.dataset.mounted="true";')
+ .replace('</head>',`<script>
+ if(window.parent!==window&&location.search.includes("embedded=1"))document.documentElement.classList.add("in-orbit")
+ </script><style>.in-orbit .site-header,.in-orbit .back{display:none}.in-orbit body{overscroll-behavior:contain}.in-orbit main.wrap{padding-top:12px}</style></head>`)
  write(file,html.replace('</head>','<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style></head>').replace(/<\/body>|<\/html>/,`<script>
  if(location.search.includes('orbit=1')){
  const a=document.querySelector('.back')||document.createElement('a')
@@ -27,7 +37,7 @@ for(const file of ['garden.html','permanent.html','archive.html',...entries.map(
  }
  </script>$&`))
 }
-write('index.html',read(new URL('space.html',import.meta.url)).replace('/*CATALOG*/',JSON.stringify(items).replaceAll('<','\\u003c')))
+write('index.html',read(new URL('space.html',import.meta.url)).replace('/*PORTAL_JS*/',()=>read(new URL('portal.js',import.meta.url))).replace('/*PORTAL_CSS*/',()=>read(new URL('portal.css',import.meta.url))).replace('/*CATALOG*/',JSON.stringify(items).replaceAll('<','\\u003c')))
 
 // Compile the gallery to a single ink mask. No work modules are imported by the gallery.
 const {default:sharp}=await import('sharp')
