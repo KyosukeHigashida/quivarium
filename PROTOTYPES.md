@@ -190,6 +190,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 [ふたりの記録](production/ideas/chasing-light-v5/prototype/dist/index.html) — 回り込み中の記録の分離、幅の予想と再会、時空図。第4.1版を保持。担当 Codex。試作のみ。
 
+## ゼロの生まれ際 v5（2027-01-01）
+
+[一枚の三角形](production/ideas/pascal-light/prototype/zero-origin/v5/) 。固定キャンバスに等方的な正方形の波を描き、完成時の大きさ・位置・縦横比を保つ。v4保持。HTTPで dist/index.html、検算 node --test test.mjs。本番未反映。
+
 ## ゼロの生まれ際 v4（2027-01-01）
 
 [波と引き](production/ideas/pascal-light/prototype/zero-origin/v4/) 。余りの生成前線とズームを同期し、割る数の変更時は旧模様の崩壊から頂点を起点とする再形成へ。v3保持。HTTPで dist/index.html、検算 node --test test.mjs。本番未反映。

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f9f6ed"><title>ゼロの生まれ際｜Quivarium</title>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="app.js">
+</head><body>
+<header><div><span class="brand"><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path fill="#135c58" d="M13 0l6 11H7zM6 12l6 11H0z"/><path fill="#d34b28" d="M20 12l6 11H14z"/></svg>Quivarium</span>
+<nav aria-label="鑑賞の段階"><button id="integers" aria-pressed="true">足し算</button><button id="remainders" aria-pressed="false">余り</button></nav></div></header>
+<main><p class="series">足し算が彫る三角形 — 発展編</p><h1>ゼロの生まれ際</h1>
+<div id="gallery">
+<section class="map">
+<div class="lead-slot"><p class="lead" id="lead-intro">上の二つを足す。それだけで、どんな模様が育つでしょう。</p><p class="lead" id="lead-residue" aria-hidden="true">0のすぐ上には、何がある？</p></div>
+<canvas id="field" tabindex="0" role="application" aria-label="パスカルの三角形。数を押すと親の足し算が見えます。矢印キーで移動"></canvas>
+</section>
+<div class="side">
+<section id="intro">
+<div id="integer-sum" class="integer-sum" role="status"></div>
+<div class="intro-controls"><button id="regrow">↺ もう一度育てる</button><button id="enter" class="primary">余りで色をつける →</button></div>
+<p class="intro-note">いちばん上は1。外側は0。次の段は斜め上の二つを足して作ります。</p>
+</section>
+<div id="new" hidden>
+<canvas id="strip" aria-label="選んだ段の全マス。左右になぞって列を移動" tabindex="0" role="application"></canvas>
+<div class="caption"><span>橙の印のまわりを拡大</span><span>0以外　<b id="count"></b> マス</span></div>
+<section class="panel">
+<div class="bar"><span>割る数</span><div class="mods" role="group" aria-label="割る数"><button data-p="2" aria-pressed="true">2</button><button data-p="3" aria-pressed="false">3</button><button data-p="5" aria-pressed="false">5</button></div>
+<button id="home" aria-label="初めの模様に戻す">↺ 初めへ</button></div>
+<div class="ink-switch" role="group" aria-label="同じマスの見せ方"><button id="old" aria-pressed="true">余りの色</button><button id="fresh" aria-pressed="false">0の生まれ方</button></div>
+<div class="loc"><strong id="coord"></strong><span id="kind"></span></div>
+<canvas tabindex="0" role="application" id="lens" aria-label="拡大図。マスを押すか矢印キーで一マスずつ選ぶ"></canvas>
+<p class="number-bridge" id="number-bridge"></p>
+<div class="calc" role="status"><span id="add"></span><span id="rem"><span id="divisor"></span>で割ると　余り <strong id="value"></strong></span></div>
+<div class="pair"><button id="before"></button><button id="after"></button><button id="below"></button></div>
+<p class="follow">色が消える段と、その次の段を比べる。</p>
+<article class="explanation"><h2>0は、どこから来た？</h2>
+<p>上の二つの余りを足し、もう一度割った余りが次の段の余りになります。例えば2で割ると、1＋1も0＋0も余りは0です。</p>
+<p><strong>同じ0でも、生まれ方は二つ。</strong>「0の生まれ方」を選ぶと、上の余りの和がちょうど割る数になった場所だけ青くなります。すでに0が二つ並ぶ場所からできた0は白のままです。</p>
+<h2>白い穴が育つ</h2><p>0が五つ並ぶと、隣り合うペアは四組。その下では白い0が四つ、さらに三つ、二つ、一つ。逆三角形が下へ伸びます。</p>
+<p id="reason"></p>
+<details><summary>数学的な背景</summary>
+<p>頂点を1、三角形の外側を0とすると、段・列を0から数えた値は二項係数です。割り切れる分を取り除いてから足しても余りは変わりません。二つの余りはそれぞれ0からp−1なので、和の余りが0になるのは和が0かpのときだけです。</p>
+<p>素数pのべきの段では左右の端だけ余り1が残ります。リュカの定理では、段と列のp進法の数字を各位で比較し、列が段を上回る位があるとき、そしてそのときに限って余りは0です。</p>
+</details></article></section></div></div></div>
+
+<noscript>操作にはJavaScriptが必要です。</noscript></main>
+<script type="module" src="app.js"></script></body></html>
+
