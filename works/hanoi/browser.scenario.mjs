@@ -149,5 +149,20 @@ export default async function ({ page, work, width, browserName, assert }) {
   await select.selectOption("3");
   await at("000").waitFor();
   assert.equal(await state(), "000");
+
+  // FC-SELECT: dragging through a graph label must not select it. Text outside
+  // the interactive diagrams is deliberately not affected by this rule.
+  assert.equal(await graph.evaluate(el => getComputedStyle(el).userSelect), "none");
+  assert.equal(await work.locator(".hanoi-board").evaluate(el => getComputedStyle(el).userSelect), "none");
+  const label = graph.locator(".hanoi-corner").filter({hasText:"中央"}).first();
+  await label.scrollIntoViewIfNeeded();
+  const labelBox = await label.boundingBox();
+  assert(labelBox && labelBox.width > 0);
+  await page.evaluate(() => getSelection()?.removeAllRanges());
+  await page.mouse.move(labelBox.x + 1, labelBox.y + labelBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(labelBox.x + labelBox.width - 1, labelBox.y + labelBox.height / 2, {steps:8});
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => getSelection()?.toString() ?? ""), "");
   await page.emulateMedia({ reducedMotion: "reduce" });
 }
