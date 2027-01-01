@@ -64,7 +64,26 @@ export function compare(reports){
   const median=values=>{const sorted=values.slice().sort((a,b)=>a-b);return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;};
   return {excluded,groups:[...groups.values()].map(rs=>({work:rs[0].work,outcome:rs[0].outcome,count:rs.length,cycles:rs.map(r=>({cycle:r.cycle,elapsedMs:r.elapsedMs,activeMs:r.totalsMs.active,authorWaitMs:r.totalsMs['author-wait'],otherPausedMs:r.totalsMs['other-paused'],phaseMs:r.phaseMs,roundMs:r.roundMs})),medianElapsedMs:median(rs.map(r=>r.elapsedMs)),medianActiveMs:median(rs.map(r=>r.totalsMs.active)),medianPhaseMs:Object.fromEntries([...new Set(rs.flatMap(r=>Object.keys(r.phaseMs)))].map(stage=>[stage,median(rs.map(r=>r.phaseMs[stage]??0))]))}))};
 }
+// The caller identifies actual effects, not the size or phrasing of the request.
+export function planCycle(mode, effects) {
+  if (mode === 'consult' || mode === 'review') {
+    return {scope:mode, startTimer:false, independent:[], improvementLimit:0};
+  }
+  assert(mode === 'edit', 'expected edit, consult or review');
+  const local = ['tab-title','typo','copy','metadata','local-value'];
+  const visual = ['new','motion','layout','art','interaction','navigation','overlap'];
+  assert(effects.every(x=>[...local,...visual,'unknown'].includes(x)), 'invalid effect');
+  if (effects.some(x=>visual.includes(x))) {
+    return {scope:'visual', startTimer:true, independent:['experience','art'], improvementLimit:2};
+  }
+  if (!effects.length || effects.includes('unknown')) {
+    return {scope:'inspect', startTimer:false, independent:[], improvementLimit:0};
+  }
+  return {scope:'narrow', startTimer:false, independent:[], improvementLimit:0};
+}
+
 function main([op,file,...args]){
+  if(op==='plan'){console.log(JSON.stringify(planCycle(file,args)));return;}
   if(op==='compare'){assert(file,'compare requires one or more logs');console.log(JSON.stringify(compare([file,...args].map(f=>summarize(read(f)))),null,2));return;}
 
   assert(file,'usage: cycle-timing.mjs <start|begin|end|switch|abandon|run|finish|report|apply> <log.jsonl> ...');
@@ -98,3 +117,4 @@ function main([op,file,...args]){
   throw new Error('unknown command '+op);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){try{main(process.argv.slice(2));}catch(e){console.error(e.message);process.exitCode=1;}}
+

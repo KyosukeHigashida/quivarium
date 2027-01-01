@@ -35,3 +35,34 @@ test('CLI measures real subprocess, switches atomically, enforces output conflic
 });
 
 test('comparison excludes incomplete logs and separates held from ready',()=>{const r=summarize([start,b('a',0),e('a',60),f(60)]);const result=compare([r,{...r,cycle:'c2',outcome:'ready'},{...r,cycle:'c3',complete:false}]);assert.equal(result.groups.length,2);assert.deepEqual(result.excluded,['c3']);assert.equal(result.groups[0].medianActiveMs,60)});
+
+
+import {planCycle} from '../scripts/cycle-timing.mjs';
+test('reclassify each follow-up, including a return to local changes',()=>{
+  const plans=[['tab-title'],['motion'],['typo'],['copy','layout'],['metadata']]
+    .map(effects=>planCycle('edit',effects));
+  assert.deepEqual(plans.map(p=>p.scope),['narrow','visual','narrow','visual','narrow']);
+  assert.deepEqual(plans.map(p=>p.startTimer),[false,true,false,true,false]);
+  assert.deepEqual(plans.map(p=>p.independent.length),[0,2,0,2,0]);
+  assert.deepEqual(plans.map(p=>p.improvementLimit),[0,2,0,2,0]);
+});
+test('actual impact overrides a small number or text diff',()=>{
+  for(const impact of ['motion','layout','art','interaction','navigation','overlap','new']){
+    assert.equal(planCycle('edit',['local-value','copy',impact]).scope,'visual');
+  }
+  assert.equal(planCycle('edit',['local-value','copy']).scope,'narrow');
+});
+test('unknown requires inspection before scheduling and is not a pass',()=>{
+  for(const effects of [[],['unknown'],['copy','unknown']]){
+    const p=planCycle('edit',effects);
+    assert.equal(p.scope,'inspect');
+    assert.equal(p.startTimer,false);
+    assert.deepEqual(p.independent,[]);
+  }
+  assert.throws(()=>planCycle('edit',['motoin']));
+});
+test('consult and review do not start production even for animation',()=>{
+  for(const mode of ['consult','review']){
+    assert.deepEqual(planCycle(mode,['motion']),{scope:mode,startTimer:false,independent:[],improvementLimit:0});
+  }
+});
