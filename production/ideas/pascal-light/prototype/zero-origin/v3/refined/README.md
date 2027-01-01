@@ -1,0 +1,2 @@
+# v3 independent-review refinement
+Copy these two files over a separate copy of v3/dist; unchanged index.html, model.js, base/model.js. The original v3 is preserved. Change: animated cropped triangle moves to the corresponding final field rectangle, instead of fading a full scene; parent lines stop before glyphs; tab reflects dye state and skip label is explicit. Five model tests passed; independent recheck pending. No public deployment.
