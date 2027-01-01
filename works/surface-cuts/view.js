@@ -127,13 +127,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           ひらく<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
         </button>
       </div>
+      <p id="seamCue"></p>
       <div class="bar">
         <button id="fold"></button>
         <div class="slide">
           <button id="close">曲面</button
           ><input
             type="range"
-            id="openness"
+            id="openness" aria-describedby="seamCue"
             min="0"
             max="1000"
             value="0"
@@ -2362,7 +2363,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     c.save();
     c.lineCap = "round";
     const len = min(trail.length, 31);
-    if (walk || held) {
+    if (walk || held || (map && pts.length === 2)) {
       let prev;
       for (let j = 0; j < len; j++) {
         const q = val(P, trail[trail.length - len + j]),
@@ -2379,6 +2380,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           c.moveTo(prev[0], prev[1]);
           c.lineTo(q[0], q[1]);
           c.stroke();
+        }
+        prev = q;
+      }
+    }
+    // Follow the same seam on the other bank. edgePoint reverses the
+    // boundary parameter. A corner ends the trace rather than joining sheets.
+    if (map && pts.length === 2 && (held || !walk)) {
+      let prev = null;
+      for (const p of [...trail.slice(-20), point]) {
+        if (p.i !== point.i) { prev = null; continue; }
+        const pair = copies(p);
+        if (pair.length !== 2) { prev = null; continue; }
+        const q = val(P, pair[1]);
+        if (prev && hypot(q[0]-prev[0],q[1]-prev[1]) < canvas.height * .12) {
+          c.strokeStyle = pigment(); c.globalAlpha = .74; c.lineWidth = 1.4 * ratio;
+          c.beginPath(); c.moveTo(...prev.slice(0,2)); c.lineTo(...q.slice(0,2)); c.stroke();
         }
         prev = q;
       }
@@ -2418,6 +2435,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function draw() {
     const count = String(copies(point).length);
     if (root.dataset.copies !== count) root.dataset.copies = count;
+    const cue = $("seamCue");
+    if (cue) {
+      const question = Number(count) > 2
+        ? (open === 0 ? "今度は、同じ点をひらいてみよう。" : shapes[g] + "の角に点が" + count + "個。閉じると何か所？")
+        : count === "2"
+          ? "辺をなぞると、もう一方の点はどちらへ進む？"
+          : g ? "角に点を置いたまま、つまみを「曲面」へ。" : "弧の途中と両端。点の数を比べよう。";
+      if (cue.textContent !== question) cue.textContent = question;
+    }
     if (refresh) {
       mapBase();
       refresh = false;
@@ -2499,9 +2525,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         : walk && n === 2
           ? "切り口に着きました。もう一方の辺から、同じ点が動き出します。"
           : n > 2
-            ? "すべての角は、曲面の上で同じ一点に集まります。"
+            ? "角の点を残して、折りたたむ途中も見てみよう。"
             : n === 2
-              ? "対になる二辺の点は、閉じると一つに重なります。"
+              ? "二つの印は、一本の切り口の両側にあります。"
               : !g
                 ? "両端の極を残して、一本の切り口をひらきます。"
                 : "曲面と展開図で、点の動きを見比べてみましょう。";
@@ -2858,7 +2884,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             pick3(...coords(e), false);
           }
           drag = null;
-          trail = [];
+          trail = copies(point).length === 2 ? trail.slice(-20) : [];
           if (!hardware && fast) dirty = true;
           ui();
           draw();

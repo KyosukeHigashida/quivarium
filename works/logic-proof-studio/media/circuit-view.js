@@ -1,3 +1,4 @@
+import { circuitStorage, slotOf } from './circuit-storage.js';
 import {artwork,captions,provenance,pieceSize,nestedArrow} from './abstract-machine.js';
 import { tapSequence, wireAt } from './circuit-tap.js';
 import { boundaryPosition, routedWire, wireStroke } from './circuit-route.js';
@@ -55,7 +56,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     return prior;
   }
-  let workspaces={};
+  const drafts=circuitStorage(()=>localStorage,storageKey);
+  let legacyStorage,revision;
+  let readError='', recovery='', unsaved=false, initializing=true;
   let expression = '';
   let formulaOpen = false;
 
@@ -94,6 +97,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label><input data-mode type="checkbox"> 古典</label>
     ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}${glyphButton('配線を保って整列','整列','arrange')}${glyphButton('全画面編集','⤢','fullscreen')}${glyphButton('完成回路の画像','⇩','image')}
   </div>
+  <div class="sd-saves" role="status" hidden><span></span> <button type="button" hidden>別の保存を開く</button><button type="button" data-retry hidden>再度保存</button></div>
   <div class="sd-viewport" tabindex="0" aria-label="証明回路">
     <div class="sd-plane" aria-hidden="true"></div><div class="sd-board" tabindex="0" aria-label="作業面。空白を選ぶと規則を追加できます。"></div>
     <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}${glyphButton('100%表示','1∶1','actual')}</div>
@@ -148,6 +152,40 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     4:'機械をつなぐ',5:'左右どちらでも',6:'組み合わせを配る',7:'一つずつ受け取る',
     8:'向きを反転する',9:'二重に包む',10:'二重の枠を外す'
   };
+  const intro=root.parentElement.querySelector('.work-introduction');
+  const action=root.previousElementSibling?.matches('.work-action')?root.previousElementSibling:null;
+  const opening=intro?.textContent, firstAction=action?.textContent;
+  const write=(target,value)=>{ if(target&&target.textContent!==value) target.textContent=value; };
+
+  // Follow the actual goal and its binder, including restored and alternative proofs.
+  function describeTask(current,complete) {
+    const {task,blocks,edges,context,scopes}=current.board;
+    const paired=task==='intro'||task==='lesson-pair';
+    const swapped=task==='2';
+    const lone=current.available.size===1&&current.available.has(goal);
+    const owner=blocks[current.available.get(edges[goal])?.node];
+    const binder=owner?.rule==='arrowI'&&scopes[input(owner.id,0)]?.binder;
+    const uses=binder?Object.values(edges).filter(source=>source===binder).length:0;
+    const question=task==='free'?'どんな仮定から、どんな結論まで紐をつなげるでしょう。':
+      swapped?(puzzle?'丸と三角がそろっていると仮定します。逆の順に並べた組も作れるでしょうか。':
+        '「かつ」の左右を入れ替えた式を、もとの式からどう導けるでしょう。'):
+      paired?(puzzle?opening:'二つの仮定を「かつ」で結びます。左右を替えると、出口の式はどうなるでしょう。'):
+      context.length?'出発点と目標を見比べてください。どの部品を通れば届くでしょう。':
+        'どこまでを仮定すれば、目標の結論が出せるでしょう。';
+    write(intro,question);
+    board.dataset.lone=String(lone);
+    const pair=Object.values(blocks).find(node=>node.rule==='andI'&&node.scope===ground);
+    const reversed=paired&&pair&&edges[input(pair.id,0)]==='h/given1'&&edges[input(pair.id,1)]==='h/given0';
+    const hint=complete?(swapped?'順番を替えるには、同じ仮定から一つずつ取り出し、組み直します。':'完成です。紐を二度押すと、その接続を外せます。'):
+      lone?'目標の丸を押し、「仮定の箱」を選びます。':
+      swapped&&binder?(uses<2?'箱の四角を押して、片方を取り出します。同じ四角を二度使えます。':
+        '箱の中の丸が目標です。取り出した二つをどう並べますか。'):
+      reversed?'目標と左右が逆です。紐を二度押して外し、つなぎ替えてみましょう。':
+      paired&&pair&&!Object.keys(edges).length?firstAction:
+      task==='free'?'空白を押して部品を置き、「'+pieceName()+'」で仮定や目標を作ります。':
+      '端子を押すと使える部品が並びます。紐を外すには二度押します。';
+    write(action,hint);
+  }
   const pieceName=()=>puzzle?'ピース':'式';
   const pieceButton=command=>glyphButton(pieceName()+'の組立',pieceName(),command);
   function showView(){
@@ -173,20 +211,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return value.meta?undefined:value;
   }));
 
-  function reset(example, classical) {
+  function initialModel(example, classical) {
     const first=editCircuit(starterCircuit(example,classical),draft=>{
       for(const rule of lessons[example]?.rules??(example==='intro'?['andI']:[])) addNode(draft,rule);
     });
-    fit = false;
-    resetCamera();
-    previousComplete = false;
-    formulaOpen = false;
-    clearSelection();
-    notice('');
     // Keep the first row and its destination within one short wiring gesture.
     const places=first.board.context.length && first.board.goal
       ? {[goal]:{x:initialWidth/2,y:260}} : {};
-    return openEntry(first,places);
+    return {places,...first};
   }
 
   function clearSelection() {
@@ -205,31 +237,109 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for(const edge of ink.querySelectorAll('[data-ambiguous]')) delete edge.dataset.ambiguous;
   }
 
-  function saveWorkspace() {
+  const saves=find('.sd-saves');
+  const alternate=saves.querySelector('button');
+  const retry=saves.querySelector('[data-retry]');
+  retry.addEventListener('click',()=>saveWorkspace(),events);
+  function warnBeforeExit(event) {
+    event.preventDefault();
+    event.returnValue=true;
+  }
+  function saveWorkspace(opening) {
+    const {board,geometry:{places,repaired}}=state();
+    const slot=slotOf(board);
+    let message=readError+recovery;
+    alternate.hidden=true;
     try {
-      const {board,geometry:{places,repaired}}=state();
-      const active=board.task+'/'+Number(board.classical);
-      workspaces[active]={version:2,board,places,...(repaired.length?{geometryRepair:repaired}:{})};
-      localStorage.setItem(storageKey,JSON.stringify({version:2,active,workspaces}));
+      if(opening) revision=opening.id;
+      else revision=drafts.write({version:2,board,places,...(repaired.length?{geometryRepair:repaired}:{})},revision);
+      unsaved=false;
     } catch {
-      // Local storage can be disabled or full; the live workspace remains usable.
+      unsaved=true;
+      message+='未保存です。空き容量などを確認し、再度保存してください。閉じると編集が失われます。';
     }
+    if(unsaved) window.addEventListener('beforeunload',warnBeforeExit,events);
+    else window.removeEventListener('beforeunload',warnBeforeExit);
+    // Loading the editor must not overwrite another tab's task selection.
+    if(!unsaved && (!opening || !initializing)) {
+      try { drafts.focus(slot); }
+      catch { message+='最後に開いた課題を記録できません。'; }
+    }
+    try {
+      const heads=drafts.heads(slot);
+      if(heads.length>(opening?.skipped??0)+1 || (revision && heads.length && !heads.includes(revision))) {
+        alternate.hidden=unsaved;
+        if(!unsaved) message+='別の保存があります。';
+      }
+    } catch {
+      message+='保存一覧を確認できません。';
+    }
+    saves.querySelector('span').textContent=message;
+    saves.hidden=!message;
+    retry.hidden=!unsaved;
   }
 
-  async function openWorkspace(example,classical) {
-    const recent=workspaces[example+'/'+Number(classical)];
-    if(!recent) return reset(example,classical);
-    try {
-      const {places,geometryRepair,legacyPlaces,...restored}=restoreWorkspace(recent);
-      clearSelection();
-      formulaOpen=false;
-      fit=false;
-      resetCamera();
-      previousComplete=false;
-      notice('');
-      return await openEntry(restored,places,geometryRepair,legacyPlaces);
-    } catch {
-      return reset(example,classical);
+  alternate.addEventListener('click',()=>{
+    const {task,classical}=state().board;
+    void openWorkspace(task,classical,revision,true);
+  },events);
+
+  async function openWorkspace(example,classical,after,alternateOpen=false) {
+    if(unsaved) {
+      saveWorkspace();
+      if(unsaved) {
+        select.value=state().board.task;
+        mode.checked=state().board.classical;
+        return;
+      }
+    }
+    const slot=example+'/'+Number(classical);
+    const request=++editRequest;
+    const cancelled=()=>request!==editRequest || controller.signal.aborted;
+    let warning='';
+    // One retry if another tab saves during measurement, including the first
+    // save in a previously empty slot. Never write back the loaded snapshot.
+    for(let pass=0;pass<2;pass++) {
+      let opening,entry;
+      try {
+        const before=drafts.heads(slot);
+        for(const candidate of drafts.candidates(slot,legacyStorage,after,restoreWorkspace,before)) {
+          const {places,geometryRepair,legacyPlaces,...model}=candidate.restored;
+          await measure(model);
+          if(cancelled()) return;
+          try { entry=makeEntry(model,places,geometryRepair,undefined,legacyPlaces); }
+          catch { entry=null; }
+          if(!entry) {
+            warning='配置を復元できない保存を残しました。';
+            continue;
+          }
+          if(candidate.skipped) warning+='読めない保存を残し、別の保存を開きました。';
+          opening=candidate;
+          break;
+        }
+        if(!entry && !alternateOpen) {
+          entry=await prepareInitial(example,classical);
+          if(cancelled()) return;
+        }
+        const now=drafts.heads(slot);
+        if(before.length!==now.length || before.some((id,i)=>id!==now[i])) {
+          if(!pass) { warning=''; continue; }
+          warning+='読み込み中に別の画面で更新されました。';
+        }
+      } catch {
+        if(cancelled()) return;
+        warning='保存を読み込めませんでした。元のデータは残っています。';
+      }
+      if(!entry && alternateOpen) {
+        saves.hidden=false;
+        saves.querySelector('span').textContent='別の保存を開けません。現在の編集を保ちます。';
+        alternate.hidden=true;
+        return;
+      }
+      if(!entry) entry=await prepareInitial(example,classical);
+      if(cancelled()) return;
+      recovery=warning;
+      return showEntry(entry,opening??{});
     }
   }
 
@@ -248,16 +358,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(bounds)camera.center(inflate(bounds,24));
   }
 
-  async function openEntry(model,places,repaired=[],legacy=false) {
-    const request=++editRequest;
+  async function prepareInitial(example,classical) {
+    const {places,...model}=initialModel(example,classical);
     await measure(model);
-    if(request!==editRequest||controller.signal.aborted) return;
-    const entry=makeEntry(model,places,repaired,undefined,legacy);
+    return makeEntry(model,places);
+  }
+
+  async function reset(example,classical) {
+    const request=++editRequest;
+    const entry=await prepareInitial(example,classical);
+    if(request!==editRequest || controller.signal.aborted) return;
+    return showEntry(entry);
+  }
+
+  function showEntry(entry,opening) {
     if(!entry) { notice('保存した配置を確定できませんでした。');return; }
+    fit=false;
+    resetCamera();
+    previousComplete=false;
+    formulaOpen=false;
+    clearSelection();
     history.reset(entry);
     centerDiagram(entry);
     notice('');
-    saveWorkspace();
+    saveWorkspace(opening);
     return render();
   }
 
@@ -404,16 +528,61 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return ancestry;
   }
 
+  // Geometry changes between pointer events. The proof, type stage and artwork
+  // determine the symbols, independently of positions and wire hit testing.
+  let presentation;
+  function describeBoard(current,types,proofs) {
+    const {board:model,available,bindings}=current;
+    const verdicts=new Map(), ports=new Map(), symbols=new Map();
+    function verdict(id) {
+      if(!verdicts.has(id)) verdicts.set(id,proofResult(proofs,id).kind);
+      return verdicts.get(id);
+    }
+    for(const id of plan.coordinates.keys()) {
+      const port=available.get(id);
+      const reference=Boolean(port.binder);
+      const target=id===goal || model.scopes[id]?.id===id;
+      const verified=verdict(id);
+      const type=types.available.get(id) ?? port;
+      const typeBindings=types.available.has(id)?types.bindings:bindings;
+      const name=label(type,typeBindings);
+      const resolved=substitute(type.type,typeBindings);
+      const key=JSON.stringify(resolved);
+      const content=escape(key+(target?verified:''));
+      const implication=resolved.op==='→';
+      const glyph=puzzle?art.type(resolved,provenance(types,id)):
+        measured.get(key)?.markup??portNotation(type,typeBindings);
+      ports.set(id,{reference,target,verified,name,content,implication,glyph});
+    }
+    return {current,types,proofs,art,ports,symbols,verdict};
+  }
+
   function paint(types, proofs, connection, complete) {
     const current = state();
-    const { board:model, available, bindings } = current;
+    const { board:model, available } = current;
+    if(presentation?.current!==current || presentation.types!==types ||
+        presentation.proofs!==proofs || presentation.art!==art) {
+      presentation=describeBoard(current,types,proofs);
+    }
+    const {ports,symbols:nodeSymbols,verdict}=presentation;
     const { width,height,bounds,coordinates,nodes,scopes,labels } = plan;
     ink.querySelectorAll("[data-playback]").forEach(el=>el.remove());
     wireHits.clear();
     const live = new Set(), strokes = new Set();
     const draw = (id,markup) => update(ink,lines,id,markup,strokes);
     const drawGate = (id,markup) => update(gateInk,lines,id,markup,strokes);
-    const place = (id,markup) => update(board,parts,id,markup,live);
+    // Keep position out of the markup key so dragging preserves rendered children.
+    const place = (id,markup,point) => {
+      const old=parts.get(id);
+      const changed=old?.markup!==markup;
+      update(board,parts,id,markup,live);
+      if(!point) return;
+      const part=parts.get(id);
+      if(changed || part.x!==point.x) part.element.style.left=point.x+'px';
+      if(changed || part.y!==point.y) part.element.style.top=point.y+'px';
+      part.x=point.x;
+      part.y=point.y;
+    };
     const used = new Map();
 
     const edgeList = Object.entries(model.edges).map(([to,from])=>{
@@ -458,9 +627,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }
       }
       const position=node.handle??{x,y};
-      const symbol=puzzle?machine(node.rule,id,types.bindings):mathLabel(names[node.rule][0]);
+      if(!nodeSymbols.has(id)) nodeSymbols.set(id,puzzle?machine(node.rule,id,types.bindings):mathLabel(names[node.rule][0]));
+      const symbol=nodeSymbols.get(id);
       place(id,`<button type="button" class="sd-node ${frame?'sd-box-handle':''}" data-node="${id}" data-rule="${node.rule}"
-        data-content="${node.rule}" title="${puzzle?captions[node.rule]:names[node.rule][1]}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px;${frame?'':'width:'+node.boxWidth+'px'}">${symbol}</button>`);
+        data-content="${node.rule}" title="${puzzle?captions[node.rule]:names[node.rule][1]}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="${frame?'':'width:'+node.boxWidth+'px'}">${symbol}</button>`,position);
       const stem=(terminal,anchor)=>wireStroke(anchor,terminal);
       const out=coordinates.get(output(id));
       const outAnchor=frame?{x:Math.max(frame.x+10,Math.min(frame.x+frame.width-10,out.x)),y:bottom(frame)}:{x,y:y+20};
@@ -509,7 +679,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         drawGate(key,`<circle class="sd-crossing" data-source="${escape(edge.from)}"
           cx="${crossing.x}" cy="${crossing.y}" r="4"/>`);
       });
-      const proven=proofResult(proofs,edge.alias).kind==='proved';
+      const proven=verdict(edge.alias)==='proved';
       draw('wire'+edge.to,`<path class="sd-wire" data-edge="${escape(edge.to)}" data-wire="${escape(edge.to)}" tabindex="0" role="button" aria-label="接続された紐" data-source="${escape(edge.from)}"
         data-crossings="${route.crossings.length}" data-route="${relevant.has(edge.to)}" data-verified="${proven}"
         data-new="${edge.to===connection}" d="${route.d}"/>`);
@@ -518,24 +688,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     motion.prune(new Set(edgeList.map(edge=>edge.to)));
     for (const [id,p] of coordinates) {
       const port=available.get(id);
-      const reference=Boolean(port.binder);
-      const target=id===goal || model.scopes[id]?.id===id;
-      const verified=proofResult(proofs,id).kind;
-      const type=types.available.get(id) ?? port;
-      const typeBindings=types.available.has(id)?types.bindings:bindings;
-      const name=label(type,typeBindings);
-      const content=escape(notation(type,typeBindings)+(target?verified:''));
-      const implication=substitute(type.type,typeBindings).op==='→';
-      const glyph=puzzle?art.type(substitute(type.type,typeBindings),provenance(types,id)):
-        measured.get(notation(type,typeBindings))?.markup??portNotation(type,typeBindings);
+      const {reference,target,verified,name,content,implication,glyph}=ports.get(id);
       const text=labels.get(id);
       const refRole=reference?(port.scope===ground?'初期仮定':'箱の仮定'):target?'結論':'端子';
       place('assumption'+id,`<button type="button" class="sd-type sd-assumption" data-implication="${implication}" data-port-label="${escape(id)}"
         ${reference?`data-assumption="${escape(id)}"`:''} data-content="${content}"
         aria-label="${refRole} ${escape(name)}を移動（矢印キー）"
-        style="left:${text.x}px;top:${text.y}px;width:${text.width}px;height:${text.height}px">${glyph}
+        style="width:${text.width}px;height:${text.height}px">${glyph}
         ${target&&verified==='proved'?'<strong>✓</strong>':''}
-        ${verified==='limit'?'<strong aria-label="検証上限">…</strong>':''}</button>`);
+        ${verified==='limit'?'<strong aria-label="検証上限">…</strong>':''}</button>`,text);
       const supplied=port.direction==='out'?verified==='proved':Boolean(model.edges[id]);
       if(reference && model.task==='free' && id.startsWith('h/given')) {
         place('grip'+id,`<button type="button" class="sd-given-grip" data-form-source="given:${id.slice(2)}"
@@ -547,8 +708,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       place(id,`<button type="button" class="sd-terminal" data-content="${content}" data-terminal="${escape(id)}"
         data-direction="${port.direction}" data-supplied="${supplied}" data-proven="${verified==='proved'}"
         data-reference="${reference}" data-index="${port.index??''}" data-goal="${target}" data-limit="${verified==='limit'}"
-        aria-label="${port.direction==='in'?'入力':'出力'} ${escape(name)}${reference?(port.scope===ground?' 初期仮定':' 箱の仮定'):''}"
-        style="left:${p.x}px;top:${p.y}px"><i></i></button>`);
+        aria-label="${port.direction==='in'?'入力':'出力'} ${escape(name)}${reference?(port.scope===ground?' 初期仮定':' 箱の仮定'):''}"><i></i></button>`,p);
     }
     sweep(parts,live);
     sweep(lines,strokes);
@@ -610,6 +770,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const scale=Math.min(2/3,46/w,38/h);
       const width=w*scale,height=h*scale;
       for(const [key,value] of Object.entries({x:-width/2,y:-height/2,width,height}))icon.setAttribute(key,value);
+      icon.style.width=width+'px';
+      icon.style.height=height+'px';
       dot.style.pointerEvents='none';
       dot.style.offsetPath='path("'+edge.getAttribute('d')+'")';
       dot.style.offsetRotate='0deg';
@@ -660,6 +822,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (ticket!==run) return;
     await phase(current,current,complete,'settled');
     if (ticket!==run) return;
+    describeTask(current,complete);
     if (result.kind==='limit') notice('検証上限に達しました。');
     if (complete && !previousComplete) {
       if(current.board.task==='intro' && guide==='ready') {
@@ -747,7 +910,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     menu.style.top=options[0].top+'px';
   }
 
+  let preview;
   function renderMenu() {
+    preview=undefined;
     const { available, board:model }=state();
     const active=available.get(selected);
     const occupied=active?.direction==='in' && model.edges[selected];
@@ -755,15 +920,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     menu.dataset.context=selectedNodes.size?'selection':'rule';
     if (menu.hidden) { stencil.hidden=true; selectionMarks(); return; }
     const choices=selectedNodes.size || occupied ? [] : ruleChoices(state(),active?.scope,selected);
+    const firstBox=selected===goal&&board.dataset.lone==='true';
+    if(firstBox) choices.sort((a,b)=>Number(b.rule==='arrowI')-Number(a.rule==='arrowI'));
     const markup=choices.map(({rule,index,shape,bindings})=>`<button type="button" data-add="${rule}" data-index="${index??''}"
-       aria-label="${names[rule][1]}${index===1?'・右入力':''}" title="${puzzle?captions[rule]:names[rule][1]}">
-       ${puzzle?`${machine(rule,'option',bindings)}<span>${captions[rule]}${index!=null&&shape.inputs.length===2?(index?'・右':'・左'):''}</span>`: `
+       data-first-box="${firstBox&&rule==='arrowI'}" aria-label="${firstBox&&rule==='arrowI'?'仮定の箱':names[rule][1]}${index===1?'・右入力':''}" title="${puzzle?captions[rule]:names[rule][1]}">
+       ${puzzle?`${machine(rule,'option',bindings)}<span>${firstBox&&rule==='arrowI'?'仮定の箱':captions[rule]}${index!=null&&shape.inputs.length===2?(index?'・右':'・左'):''}</span>`: `
        <span class="sd-preview-input">${shape.inputs.map((port,i)=>`<span data-feed="${index===i}">${formula(port.assumption??port.type,bindings)}${port.assumption?' ⊢':''}</span>`).join('')}</span>
-       <span class="sd-preview-rule">${mathLabel(names[rule][0])}</span>
+       <span class="sd-preview-rule">${firstBox&&rule==='arrowI'?'仮定の箱':mathLabel(names[rule][0])}</span>
        <span class="sd-preview-output">${formula(shape.output,bindings)}</span>`}</button>`).join('')+
        (occupied?glyphButton('紐を外す','↥','cut'):'')+
        (selectedNodes.size?glyphButton('複製','⧉','duplicate')+glyphButton('削除','×','remove'):'')+pieceButton('type');
-    if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; }
+    if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; menu.scrollTop=0; }
     selectionMarks();
     positionMenu();
     void math.render(menu).then(positionMenu);
@@ -836,9 +1003,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return {next,places};
   }
 
-  function placeRule(rule,index,location) {
+  // Hover, keyboard focus and activation may all refer to the same menu item.
+  function ruleCandidate(button) {
+    const current=state();
+    if(preview?.button===button && preview.current===current && preview.plan===plan &&
+        preview.selected===selected && preview.location===blankLocation) return preview;
+    const draft=ruleDraft(button.dataset.add,Number(button.dataset.index),blankLocation);
+    preview={button,current,plan,selected,location:blankLocation,...draft};
+    return preview;
+  }
+
+  function placeRule(button) {
     try {
-      const {next,places}=ruleDraft(rule,index,location);
+      const {next,places}=ruleCandidate(button);
+      preview=undefined;
       newConnection=next.value.connection;
       stencil.hidden=true;
       commit(next,places);
@@ -848,8 +1026,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function previewRule(button) {
     if(!button || menu.hidden) { stencil.hidden=true; return; }
     try {
-      const {next,places}=ruleDraft(button.dataset.add,Number(button.dataset.index),blankLocation);
-      const geometry=makeEntry(next,places)?.geometry.scene;
+      const candidate=ruleCandidate(button);
+      const {next,places}=candidate;
+      const geometry=candidate.scene??=makeEntry(next,places)?.geometry.scene;
       if(!geometry) return;
       const node=geometry.nodes.find(item=>item.id===next.value.id);
       const visible=viewport.getBoundingClientRect();
@@ -1434,7 +1613,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if(!el) return;
     gestures.clear();
-    if(data.add) return placeRule(data.add,Number(data.index),blankLocation);
+    if(data.add) return placeRule(el);
     if (data.formTarget && expression && expression !== data.formSource) {
       const source = expression;
       return apply(draft=>placeExpression(draft,source,data.formTarget));
@@ -1584,28 +1763,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     zoomAt(camera.scale*Math.exp(-event.deltaY*.0021),event.clientX,event.clientY);
   },{passive:false,signal:controller.signal});
   const resize = new ResizeObserver(() => { if (!drag?.active) render(); });
-  let saved;
   try {
     const text=readSaved(storageKey);
-    if(text) {
-      const storage=JSON.parse(text);
-      if(storage.version===2 && storage.workspaces && Object.hasOwn(storage.workspaces,storage.active)) {
-        workspaces=storage.workspaces;
-        saved=restoreWorkspace(workspaces[storage.active]);
-      } else saved=restoreWorkspace(storage);
-    }
+    if(text) legacyStorage=JSON.parse(text);
   } catch {
-    notice('保存データを読み込めませんでした。');
+    readError='旧版の保存を読み込めませんでした。';
   }
-  if(saved) {
-    const {places,geometryRepair,legacyPlaces,...model}=saved;
-    select.value=model.board.task;
-    mode.checked=saved.board.classical;
-    resetCamera();
-    notice('');
-    await openEntry(model,places,geometryRepair,legacyPlaces);
-    if(!state()) await reset('intro',false);
-  } else await reset('intro',false);
+  let active;
+  try {
+    active=drafts.active() ?? legacyStorage?.active ?? (legacyStorage?.board && slotOf(legacyStorage.board));
+  } catch { readError='端末の保存を読み込めません。'; }
+  const [task,flag]=String(active||'intro/0').split('/');
+  select.value=task;
+  if(!select.value) select.value='intro';
+  mode.checked=flag==='1';
+  await openWorkspace(select.value,mode.checked);
+  initializing=false;
   resize.observe(viewport);
   root.dataset.ready = 'true';
   return { destroy() { clearRefusal(); gestures.clear(); clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };

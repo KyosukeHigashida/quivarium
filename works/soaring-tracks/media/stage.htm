@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>天翔ける轍　走る場所</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="drive.css">
+<script type="module" src="stage.js"></script>
+</head>
+<body>
+<main>
+<header><span class="brand"><span class="mark"></span>Quivarium</span><small>天翔ける轍　九つの宇宙の幾何</small></header>
+<section id="hall" hidden aria-label="九つの変奏">
+ <div class="welcome"><div><h1>九つの変奏</h1><p>形を選んで曲面へ。走りながら車庫で乗り換えられます。</p></div>
+ <div class="poses" role="group" aria-label="一覧の視点">
+ <button data-pose="0" aria-pressed="true">斜め</button><button data-pose="1" aria-pressed="false">真横</button><button data-pose="2" aria-pressed="false">真上</button><button id="motion">停止</button>
+ </div></div>
+ <div id="phasebar"><label for="offset">右の輪をずらす</label><input type="range" min="-180" max="180" step="1" value="0" id="offset"><output id="degrees" for="offset">0°</output><button type="button" id="even">そろえる</button></div>
+ <div id="collection"></div>
+ <div class="endline">ふたつの輪<span>天翔ける轍　／　造形試作</span></div>
+</section>
+<section id="run" hidden>
+<p id="boot" role="status">画面が切り替わらない場合は、JavaScript が使えるブラウザで開いてください。</p>
+<div id="topbar">
+<nav id="nav" aria-label="場面"></nav>
+<div id="bar" role="group" aria-label="車">
+ <button id="prevCar" type="button" aria-label="前の車"><svg viewBox="0 0 12 20" width="10" height="17" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button>
+ <button id="carBtn" type="button" aria-expanded="false" aria-controls="garage"><canvas id="carThumb" width="144" height="120" aria-hidden="true"></canvas><span><b id="chosen" class="serif"></b><small id="genre"></small></span><span id="carWord">車を選ぶ</span></button>
+ <button id="nextCar" type="button" aria-label="次の車"><svg viewBox="0 0 12 20" width="10" height="17" aria-hidden="true"><path d="m2 2 8 8-8 8"/></svg></button>
+</div>
+</div>
+<h1 id="title"></h1>
+<p id="intro"></p>
+<div class="stage">
+<section id="screen" aria-label="軌跡">
+<div id="routes"></div><canvas id="land" width="1200" height="888" role="img" aria-label="車の走る地面と二本の轍"></canvas><svg id="art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 444" role="img"></svg>
+<div id="travel"><button id="play" type="button"></button><input id="time" aria-label="経路をたどる" type="range" min="0" max="1000" step="1"><span id="progress"></span><button id="detail" type="button">近くで追う</button><button id="zoom" type="button" hidden>近くで追う</button><button id="reset" type="button">やり直す</button></div>
+</section>
+<aside>
+<div class="row kicker"><span id="label"></span><span id="badge"></span></div>
+<div id="deck"></div><p id="task"></p>
+<div id="controls"></div>
+<p id="feedback"></p>
+</aside>
+</div>
+<div class="foot"><button type="button" id="prev">← 前の場面</button><button type="button" class="primary" id="next"></button></div>
+<article id="notes"></article>
+<section id="cosmo" hidden></section>
+<div class="sr" role="status" id="notice"></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-label="解説" hidden>
+ <div class="top"><div><p class="name"><ruby>天翔<rt>あまか</rt></ruby>ける<ruby>轍<rt>わだち</rt></ruby><small>九つの宇宙の幾何</small></p><h2>見るのは、はしご</h2></div><button id="shutLook" type="button" aria-label="閉じる">×</button></div>
+ <p>車の通る道に、はしごが見えます。横木は、車が同じだけ進むたびに一本。<b>左右の間隔がそろっていれば、車はまっすぐ進んでいます。</b></p>
+ <svg id="ladder" viewBox="0 0 600 210" role="img" aria-label="左右の轍と横木"></svg>
+ <p id="bendWord"></p>
+ <input id="tryBend" type="range" min="-100" max="100" value="0" aria-label="ハンドルを切ってみる">
+ <p class="here" id="here"></p>
+ <p class="model">この宇宙は、私たちの立体の宇宙を、次元を一つ減らして面に描いた模型です。</p>
+ <div id="sheetMore"></div>
+</section>
+<section id="garage" aria-label="車を選ぶ" hidden>
+ <div class="ghead"><b class="serif">車庫</b><p id="theme"></p><button id="shut" type="button" aria-label="車庫を閉じる"><svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true"><path d="m2 2 14 14M16 2 2 16"/></svg></button></div>
+ <div id="bays"></div>
+</section>
+</section></main>
+</body>
+</html>

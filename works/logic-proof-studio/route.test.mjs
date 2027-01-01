@@ -62,6 +62,20 @@ test('a downward wire detours around a card and retains the same path on release
   assert.equal(wireRoute(start,end,[],[obstacle]).d,route.d);
 });
 
+test('moving a card across the one-pixel clearance reroutes a stationary wire',()=>{
+  const end={x:0,y:120};
+  const direct=wireRoute(start,end);
+  const card={x:1.01,y:30,width:22,height:45};
+  const route=()=>wireRoute(start,end,[],[card]);
+  assert.deepEqual(route(),direct);
+  card.x=.9;
+  assert.notEqual(route().d,direct.d);
+  card.x=-10;
+  assert(!dense(route().points).some(p=>p.x>-10&&p.x<12&&p.y>30&&p.y<75));
+  card.y=140;
+  assert.deepEqual(route(),direct);
+});
+
 test('manually selected boundary crossings remain on the requested side in a regular whole route',()=>{
   const room={x:0,y:0,width:120,height:120};
   const outside=[{x:60,y:-30},{x:145,y:60},{x:60,y:150},{x:-40,y:60}];

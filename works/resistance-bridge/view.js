@@ -126,12 +126,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const listeners = new AbortController();
   const on = (element, type, action) => element.addEventListener(type, action, { signal: listeners.signal });
-  const duration = 720;
+  const duration = 250;
   let resistances = [...INITIAL_RESISTANCE];
   let closed = true;
   let moving = !reducedMotion.matches;
   let target = solveBridge(resistances, closed);
-  let displayed = target;
+  let levels = target;
   let transition;
   let raf = 0;
   let lastTime = 0;
@@ -143,14 +143,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     plot.link.setAttribute("d", `M${leftX} ${left}L${rightX} ${right}`);
   }
 
-  function draw(state, delta = 0) {
-    const current = state.current[4];
+  function draw(delta = 0) {
+    const current = target.current[4];
     const direction = closed ? current === 0 ? "balanced" : current > 0 ? "right" : "left" : "open";
     if (diagram.dataset.flow !== direction) diagram.dataset.flow = direction;
     const pixelsPerVolt = 90 / SUPPLY;
-    moveLevels(meter.absolute, 113 - state.left * pixelsPerVolt, 113 - state.right * pixelsPerVolt, 100, 204);
+    moveLevels(meter.absolute, 113 - levels.left * pixelsPerVolt, 113 - levels.right * pixelsPerVolt, 100, 204);
     // Center the close-up on the mean and preserve one fixed scale on both sides.
-    const offset = (state.left - state.right) * pixelsPerVolt * magnification / 2;
+    const offset = (levels.left - levels.right) * pixelsPerVolt * magnification / 2;
     const outside = Math.abs(offset) > 45;
     if (zoomRange.hidden === outside) {
       zoomRange.hidden = !outside;
@@ -159,7 +159,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!outside) moveLevels(meter.zoom, 68 - offset, 68 + offset, 104, 208);
 
     for (const [index, track] of tracks.entries()) {
-      const speed = state.current[index];
+      const speed = target.current[index];
       const active = moving && (index !== 4 || closed) && speed !== 0;
       track.phase = (track.phase + Math.sign(speed) * (26 + 12 * Math.abs(speed)) * delta / 1000 + track.length) % track.length;
       track.particles.forEach((particle, index) => {
@@ -182,7 +182,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       left: "中央は左へ",
     }[diagram.dataset.flow];
     if (status.textContent !== message) status.textContent = message;
-    root.dataset.settled = "true";
   }
 
   function requestFrame() {
@@ -197,24 +196,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const elapsed = Math.min(1, (now - transition.start) / duration);
       const t = 1 - (1 - Math.max(0, elapsed)) ** 3;
       const lerp = (a, b) => a + (b - a) * t;
-      displayed = elapsed === 1 ? target : {
+      levels = elapsed === 1 ? target : {
         left: lerp(transition.from.left, target.left),
         right: lerp(transition.from.right, target.right),
-        current: transition.from.current.map((value, index) => lerp(value, target.current[index])),
       };
       if (elapsed === 1) {
         transition = undefined;
-        draw(displayed, delta);
-        announce();
-        requestFrame();
-        return;
+        root.dataset.settled = "true";
       }
     }
-    draw(displayed, delta);
+    draw(delta);
     requestFrame();
   }
 
   function update(animate = true) {
+    const previousCurrent = target.current[4];
     target = solveBridge(resistances, closed);
     for (const [index, button] of buttons.entries()) {
       const value = resistances[index];
@@ -222,15 +218,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       button.setAttribute("aria-label", `${resistors[index].side}の抵抗 ${value} オーム`);
     }
     switchButton.setAttribute("aria-pressed", String(closed));
-    root.dataset.settled = "false";
-    if (animate && !reducedMotion.matches) {
-      transition = { from: displayed, start: performance.now() };
-    } else {
-      transition = undefined;
-      displayed = target;
-      draw(displayed);
-      announce();
-    }
+    // Only the meter glides. Never carry an old ordering of voltages
+    // through a change of direction, or obscure a moment of balance.
+    const glide = animate && !reducedMotion.matches && previousCurrent * target.current[4] > 0;
+    transition = glide ? { from: levels, start: performance.now() } : undefined;
+    if (!glide) levels = target;
+    root.dataset.settled = String(!glide);
+    draw();
+    announce();
     requestFrame();
   }
 
@@ -269,7 +264,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   on(motion, "click", () => {
     moving = !moving;
     motion.setAttribute("aria-pressed", String(moving));
-    draw(displayed);
+    draw();
     requestFrame();
   });
   on(reducedMotion, "change", () => {

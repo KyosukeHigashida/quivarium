@@ -111,7 +111,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let breaks = [];
   let change = null;
   const paths = new WeakMap();
-  let editTransition = false;
   let frame = 0;
   let running = false;
   let paused = false;
@@ -351,9 +350,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     playbackControl(q('[data-act=clear]'), '介入を取り消す', Boolean(edits.size));
   }
 
-  function setPhase(stage, text) {
-    root.dataset.phase = stage;
-    if (stage === 'settled' && status.textContent !== text) status.textContent = text;
+  let settledText = '';
+  function showStatus() {
+    // The slider previews a new level before change commits it. An earlier
+    // animation can finish during that drag, so gate both paths here.
+    const preview = Number(slider.value) !== level;
+    const busy = preview || running;
+    const text = preview ? '水準を調整中' : running ? '水の通り道を確認中' : settledText;
+    if (busy) status.setAttribute('aria-busy', 'true');
+    if (status.textContent !== text) status.textContent = text;
+    if (!busy) status.removeAttribute('aria-busy');
   }
 
   function settle() {
@@ -369,7 +375,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const growth = oldMax === max ? max.toLocaleString() : `${oldMax.toLocaleString()} → ${max.toLocaleString()}`;
     const history = change?.kind === 'merge' ? ` · ${change.oldIds.length} 成分が合流`
       : change?.kind === 'split' ? ` · ${change.newIds.length} 成分に分裂` : '';
-    setPhase('settled', `${spanning} · 最大成分 ${growth} マス${history}${edits.size ? ' · 介入あり' : ''}`);
+    root.dataset.phase = 'settled';
+    settledText = `${spanning} · 最大成分 ${growth} マス${history}${edits.size ? ' · 介入あり' : ''}`;
+    showStatus();
     paint({ stage: 'settled', distance: Infinity, trace: result.path.length, mix: 1 });
     describeSelection();
   }
@@ -382,19 +390,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const merging = change ? 760 : 0;
     const searching = 900;
     if (elapsed < opening) {
-      setPhase('opening', editTransition ? '手動でマスの開閉を変更' : '水準に合わせて開閉が変わる');
+      root.dataset.phase = 'opening';
       paint({ stage: 'opening', distance: -1, trace: 0, mix: 0 });
     } else if (elapsed < opening + merging) {
       const splitting = change.kind === 'split';
       const stage = splitting ? 'splitting' : 'merging';
-      setPhase(stage, splitting ? `${change.newIds.length} 成分に分裂 · ${change.witness.length ? '光点は切れた道の一例' : '開閉の変化を比較'}` : `${change.oldIds.length} 成分が合流 · ${change.witness.length ? '光点を通るつながりの一例' : '開閉の変化を比較'}`);
+      root.dataset.phase = stage;
       paint({ stage, distance: -1, trace: 0, mix: (elapsed - opening) / merging });
     } else if (elapsed < opening + merging + searching) {
-      setPhase('searching', '上端からつながりを調べる');
+      root.dataset.phase = 'searching';
       const distance = Math.floor(result.maxDistance * (elapsed - opening - merging) / searching);
       paint({ stage: 'searching', distance, trace: 0, mix: 1 });
     } else if (result.spans && elapsed < opening + merging + searching + 525) {
-      setPhase('tracing', '下端まで届いた道をたどる');
+      root.dataset.phase = 'tracing';
       const trace = Math.ceil(result.path.length * (elapsed - opening - merging - searching) / 525);
       paint({ stage: 'tracing', distance: Infinity, trace, mix: 1 });
     } else {
@@ -408,12 +416,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancelAnimationFrame(frame);
     previous = result;
     result = readTerrain(cause === 'terrain' ? undefined : previous);
+    if (cause === 'terrain') previous = result;
     if (cause === 'terrain' || !firstPath.length) firstPath = result.path;
     breaks = firstPath.filter(index => !result.open[index]);
     root.dataset.firstPath = firstPath.length;
     root.dataset.pathBreaks = breaks.length;
     change = animate ? topologyChange(previous.groups, result.groups, size) : null;
-    editTransition = cause === 'edit';
     slider.value = level;
     q('output').value = pct(level);
     root.dataset.level = level;
@@ -428,7 +436,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     lastTime = null;
     playbackControl(pause, '一時停止', true);
     root.dataset.result = 'pending';
-    setPhase('opening', cause === 'edit' ? '手動でマスの開閉を変更' : '水準に合わせて開閉が変わる');
+    delete root.dataset.largest;
+    showStatus();
+    root.dataset.phase = 'opening';
     paint({ stage: 'opening', distance: -1, trace: 0, mix: 0 });
     describeSelection();
     frame = requestAnimationFrame(tick);
@@ -492,7 +502,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else return;
     event.preventDefault();
   });
-  on(slider, 'input', () => { q('output').value = pct(slider.value); });
+  on(slider, 'input', () => { q('output').value = pct(slider.value); showStatus(); });
   on(slider, 'change', () => { level = Number(slider.value); refresh(); });
   on(editMode, 'change', describeSelection);
   on(q('[name=speed]'), 'change', event => { speed = Number(event.target.value); });

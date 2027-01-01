@@ -84,3 +84,18 @@
   .hanoi-example .hanoi-field { gap: 0; }
   .hanoi-example .hanoi-graph { max-height: max(275px, 42svh); }
 }
+
+.hanoi-example .hanoi-gap,
+.hanoi-example [data-bridge] path:first-child { stroke:var(--hanoi-paper); stroke-width:8.3; fill:none }
+.hanoi-example [data-bridge], .hanoi-example [data-bridge-pegs] {pointer-events:none}
+.hanoi-example [data-bridge] path:first-child {stroke-width:11}
+.hanoi-example [data-bridge] path:last-child {stroke-width:6.4}
+.hanoi-example [data-bridge-pegs] text { text-anchor:middle; font:500 21px var(--shell-ja,system-ui);fill:var(--hanoi-ink) }
+.hanoi-example + .work-interpretation p:first-of-type {font-weight:600}
+@media(max-width:719px) {
+  [data-example="hanoi"].hanoi-example {margin-block-start:0}
+  .hanoi-example .hanoi-field {padding-block-start:.25rem}
+  .hanoi-example .hanoi-edge-key {margin-top:.2rem;min-height:1.55lh;column-gap:.6rem}
+  .hanoi-example .hanoi-graph {max-height:clamp(245px,36svh,365px)}
+  .hanoi-example .hanoi-readout {margin-block-start:.4rem}
+}

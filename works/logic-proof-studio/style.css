@@ -310,7 +310,9 @@
 }
 .sd-editor .sd-switch button[data-art] {font:21px serif;min-width:36px}
 .sd-editor .sd-switch button[aria-pressed=true] {opacity:1;border-color:currentColor}
-.sd-editor .sd-art {display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sd-editor .sd-art {display:block;pointer-events:none;overflow:visible}
+/* Travelling pieces already carry their own SVG width and height. */
+.sd-editor .sd-art:not(:where([data-playback] > *)) {width:100%;height:100%}
 .sd-editor .sd-type:has(.sd-art) {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:100%}
 [data-example="logic-proof-studio"] .sd-editor[data-view=puzzle] {
   --sd-path:#242320; --sd-line:#26231e; --sd-highlight:#b23814;
@@ -375,3 +377,14 @@
   @keyframes sd-hint {0%,100% {opacity:0} 10%,78% {opacity:.64}}
 }
 [data-example="logic-proof-studio"] .sd-editor[data-view=logic] .sd-type[data-implication=true] {font-size:17px}
+
+/* The lone goal is itself the entry point, with the same keyboard and tap action. */
+.sd-editor .sd-board[data-lone=true] [data-terminal=goal]:not([data-selected=true])::before {
+  position:absolute; bottom:100%; content:'ここから ↓'; white-space:nowrap;
+  font-size:.86rem; color:var(--sd-focus); pointer-events:none;
+}
+[data-example="logic-proof-studio"] .sd-menu [data-first-box=true] {
+  border:1px solid currentColor;
+}
+.work-action:has(+ [data-example="logic-proof-studio"]) {min-block-size:2lh}
+[data-example="logic-proof-studio"] + .work-interpretation p:first-of-type {font-weight:600}

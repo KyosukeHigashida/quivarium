@@ -385,3 +385,161 @@ test('単一ベジェは左右の反転でも水平範囲を保ち、交点は�
   assert.deepEqual(wireAt(edges,{x:20,y:20},1,false).ambiguous,edges);
   assert.equal(wireAt(edges,{x:8,y:8},1,false).key,'a');
 });
+
+import { circuitStorage } from './media/circuit-storage.js';
+import { restoreWorkspace as recover } from './media/circuit-editor.js';
+
+function sharedDrafts() {
+  const storage=Object.create(null);
+  Object.defineProperties(storage,{
+    getItem:{value:k=>storage[k]??null},
+    setItem:{value:(k,v)=>{if(storage.full) throw Error('quota');storage[k]=v;}},
+    removeItem:{value:k=>delete storage[k]}
+  });
+  return {storage,tab:()=>circuitStorage(()=>storage,'test')};
+}
+function pairDraft(mask=7) {
+  const {board}=strings.editCircuit(strings.circuit(),b=>{
+    strings.addNode(b,'andI');
+    if(mask&1) strings.wireAcross(b,'h/given0','n1:0');
+    if(mask&2) strings.wireAcross(b,'h/given1','n1:1');
+    if(mask&4) strings.wireAcross(b,'n1>','goal');
+  });
+  return {version:2,board,places:{goal:{x:100,y:260}}};
+}
+
+test('別画面の自由制作と古典モードは連言の完成・途中状態に干渉しない',()=>{
+  for(let mask=0;mask<8;mask++){
+    const {tab}=sharedDrafts(), a=tab(), b=tab();
+    const legacy={version:2,active:'intro/0',workspaces:{'intro/0':pairDraft(0)}};
+    const source=a.read('intro/0',legacy);
+    b.read('intro/0',legacy);
+    const draft=pairDraft(mask);
+    a.write(draft,source.id);
+    b.focus('free/0');
+    b.write({version:2,board:strings.circuit('free'),places:{}});
+    b.write({version:2,board:strings.circuit('intro',true),places:{}});
+    assert.equal(tab().active(),'free/0');
+    const restored=recover(tab().read('intro/0',legacy).record);
+    assert.deepEqual(restored.board.edges,draft.board.edges);
+    assert.deepEqual(restored.places,draft.places);
+    assert.equal(strings.proofResult(restored,'goal').kind,mask===7?'proved':'open');
+    assert.deepEqual(legacy.workspaces['intro/0'],pairDraft(0));
+  }
+});
+test('古い画面でも同じ課題の別編集を消さない。保存失敗後にやり直せる',()=>{
+  const {tab,storage}=sharedDrafts(), a=tab(), b=tab();
+  assert.deepEqual(a.read('intro/0',pairDraft()).record,pairDraft());
+  const base=a.write(pairDraft(0));
+  const stale=b.read('intro/0').id;
+  const done=a.write(pairDraft(),base);
+  const partial=b.write(pairDraft(1),stale);
+  assert.equal(a.heads('intro/0').length,2);
+  assert.equal(a.read('intro/0',null,partial).id,done);
+  storage.full=true;
+  assert.throws(()=>b.write(pairDraft(3),partial),/quota/);
+  assert.deepEqual(b.read('intro/0',null,done).record,pairDraft(1));
+  storage.full=false;
+  let id=partial;
+  for(let i=0;i<200;i++) id=b.write(pairDraft(i%8),id);
+  assert.equal(a.heads('intro/0').length,2);
+  assert.equal(a.read('intro/0',null,id).id,done);
+  assert.equal(storage[base],undefined);
+});
+
+const introSlot='intro/0';
+const draftKey='test:draft:'+introSlot+':';
+const snapshot=storage=>Object.fromEntries(Object.entries(storage).filter(([k])=>k.startsWith('test')));
+test('読めない版を残し、同じ課題・体系の検証済みの版だけを巡回する',()=>{
+  const {tab,storage}=sharedDrafts(), a=tab();
+  const invalid=pairDraft();
+  invalid.board.edges.goal='n999>';
+  const wrong=pairDraft();
+  wrong.board.classical=true;
+  for(const bad of ['{','null',JSON.stringify(invalid),JSON.stringify(wrong),
+    JSON.stringify({...pairDraft(),places:{goal:{x:1e7,y:0}}})]){
+    storage[draftKey+4]=bad;
+    storage[draftKey+3]=JSON.stringify(pairDraft());
+    storage[draftKey+2]=bad;
+    storage[draftKey+1]=JSON.stringify(pairDraft(1));
+    const before=snapshot(storage);
+    const first=a.read(introSlot,null,undefined,recover);
+    assert.equal(first.id,draftKey+3);
+    assert.equal(strings.proofResult(recover(first.record),'goal').kind,'proved');
+    assert.deepEqual(first.record.places,pairDraft().places);
+    const second=a.read(introSlot,null,first.id,recover);
+    assert.equal(second.id,draftKey+1);
+    assert.deepEqual(second.record,pairDraft(1));
+    assert.equal(a.read(introSlot,null,second.id,recover).id,first.id);
+    assert.deepEqual(snapshot(storage),before);
+  }
+});
+
+test('全候補が壊れたときだけ旧形式を使い、旧版も壊れた版も削除しない',()=>{
+  for(const legacy of [pairDraft(),{workspaces:{[introSlot]:pairDraft()}}]){
+    const {tab,storage}=sharedDrafts(), a=tab();
+    storage[draftKey+1]='{';
+    storage.test=JSON.stringify(legacy);
+    const before=snapshot(storage);
+    const found=a.read(introSlot,legacy,undefined,recover);
+    assert.equal(found.id,undefined);
+    assert.deepEqual(found.record,pairDraft());
+    assert.throws(()=>a.read(introSlot,null,undefined,recover));
+    assert.deepEqual(snapshot(storage),before);
+    const next=a.write(pairDraft(3),found.id);
+    assert.equal(a.read(introSlot,legacy,undefined,recover).id,next);
+    assert.equal(storage.test,before.test);
+    assert.equal(storage[draftKey+1],'{');
+  }
+});
+
+test('列挙直後に別タブが親を置き換えたら再列挙し、新しい版を読む',()=>{
+  const {tab,storage}=sharedDrafts(), b=tab();
+  const parent=b.write(pairDraft(1));
+  let child,reads=0;
+  const a=circuitStorage(()=>{
+    const wrapper=Object.create(storage);
+    Object.assign(wrapper,snapshot(storage));
+    Object.defineProperty(wrapper,'getItem',{value:id=>{
+      reads++;
+      if(id===parent) child=b.write(pairDraft(),parent);
+      return storage.getItem(id);
+    }});
+    return wrapper;
+  },'test');
+  const result=a.read(introSlot,null,undefined,recover);
+  assert.equal(reads,2);
+  assert.equal(result.id,child);
+  assert.deepEqual(result.record,pairDraft());
+  assert.deepEqual(b.heads(introSlot),[child]);
+});
+
+test('候補が連続で消失しても再列挙は一度。アクセス拒否も破損扱いしない',()=>{
+  let reads=0;
+  const a=circuitStorage(()=>({[draftKey+1]:'',getItem(){reads++;return null;}}),'test');
+  assert.equal(a.read(introSlot,null,undefined,recover).record,undefined);
+  assert.equal(reads,2);
+  const b=circuitStorage(()=>({[draftKey+1]:'',getItem(){throw Error('denied');}}),'test');
+  assert.throws(()=>b.read(introSlot,pairDraft(),undefined,recover),/denied/);
+});
+
+test('容量不足と再試行を挟んでも破損版・別タブの完成版・旧形式は不変',()=>{
+  const {tab,storage}=sharedDrafts(), a=tab(), b=tab();
+  storage.test=JSON.stringify(pairDraft(0));
+  storage[draftKey+'z']='{';
+  const parent=a.write(pairDraft(1));
+  const source=a.read(introSlot,null,undefined,recover);
+  assert.equal(source.id,parent);
+  const before=snapshot(storage);
+  storage.full=true;
+  assert.throws(()=>a.write(pairDraft(3),source.id),/quota/);
+  assert.deepEqual(snapshot(storage),before);
+  storage.full=false;
+  const sibling=b.write(pairDraft(),parent);
+  const saved=a.write(pairDraft(3),source.id);
+  assert.deepEqual(JSON.parse(storage[saved]),pairDraft(3));
+  assert.deepEqual(JSON.parse(storage[sibling]),pairDraft());
+  assert.equal(storage[draftKey+'z'],'{');
+  assert.equal(storage.test,before.test);
+  assert.equal(storage[parent],undefined);
+});

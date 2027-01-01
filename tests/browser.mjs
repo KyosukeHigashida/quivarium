@@ -163,7 +163,11 @@ try {
           await fixture.close();
         }
       }
-      if (!scoped) await checkPublicNavigation(browser, base, 375);
+      if (!scoped) {
+        context = `${engine.name()} 375px permanent gallery`;
+        await checkPublicNavigation(browser, base, 375);
+        console.log("PASS", context);
+      }
       for (const width of [1360, 390]) {
         context = `${engine.name()} ${width}px gallery`;
         const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: "reduce" });
@@ -198,7 +202,13 @@ try {
           }
           await page.goto(base);
           await page.locator("canvas").waitFor();
-          assert.equal(await page.title(), "Quivarium");
+          assert.equal(await page.title(), "Quivarium（クイバリウム）｜触れて楽しむ数学の美術館");
+          const site = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+          assert.equal(site["@type"], "WebSite");
+          assert.equal(site.name, "Quivarium");
+          assert.equal(site.url, await page.locator('link[rel="canonical"]').getAttribute("href"));
+          assert.deepEqual(site.alternateName, ["クイバリウム", "くいばりうむ", "クイヴァリウム"]);
+          assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /Quivarium（クイバリウム）/);
           assert.equal(await page.locator("footer button").count(), 1);
           const brand = page.getByRole("button", { name: /Quivarium/ });
           const logoBox = await brand.boundingBox();

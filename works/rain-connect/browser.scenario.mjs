@@ -40,6 +40,18 @@ export default async function ({ page, work, assert, browserName, width }) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const pause = work.locator('[data-act=pause]'), reset = work.locator('[data-act=reset]');
   const observe = () => observePlayback(work, ['[data-act=pause]', '[data-act=clear]', '[data-act=reset]'], ['[data-map]', '[data-detail]']);
+  const preview = await water.evaluate(field => {
+    const status = document.querySelector('.rain-status');
+    const original = field.value;
+    const read = value => {
+      field.value = value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      return status.textContent;
+    };
+    return [read('0.889'), read(original)];
+  });
+  assert.equal(preview[0], '水準を調整中');
+  assert.match(preview[1], /下端に届いていない/);
   await observe();
   const stability = await work.evaluate(async root => {
     await document.fonts.ready;
@@ -53,9 +65,10 @@ export default async function ({ page, work, assert, browserName, width }) {
     }), scrollY];
     const baseline = read();
     let maximum = 0;
-    let updates = 0;
+    const updates = [];
     const seen = new Set();
-    const mutations = new MutationObserver(() => updates++);
+    let stale = false;
+    const mutations = new MutationObserver(() => updates.push(status.textContent));
     mutations.observe(status, { childList: true, subtree: true });
     for (const value of ['0.60', '0.54', '0.62']) {
       field.value = value;
@@ -65,21 +78,30 @@ export default async function ({ page, work, assert, browserName, width }) {
     do {
       await new Promise(requestAnimationFrame);
       seen.add(root.dataset.phase);
+      if (root.dataset.phase !== 'settled') {
+        stale ||= status.textContent !== '水の通り道を確認中' || root.hasAttribute('data-largest')
+          || status.getAttribute('aria-busy') !== 'true';
+      }
       maximum = Math.max(maximum, ...read().map((value, index) => Math.abs(value - baseline[index])));
     } while (root.dataset.phase !== 'settled' && performance.now() < deadline);
     mutations.disconnect();
-    return { maximum, updates, phases: [...seen], end: root.dataset.phase };
+    return { maximum, stale, updates, phases: [...seen], end: root.dataset.phase };
   });
   assert.equal(stability.end, 'settled');
   assert(stability.phases.some(phase => phase !== 'settled'), 'sampled the animated transition');
   assert(stability.maximum <= 1, JSON.stringify(stability));
-  assert.equal(stability.updates, 1, 'announce only the settled water level');
+  assert.equal(stability.stale, false, 'no previous verdict or component count during playback');
+  assert.equal(stability.updates.length, 2, 'one pending message and one final verdict');
+  assert.equal(stability.updates[0], '水の通り道を確認中');
+  assert.match(stability.updates[1], /下端までつながった/);
+  assert.equal(await work.locator('.rain-status').getAttribute('aria-busy'), null);
   await checkPlayback(page, assert);
   await observe();
   await water.fill('0.54');
   await page.waitForFunction(() => document.querySelector('[data-example]').dataset.phase !== 'settled');
   await pause.press('Enter');
   assert.equal(await pause.textContent(), '再開');
+  assert.equal(await work.locator('.rain-status').textContent(), '水の通り道を確認中');
   await pause.press('Enter');
   await reset.press('Enter');
   assert.equal(await pause.getAttribute('aria-disabled'), 'true');

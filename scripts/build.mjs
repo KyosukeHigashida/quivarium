@@ -202,7 +202,7 @@ function permanentGallery({ workById }) {
       <h2>${escape(work.title)}</h2><p>${escape(question)}</p>
     </a></li>`;
   });
-  return page({ title: "常設展 | Quivarium", description: "三つの問いから数学に触れる。",
+  return page({ title: "常設展 | Quivarium", description: "五つの問いから数学に触れる。",
     extraHead: '<link rel="stylesheet" href="assets/permanent.css"><script defer src="assets/permanent-flow.js"></script>',
     content: `<canvas id="kyokusui" aria-hidden="true"></canvas>
     <main class="wrap gallery selection">
@@ -493,7 +493,7 @@ try {
         </main>`,
       }), { listed: false });
       writeFileSync(join(temp, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemap.sort().map(url => `  <url><loc>${url}</loc></url>`).join("\n")}
 </urlset>
 `);
