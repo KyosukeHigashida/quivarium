@@ -299,10 +299,13 @@ class Board {
     })
   }
   // look: 'art' 絵 / 'plain' 無地に丸い番号
-  set(w, h, a, { art = 0, look = 'art', trail = [], lifts = 0 } = {}) {
+  set(w, h, a, { art = 0, look = 'art', trail = [], lifts = 0, shade = false } = {}) {
     const { INK, PAPER, BLUE, light, dark, hole, tile, edge, blank } = this.look
     this.emphasis = null
     this.thread = null
+    this.only = null // 結び終えた紐だけを見せる時の、{駒: 伸びた割合}
+    this.call = -1
+    this.plan = null
     this.cancel()
     this.art = art
     this.w = w
@@ -326,14 +329,15 @@ class Board {
     for (let i = 0; i < this.n; i++) {
       const x = (i % w) * S,
         y = Math.floor(i / w) * S,
-        black = look === 'plain' && Model.shade(w, i, this.n)
+        checker = look === 'plain' || shade,
+        black = checker && Model.shade(w, i, this.n)
       cells +=
         '<rect x="' +
         (x + 1) +
         '" y="' +
         (y + 1) +
         '" width="98" height="98" fill="' +
-        (black ? dark : look === 'plain' ? light : hole) +
+        (black ? dark : checker ? light : hole) +
         '"/>'
     }
     for (let v = 0; v < this.n; v++) {
@@ -367,7 +371,7 @@ class Board {
               .join('') +
             (last
               ? ''
-              : '<rect class="frame rim" x="3" y="3" width="94" height="94" rx="3"/><rect class="frame" x="3" y="3" width="94" height="94" rx="3"/><g class="badge"><circle cx="17" cy="17" r="12.5"/><text x="17" y="22.2" font-size="15">' +
+              : '<rect class="frame rim" x="5" y="5" width="90" height="90" rx="15"/><rect class="frame" x="5" y="5" width="90" height="90" rx="15"/><g class="corner"><path class="gap" d="M7 25V15A8 8 0 0 1 15 7H25M75 7H85A8 8 0 0 1 93 15V25M93 75V85A8 8 0 0 1 85 93H75M25 93H15A8 8 0 0 1 7 85V75"/><path d="M7 25V15A8 8 0 0 1 15 7H25M75 7H85A8 8 0 0 1 93 15V25M93 75V85A8 8 0 0 1 85 93H75M25 93H15A8 8 0 0 1 7 85V75"/></g><g class="badge"><circle cx="17" cy="17" r="12.5"/><text x="17" y="22.2" font-size="15">' +
                 (v + 1) +
                 '</text></g><g class="cover"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/><path d="M50 22L74 64H26Z"/><text x="50" y="59" font-size="22">？</text></g>')
           : look === 'art'
@@ -423,7 +427,27 @@ class Board {
       cells +
       '</g><g class="tiles">' +
       tiles +
-      '</g><g class="hint"></g><g class="cords"></g><g class="net"></g><g class="tops">' +
+      '</g>' +
+      (look === 'plain'
+        ? '<g class="seats" fill="' +
+          edge +
+          '">' +
+          this.a
+            .slice(0, -1)
+            .map(
+              (_, i) =>
+                '<text x="' +
+                (this.at(i)[0] + 81) +
+                '" y="' +
+                (this.at(i)[1] + 84) +
+                '">' +
+                (i + 1) +
+                '</text>',
+            )
+            .join('') +
+          '</g>'
+        : '') +
+      '<g class="cords"></g><g class="net"></g><g class="hint"></g><g class="tops">' +
       tops +
       '</g>'
     const q = (s) => [...this.svg.querySelectorAll(s)]
@@ -520,18 +544,23 @@ class Board {
     if (h >= 0) {
       const [x, y] = this.p[h],
         z = this.at(Model.hole(this.a)),
-        r = (Math.atan2(z[1] - y, z[0] - x) * 180) / Math.PI
+        r = (Math.atan2(z[1] - y, z[0] - x) * 180) / Math.PI,
+        deep = this.kind === 'deep'
       hint =
         '<g transform="translate(' +
         (x + 50) +
         ' ' +
         (y + 50) +
-        ')"><rect x="-47" y="-47" width="94" height="94" rx="3" fill="none" stroke="' +
-        mark +
-        '" stroke-width="4"/><g transform="rotate(' +
+        ')"><rect' +
+        (deep
+          ? ' class="glow" x="-48" y="-48" width="96" height="96" rx="3" fill="' + INK + '"/>'
+          : ' x="-47" y="-47" width="94" height="94" rx="3" fill="none" stroke="' +
+            mark +
+            '" stroke-width="4"/>') +
+        '<g transform="rotate(' +
         r +
         ')"><circle cx="34" r="13" fill="' +
-        mark +
+        (deep ? INK : mark) +
         '"/><path d="M28 0H40M35 -5L40 0L35 5" stroke="' +
         PAPER +
         '" stroke-width="2.4" fill="none"/></g></g>'
@@ -566,6 +595,17 @@ class Board {
         mark +
         '" stroke-width="2.5" stroke-dasharray="3 8" stroke-linecap="round"/>'
     }
+    if (this.call >= 0) {
+      const [x, y] = this.at(this.call)
+      hint =
+        '<circle class="call" cx="' +
+        (x + 50) +
+        '" cy="' +
+        (y + 50) +
+        '" r="25" fill="none" stroke="' +
+        mark +
+        '" stroke-width="4"/>'
+    }
     if (hint !== this.hintShown) this.hintLayer.innerHTML = this.hintShown = hint
     let s = this.thread ? this.threadPath() : ''
     if (this.strings) {
@@ -573,11 +613,14 @@ class Board {
         const o = this.at(v),
           home = [o[0] + 50, o[1] + 50],
           e = [this.p[v][0] + 50, this.p[v][1] + 50],
-          q = cord(home, e),
+          grown = this.only ? this.only[v] || 0 : 1,
+          // 紐は、駒から席へ向かって伸びる
+          q = cord(home, e).slice(Math.round((1 - grown) * 40)),
           d = 'M' + q.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')
         const c = this.lit?.[v] ?? (v === this.n - 1 ? blank : INK),
           far = Math.hypot(home[0] - e[0], home[1] - e[1])
         const hot = this.emphasis?.includes(v)
+        if (!grown) continue
         s +=
           '<g opacity="' +
           (this.emphasis && !hot ? 0.16 : 1) +
@@ -592,7 +635,7 @@ class Board {
           '" stroke-width="' +
           (hot ? 4 : 2.4) +
           '"/>'
-        if (far > 30) {
+        if (far > 30 && grown === 1) {
           const k = q.find((p) => Math.hypot(p[0] - home[0], p[1] - home[1]) > 22) || home
           s +=
             '<circle cx="' +
@@ -651,44 +694,65 @@ class Board {
   cover(list, on) {
     for (const v of list) this.tiles[v].classList.toggle('covered', on)
   }
-  // 空きが通った道。進む向きの右へ少しずらし、往復しても重ならないようにする
+  // 空きが通った道。足あとの点を一マスに十ずつ置く。古いところほど薄い
   threadPath() {
     const { seats, loop } = this.thread,
       c = (i) => this.at(i).map((x) => x + 50),
-      end = this.p[this.n - 1].map((x) => x + 50)
-    const line = (list, head) => {
-      if (list.length < 2) return ''
-      const q = [c(list[0])]
-      for (let k = 1; k < list.length; k++) {
-        const a = c(list[k - 1]),
-          last = k === list.length - 1 && head,
-          b = c(list[k]),
-          ox = -Math.sign(b[1] - a[1]) * 7,
-          oy = Math.sign(b[0] - a[0]) * 7
-        q.push([a[0] + ox, a[1] + oy], last ? [end[0] + ox, end[1] + oy] : [b[0] + ox, b[1] + oy])
-        if (last) q.push(end)
-      }
-      return 'M' + q.map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L')
-    }
-    const draw = (d, cls) =>
-      d ? '<path class="casing" d="' + d + '"/><path class="' + cls + '" d="' + d + '"/>' : ''
-    return draw(line(seats, !loop), 'thread') + (loop ? draw(line(loop, true), 'thread turning') : '')
+      end = this.p[this.n - 1].map((x) => x + 50),
+      q = [...seats, ...(loop || []).slice(1)].map(c)
+    if (q.length < 2) return ''
+    q[q.length - 1] = end
+    const d = (list) => 'M' + list.map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L')
+    let s = '<path class="bed" d="' + d(q) + '"/>'
+    for (let k = 1; k < q.length; k++)
+      s +=
+        '<path class="steps" opacity="' +
+        Math.max(0.38, 1 - (q.length - 1 - k) * 0.13).toFixed(2) +
+        '" d="' +
+        d([q[k - 1], q[k]]) +
+        '"/>'
+    return s
+  }
+  // これから回る三枚の、行き先の矢印。[[今の席, 行き先, 色], …]。動いている間も残す
+  // far は、往復が終わった時の行き先。控えめに描く
+  cycle(list, far) {
+    const key = list && list.join() + far
+    if (key === this.plan) return
+    this.plan = key
+    if (list)
+      this.arcs(
+        list.map((x) => x[0]),
+        list.map((x) => x[1]),
+        list.map((x) => x[2]),
+        far ? 'far' : 'near',
+      )
+    else this.netLayer.replaceChildren()
   }
   // 結局どこからどこへ移ったか。元の席から今の席へ、弧を描く
   net(list, colors) {
+    this.plan = null
+    this.arcs(
+      list,
+      list.map((v) => this.a.indexOf(v)),
+      colors,
+    )
+  }
+  arcs(starts, ends, colors, planned = false) {
     this.netLayer.replaceChildren()
-    const from = list.map((v) => this.at(v).map((x) => x + 50)),
+    this.netLayer.classList.toggle('plan', !!planned)
+    this.netLayer.classList.toggle('far', planned === 'far')
+    const from = starts.map((i) => this.at(i).map((x) => x + 50)),
       mid = [0, 1].map((k) => from.reduce((t, p) => t + p[k], 0) / from.length)
-    list.forEach((v, k) => {
+    starts.forEach((_, k) => {
       const a = from[k],
-        b = this.at(this.a.indexOf(v)).map((x) => x + 50),
+        b = this.at(ends[k]).map((x) => x + 50),
         d = Math.hypot(b[0] - a[0], b[1] - a[1])
       if (!d) return
       let nx = -(b[1] - a[1]) / d,
         ny = (b[0] - a[0]) / d
       const h = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
         side = nx * (h[0] - mid[0]) + ny * (h[1] - mid[1])
-      if (list.length > 2 && side < 0) ((nx = -nx), (ny = -ny))
+      if (starts.length > 2 && side < 0) ((nx = -nx), (ny = -ny))
       const bend = d * 0.34,
         m = [h[0] + nx * bend, h[1] + ny * bend],
         cut = (p) => {
@@ -717,7 +781,7 @@ class Board {
         head +
         '"/>'
       this.netLayer.append(g)
-      if (quiet) return
+      if (quiet || planned) return
       g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: k * 170, fill: 'backwards' })
       g.querySelector('.arc').animate(
         [
@@ -726,6 +790,21 @@ class Board {
         ],
         { duration: 480, delay: k * 170, easing: 'ease-out', fill: 'backwards' },
       )
+    })
+  }
+  // 紐を、駒から席まで伸ばす
+  grow(list, ms = 650) {
+    const only = this.only,
+      t0 = performance.now()
+    return new Promise((done) => {
+      const tick = (now) => {
+        if (this.only !== only) return done()
+        const u = quiet ? 1 : Math.max(0, Math.min(1, (now - t0) / ms))
+        for (const v of list) only[v] = u < 1 ? ease(u) * 0.999 : 1
+        this.draw()
+        u < 1 ? requestAnimationFrame(tick) : done()
+      }
+      requestAnimationFrame(tick)
     })
   }
   // Follow the strand from each piece back to its own seat.
@@ -794,7 +873,7 @@ class Board {
     // 紐を見ている時は、つなぎ替わりが追える速さで
     if (this.strings && this.lift) ms = Math.max(ms, type === 'slide' ? 420 : 680)
     this.el.classList.remove('done', 'opened')
-    this.netLayer.replaceChildren()
+    if (!this.plan) this.netLayer.replaceChildren()
     if (type === 'slide') {
       if (this.trail.at(-1) === i) this.trail.pop()
       else this.trail.push(j)

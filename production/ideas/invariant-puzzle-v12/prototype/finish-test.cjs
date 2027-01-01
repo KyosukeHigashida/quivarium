@@ -101,9 +101,90 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
     })
     return 'つまみを速く動かしても、三枚だけが移る'
   }
+  // 一手ずつ自分で動かしても、おまかせと同じ所へ着く
+  const hands = async () => {
+    const p = await start('repair')
+    return p.evaluate(async () => {
+      const wait = async (f) => {
+        for (let n = 0; n < 2500 && !f(); n++) await new Promise((r) => setTimeout(r, 4))
+        if (!f()) throw Error('stuck ' + board.a)
+      }
+      const press = () => document.querySelectorAll('#board button')[board.allowed[0]]
+      let moves = 0
+      repair.hand = true
+      for (let n = 0; n < 6; n++) {
+        repair.enter(Model.mix(3, 3, 15 + n).board)
+        for (;;) {
+          await wait(
+            () => !repair.tape && (board.allowed || document.querySelectorAll('#actions .main').length === 2),
+          )
+          const left = Model.seats.filter((i) => board.a[i] !== i)
+          if (!left.length) break
+          board.tap(left[n % left.length])
+          const escape = n === 5 ? 3 : 1e9
+          for (let k = 0; repair.tape; k++) {
+            if (k === escape) {
+              document.querySelector('#actions button').click()
+              await wait(() => !repair.tape)
+              break
+            }
+            if (press().disabled || document.querySelectorAll('.plan > g').length < 1)
+              throw Error('案内がない')
+            board.tap(board.allowed[0])
+            moves++
+            if (k % 5 === 0) await new Promise((r) => setTimeout(r, 20))
+          }
+        }
+        if (!Model.solved(board.a)) throw Error('そろうはず')
+      }
+      open('carry')
+      for (const x of Model.seats.filter((i) => i !== 4)) {
+        carry.enter()
+        carry.choose(x)
+        while (carry.tape.next) {
+          board.tap(board.allowed[0])
+          moves++
+          if (+carry.range.value !== carry.tape.index) throw Error('つまみ')
+        }
+        const want = Model.goal(9)
+        want[x] = 5
+        want[5] = 7
+        want[7] = x
+        if (board.a.join() !== want.join()) throw Error('手の往復 ' + board.a)
+      }
+      return '自分の手で ' + moves + ' 手、おまかせと同じ結果'
+    })
+  }
+  const rings = async () => {
+    const p = await start('why', 'no-preference')
+    await p.evaluate(() => why.look())
+    await p.evaluate(() => why.follow(4))
+    await p.evaluate(() => (why.follow(0), open('judge')))
+    await p.waitForTimeout(800)
+    await p.evaluate(() => open('why'))
+    assert.match(await p.innerText('#message'), /3 の席には、5 がいる/)
+    await p.evaluate(() => why.follow(2))
+    assert.match(await p.innerText('#message'), /輪が一つできた/)
+    await p.getByRole('button', { name: 'ほかの紐も結ぶ' }).click()
+    for (let n = 0; n < 12; n++) {
+      await p.evaluate(() => why.mix())
+      const [count, text, sides] = await p.evaluate(() => [
+        Model.loops(board.a).length,
+        document.getElementById('message').textContent,
+        [...document.querySelectorAll('#cards .card')].map((c) => c.dataset.side),
+      ])
+      assert(text.includes('では、' + count + ' 個'))
+      assert.equal(sides[0], count % 2 ? 'front' : 'back')
+    }
+    await p.evaluate(() => board.tap(0))
+    await p.evaluate(() => board.tap(1))
+    await p.waitForTimeout(900)
+    assert(await p.evaluate(() => board.only === null))
+    return '紐を一本ずつたどって輪が閉じる。途中で離れても続きから'
+  }
   let bad = 0
   await Promise.all(
-    [repairs, homecoming, scrub].map((f) =>
+    [repairs, homecoming, scrub, hands, rings].map((f) =>
       f().then(
         (s) => console.log('ok', s),
         (e) => {

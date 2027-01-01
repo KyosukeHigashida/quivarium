@@ -407,14 +407,13 @@ svg text {
 }
 .card {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
-  width: 150px;
   perspective: 400px;
 }
 .card p {
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.45;
 }
 .card b,
 .card span {
@@ -601,13 +600,51 @@ details p {
   stroke-width: 0;
 }
 .star .frame {
-  stroke-width: 6;
+  stroke-width: 3.5;
 }
-.star .rim,
-.offer .rim {
+.star .rim {
+  stroke: var(--DEEP-PAPER);
+  stroke-width: 10;
+}
+/* 選べる席は、四隅だけの枠 */
+.corner {
+  display: none;
+  fill: none;
+  stroke: var(--DEEP-INK);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.corner .gap {
   stroke: var(--DEEP-hole);
-  stroke-width: 11;
-  animation: none;
+  stroke-width: 7.5;
+}
+.offer .corner {
+  display: inline;
+  animation: blink 1.9s ease-in-out infinite;
+}
+.glow {
+  opacity: 0.32;
+  animation: glow 1.5s ease-in-out infinite;
+}
+@keyframes glow {
+  50% {
+    opacity: 0.06;
+  }
+}
+.call {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: call 1.5s ease-in-out infinite;
+}
+@keyframes call {
+  50% {
+    transform: scale(1.14);
+    opacity: 0.5;
+  }
+}
+.seats text {
+  font-size: 11px;
+  opacity: 0.9;
 }
 .badge circle {
   fill: var(--DEEP-INK);
@@ -622,11 +659,6 @@ details p {
 .done .star .frame,
 .done .star .rim {
   stroke-width: 0;
-}
-.offer .frame:not(.rim) {
-  stroke: var(--DEEP-mark);
-  stroke-width: 4;
-  animation: blink 1.9s ease-in-out infinite;
 }
 .seat {
   fill: var(--DEEP-INK);
@@ -665,20 +697,44 @@ details p {
 .covered .colour,
 .covered .engrave,
 .covered .frame,
+.covered .corner,
 .covered .badge {
   visibility: hidden;
 }
 .oku .done .void {
   opacity: 0;
 }
-.cords .thread {
-  stroke: var(--DEEP-blank);
-  stroke-width: 2.2;
-}
-.cords .casing {
+/* 空きの足あと */
+.cords .bed {
   stroke: var(--DEEP-hole);
-  stroke-width: 5.5;
-  opacity: 0.7;
+  stroke-width: 11;
+  opacity: 0.55;
+}
+.cords .steps {
+  stroke: var(--DEEP-blank);
+  stroke-width: 4;
+  stroke-dasharray: 0 10;
+}
+/* これから回る向き。矢印の中を、点が流れる */
+.plan path {
+  stroke-width: 3.5;
+}
+.plan .casing {
+  stroke: var(--DEEP-hole);
+  stroke-width: 9;
+  opacity: 0.75;
+}
+.far {
+  opacity: 0.5;
+}
+.plan .arc {
+  stroke-dasharray: 0.06 0.05;
+  animation: flow 1.6s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -0.22;
+  }
 }
 .route {
   position: relative;
@@ -923,12 +979,10 @@ nav,
   #cards {
     margin-top: 11px;
     gap: 8px;
-    justify-content: space-between;
+    justify-content: space-around;
   }
   .card {
-    width: auto;
-    min-width: 146px;
-    gap: 10px;
+    gap: 8px;
   }
   .card p {
     font-size: 13px;
@@ -1101,4 +1155,8 @@ nav,
     animation: none !important;
     transition: none !important;
   }
+}
+#actions [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
 }
