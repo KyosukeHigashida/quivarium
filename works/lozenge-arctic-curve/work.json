@@ -19,7 +19,7 @@
   "concepts": ["平面分割", "完全サンプリング", "凍結境界", "極限形状"],
   "experience": "敷き詰めの中心から角へ観察窓を滑らせ、模様の秩序が入れ替わる場所を探す。",
   "interactions": ["タップ", "ドラッグ", "キーボード", "標本の比較"],
-  "relatedWorks": ["plane-partition-projection", "plane-partition-gibbs", "arctic-edge-airy"],
+  "relatedWorks": ["plane-partition-projection", "plane-partition-gibbs"],
   "artDirection": { "concept": "graphic", "rationale": "菱形の向きを三つの色面として描き、格子線よりも先に色面の反復と混じり方を見せる。" },
   "authorReview": { "status": "unreviewed" },
   "specification": "production/ideas/crystals-of-chance/SPEC.md",

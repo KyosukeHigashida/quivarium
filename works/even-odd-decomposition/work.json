@@ -14,7 +14,7 @@
   "structures": ["対称性による分解", "群作用", "射影"],
   "specification": "production/ideas/even-odd-decomposition/SPEC.md",
   "validation": "REPORT.md",
-  "relatedWorks": ["symmetry-spectrometer", "midpoint-loom"],
+  "relatedWorks": ["midpoint-loom"],
   "knownIssues": ["編集できるのは固定された七点の高さ。"],
   "authorReview": { "status": "unreviewed" },
   "introduction": "曲線を鏡に映すと、元の曲線とぴったり重なるところも、離れるところもあります。二つの曲線のちょうど真ん中をたどると、どんな形が現れるでしょうか。",
