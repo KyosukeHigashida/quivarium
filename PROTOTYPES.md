@@ -197,3 +197,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第6版（2027-01-01）
 
 [逃げる鏡](production/ideas/chasing-light-v6/prototype/dist/index.html) — 第5版から独立。固定の実験窓、巻き戻し、逃げる鏡との距離、段階的な観測記録。担当 Codex。試作のみ。
+
+## 光を追いかける 第6.1版（2027-01-01）
+
+[窓を閉じた船](production/ideas/chasing-light-v6-1/prototype/dist/index.html) — 第6版を維持。相対性原理・全長の測定・前後関係。担当 Codex。試作のみ。
