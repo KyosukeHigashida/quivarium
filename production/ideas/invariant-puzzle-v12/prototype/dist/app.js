@@ -14,6 +14,10 @@ const TABS = [
   ['why', Copy.app2],
   ['judge', Copy.app3],
 ]
+const FRONT_TABS = [
+  ['play', Copy.playTab],
+  ['grand', Copy.grandTab],
+]
 let found = false
 try {
   found = localStorage.getItem('invariant-door') === '1'
@@ -204,8 +208,7 @@ const play = {
     this.side()
   },
   // そろえた絵が、盤から棚へ飛んでいく
-  collect() {
-    const slot = document.querySelector('.shelf svg:last-of-type')
+  collect(slot = document.querySelector('.shelf svg:last-of-type')) {
     if (quiet || !slot) return
     const to = slot.getBoundingClientRect(),
       from = board.cells.getBoundingClientRect(),
@@ -898,14 +901,14 @@ const judge = {
     if (!board.busy || this.runs++ < 3) showCards()
   },
 }
-const stages = { play, swap: swapping, why, judge, circle, carry, repair }
+const stages = { play, grand, swap: swapping, why, judge, circle, carry, repair }
 const beyond = ['circle', 'carry', 'repair']
 function open(name, given) {
   if (name === tab && !given) return
   halt()
   if (board) board.cancel()
   tab = name
-  const back = name !== 'play',
+  const back = name !== 'play' && name !== 'grand',
     deep = beyond.includes(name)
   $('deepGate').hidden = deep || !doorRule.unlocked
   let scene = scenes.get(name)
@@ -924,16 +927,15 @@ function open(name, given) {
   $('world').dataset.tab = name
   board.look = deep ? DEEP : back ? BACK : FRONT
   say('name', deep ? Copy.stagesDeep : back ? Copy.stages1 : Copy.stages2)
-  $('story').hidden = !back
-  $('story').innerHTML = deep ? Copy.deepStory : Copy.story
+  $('story').hidden = name === 'play'
+  $('story').innerHTML = deep ? Copy.deepStory : back ? Copy.story : Copy.grandStory
   $('cards').hidden = name !== 'why' && name !== 'judge'
   $('key').hidden = name !== 'judge'
   $('gate').hidden = !back && !found
   say('gate', deep ? Copy.stagesBack : back ? Copy.stages3 : Copy.stages4)
   const nav = document.querySelector('nav')
-  nav.hidden = !back
   nav.replaceChildren(
-    ...(deep ? DEEP_TABS : TABS).map(([k, label]) => {
+    ...(deep ? DEEP_TABS : back ? TABS : FRONT_TABS).map(([k, label]) => {
       const b = button(label, () => open(k))
       b.dataset.tab = k
       b.setAttribute('aria-current', k === name)
@@ -942,6 +944,7 @@ function open(name, given) {
   )
   if (fresh) stages[name].enter(given)
   else if (name === 'play' && play.mixing) play.settle()
+  else if (name === 'grand') grand.resume()
   else if (deep) stages[name].show()
   else if (name === 'why' && why.walk) why.walkShow()
   else if (name === 'why' && why.lab) why.labShow()
@@ -1076,7 +1079,7 @@ async function cross(dest, { to, after, from } = {}) {
 }
 $('deepGate').onclick = (e) => cross('circle', { from: e.currentTarget.getBoundingClientRect() })
 $('gate').onclick = (e) =>
-  cross(tab === 'play' || beyond.includes(tab) ? 'swap' : 'play', {
+  cross(tab === 'play' || tab === 'grand' || beyond.includes(tab) ? 'swap' : 'play', {
     from: e.currentTarget.getBoundingClientRect(),
   })
 addEventListener('keydown', (e) => {

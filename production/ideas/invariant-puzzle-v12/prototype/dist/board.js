@@ -420,7 +420,10 @@ class Board {
     this.lit = null
     const id = this.id,
       deep = look === 'deep',
-      pic = artwork(art, w, h, deep ? FRONT : this.look)
+      big = look === 'grand',
+      pic = big ? '' : artwork(art, w, h, deep ? FRONT : this.look),
+      // 番号は、駒が小さくなっても読める大きさに
+      badge = big ? 1 + (w - 3) * 0.24 : 1
     let cells = '',
       tiles = '',
       tops = ''
@@ -472,7 +475,7 @@ class Board {
               : '<rect class="frame" x="4.5" y="4.5" width="91" height="91"/><g class="badge"><circle cx="17" cy="17" r="12.5"/><text x="17" y="22.2" font-size="15">' +
                 (v + 1) +
                 '</text></g><g class="cover"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/><path d="M50 22L74 64H26Z"/><text x="50" y="59" font-size="22">？</text></g>')
-          : look === 'art'
+          : look === 'art' || big
             ? '<g clip-path="url(#' +
               id +
               'c)"><g transform="translate(' +
@@ -480,17 +483,19 @@ class Board {
               ' ' +
               -y +
               ')">' +
-              pic +
+              (big ? grandArt(art, w, x, y, S) : pic) +
               '</g></g>' +
               (last
                 ? ''
-                : '<circle cx="17" cy="17" r="12.5" fill="' +
+                : '<g class="label" transform="translate(4.5 4.5) scale(' +
+                  badge +
+                  ') translate(-4.5 -4.5)"><circle cx="17" cy="17" r="12.5" fill="' +
                   (this.look === BACK ? INK : PAPER) +
                   '"/><text x="17" y="22.2" font-size="15" fill="' +
                   (this.look === BACK ? PAPER : INK) +
                   '">' +
                   (v + 1) +
-                  '</text>')
+                  '</text></g>')
             : last
               ? ''
               : '<g class="etch" clip-path="url(#' +
@@ -508,7 +513,7 @@ class Board {
         v +
         '">' +
         '<g class="num">' +
-        (look !== 'art' && last
+        (look !== 'art' && !big && last
           ? '<circle class="void" cx="50" cy="50" r="6" fill="' + blank + '"/>'
           : look === 'plain'
             ? '<circle class="disc" cx="50" cy="50" r="17" fill="' +
@@ -529,7 +534,17 @@ class Board {
       id +
       'p"><rect x="6.5" y="6.5" width="87" height="87" rx="3"/></clipPath></defs><g>' +
       cells +
-      '</g><g class="tiles">' +
+      '</g>' +
+      (big
+        ? '<defs><clipPath id="' +
+          id +
+          'e"><path/></clipPath></defs><g class="fused" clip-path="url(#' +
+          id +
+          'e)">' +
+          grandArt(art, w) +
+          '</g>'
+        : '') +
+      '<g class="tiles">' +
       tiles +
       '</g>' +
       (look === 'plain'
@@ -551,6 +566,7 @@ class Board {
             .join('') +
           '</g>'
         : '') +
+      (big ? '<rect class="rest"/><rect class="rest ink"/>' : '') +
       '<g class="cords"></g><g class="net"></g><g class="hint"></g><g class="tops">' +
       tops +
       '</g>'
@@ -561,6 +577,8 @@ class Board {
     this.hintLayer = q('.hint')[0]
     this.netLayer = q('.net')[0]
     this.hintShown = ''
+    this.carry = null
+    this.shown = []
     this.p = this.a.map(() => [0, 0])
     this.rise = this.a.map(() => 0)
     this.home = this.a.map((v, i) => this.a[v] === v)
@@ -613,7 +631,11 @@ class Board {
             ? this.a[i] + 1 + Copy.board2
             : this.a[i] + 1 + (this.ontap ? Copy.board3 : can ? Copy.board4 : this.lift ? Copy.board5 : ''),
       )
-      const row = this.kind === 'art' && !this.lift && i !== z && this.between(i).length > 0,
+      const row =
+          (this.kind === 'art' || this.kind === 'grand') &&
+          !this.lift &&
+          i !== z &&
+          this.between(i).length > 0,
         door = this.open && i === this.n - 1
       b.classList.toggle('door', door)
       if (door) b.setAttribute('aria-label', Copy.board6)
@@ -638,9 +660,12 @@ class Board {
           (y - up * 5) +
           ')' +
           (up ? ' translate(50 50) scale(' + (1 + up * 0.08) + ') translate(-50 -50)' : '')
-      this.tiles[v].setAttribute('transform', t)
-      this.tops[v].setAttribute('transform', t)
-      this.tiles[v].classList.toggle('up', up > 0.05)
+      if (this.shown[v] !== t) {
+        this.shown[v] = t
+        this.tiles[v].setAttribute('transform', t)
+        this.tops[v].setAttribute('transform', t)
+        this.tiles[v].classList.toggle('up', up > 0.05)
+      }
       if (this.kind === 'deep') this.settle(v)
     }
     let hint = ''
@@ -685,6 +710,26 @@ class Board {
         mark +
         '" fill="none" stroke-width="5"/>'
     }
+    // 席へ帰す駒と、その席。同じ色の枠で結ぶ
+    for (const [v, color] of this.carry || [])
+      for (const [[x, y], wide] of [
+        [this.at(v), 5],
+        [this.p[v], 10],
+      ])
+        for (const [c, more] of [
+          [PAPER, 6],
+          [color, 0],
+        ])
+          hint +=
+            '<rect x="' +
+            (x + 7) +
+            '" y="' +
+            (y + 7) +
+            '" width="86" height="86" rx="3" fill="none" stroke="' +
+            c +
+            '" stroke-width="' +
+            (wide + more) +
+            '"/>'
     // つまんだ駒は、空きへも置ける
     const z = Model.hole(this.a)
     if (this.picked >= 0 && !this.ontap) {
@@ -1028,7 +1073,7 @@ class Board {
       return
     }
     if ((!this.lift || i === this.hinted) && this.slide(i)) return
-    if (!this.lift && this.kind === 'art') {
+    if (!this.lift && (this.kind === 'art' || this.kind === 'grand')) {
       for (const k of this.between(i)) this.slide(k)
       return
     }
@@ -1192,6 +1237,40 @@ class Board {
       this.change(i, Model.hole(this.a), 'slide', quiet ? 1 : ms, true)
       this.landed = r
     })
+  }
+  // 空きが通るまっすぐな道の駒を、ひと押しで
+  push(list, ms) {
+    return new Promise((r) => {
+      for (const i of list) this.change(i, Model.hole(this.a), 'slide', quiet ? 1 : ms, true)
+      this.landed = r
+    })
+  }
+  // そろった端は、継ぎ目が消えて一枚の絵になる。枠は、残りの小さな盤を囲む
+  fuse(k, framed) {
+    const X = this.w * S,
+      x = k * S,
+      w = this.w
+    this.svg
+      .querySelector('#' + this.id + 'e path')
+      .setAttribute(
+        'd',
+        k >= w ? 'M0 0H' + X + 'V' + X + 'H0Z' : 'M0 0H' + X + 'V' + x + 'H' + x + 'V' + X + 'H0Z',
+      )
+    this.tiles.forEach((el, v) => el.classList.toggle('set', v % w < k || Math.floor(v / w) < k))
+    for (const el of this.svg.querySelectorAll('.rest')) {
+      el.classList.toggle('on', !!framed && k < w)
+      for (const [name, value] of Object.entries({
+        x: x - 5,
+        y: x - 5,
+        width: X - x + 10,
+        height: X - x + 10,
+      }))
+        el.style[name] = Math.max(0, value) + 'px'
+    }
+    if (!quiet && k)
+      this.svg
+        .querySelector('.fused')
+        .animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' })
   }
   // pace(k): k 手目にかける時間
   async play(token, path = null, pace = (k) => Math.max(112, 210 - k * 16)) {

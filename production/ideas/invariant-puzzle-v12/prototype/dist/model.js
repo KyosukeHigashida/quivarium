@@ -156,6 +156,84 @@ const Model = (() => {
     }
     return -1
   }
+  // 左上からそろっている「端」の数。k なら、上の k 段と左の k 列が、ぜんぶ正しい
+  const rings = (w, a) => {
+    let k = w
+    a.forEach((v, i) => {
+      if (v !== i) k = Math.min(k, i % w, Math.floor(i / w))
+    })
+    return k
+  }
+  // 大きな正方形の盤を、端から一回りずつ小さくしていく。次のひとまとまりの手順を返す。
+  // 上の段を左から、左の列を上から。どちらも最後の二枚だけは、いっしょに入れる。残りが 2×2 なら三枚を回す。
+  // path は、順にすべらせる駒の席。pieces は、席へ帰す駒。そろっていれば null
+  function peel(w, a) {
+    const k = rings(w, a),
+      m = w - k
+    if (!m) return null
+    const at = (row, column) => row * w + column,
+      line = Array.from({ length: m }, (_, i) => k + i)
+    if (m === 2) return { m, side: 'last', pieces: [], path: spin(w, a) }
+    const fixed = new Uint8Array(a.length)
+    a.forEach((_, i) => (fixed[i] = Number(i % w < k || Math.floor(i / w) < k)))
+    for (const [side, list] of [
+      ['top', line.map((c) => at(k, c))],
+      ['left', line.slice(1).map((r) => at(r, k))],
+    ]) {
+      const groups = [...list.slice(0, -2).map((v) => [v]), list.slice(-2)]
+      for (const pieces of groups) {
+        if (pieces.some((v) => a[v] !== v)) return { m, side, pieces, path: bring(w, a, pieces, fixed) }
+        for (const v of pieces) fixed[v] = 1
+      }
+    }
+  }
+  // 空きと pieces の場所だけを見た幅優先探索。fixed の席には触れない、いちばん短い道
+  function bring(w, a, pieces, fixed) {
+    const n = a.length,
+      pack = (q) => q.reduce((t, p) => t * n + p, 0),
+      start = [hole(a), ...pieces.map((v) => a.indexOf(v))],
+      from = new Int32Array(n ** start.length).fill(-1),
+      queue = [start],
+      first = pack(start)
+    from[first] = first
+    for (const q of queue) {
+      if (pieces.every((v, k) => q[k + 1] === v)) {
+        const path = [],
+          size = n ** pieces.length
+        for (let s = pack(q); s !== first; s = from[s]) path.push(Math.floor(s / size))
+        return path.reverse()
+      }
+      const z = q[0],
+        s = pack(q)
+      for (const i of [z - 1, z + 1, z - w, z + w]) {
+        if (i < 0 || i >= n || fixed[i] || !near(w, i, z)) continue
+        const next = q.map((p, k) => (k ? (p === i ? z : p) : i)),
+          key = pack(next)
+        if (from[key] >= 0) continue
+        from[key] = s
+        queue.push(next)
+      }
+    }
+    throw Error('unreachable')
+  }
+  // 右下の 2×2 を、短い方の向きに回す
+  function spin(w, a) {
+    const n = a.length,
+      square = [n - w - 2, n - w - 1, n - 1, n - 2]
+    return [1, 3]
+      .map((turn) => {
+        const path = []
+        let b = a
+        while (!solved(b) && path.length < 12) {
+          const z = hole(b),
+            i = square[(square.indexOf(z) + turn) % 4]
+          path.push(i)
+          b = swap(b, i, z)
+        }
+        return solved(b) ? path : Array(13)
+      })
+      .sort((p, q) => p.length - q.length)[0]
+  }
   // Relabel two pieces so the requested destination reads as the identity.
   function remaining(a, x, y) {
     if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v < 8) || x === y || solvable(3, a))
@@ -233,6 +311,8 @@ const Model = (() => {
     advise,
     random,
     mix,
+    rings,
+    peel,
   }
 })()
 if (typeof module !== 'undefined') module.exports = Model
