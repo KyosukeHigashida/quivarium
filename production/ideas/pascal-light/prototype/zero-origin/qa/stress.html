@@ -1,0 +1,88 @@
+<!doctype html><meta charset=utf-8><pre>running</pre><script type=module>
+const log=document.querySelector('pre'),check=(x,msg)=>{if(!x)throw Error(msg)};
+window.onunhandledrejection=e=>log.textContent+=' Error '+e.reason.stack;
+window.onerror=m=>log.textContent+=' Error '+m;
+for(const [width,height] of [[375,812],[390,844],[1280,830],[812,375],[320,680],[320,568]]){
+ const f=document.createElement('iframe');f.width=width;f.height=height;
+ const loaded=new Promise(r=>f.onload=r);f.src='index.html';document.body.append(f);await loaded;
+ const w=f.contentWindow,d=f.contentDocument,$=x=>d.querySelector(x),c=$('#field'),l=$('#lens');
+ check(d.body.dataset.ready&&d.documentElement.scrollWidth<=width,'ready/width '+width);
+ const at=()=>$('#coord').textContent,initial=at(),mod=p=>$('[data-p="'+p+'"]').click();
+ const modBottom=Math.round($('[data-p]').getBoundingClientRect().bottom);const top=()=>l.getBoundingClientRect().top,base=top(),bottom=()=>Math.round($('#after').getBoundingClientRect().bottom);
+ const send=(t,type,x,y,id=3)=>{
+  const b=t.getBoundingClientRect();
+  t.dispatchEvent(new w.PointerEvent('pointer'+type,{bubbles:true,pointerId:id,pointerType:width>900?'mouse':'touch',clientX:b.x+x,clientY:b.y+y,isPrimary:id===3}));
+ };
+ for(const t of [l,c,$("#strip")]){
+  t.setPointerCapture=()=>{};
+  for(const cancel of ['cancel','lost','blur','escape']){
+   send(t,'down',110,60);send(t,'move',500,450);
+   const changed=at();check(changed!==initial,'move');send(t,'move',10,10,4);check(changed===at(),'2nd');
+   if(cancel==='blur')w.dispatchEvent(new w.Event('blur'));
+   if(cancel==='escape')t.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));
+   if(cancel==='lost')t.dispatchEvent(new w.PointerEvent('lostpointercapture',{pointerId:3}));
+   if(cancel==='cancel')send(t,'cancel',0,0);
+   check(at()===initial,'rollback '+cancel);
+  }
+ }
+ send(l,'down',l.clientWidth/2+50,l.clientHeight/2);send(l,'up',l.clientWidth/2+50,l.clientHeight/2);
+ check(at().includes('65列'),'adjacent');
+ send(c,'down',15,30);send(c,'up',9999,9999);send(c,'move',0,0);
+ check(at()==='第255段・第255列','release');
+ let shift=0;
+ const branch=at();send(c,'down',15,20);send(c,'move',60,75);send(c,'cancel',3,4);
+ check(at()===branch,'retains chosen edge');
+ const toggle=()=>$('#fresh').getAttribute('aria-pressed')==='true'?$('#old').click():$('#fresh').click();
+ const snapshot=()=>[at(),$('#add').textContent,$('#value').textContent,$('#count').textContent,...[l,c,$('#strip')].map(t=>[t.offsetTop,t.offsetLeft,t.width,t.height])].join('|');
+ const blue=t=>{
+   const pixels=t.getContext('2d').getImageData(0,0,t.width,t.height).data;
+   let total=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]===35&&pixels[i+1]===87&&pixels[i+2]===229)total++;
+   return total;
+ };
+ const bandColor=()=>blue($('#strip'));
+ const prior=at();send(c,'down',148,80);send(c,'move',120,100);
+ const held=snapshot();toggle();check(snapshot()===held,'held switch');toggle();
+ send(c,'cancel',0,0);check(at()===prior,'held cancel');
+
+ for(const p of [2,3,5]){
+   mod(p);
+   const pow={2:128,3:81,5:125}[p];
+   $('#before').click();check($('#count').textContent===pow+' / '+pow,'full');
+   $('#after').click();check($('#count').textContent==='2 / '+(pow+1),'empty');
+   const answer=snapshot();
+   check(bandColor()>0&&blue(l)>0,'ink');
+   toggle();check(snapshot()===answer&&!bandColor()&&!blue(l),'same A');
+   toggle();check(snapshot()===answer&&bandColor()>0,'same B');
+   $('#below').click();check(!bandColor()&&$('#kind').textContent==='0と0から続く','white');
+   check($('#value').textContent==='0','value');
+   l.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowUp'}));
+   check($('#kind').textContent==='和が割る数と同じ','keyboard');
+   for(let i=0;i<12;i++)toggle();
+   shift=Math.max(shift,Math.abs(top()-base));
+ }
+ const strip=$('#strip');
+ mod(2);$('#after').click();
+ const band=()=>strip.getContext('2d').getImageData(0,Math.floor(strip.height/2),strip.width,1).data;
+ const pixelsOfRow=band();
+ check(pixelsOfRow[0]===19&&pixelsOfRow.at(-4)===19&&pixelsOfRow[4*Math.floor(strip.width/2)]!==19,'end cells');
+ send(strip,'down',0,20);check(at().endsWith('第0列'),'strip left');
+ send(strip,'move',strip.clientWidth,20);send(strip,'up',strip.clientWidth,20);check(at().endsWith('第128列'),'strip right');
+ mod(5);const times=[];
+ send(c,'down',100,20);
+ for(let i=0;i<120;i++){
+   const x=c.clientWidth*(.45+.1*(i%2)),y=c.clientHeight*((i*37)%120+.5)/120;
+   const t=performance.now();send(c,'move',x,y);times.push(performance.now()-t);
+   shift=Math.max(shift,Math.abs(top()-base));
+   check(d.querySelectorAll('#new canvas').length===3,'duplicate');
+ }
+ send(c,'up',100,60);times.sort((a,b)=>a-b);
+ $('#home').click();check(initial===at()&&w.scrollY===0,'reset');check(d.documentElement.scrollWidth<=width,'overflow');
+ const pixels=l.getContext('2d').getImageData(0,0,l.width,l.height).data;
+ let marked=0;for(let j=0;j<pixels.length;j+=4)if(pixels[j]===211&&pixels[j+1]===75&&pixels[j+2]===37)marked++;
+ check(marked>0,'lens');
+ log.textContent+='\n'+JSON.stringify({width,modBottom,bottom:bottom(),shift,p95:+times[113].toFixed(2),max:+times.at(-1).toFixed(2),marked});
+ check($('#kind').getBoundingClientRect().left>$('#coord').getBoundingClientRect().right,'collision');
+ check(bottom()<=height&&shift<1,'layout '+width);f.remove();
+}
+log.textContent+=' done';
+</script>

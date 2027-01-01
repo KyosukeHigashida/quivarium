@@ -9,7 +9,7 @@
 <nav aria-label="同じマスで比較"><button id="old" aria-pressed="false">A 余り</button><button id="fresh" aria-pressed="true">B 0の由来</button></nav></div></header>
 <main><h1>ゼロの生まれ際</h1>
 <div id="new">
-<section class="map"><p class="lead">真ん中の0と、そのすぐ下の0。違いは？</p>
+<section class="map"><p class="lead">0の丸を押し比べよう。上の二つの数は？</p>
 <canvas id="field" tabindex="0" role="application" aria-label="256段の全景。指でなぞるか矢印キーで選びます"></canvas>
 <canvas id="strip" aria-label="選んだ段の全マス。左右になぞって列を移動" tabindex="0" role="application"></canvas>
 <div class="caption"><span>帯をなぞって選ぶ</span><span>0以外　<b id="count"></b> マス</span></div></section>
@@ -21,10 +21,10 @@
 <div class="calc" role="status"><span id="add"></span><span id="rem"><span id="divisor"></span>で割ると　余り <strong id="value"></strong></span></div>
 <div class="pair"><button id="before"></button><button id="after"></button><button id="below"></button></div>
 <details><summary>青い線は、なぜ穴のふちに並ぶ？</summary>
-<p><b>上の二つを足して、初めて0になる場所に青い線を引きました。</b>すでに0が二つ並んでいたら、その下も0。こちらは白いままです。</p>
-<p>だから青い線の下で、白い列は一段ごとに両隣の重なる分だけ続きます。例えば0が五つ並ぶと、その間にできる0は四つです。</p>
+<p><b>上の二つの余りを足して、ちょうど割る数になると、青い線がつきます。</b>すでに0が二つ並んでいたら、その下も0。こちらは白いままです。</p>
+<p>0が五つ並ぶと、隣り合うペアは四組。その下には白い0が四つ、さらに三つ、二つ、一つ。こうして逆三角形の穴ができます。</p>
 <div id="reason"></div>
-<p>頂点を1とし、斜め上の二つを足して次の段を作ります。外側は0。段も列も0から数えます。Aでは余りが0のマスはすべて白。Bでは同じマスに青い印を加えます。帯は選んだ一段を左右の端まで広げたものです。拡大図の点線の丸は三角形の外を表します。</p>
+<p>頂点を1とし、斜め上の二つを足して次の段を作ります。外側は0。段も列も0から数えます。Aでは余りが0のマスはすべて白。Bではそのうち、和が割る数に等しいマスだけに青い印を加えます。帯は選んだ一段を左右の端まで広げたものです。拡大図の点線の丸は三角形の外を表します。</p>
 <p>元の数がどれほど大きくても、割り切れる分を先に取り除いてから足せば、最後の余りは同じです。</p>
 <details><summary>ほかの段でも起きる？</summary>
 <p>割る数が素数なら、その数を何回か掛けてできる段で、両端だけに色が残ります。例えば3なら第3、9、27、81、243段です。</p>

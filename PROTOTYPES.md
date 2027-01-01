@@ -192,4 +192,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## ゼロの生まれ際（2027-01-01）
 
-[足し算が彫る三角形・ゼロの生まれ際 v0.1](production/ideas/pascal-light/prototype/zero-origin/) の dist/ を HTTP で開く。第128段と第129段で「A 余り」「B 0の由来」を比較。基点 7291c2c、比較元 v1.0 は親ディレクトリに保持。node --test test.mjs。試作限定。
+[足し算が彫る三角形・ゼロの生まれ際 v1.0](production/ideas/pascal-light/prototype/zero-origin/) の dist/ を HTTP で開く。第128段と第129段で「A 余り」「B 0の由来」を比較。基点 7291c2c、比較元 v1.0 は親ディレクトリに保持。node --test test.mjs。試作限定。

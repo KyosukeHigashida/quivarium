@@ -15,7 +15,7 @@ function sheet(p,annotated){
  table(p).forEach((row,n)=>row.forEach((v,k)=>{
    if(v){g.fillStyle=colors[v];g.fillRect((127.5+k-n/2)*6,n*6,6,6)}
    else if(annotated&&levels[n].born[k]){
-    g.fillStyle=blue;g.fillRect((127.5+k-n/2)*6,n*6+1,6,5);
+    g.fillStyle=blue;g.fillRect((127.5+k-n/2)*6,n*6,6,6);
    }
  }));
  return image;
@@ -45,7 +45,7 @@ function overview(){
  if(key!==sizeKey){planes.clear();sizeKey=key}
  let scaled=planes.get(showOrigin);
  if(!scaled){
-  scaled=document.createElement('canvas');scaled.width=field.width;scaled.height=field.height;scaled.prime=p;
+  scaled=document.createElement('canvas');scaled.width=field.width;scaled.height=field.height;
   const ctx=scaled.getContext('2d',{willReadFrequently:true});
   const image=sheet(p,showOrigin);ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,scaled.width,scaled.height);
 
@@ -56,8 +56,7 @@ function overview(){
  const margin=(255-n)*w/512;
  g.beginPath();g.moveTo(0,y);g.lineTo(Math.max(4,margin-2),y);
  g.moveTo(w,y);g.lineTo(w-Math.max(4,margin-2),y);g.stroke();
- const cx=x,cy=y;
- disk(g,cx,cy,10,'#fff9ebda',accent,2.3);
+ disk(g,x,y,10,'#fff9ebda',accent,2.3);
  disk(g,x,y,3.8,accent,'white',1.3);
  const [band,bw,bh]=surface(strip);if(!band)return;
  const data=table(p)[n],unit=bw/data.length,mid=unit*(k+.5);
@@ -85,7 +84,7 @@ function closeup(t=1){
  if(n>0)for(const side of [-1,1]){
   const x=X+side*dx/2,y=Y-dy;
   g.strokeStyle='#d69965';g.lineWidth=2.4;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
-  
+
  }
  for(let j=-1;j<=1;j++)for(let i=-6;i<=6;i++){
   const row=n+j,col=k+i,x=X+(i-j/2)*dx,y=Y+j*dy;
@@ -108,14 +107,21 @@ function closeup(t=1){
   disk(g,X+side*dx/2*(1-pos),Y-dy*(1-pos),4.2,accent,paper,1);
  }
 }
+function progress(now){
+ return Math.max(0,Math.min(1,(now-t0)/1000));
+}
 function animate(now){
- const t=Math.min(1,(now-t0)/1000);
+ const t=progress(now);
  closeup(t);
- if(t<1&&!drag)frame=requestAnimationFrame(animate);
+ frame=t<1&&!drag&&!reduced.matches?requestAnimationFrame(animate):null;
+}
+function stopPulse(){
+ cancelAnimationFrame(frame);
+ frame=null;
 }
 let previous;
-function paint(pulse=false){
- cancelAnimationFrame(frame);
+function paint(pulse=false,inkChanged=false){
+ if(!inkChanged)stopPulse();
  const {p,n,k,l,r,v,count}=s,at=edge(p);
  if(lastMod!==p){
   lastMod=p;$('divisor').textContent=p;
@@ -133,12 +139,15 @@ function paint(pulse=false){
  if(previous?.l!==l||previous?.r!==r||!n||!previous?.n)$('add').textContent=n?l+' ＋ '+r+' ＝ '+(l+r):'出発点は 1';
  if(previous?.v!==v)$('value').textContent=v;
  const born=showOrigin&&!!origins(p)[n].born[k];
- const hint=!showOrigin?'丸を押して移動':born?'足して0になった':v===0?'0が続いた':'丸を押して移動';
+ const hint=!showOrigin?'丸を押して移動':born?'和が割る数と同じ':v===0?'0と0から続く':'丸を押して移動';
  if($('kind').textContent!==hint)$('kind').textContent=hint;
  $('kind').classList.toggle('blue',born);
- if(previous!==s)overview();
- previous=s;closeup();
- if(pulse&&!reduced.matches&&n>0){t0=performance.now();frame=requestAnimationFrame(animate)}
+ if(previous!==s||inkChanged)overview();
+ previous=s;
+ if(pulse&&!reduced.matches&&n>0){
+  t0=performance.now();frame=requestAnimationFrame(animate);
+ }
+ closeup(frame!=null?progress(performance.now()):1);
 }
 function change(next,pulse=true){
  s=next;paint(pulse);
@@ -166,9 +175,11 @@ function move(e){
 for(const c of [field,lens,strip]){
  c.onpointerdown=e=>{
   if(drag||!e.isPrimary||e.button!==0)return;
-  cancelAnimationFrame(frame);
+  const wasRunning=frame!=null;
+  stopPulse();
   drag={id:e.pointerId,c,start:s,b:c.getBoundingClientRect(),x:e.clientX,y:e.clientY};
-  c.setPointerCapture(e.pointerId);closeup();move(e);
+  c.setPointerCapture(e.pointerId);move(e);
+  if(wasRunning&&s===drag.start)closeup();
  };
  c.onpointermove=move;
  c.onpointerup=e=>{
@@ -178,7 +189,7 @@ for(const c of [field,lens,strip]){
   if(c===lens&&!moved){
    const dx=(e.clientX-b.left-b.width/2)/spacing.dx,dy=(e.clientY-b.top-b.height/2)/spacing.dy;
    const row=Math.round(dy),col=Math.round(dx+row/2);
-   if(Math.abs(row)<=1&&table(s.p)[start.n+row]?.[start.k+col]!=null)
+   if(Math.abs(row)<=1&&Math.abs(col-row/2)*spacing.dx<=b.width/2-Math.min(spacing.dx,spacing.dy)*.375&&table(s.p)[start.n+row]?.[start.k+col]!=null)
      s=localPoint(start,dx,dy);
   }
   finish(false);
@@ -205,16 +216,13 @@ function switchInk(on){
  showOrigin=on;
  $('old').setAttribute('aria-pressed',!on);
  $('fresh').setAttribute('aria-pressed',on);
- const pending=frame;
- previous=null;
- paint();
- if(pending&&!reduced.matches&&!drag&&performance.now()-t0<1000)animate(performance.now());
+ paint(false,true);
 }
 $('old').onclick=()=>switchInk(false);
 $('fresh').onclick=()=>switchInk(true);
 const observer=new ResizeObserver(entries=>{
  for(const {target} of entries)geometry.delete(target);
- overview();closeup();
+ overview();closeup(frame!=null?progress(performance.now()):1);
 });
 observer.observe(field);observer.observe(lens);observer.observe(strip);
 paint(true);document.body.dataset.ready='true';

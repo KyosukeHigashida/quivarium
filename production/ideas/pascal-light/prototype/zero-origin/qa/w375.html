@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><body style="margin:0"><iframe style="border:none;display:block" src="index.html" width="375" height="812"></iframe><pre>QA</pre><script>
+const f=document.querySelector('iframe');f.onload=()=>{
+ const s=f.contentDocument.createElement('script');s.type='module';s.textContent=`import {installSampler,summarizeInteraction} from './sampler.mjs';
+ const m=installSampler({marker:'#field',expected:1});
+ window.addEventListener('pointerdown',()=>m.take());
+ window.addEventListener('pointerup',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>parent.document.querySelector('pre').textContent=JSON.stringify(summarizeInteraction(m.take())))));
+ `;f.contentDocument.body.append(s)
+}</script>
