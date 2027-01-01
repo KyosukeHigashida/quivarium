@@ -202,7 +202,13 @@ try {
           }
           await page.goto(base);
           await page.locator("canvas").waitFor();
-          assert.equal(await page.title(), "Quivarium");
+          assert.equal(await page.title(), "Quivarium（クイバリウム）｜触れて楽しむ数学の美術館");
+          const site = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+          assert.equal(site["@type"], "WebSite");
+          assert.equal(site.name, "Quivarium");
+          assert.equal(site.url, await page.locator('link[rel="canonical"]').getAttribute("href"));
+          assert.deepEqual(site.alternateName, ["クイバリウム", "くいばりうむ", "クイヴァリウム"]);
+          assert.match(await page.locator('meta[name="description"]').getAttribute("content"), /Quivarium（クイバリウム）/);
           assert.equal(await page.locator("footer button").count(), 1);
           const brand = page.getByRole("button", { name: /Quivarium/ });
           const logoBox = await brand.boundingBox();
