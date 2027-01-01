@@ -111,6 +111,7 @@ const png = readFileSync("dist/assets/quivarium-share.png");
 assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 console.log(`PASS Quivarium link previews: ${pages.length} pages`);
 const xml = readFileSync("dist/sitemap.xml", "utf8");
+assert(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'), "Invalid sitemap namespace");
 assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]), listed.sort());
 assert.equal(readFileSync("dist/robots.txt", "utf8").trim(), "Sitemap: " + base + "sitemap.xml");
 console.log("PASS sitemap:", listed.length, "public URLs");
