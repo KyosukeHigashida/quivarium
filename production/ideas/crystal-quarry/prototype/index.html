@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>結晶の採石場</title>
+<meta name="claude:search" content="暗い壁に落ちた六角形の影に日が差すと、影が箱に変わり、白い石の採石場が広がる。石をなぞると箱が積み変わって色づく。六つの色つきの結晶がそれぞれ数学作品の入口で、押すと近づいて作品が開く。Quivarium のエリアの試作。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho:wght@500&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d3033;--plate:#fffaf0;--red:#b4492a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#0b080c;color:var(--ink);font:500 16px/1.8 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;overscroll-behavior:none}
+#pit{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#pit,button,.ui{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.ui{position:fixed;transition:opacity .5s}
+/* 影の部屋 */
+#dusk{inset:0;pointer-events:none;color:#f0d9bd;font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+#dusk h2{position:absolute;margin:0;left:calc(24px + env(safe-area-inset-left));top:calc(18px + env(safe-area-inset-top));font-size:26px;font-weight:500;letter-spacing:.18em;line-height:1.5}
+#dusk div{position:absolute;left:0;right:0;bottom:calc(5vh + env(safe-area-inset-bottom));text-align:center;padding:0 20px}
+#dusk p{margin:0 0 8px;font-size:18px;letter-spacing:.06em}
+#dusk button{pointer-events:auto;padding:0 22px;font-size:20px;letter-spacing:.12em;color:#1a1012;background:#f3cf9a;min-height:48px}
+/* 採石場 */
+.plate{background:var(--plate);padding:0 16px;font-weight:700;letter-spacing:.06em;box-shadow:0 3px 0 #1d303326}
+#back{left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top))}
+#tools{right:calc(16px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));display:flex;gap:8px}
+#hint{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));margin:0;padding:5px 18px;white-space:nowrap;pointer-events:none}
+#tags{inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;min-height:38px;padding:4px 16px;line-height:1.5;white-space:nowrap;text-align:center;background:var(--plate);font-weight:700;font-size:16px;letter-spacing:.03em;will-change:transform;transition:background .25s,color .25s}
+.tag span{display:block;position:absolute;left:50%;top:100%;transform:translate(-50%,-4px);padding:0 14px 6px;background:var(--red);font-weight:500;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}
+.tag.hot,.tag:focus-visible{background:var(--red);color:#fff;z-index:2}
+.tag.hot span,.tag:focus-visible span{opacity:1}
+.off{opacity:0;visibility:hidden;pointer-events:none!important;transition:opacity .5s,visibility 0s .5s}
+.off *{pointer-events:none!important}
+/* 作品 */
+#door iframe{position:fixed;left:0;right:0;top:calc(46px + env(safe-area-inset-top));width:100%;height:calc(100% - 46px - env(safe-area-inset-top));border:0;background:#f9f8f3;opacity:0;pointer-events:none;transition:opacity .42s}
+#door iframe.on{opacity:1;pointer-events:auto}
+#bar{left:0;right:0;top:0;height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--plate)}
+#bar button{font-weight:700;padding:0 10px;white-space:nowrap}
+#where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+dialog{position:fixed;margin:0 0 0 auto;width:min(430px,92vw);height:100%;max-width:none;max-height:none;border:0;padding:calc(12px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom));background:var(--plate);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#1d303355}
+dialog h2{font-size:25px;line-height:1.45;margin:8px 0 12px}
+dialog h3{font-size:19px;margin:34px 0 6px;color:var(--red)}
+dialog p{margin:0 0 14px}
+dialog math{font-size:1.12em;margin:6px 0 16px}
+.close{display:block;margin:0 -12px 0 auto;padding:0 12px;font-weight:700}
+#list button{display:block;width:100%;text-align:left;padding:8px 0;border-top:1px solid #1d303333;font-weight:700;font-size:17px;line-height:1.5}
+#list small{display:block;font-weight:500;font-size:15px}
+#list button:hover{color:var(--red)}
+#sorry{display:none}
+.nogl #pit,.nogl .ui{display:none}
+.nogl #sorry{display:block;color:var(--plate);padding:80px 24px;text-align:center}
+@media(max-width:600px){.tag{font-size:15px;padding:3px 10px;min-height:34px}.tag span{display:none}#hint{font-size:14px;padding:4px 12px;letter-spacing:0;bottom:calc(6px + env(safe-area-inset-bottom))}.plate{padding:0 12px}#back{left:10px}#tools{right:10px}#dusk p{font-size:17px}}
+@media(max-height:480px){.tag{font-size:13px;min-height:28px;padding:1px 7px;letter-spacing:0}.tag span{font-size:13px}#hint{display:none}#back,#tools{top:6px}#dusk p{font-size:16px;margin:0 0 4px}#dusk div{bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style></head><body>
+<canvas id="pit" role="img" aria-label="斜めから見た、白い石の箱の山。その中に、色のついた六つの結晶がはまっている"></canvas>
+<section class="ui" id="dusk"><h2>影の原郷</h2><div><p>壁に、六角形の影。何の影だろう。</p><button id="sun">日を入れる</button></div></section>
+<h1 class="ui off" id="name" style="width:1px;height:1px;overflow:hidden;margin:0">結晶の採石場</h1>
+<div class="ui off" id="tags"></div>
+<button class="ui plate off" id="back">‹ 影の原郷へ</button>
+<div class="ui off" id="tools"><button class="plate" id="why">解説</button><button class="plate" id="index">一覧</button></div>
+<p class="ui plate off" id="hint">石をなぞると、箱が動く。結晶を押すと、作品へ。</p>
+<div id="door"></div>
+<div class="ui off" id="bar"><button id="leave">‹ 採石場へ</button><span id="where"></span></div>
+<p id="sorry">この端末では、石の山を描くための機能(WebGL 2)が使えませんでした。</p>
+<dialog id="sheet" aria-labelledby="sheetTitle"><button class="close">閉じる</button><h2 id="sheetTitle">ここにある作品</h2><div id="list"></div></dialog>
+<dialog id="note" aria-labelledby="noteTitle"><button class="close">閉じる</button>
+<h2 id="noteTitle">箱の山が、模様になる</h2>
+<p>六角形の影を落としていたのは、箱でした。箱を、角のほうからまっすぐ照らすと、影は六角形になります。</p>
+<p>同じ向きから箱を見ると、上の面も、右の面も、左の面も、同じ大きさの菱形に見えます。だから箱の山の絵は、三色の菱形をすき間なく並べた模様でもあります。</p>
+<p>石をなぞると、箱が一つずつ増えたり減ったりします。そのとき模様のほうでは、三枚の菱形が場所を入れ替えています。</p>
+<h3>もっと知りたい人へ</h3>
+<p>箱は、奥の角へ寄せて積みます。手前の箱が、奥の箱より高くなることはありません。この決まりを守ると、箱の山と菱形の模様は、一つずつぴったり対応します。</p>
+<p>では、山は何通りあるでしょう。縦・横・高さが2個ずつなら、20通り。6個ずつだと、約1兆4786億通りになります。それでも、箱を一つ足すか抜くかをくり返せば、どの山からどの山へも行けます。</p>
+<h3>数式で見る</h3>
+<p>縦 <i>a</i>、横 <i>b</i>、高さ <i>c</i> に収まる山の数は、次の式で求まります。マクマホンの公式と呼ばれます。</p>
+<math display="block"><munderover><mo>∏</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>a</mi></munderover><munderover><mo>∏</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>b</mi></munderover><munderover><mo>∏</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>c</mi></munderover><mfrac><mrow><mi>i</mi><mo>+</mo><mi>j</mi><mo>+</mo><mi>k</mi><mo>−</mo><mn>1</mn></mrow><mrow><mi>i</mi><mo>+</mo><mi>j</mi><mo>+</mo><mi>k</mi><mo>−</mo><mn>2</mn></mrow></mfrac></math>
+<p>縦・横・高さが同じ山をすべて集め、どれも同じ確率で一つ選びます。箱を細かくしていくと、六角形の隅では一色がそろい、真ん中では三色が混じります。その境目は、六角形の内側にぴったり接する円に近づきます。ここの「誰も描かなかった円」が、その様子です。</p>
+</dialog>
+<script src="works.js"></script>
+<script src="model.js"></script>
+<script src="scene.js"></script>
+</body></html>
