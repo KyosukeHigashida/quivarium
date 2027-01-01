@@ -2,6 +2,10 @@
 
 共同作業用の保存先は `work/quivarium-prototypes`。このブランチは試作の受け渡し用です。一般展示への採用・著者承認は別途判断します。ブランチ全体を main にマージしないでください。
 
+## 曲水から七十の影へ（2027-01-01）
+
+[統合試作と検証](production/ideas/dive-orbit/prototype/README.md) ｜ Codex。曲水から潜り、七十の影で作品を開き、浮かんで水面へ戻る。8b862ac と 6e400c0 を専用ブランチ内で接続。本番未反映。
+
 ## 影の原郷 — 七十の影 第2版（2027-01-01）
 
 [試作と実行手順](production/ideas/gallery-orbit/prototype/README.md) ｜ Codex。近景から70作品への連続ズーム、音のフェード、倍率を保つ横送り、テーマ別の配置と板の浮遊。基点 bfbb233。実機検証は継続。本番未反映。

@@ -1,0 +1,120 @@
+{
+  "work": "dive-orbit",
+  "revision": "8c1abebecb916dbf48abce5ad885f149e3492919",
+  "producer": "Codex",
+  "scopeReason": "visual: entrance, orbit and work handoffs",
+  "scope": "visual",
+  "status": "held",
+  "knowledgeStatus": "retrieved",
+  "references": [
+    "production/quality-gate/README.md"
+  ],
+  "gates": [
+    {
+      "id": "G-MATH",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "V2 geometry, angular velocity and tier tilt matched. Work models unchanged."
+    },
+    {
+      "id": "G-OVERLAP",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "Same position for dive/surface. Hidden on work entry and restored on return."
+    },
+    {
+      "id": "G-FIRST",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "Independent pinch navigation across three layers at both widths."
+    },
+    {
+      "id": "G-UI",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "Long press on physical iOS pending"
+    },
+    {
+      "id": "G-READ",
+      "reviewer": "implementation QA",
+      "status": "pass",
+      "evidence": "Preserved source note and work pages"
+    },
+    {
+      "id": "G-MOTION",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "Pinch, button and wheel return verified on Chromium, physical Safari pending."
+    },
+    {
+      "id": "G-PERF",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "Full-view drag max input to RAF 20/15ms. Approx 100ms interval during PC descent. Physical device pending."
+    },
+    {
+      "id": "G-HANDOFF",
+      "reviewer": "implementation QA",
+      "status": "unverified",
+      "evidence": "Private deployment succeeded. 70 mounts locally, device check outstanding."
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "id": "FC-SELECT",
+      "reviewer": "implementation QA",
+      "scopeReason": "Long press",
+      "applies": true,
+      "status": "unverified",
+      "evidence": "iOS pending"
+    },
+    {
+      "id": "FC-FOCUS",
+      "reviewer": "implementation QA",
+      "scopeReason": "Zoom continuity",
+      "applies": true,
+      "status": "pass",
+      "evidence": "Selected work tracked through return"
+    },
+    {
+      "id": "FC-PREMISE",
+      "reviewer": "implementation QA",
+      "scopeReason": "No new prerequisites",
+      "applies": false,
+      "status": "not_applicable",
+      "evidence": "Gallery navigation"
+    }
+  ],
+  "axes": {
+    "experience": {
+      "reviewer": "navigation",
+      "status": "pass",
+      "evidence": "Independent pinch navigation across three layers at both widths."
+    },
+    "art": {
+      "reviewer": "art",
+      "status": "pass",
+      "evidence": "Independent visual review of ripple and orbit continuity at 390/1280."
+    }
+  },
+  "recurrences": [],
+  "metrics": {
+    "initialDefects": null,
+    "authorDefects": null,
+    "authorRevisionRequests": 0,
+    "activeMinutes": 6,
+    "authorWaitMinutes": 0,
+    "otherPausedMinutes": 0
+  },
+  "measurement": {
+    "cycle": "fde253ea-0bc7-402d-83dd-2923d6d0552a",
+    "complete": true,
+    "totalsMs": {
+      "active": 368297,
+      "author-wait": 0,
+      "other-paused": 0,
+      "unknown": 0
+    }
+  },
+  "conclusion": "非公開試作。実機検証と作品別の全操作は未確認。"
+}
