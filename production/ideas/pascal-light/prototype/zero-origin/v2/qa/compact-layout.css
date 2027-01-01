@@ -1,0 +1,25 @@
+/* Short viewport alternative: group the two overview controls side by side.
+   Keep a 44px minimum hit target and preserve the triangle aspect. */
+@media(max-width:699px) and (max-height:655px){
+ header>div{height:46px}
+ .series{margin-top:2px}
+ #new .map{display:grid;grid-template-columns:minmax(100px,44%) minmax(0,1fr);grid-template-areas:"lead lead" "field strip" "field caption";align-items:center;column-gap:8px;row-gap:0}
+ #new .map .lead{grid-area:lead;margin-bottom:0}
+ #field{grid-area:field;height:auto;width:100%;aspect-ratio:1.155;margin:0}
+ #strip{grid-area:strip;align-self:end;height:44px}
+ .caption{grid-area:caption;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;white-space:normal;height:auto;margin:0;font-size:12px;line-height:1.3;align-self:start}
+ #lens{height:106px}
+ .bar,.ink-switch{padding:0}
+ .loc{height:26px}
+ .calc{height:32px}
+ .pair{margin:0 0 2px;gap:4px}
+}
+@media(min-width:700px) and (max-height:490px){
+ .series{margin-top:0}
+ #lens{height:92px}
+ .bar,.ink-switch{padding:0}
+ .loc{height:24px}
+ .calc{height:30px}
+ .pair{margin:0}
+ #new .panel{margin-top:-38px}
+}
