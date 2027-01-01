@@ -1,0 +1,10 @@
+/* Landscape: keep mathematical growth and the first actionable transition visible together. */
+@media(min-width:700px) and (max-height:490px){
+ #intro{max-width:1090px;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,.9fr);grid-template-areas:"growth lead" "growth sum" "growth controls" "growth note";grid-template-rows:auto auto auto 1fr;column-gap:24px;row-gap:6px;align-items:start}
+ #intro .lead{grid-area:lead;font-size:15px;margin:12px 0 0}
+ #growth{grid-area:growth;height:clamp(160px,calc(100svh - 115px - env(safe-area-inset-top)),300px);width:100%;align-self:start}
+ #integer-sum{grid-area:sum;min-height:40px;text-align:left;font-size:21px;align-self:center}
+ .intro-controls{grid-area:controls;gap:4px;justify-content:flex-start}
+ .intro-controls button{padding-inline:8px;font-size:13px}
+ .intro-note{grid-area:note;margin:4px 0 0;font-size:14px;line-height:1.5}
+}
