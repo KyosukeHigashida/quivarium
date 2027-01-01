@@ -9,7 +9,7 @@
   "tags": ["単振動", "微分方程式", "位相空間"],
   "prerequisites": ["正弦・余弦"],
   "status": "complete",
-  "relatedWorks": ["motion-functions", "midpoint-loom"],
+  "relatedWorks": ["midpoint-loom"],
   "introduction": "ばねの先の位置、振り子の傾き、円を回る点の影の位置を、同じ八秒間に記録します。山の高さや間隔の違いを取り除くと、波の形にはどんな違いが残るでしょうか。",
   "interpretation": [
     "まず、それぞれの記録から揺れの中心の値を引きます。次に、中心から山までの高さである振幅で割ると、どの波も山の高さが 1 になります。",
