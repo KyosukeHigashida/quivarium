@@ -172,3 +172,7 @@ h1{margin-top:0}
 html{scrollbar-gutter:stable}
 .bridge-live{position:fixed;inset:0;width:100vw;height:100vh;z-index:2;pointer-events:none}
 #new.arriving .panel,#new.arriving .map .lead,#new.arriving #strip,#new.arriving .caption{visibility:hidden}
+
+#new.settled .panel,#new.settled .map .lead,#new.settled #strip,#new.settled .caption{animation:ink-settle .32s ease-out both}
+@keyframes ink-settle{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#new.settled *{animation:none}}
