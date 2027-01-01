@@ -45,7 +45,7 @@ export function checkReview(record) {
   else for (const r of record.recurrences) {
     if (!gates.includes(r?.id) || !causes.has(r?.cause) || !hasText(r?.evidence) || !hasText(r?.prior)) errors.push("invalid recurrence");
   }
-  for (const key of ["initialDefects","authorDefects","authorRevisionRequests","elapsedMinutes"]) {
+  for (const key of ["initialDefects","authorDefects","authorRevisionRequests","activeMinutes","authorWaitMinutes","otherPausedMinutes"]) {
     if (!validCount(record.metrics?.[key])) errors.push("metric required (nonnegative integer or null): "+key);
   }
   if (Number.isInteger(record.metrics?.initialDefects) && Array.isArray(record.recurrences) && record.recurrences.length>record.metrics.initialDefects) errors.push("recurrences exceed initial defects");
