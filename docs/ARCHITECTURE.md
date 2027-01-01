@@ -126,6 +126,10 @@ export default async function ({ page, work, assert }) {
 
 - 入口は `entrance/index.html`。縦書き版は試作 v15（コミット `c414a6e1a0e812677e74d708643bc5d9170fb03e` の `dist/tate.html`）から、展示リンクを相対化し、既存の検索転送とメタ情報を継承。魚群と波紋は試作のまま。独立した保存版 `entrance/kyokusui.html`（v13）は配信元のコミット `849a79eb4e1445e6729aa2006e2f47d6f286e49e` の `dist/kyokusui.html` と同一。SHA-256 は `1a6aa4a1f2dc3955b18e09f7663848785aeece2cabf9ef6ecf121897f095f569`。旧トップの検索URLと #works は収蔵庫へ転送する。
 - 常設展 `permanent.html` の作品・順番・問いは `scripts/permanent.mjs` で選ぶ。作品本体は収蔵庫と共有し、常設展のリンクから開いた場合は戻り先を常設展にする。
+  - WebGL 2 が使える端末では、同じ一覧を `assets/permanent-wall/wall.js` が読み、作品の影が並ぶ壁として描く。使えない端末、JavaScript が無効なとき、描画に失敗したときは一覧がそのまま出る。一覧は `permanent.html#list` でいつでも開ける。
+  - 影を押すと、作品のページを重ねて読み込み、履歴と住所も作品のものに変える。ブラウザの「戻る」と作品の「常設展に戻る」は壁へ帰る。作品側の変更は要らない。
+  - 影の図は `assets/permanent-wall/figures.js` に作品の slug ごとに置く。常設展に作品を加えるときは図も一つ描く（ないと `tests/permanent-wall.test.mjs` が失敗し、画面は一覧になる）。一つの壁は5〜9作が目安。
+  - 壁の書体は、仮名と今の題名・問いの字だけを抜いた Shippori Mincho（OFL 同梱）。入っていない字は端末の明朝になるので、題名や問いを変えたら作り直す。
 - 収蔵庫 `archive.html` は `works/` 全作品を扱う。制作状況や著者レビューは公開範囲を決めない。
 
 ## 公開URLと共有画像

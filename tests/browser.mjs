@@ -1,4 +1,5 @@
 import { checkPublicNavigation } from "./public-navigation.mjs";
+import { checkPermanentWall } from "./permanent-wall.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -167,6 +168,11 @@ try {
         context = `${engine.name()} 375px permanent gallery`;
         await checkPublicNavigation(browser, base, 375);
         console.log("PASS", context);
+        if (engine === chromium) {
+          context = "chromium wall of shadows";
+          await checkPermanentWall(chromium, base);
+          console.log("PASS", context);
+        }
       }
       for (const width of [1360, 390]) {
         context = `${engine.name()} ${width}px gallery`;
@@ -226,6 +232,7 @@ try {
           await page.getByRole("link", {name: /常設展/}).click();
           assert.equal(await page.locator(".selection li").count(), permanent.length);
           assert.equal(await page.title(), "常設展 | Quivarium");
+          await page.goto(base + "permanent.html#list");
           const flow = page.locator("#kyokusui");
           await flow.waitFor();
           assert(await flow.evaluate(el => getComputedStyle(el).pointerEvents === "none" && el.width > 0));

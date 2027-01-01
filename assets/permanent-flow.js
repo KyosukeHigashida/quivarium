@@ -73,6 +73,7 @@
     if (document.hidden) return;
     w = canvas.clientWidth;
     h = canvas.clientHeight;
+    if (!w) return; // hidden behind the wall of shadows
     narrow = w <= 760;
     scale = Math.min(devicePixelRatio, 1.75, Math.sqrt(2400000 / (w * h)));
     canvas.width = Math.round(w * scale);

@@ -41,8 +41,10 @@ export async function checkPublicNavigation(browser, base, width) {
   let stage = "open permanent gallery";
   let aborted = 0;
   try {
-    await page.goto(base + "permanent.html");
     for (const [slug] of permanent) {
+      // The list is the page itself where WebGL 2 is missing, and #list elsewhere.
+      stage = "open the list before " + slug;
+      await page.goto(base + "permanent.html#list");
       stage = "visit " + slug;
       const target = "works/" + slug + "/?from=permanent";
       const card = page.locator('.selection a[href="' + target + '"]');
