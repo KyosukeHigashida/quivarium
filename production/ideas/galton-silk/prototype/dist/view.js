@@ -535,7 +535,7 @@ function status(){
  $('#motion').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'+(paused?'<path d="M6 3L21 12L6 21Z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>')+'</svg>'
  $('#motion').hidden=mode===2&&matchRows||mode===1&&(showNumbers?cascade>=10:coinTime>=2.1)
  if(mode===0)trialUI()
- else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。'+(showNumbers?choose(10,bin)+'通り。':'')+'左右キーで道を選ぶ。':mode===2?'標準化した二項分布。左右キーで段数を変更。':'正規分布。左右キーで平均、上下キーで幅を変更。')
+ else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。'+(showNumbers?choose(10,bin)+'通り。':'')+'左右キーで道を選ぶ。':mode===2?'標準化した二項分布。左右キーで箱を選ぶ。上下キーで段数を変更。':'正規分布。左右キーで平均、上下キーで幅を変更。')
  dirty=true
 }
 function inspect(k){feedback='';oldPath=null;bits=toBin(k);syncCoins(true)}
@@ -615,7 +615,7 @@ function depth(keep=false){
  const spread=Math.sqrt(n)/2
  $('#ruler').textContent='中心は右'+(n/2)+'回　／　1目盛りは'+(Number.isInteger(spread)?spread:'約'+fixed(spread))+'回分'
  const pos=(k-n/2)/spread
- if(mode===2)$('#board').setAttribute('aria-label','釘の盤。右'+k+'回の箱の位置は'+(Number.isInteger(pos)?pos:'約'+fixed(pos))+'。'+$('#ruler').textContent)
+ if(mode===2)$('#board').setAttribute('aria-label','釘の盤。右'+k+'回の箱の位置は'+(Number.isInteger(pos)?pos:'約'+fixed(pos))+'。'+$('#ruler').textContent+'。左右キーで箱を選ぶ。上下キーで段数を変更。')
 
  $('#depthNote').textContent=matchRows?'中央の高さ　'+(n===4?'0.375':'0.393')+'　　面積　'+value:place+'の面積　'+frac+value
  $('#pair').textContent=matchRows?(n===4?'16段と重ねる':'4段と重ねる'):'4段と16段を比べる'
