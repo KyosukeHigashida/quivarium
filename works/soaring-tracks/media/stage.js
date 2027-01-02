@@ -3839,8 +3839,7 @@ function draw(){
 }
 let beat=0,dashBeat=0;
 function tick(now){
- if(onScreen&&!garage.hidden)showGarage(now);
- if(!onScreen||$('driveMenu')?.open||!garage.hidden){prev=0;beat=0;requestAnimationFrame(tick);return}
+ if(!onScreen||$('driveMenu')?.open){prev=0;beat=0;requestAnimationFrame(tick);return}
  if(!hall.hidden){prev=0;showroom(now);requestAnimationFrame(tick);return}
  const wildNow=ch===5&&terrainKey===WILD;
  const live=seated||wildNow;
@@ -4035,12 +4034,13 @@ names.forEach((name,g)=>{
   b.setAttribute('aria-label',carName(i,old)+'。'+carWord(i,old));
   // 四台目は系統の最初の番号で選ぶ。
   const index=old?g*3:i;
-  b.onclick=()=>{choose(index,old);syncPlace()};
+  // 選んだ車はその場で走り出す。
+  b.onclick=()=>{choose(index,old);syncPlace();openGarage(false);if(!reduce){if(!play)toggle();else if(!helm.v)go()}};
   bay.appendChild(b);bays.push({b,index,old,g,c:b.querySelector('canvas').getContext('2d')})
  }
  $('bays').appendChild(bay)
 });
-let garageAt=0,garageTurn=0;
+let garageAt=0,garageTurn=0,garageNext=0;
 function portrait(c,index,old,a,d,scale){
  const W=c.canvas.width,H=c.canvas.height,b=.33,g=scale*H;
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
@@ -4053,7 +4053,9 @@ function showGarage(now,force){
  if(!force&&(reduce||now-garageAt<40))return;
  if(!force)garageTurn+=min(.1,(now-garageAt)/1000);
  garageAt=now;
- for(const {c,index,old} of bays)portrait(c,index,old,.62,.066+garageTurn*.12,.235)
+ // 走りながら選ぶ間は、小窓を二つずつ描いて走行の描画を待たせない。
+ const turns=force||!play?bays:[0,1].map(()=>bays[garageNext=(garageNext+1)%bays.length]);
+ for(const {c,index,old} of turns)portrait(c,index,old,.62,.066+garageTurn*.12,.235)
 }
 function openGarage(on){
  if(garage.hidden!==on)return;
@@ -4061,7 +4063,7 @@ function openGarage(on){
  // 選んでいる車が車庫の上に見えるよう、景色ごと持ち上げる。
  const g=garage.offsetHeight,H=innerHeight,y=seated?(seat.carY||300)/444*cab.clientHeight:.42*H;
  run.style.setProperty('--lift',(on?clamp(y-(H-g)*.66,0,g):0)+'px');
- if(on){garageAt=performance.now();showGarage(garageAt,true);bays.find(q=>q.index===model&&q.old===showOld)?.b.focus({preventScroll:true})}
+ if(on){letGo();garageAt=performance.now();showGarage(garageAt,true);bays.find(q=>q.index===model&&q.old===showOld)?.b.focus({preventScroll:true})}
  else $('carBtn').focus({preventScroll:true})
 }
 function choose(i,original=false){
@@ -5600,10 +5602,18 @@ const surfaceAtlas=(()=>{
  hub.id='worldButton';hub.type='button';hub.setAttribute('aria-haspopup','dialog');hub.setAttribute('aria-label','宇宙を選ぶ');hub.onclick=worlds;
  $('screen').append(hub);dialog.id='atlantic';dialog.setAttribute('aria-labelledby','atTitle');document.body.append(dialog);
  const dive=document.createElement('button');dive.id='dive';dive.type='button';$('screen').append(dive);
- dive.onclick=()=>{D.within=!D.within;D.tick=0;dirty=true;diveLabel()};
+ // 運転席ではその面の上を走り、外からは形を折りたたむ。外で選んだ形は、運転席に戻っても引き継ぐ。
+ const glued=()=>seated?D.within:W.mode>=4;
+ dive.onclick=()=>{
+  const on=!glued();D.within=on;D.tick=0;
+  if(!seated)$('views').children[on?2:1].click();
+  dirty=true;diveLabel()
+ };
  function diveLabel(){
-  dive.hidden=!quotient();if(!quotient())return;
-  const rp=key==='rp';dive.textContent=D?.within?(rp?'球の上へ戻る':'輪の上へ戻る'):(rp?'ボーイ曲面を走る':'壺の中を走る')
+  dive.hidden=!quotient();if(!quotient()||!D)return;
+  const on=glued(),rp=key==='rp',text=on?(rp?'ほどいて、球へ戻る':'ほどいて、輪へ戻る'):(rp?'貼り合わせて、ボーイ曲面へ':'貼り合わせて、クラインの壺へ');
+  if(dive.textContent!==text)dive.textContent=text;
+  dive.toggleAttribute('data-glued',on)
  }
  let resuming=false,lastFocus,animation=0;
  const modal=()=>dialog.open;
@@ -5667,7 +5677,7 @@ const surfaceAtlas=(()=>{
  const activeLabel=()=>D.autoBand?'見本 '+min(99,floor(100*s.cars[0].run/circ()))+'%':D.link?'口を閉じる':key==='hills'?(D.goal?'ひだを伸ばす':'ひだを寄せる'):paired()?'口を結ぶ':key==='flat'?(duet?'一台に戻す':'二台で出発'):D.lap?'轍を見る':D.diverted||key==='torus'&&!duet?'道と見本':'轍を見る';
  const compareWorld=()=>['sphere','flat','hills'].includes(key);
  function status(){
-  experimentLabel();
+  experimentLabel();diveLabel();
   const car=s.cars[0],q=car.q,even=speeds[0]===speeds[1]&&helm.v>1;
   $('straight').toggleAttribute('data-on',even&&play);
   set('straight',even?'左右同速 · 直進':helm.v>1?(speeds[0]>speeds[1]?'右へ旋回':'左へ旋回'):'停車中');

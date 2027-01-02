@@ -540,7 +540,7 @@ main[data-surface] #run #bulk{display:none!important}
 #run #worldButton svg{width:27px;height:27px;fill:none;stroke:#efcf8d;stroke-width:1.35}
 #run #worldButton i{border:solid #eac582;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);width:6px;height:6px;margin:-4px 2px 0 3px}
 #run :is(#worldButton,#dive):hover{background:#21515c}
-#run #dive{position:absolute;z-index:4;right:10px;top:122px;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:28px;border:1px solid #dfbe82b3;box-shadow:inset 0 0 0 2px #0a182b,0 2px 8px #0006;background:linear-gradient(155deg,#183942f5,#081824f5);color:#ffe0a3;font-size:13px;font-weight:600}@media(max-width:899px) and (min-height:521px),(max-width:559px){main[data-seat=in] #run:has(#dive:not([hidden])) #passed{top:178px}main[data-seat=in] #run:has(#dive:not([hidden])) #hint{top:178px}}#run #dive[hidden],main[data-view=out] #run #dive{display:none}
+#run #dive{position:absolute;z-index:4;right:10px;top:122px;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:28px;border:1px solid #dfbe82b3;box-shadow:inset 0 0 0 2px #0a182b,0 2px 8px #0006;background:linear-gradient(155deg,#183942f5,#081824f5);color:#ffe0a3;font-size:13px;font-weight:600}@media(max-width:899px) and (min-height:521px),(max-width:559px){main[data-seat=in] #run:has(#dive:not([hidden])) #passed{top:178px}main[data-seat=in] #run:has(#dive:not([hidden])) #hint{top:178px}}#run #dive[hidden]{display:none}
 main[data-view=out] #run #worldButton{top:119px}
 main[data-surface] #run #toBrane[data-returned]{box-shadow:0 0 15px #efbb626b,inset 0 0 0 2px #f9e3af;border-color:#fbde82}
 main[data-surface] #run #place{white-space:nowrap}
