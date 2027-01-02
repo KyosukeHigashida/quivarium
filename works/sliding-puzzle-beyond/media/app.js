@@ -852,6 +852,19 @@ async function cross(dest, { to, after } = {}) {
     })
 }
 $('gate').onclick = () => cross(tab === 'play' || tab === 'grand' || beyond.includes(tab) ? 'swap' : 'play')
+// アプリ切替で指を離した通知が届かなくても、次の一手を受け付ける。
+// 場面ごとにリスナーを増やさず、表示中の盤だけを戻す。
+function interruptDrag() {
+  if (!board?.drag) return
+  board.hinted = board.drag.hinted
+  board.cancel()
+  board.refresh()
+}
+addEventListener('blur', interruptDrag)
+addEventListener('pagehide', interruptDrag)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) interruptDrag()
+})
 addEventListener('keydown', (e) => {
   const k = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: board.w, ArrowDown: -board.w }[e.key]
   if (!k || board.drag || board.locked || board.ontap || !e.target.closest?.('#board')) return
