@@ -27,14 +27,15 @@
     followCatalogLink();
     addEventListener('hashchange', followCatalogLink);
   </script>
+<script src="assets/permanent-wall/bleed.js" data-always></script>
 <style>
-html{background:#f1eee4}
-:root{--top-edge:env(safe-area-inset-top);--bottom-edge:env(safe-area-inset-bottom);--ink:#20241f;--red:#be391d;--paper:#f1eee4;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
-body{margin:0;background:var(--paper);color:var(--ink);overflow:hidden}
-canvas{position:fixed;inset:0;touch-action:none;cursor:crosshair}
-nav,footer{position:fixed;display:flex;align-items:center}
+html{background:#f1eee4;height:100%;overflow:hidden}
+:root{--above:0px;--below:0px;--top-edge:calc(env(safe-area-inset-top) + var(--above));--bottom-edge:calc(env(safe-area-inset-bottom) + var(--below));--ink:#20241f;--red:#be391d;--paper:#f1eee4;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
+body{margin:0;background:var(--paper);color:var(--ink);overflow:hidden;position:relative;height:var(--full,100%)}
+canvas{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+nav,footer{position:absolute;display:flex;align-items:center}
 body{--edge:max(5%,env(safe-area-inset-left));--top:calc(5% + var(--top-edge));--logo:clamp(148px,17vw,224px)}
-#brand{position:fixed;top:var(--top);left:var(--edge);width:var(--logo);min-height:44px;touch-action:none;user-select:none;filter:drop-shadow(0 0 4px var(--paper))}
+#brand{position:absolute;top:var(--top);left:var(--edge);width:var(--logo);min-height:44px;touch-action:none;user-select:none;filter:drop-shadow(0 0 4px var(--paper))}
 #brand svg{display:block;width:100%;height:auto;pointer-events:none}
 nav{top:calc(var(--top) + max(44px,var(--logo)*8/33) + 22px);left:var(--edge);flex-direction:row-reverse;align-items:start;gap:3px}
 nav:before,footer:before{content:"";position:absolute;inset:-22px;z-index:-1;background:radial-gradient(ellipse closest-side,#f1eee4e0 38%,transparent 100%);pointer-events:none}
@@ -48,12 +49,12 @@ a:last-child:after{height:16px}
 a:hover:after,a:focus-visible:after{transform:scaleY(1.5)}
 a:hover,button:hover,:focus-visible{color:var(--red)}
 :focus-visible{outline:1px solid;outline-offset:2px}
-footer{right:max(4%,env(safe-area-inset-right));bottom:max(4%,calc(var(--bottom-edge) + 8px));gap:12px}
+footer{right:max(4%,env(safe-area-inset-right));--foot:calc(var(--below) + max(4%,var(--bottom-edge) - var(--below) + 8px));bottom:var(--foot);gap:12px}
 button{min-height:48px;min-width:48px;font:500 15px/1 var(--serif);letter-spacing:.18em;gap:10px}
 footer svg{fill:none;stroke:currentColor;stroke-width:1.1;filter:drop-shadow(0 0 2px var(--paper))}
 #info[aria-expanded=true]{color:var(--red)}
 #info[aria-expanded=true] svg{transform:rotate(45deg)}
-article{box-sizing:border-box;position:fixed;bottom:calc(max(4%,var(--bottom-edge) + 8px) + 60px);right:5%;width:min(25rem,90vw);max-height:calc(100dvh - max(4%,var(--bottom-edge) + 8px) - var(--top-edge) - 80px);overflow:auto;overscroll-behavior:contain;background:#f7f4ebfa;border-block:1px solid #302c2355;box-shadow:0 8px 38px #362b1512;padding:clamp(18px,4vw,28px);font:15px/1.8 system-ui;line-break:strict}
+article{--foot:calc(var(--below) + max(4%,var(--bottom-edge) - var(--below) + 8px));box-sizing:border-box;position:absolute;bottom:calc(var(--foot) + 60px);right:5%;width:min(25rem,90vw);max-height:calc(100% - var(--foot) - var(--top-edge) - 80px);overflow:auto;overscroll-behavior:contain;background:#f7f4ebfa;border-block:1px solid #302c2355;box-shadow:0 8px 38px #362b1512;padding:clamp(18px,4vw,28px);font:15px/1.8 system-ui;line-break:strict}
 article p{margin:.85em 0}
 strong{font:500 19px var(--serif);letter-spacing:.1em}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 13px;border-block:1px solid #302c232b;padding:12px 0}
@@ -298,8 +299,9 @@ function waves(){
  }
  g.globalAlpha=1
 }
+const tall=()=>globalThis.bleed?.height??innerHeight // 操作ボタンの後ろまで含めた高さ
 function reset(){
- W=innerWidth||document.documentElement.clientWidth||375;H=innerHeight||document.documentElement.clientHeight||812;portrait=H>W;K=min(W,H)/B;L=max(W,H)/K
+ W=innerWidth||document.documentElement.clientWidth||375;H=tall()||document.documentElement.clientHeight||812;portrait=H>W;K=min(W,H)/B;L=max(W,H)/K
  let D=min(2,devicePixelRatio)*K
  canvas.width=paper.width=W*D/K;canvas.height=paper.height=H*D/K;canvas.style.width=W+'px';canvas.style.height=H+'px'
  c.setTransform(D,0,0,D,0,0);g.setTransform(D,0,0,D,0,0)
@@ -352,7 +354,7 @@ function flee(f){
  const q=max(r,zone-(zone-hollow[2]-14)*(1-(r/zone)**2)),u=min(1,(q-r)/40),a=atan2(dy,dx)
  f.x=hollow[0]+dx/r*q;f.y=hollow[1]+dy/r*q;f.d+=atan2(sin(a-f.d),cos(a-f.d))*u
 }
-function point(e){let x=e.clientX/K,y=e.clientY/K;p=portrait?{x:y,y:x}:{x,y};held=true}
+function point(e){let x=e.pageX/K,y=e.pageY/K;p=portrait?{x:y,y:x}:{x,y};held=true}
 canvas.onpointerdown=e=>{point(e);drop(p.x,p.y);try{canvas.setPointerCapture(e.pointerId)}catch{}}
 canvas.onpointermove=e=>{if(held)point(e)}
 function end(){held=false;expiry=performance.now()+620}
@@ -382,13 +384,13 @@ function restart(){reset();resume()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();else end()})
 window.addEventListener('pageshow',resume)
 canvas.addEventListener('contextrestored',restart)
-window.onresize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(W!==innerWidth||H!==innerHeight)restart()},170)}
+window.onresize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(W!==innerWidth||H!==tall())restart()},170)}
 setInterval(()=>{
  if(!document.hidden&&!asleep&&performance.now()-last>160)tick(performance.now())
 },100)
 restart()
 // 常設展の壁とつなぐ (assets/permanent-wall/surface.js)
-const hall=document.querySelector('nav a[href="permanent.html"]'),spot=()=>{const b=hall.getBoundingClientRect();return [b.x+b.width/2,b.y+9.5]},inner=([x,y])=>portrait?[y/K,x/K]:[x/K,y/K]
+const hall=document.querySelector('nav a[href="permanent.html"]'),spot=()=>{const b=hall.getBoundingClientRect();return [b.x+b.width/2,b.y+scrollY+9.5]},inner=([x,y])=>portrait?[y/K,x/K]:[x/K,y/K]
 globalThis.entrance={origin:spot,get paper(){return [paper,made]},ring(){drop(...inner(spot()))},hole(h){hollow=h&&h[2]>0?[...inner(h),h[2]/K]:null},
  chrome(on){if(!on&&!panel.hidden)$('info').click();document.body.classList.toggle('crossing',!on)},
  sleep(on){if(asleep===on)return;asleep=on;if(!on)resume()},focus(){hall.focus({preventScroll:true,focusVisible:false})}}

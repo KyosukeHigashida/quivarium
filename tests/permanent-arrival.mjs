@@ -6,11 +6,12 @@ export async function checkPermanentArrival(chromium, base) {
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"],
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   const hall = base + "permanent.html", errors = [];
-  const visit = async (url, options = {}) => {
+  const visit = async (url, options = {}, prepare) => {
     const page = await (await browser.newContext({ viewport: { width: 320, height: 560 }, ...options })).newPage();
     page.setDefaultTimeout(20000);
     page.on("pageerror", error => errors.push(error.message));
     page.on("response", response => { if (response.status() >= 400) errors.push(response.url()); });
+    if (prepare) await page.addInitScript(prepare);
     await page.goto(url);
     return page;
   };
@@ -75,7 +76,50 @@ export async function checkPermanentArrival(chromium, base) {
       await page.locator("a.wordmark").click();
       await page.waitForURL(base);
       assert.equal(await page.locator("iframe").count(), 0);
-    })()]);
+    })(), ...[base, hall].map(async url => {
+      // iOS draws page content behind its bars, so the art reaches past the visible part.
+      const page = await visit(url, { screen: { width: 320, height: 700 } }, () => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (...rule) => rule[0] === "-webkit-touch-callout" || supports(...rule);
+      });
+      const held = () => page.waitForFunction(() => scrollY === 70);
+      const covers = () => page.evaluate(() => [document.querySelector("iframe[data-water]"), document.querySelector(document.querySelector("#wall") ? "#wall canvas" : "canvas")]
+        .map(art => { const box = art.getBoundingClientRect(); return [box.top, box.bottom]; }));
+      const [here, there] = url === base ? ["entrance", "wall"] : ["wall", "entrance"];
+      await settled(page, here);
+      await page.locator("iframe[data-water]").waitFor({ state: "attached" });
+      await held();
+      assert.deepEqual(await covers(), [[-70, 700], [-70, 700]]);
+      await page.evaluate(() => scrollTo(0, 0));
+      await held();
+      const logo = await page.locator(here === "wall" ? "a.wordmark" : "#brand").boundingBox();
+      assert(logo.y >= 0 && logo.y < 60);
+      await (here === "wall" ? page.locator("a.wordmark") : page.getByRole("link", { name: "常設展" })).click();
+      await settled(page, there);
+      const mark = await guest(page).locator(there === "wall" ? "a.wordmark" : "#brand").boundingBox();
+      assert(mark.y >= 0 && mark.y < 60);
+      await held();
+    })]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
+}
+
+// The same page stays held at its offset in every engine, without needing WebGL.
+export async function checkBleed(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 560 } });
+  try {
+    page.setDefaultTimeout(20000);
+    await page.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS);
+      CSS.supports = (...rule) => rule[0] === "-webkit-touch-callout" || supports(...rule);
+      for (const [side, size] of [["width", 320], ["height", 700]]) Object.defineProperty(screen, side, { get: () => size });
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => scrollY === 70, null, { timeout: 8000 }).catch(async () => assert.fail("not held: " + JSON.stringify(await page.evaluate(() =>
+      ({ bleed, scrollY, innerHeight, screen: screen.height, page: document.documentElement.scrollHeight })))));
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForFunction(() => scrollY === 70);
+    const art = await page.locator("canvas").first().evaluate(canvas => { const box = canvas.getBoundingClientRect(); return [box.top, box.bottom]; });
+    assert.deepEqual(art, [-70, 700]);
+  } finally { await page.close(); }
 }

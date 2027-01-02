@@ -1,6 +1,6 @@
 import { checkPublicNavigation } from "./public-navigation.mjs";
 import { checkPermanentWall, withoutShadows } from "./permanent-wall.mjs";
-import { checkPermanentArrival } from "./permanent-arrival.mjs";
+import { checkBleed, checkPermanentArrival } from "./permanent-arrival.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -58,6 +58,9 @@ try {
   if (process.env.BROWSER === "webkit" && !scoped) {
     const browser = await webkit.launch();
     try {
+      context = "webkit art behind the browser bars";
+      await checkBleed(browser, base);
+      console.log("PASS", context);
       for (const width of [375, 390, 430, 768, 1360]) {
         context = `webkit ${width}px permanent gallery`;
         await checkPublicNavigation(browser, base, width);
@@ -168,6 +171,9 @@ try {
       if (!scoped) {
         context = `${engine.name()} 375px permanent gallery`;
         await checkPublicNavigation(browser, base, 375);
+        console.log("PASS", context);
+        context = `${engine.name()} art behind the browser bars`;
+        await checkBleed(browser, base);
         console.log("PASS", context);
         if (engine === chromium) {
           context = "chromium wall of shadows";
