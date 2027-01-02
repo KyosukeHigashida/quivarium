@@ -55,7 +55,7 @@ const scenes=[
  same:{kind:'look',title:'走っている船でも、6秒だった。',body:'光はやっぱり、まっすぐ上がって、まっすぐ戻る。止まっている船と、何も変わらない。',go:[['窓の閉まった船に戻る',async()=>{await swap(()=>{const hidden=Math.random()<.6;Object.assign(S,{shade:1,pace:false,tm:0,hidden,run:hidden?1:0,bx:hidden?9:1.6})});show('quiz')}]]},
  quiz:{kind:'look',title:'この船は今、走っている？',body:'窓は閉まったまま。船の中で光を飛ばして、確かめてみよう。',slot:'time',target:spark,go:[['走っている',()=>answer('走っている')],['止まっている',()=>answer('止まっている')],['わからない',()=>answer('')]]},
  told:{kind:'look',title:()=>S.guess?'光を見ても、見分けられない。':'そう、光を見てもわからない。',body:()=>'窓を開けると、船は'+(S.hidden?'走っていた':'止まっていた')+'。けれど、走っていても止まっていても、船の中の光は同じように動く。',go:[['つまり？',async()=>{await swap(()=>{Object.assign(S,{run:1,bx:9,show:'',tm:0})});show('solved')}]]},
- solved:{kind:'solved',title:'船の中では、見分けられない。',body:'まっすぐ同じ速さで走る船の中は、止まっている船の中と同じ。「動いているのは外のほうだ」と考えてもいい。',say:{ship:'外が流れてるみたい'},go:[['次の章へ',()=>open(2)]]}},
+ solved:{kind:'solved',title:'船の中では、見分けられない。',body:'まっすぐ同じ速さで走る船の中は、止まっている船の中と同じ。「動いているのは外のほうだ」と考えてもいい。',say:{ship:'外が流れてる！'},go:[['次の章へ',()=>open(2)]]}},
 
 {name:'光とかけっこ',start:'ready',
  set:()=>({show:'race'}),
@@ -79,7 +79,7 @@ const scenes=[
 {name:'同時って、いつ？',start:'ready',
  set:()=>({q:1,show:'sync'}),
  ready:{kind:'look',title:'ふたつのランプが、点火の合図。',body:'船のまん中から、左右のランプへ光を飛ばす。ふたつが<b>同時に</b>ついたら、新しいエンジンに点火する。',target:spark,go:[['光を飛ばす',fly(1,3,'both',1.2)]]},
- both:{kind:'look',title:'船から見ると、同時についた。',body:'船のまん中から左右のランプまでは、同じ長さ。だから、ふたつの光は同時に届いた。',say:{ship:'同時！点火するよ！'},go:[['基地のピコにも確かめる',async()=>{await rewind();await look(0);await playTo(.66,.7);quake();show('case')}]]},
+ both:{kind:'look',title:'船から見ると、同時についた。',body:'船のまん中から左右のランプまでは、同じ長さ。だから、ふたつの光は同時に届いた。',say:{ship:'同時！点火！'},go:[['基地のピコにも確かめる',async()=>{await rewind();await look(0);await playTo(.66,.7);quake();show('case')}]]},
  case:{kind:'case',title:'基地から見ると、同時じゃない！',body:'ついたのは、左のランプだけ。右のランプは、まだ暗い。それなのに船のピコは、もう点火しようとしている。',cut:alarm(B('panic','だめ〜！ まだ\n片方だけだよ！')),go:[['右のランプがつくまで見る',async()=>{S.cut=null;await playTo(5.4,4);show('why')}]]},
  why:{kind:'look',title:'右のランプは、光から逃げていた。',body:'基地から見ると、船は右へ走る。<b>左のランプは光に近づき、右のランプは光から遠ざかる。</b>だから、左が先につく。',slot:'time',go:[['基地と船をならべて見る',async()=>{await swap(()=>{Object.assign(S,{split:true,tm:0})});await playTo(5.4,1.9);show('solved')}]]},
  solved:{kind:'solved',title:'「同時」は、見る場所でちがう。',body:'上の窓は基地から見た船で、左のランプが先につく。下の窓は船から見た船で、左右が同時につく。どちらも見まちがいではない。',slot:'time',go:[['次の章へ',()=>open(5)]]}},
