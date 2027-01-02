@@ -285,3 +285,15 @@ body:not(.figures) #alignRead{display:none}
 }
 #depthPanel .actions{display:grid;grid-template-columns:1fr 1fr}
 #depthPanel .actions button{min-width:0}
+
+/* v11: the coin face never owns the touch, so its centre behaves like its rim. */
+#coins span{pointer-events:none}
+#about{border:1px solid #f1ca84a8;border-radius:22px;padding:0 15px;min-height:36px;color:var(--gold)}
+#coins,#coins button{-webkit-touch-callout:none}
+label small{font-size:12px;opacity:.8;margin-left:7px}
+body:not(.figures) #n{display:block}
+#restack,#release{white-space:nowrap}
+#panel section:last-of-type .actions{display:flex}
+#panel section:last-of-type .actions button{flex:1}
+@media(max-height:730px) and (orientation:portrait){.pile canvas{height:clamp(215px,calc(100svh - 372px),390px)}}
+label[for=fall]{min-height:30px}#fall+.actions{margin-top:12px}

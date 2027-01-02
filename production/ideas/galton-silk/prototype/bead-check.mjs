@@ -6,7 +6,7 @@ export async function checkBead(page) {
     setMode(3)
     paused=true
     machine(false)
-    document.querySelector('#sd').value=.6
+    document.querySelector('#sd').value=.75
     vars()
     draw()
     const scale=panel.width/W
@@ -15,6 +15,7 @@ export async function checkBead(page) {
       const x=geometry.cx+z*geometry.unit*sd
       const floor=geometry.floor
       particleZ=z
+      dissolve=1
       for(const delta of [-9,-6,0,6,9]){
         const y=(z?geometry.sy:geometry.y)+delta
         if(y<8||y>=floor-6)continue

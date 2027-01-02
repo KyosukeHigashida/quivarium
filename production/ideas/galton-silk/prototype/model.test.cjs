@@ -75,20 +75,36 @@ for(const [l,r,m,s,p] of [[-1,1,0,1,.682689492137],[1,-1,0,1,.682689492137],[.8,
 }
 for(let n=1;n<=10;n++)for(let k=0;k<=n;k++)assert.equal(choose(n,k),choose(n-1,k-1)+choose(n-1,k))
 console.log('PASS: interval probabilities and every Pascal sum')
-const {pairFrame}=require('./dist/align.js')
-for(const [w,h] of [[339,387],[669,576],[290,225]]){
- for(let step=0;step<=300;step++){
-  const t=step/100, [a,b]=[4,16].map(n=>pairFrame(n,t,w,h))
-  if(t===0)assert.equal(a.pitch,b.pitch)
-  if(t>=1)assert.equal(a.x,b.x)
-  if(t>=2)assert.ok(Math.abs(a.unit-b.unit)<1e-8)
-  if(t===3)assert.equal(a.floor,b.floor)
-  for(const [n,f] of [[4,a],[16,b]]){
-   const area=distribution(n).reduce((sum,p)=>sum+f.pitch*p*f.area/f.pitch,0)
-   assert.ok(Math.abs(area-a.area)<1e-7)
-   assert.ok(f.floor-distribution(n)[n/2]*f.area/f.pitch>0)
-   assert.ok(f.x-(n+1)*f.pitch/2>=0&&f.x+(n+1)*f.pitch/2<=w)
-  }
+const {Pile,TRAY,FALL,SHAPES,CAP}=require('./dist/sand.js')
+const seeded=seed=>()=>(seed=seed*48271%2147483647)/2147483647
+const at=(i,n)=>i-(TRAY-1)/2-n/2
+const shapes=[...SHAPES,[1,0,0,0,0,0,0,0,0,0,1],[0,0,0,0,0,1,0,0,0,0,0]]
+shapes.forEach((shape,s)=>{
+ const q=new Pile(shape,seeded(91+s)),start=q.moments(0)
+ for(const n of [1,2,7,40,FALL]){
+  const a=q.reach(n)
+  assert.equal(a.length,TRAY+n)
+  assert.equal(a.reduce((x,y)=>x+y,0),q.total)
+  const {mean,sd}=q.moments(n),se=Math.sqrt(n/4/q.total)
+  assert.ok(Math.abs(mean-start.mean)<4.5*se,'centre stays')
+  const v=start.sd**2+n/4
+  assert.ok(Math.abs(sd**2-v)<5*v*Math.sqrt(2/q.total),'n/4 is added to the variance')
  }
-}
-console.log('PASS: common count scale, aligned centres, spread, area and bounds across 301 frames')
+ // Every intermediate row is exactly left-goers of one box + right-goers of the next.
+ for(let n=0;n<FALL;n++)for(let i=0;i<TRAY+n+1;i++)
+  assert.equal(q.rows[n+1][i],(q.left[n][i]||0)+((q.rows[n][i-1]||0)-(q.left[n][i-1]||0)))
+ assert.equal(q.gold.length,FALL+1)
+ for(let n=0;n<=FALL;n++){
+  assert.ok(q.rows[n][q.gold[n]]>0)
+  if(n)assert.ok([0,1].includes(q.gold[n]-q.gold[n-1]))
+ }
+ const kept=Array.from(q.reach(40));q.reach(FALL);assert.deepEqual(Array.from(q.reach(40)),kept)
+ // Distance between distributions and the normal law with the same two numbers.
+ const gap=n=>{const {mean,sd}=q.moments(n);let c=0,m=0
+  q.reach(n).forEach((k,i)=>{c+=k/q.total;m=Math.max(m,Math.abs(c-intervalMass(-60,at(i,n)+.5,mean,sd)))});return m}
+ if(s<4)assert.ok(gap(FALL)<.03&&gap(FALL)<gap(0),s+' '+gap(0)+' '+gap(FALL))
+ console.log('shape',s,'largest cumulative gap',gap(0).toFixed(3),'->',gap(FALL).toFixed(3))
+})
+// Raw flips, without repair: constant coins send every grain one way.
+const one=new Pile(SHAPES[3],()=>.1);assert.equal(one.moments(FALL).mean,-FALL/2)
+console.log('PASS: grains conserved, every split counted, centre and spread law, replay')

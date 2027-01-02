@@ -3,23 +3,20 @@ const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll
 const cv=$('#board'),ctx=cv.getContext('2d'), tabs=$$('nav button'), panels=$$('section')
 const gold='#f3c477',mint='#8ce6d3',white='#f6f6e9',dim='#b0d1c9'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-const titles=['どんな山が<br>できるだろう？','真ん中には、<br>なぜ集まる？','段を増やすと、<br>どんな形に？','山の形を決める<br>二つの数']
-let figures=false,barSelected=false
+const titles=['どんな山が<br>できるだろう？','真ん中には、<br>なぜ集まる？','入口を広げ、<br>好きな形に積む。','白い線を、<br>山に重ねよう。']
+let figures=false
 $('#figures').onclick=()=>{
  figures=!figures
  document.body.classList.toggle('figures',figures)
  $('#figures').setAttribute('aria-pressed',figures)
- if(comparing){comparisonUI();draw();return}
- status();if(mode===1&&showNumbers)countStep();if(mode===2)depth(true)
+ status();if(mode===1&&showNumbers)countStep()
  draw()
 }
 let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,ballR,mode=0,paused=reduced,clock=0
 let bin=5,path=route(toBin(bin)),net=edges(bin),showNumbers=false
 let bits=[1,0,1,0,0,1,1,0,1,0],coinTime=2.6
-let showLine=false,growing=false,stepClock=0,showMachine=true,mu=0,sd=1
+let showMachine=true,mu=.9,sd=.8
 let pointer=null,coinDrag=null,dirty=true,stamp=0
-const depths=[4,8,10,16,32,36,64,128,256,512,1024],laws=depths.map(distribution)
-let transition=1,example,origin=0,inspectBar=null,carry=depths.indexOf(64)
 const pegs=Array.from({length:10},(_,i)=>Array.from({length:i+1},(_,j)=>choose(i,j)))
 function sprite(colors){
  const c=document.createElement('canvas');c.width=c.height=96
@@ -42,7 +39,7 @@ function resize(){
  W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,2)
  cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);ctx.lineJoin=ctx.lineCap='round'
  mid=W*.5;dx=(W-8)/11;topY=.09*H;gate=.525*H;dy=(gate-topY)/10
- base=H-(mode===2?52:28);bh=base-gate;pinR=Math.min(dx*.12,dy*.21);ballR=pinR*1.6
+ base=H-28;bh=base-gate;pinR=Math.min(dx*.12,dy*.21);ballR=pinR*1.6
  dirty=true;draw()
 }
 const node=(r,j)=>[mid+(j-r*.5)*dx,topY+r*dy]
@@ -143,12 +140,7 @@ function paintBoard(f){
   }
   still={key:f.key,img}
  }
- ctx.save()
- if(mode>=2){
-  const fade=clamp(Math.log2(f.n/32)/4,0,1)
-  ctx.globalAlpha*=(mode===3?.46:1)*(1-.73*fade)
- }
- ctx.drawImage(still.img,0,0,W,H);ctx.restore();sill()
+ ctx.drawImage(still.img,0,0,W,H);sill()
 }
 function boardBase(){
  rails(ctx,binX(0),dx,11,gate,base)
@@ -260,29 +252,24 @@ function slots(){
  }
 }
 let dissolve=0,area=null,geometry=null,particleTime=0,particleZ=0
-let oldPath=null,feedback='',targetZ=0,depthN=10,previousBar=2,lineFade=0
+let oldPath=null,feedback=''
 const landed=()=>coinTime*6.3-.4>=11
-const anchorBox=n=>clamp(Math.round((targetZ*Math.sqrt(n)+n)/2),0,n)
 function clearCoin(){
  coinDrag=null
  for(const b of $$('#coins button')){
   b.classList.remove('dragging','selected');b.firstChild.style.transform=''
  }
 }
-let pairTween=1,prevN=4
-const axisX=z=>mid+z*W/10.8
 const displayP=p=>p<.00005?'0.01%未満':p>=.99995?'99.99%超':(100*p).toFixed(2)+'%'
 const endpoints=()=>area??[mu-sd,mu+sd]
 const fixed=x=>(Math.abs(x)<.005?0:x).toFixed(2)
 function readArea(){
  const [l,r]=endpoints()
  const pct=l===r?'0%':displayP(intervalMass(l,r,mu,sd))
- const n=depths[carry],k=anchorBox(n),p=laws[carry][k]
- $('#mass').textContent=showMachine?'金の枠の面積　'+displayP(p):
-  fixed(l)+' 〜 '+fixed(r)+'　'+pct
+ $('#mass').textContent=showMachine?'':fixed(l)+' 〜 '+fixed(r)+'　'+pct
  $('#share').textContent=showMachine?'':area?pct:'両肩の間　約68％'
  $('#center').hidden=showMachine||(!area&&!figures)
- $('#measure').style.visibility=showMachine&&!figures?'hidden':''
+ $('#measure').style.visibility=showMachine?'hidden':''
  $('#center').disabled=!area
 }
 function machine(on){
@@ -291,202 +278,16 @@ function machine(on){
  if(reduced||paused)dissolve=on?0:1
  status()
 }
-function plot(){
- const normal=mode===3,m=normal?mu:0,s=normal?sd:1,law=normal?laws[carry]:laws[+$('#depth').value],n=law.length-1
- const mix=normal?ease(dissolve):0
- // Keep the carried box in frame over the full range of either control.
- const fit=normal?Math.max(10.8,2*(2.15+1.65*(Math.abs(2*anchorBox(n)-n)+1)/Math.sqrt(n))):10.8
- const unit=W/(fit+(14.4-fit)*mix),step=s/Math.sqrt(n),cx=mid+m*unit
- const observedPeak=!normal&&n===32&&trial?.n>=20?Math.max(...trial.counts)/(2*step*trial.n):0
- const height=(base-gate-6)/Math.max(.4,observedPeak)*(normal?(.84+.16*mix):1)
- const lift=mix*Math.max(0,base-height*phi(m,m,s)*.5-H*.51)
- const morph=normal||n!==10?0:1-ease(transition)
- const yOf=x=>base-height*phi(x,m,s)
- const X=z=>mid+unit*z
- const width=2*unit*step*(1-morph)+dx*morph
- const top=j=>law[j]/(2*step)*height*(1-morph)+morph*(bh-9)*law[j]/law[n/2]
- const peak=yOf(m)
- ctx.save()
- ctx.translate(0,-lift)
- if(normal){
-  geometry={unit,cx,y:peak-lift,sy:yOf(m+s)-lift,floor:base-lift}
-  if(mix>0){
-   const b=cv.getBoundingClientRect(),style=document.body.style
-   style.setProperty('--gx',b.x+cx+'px')
-   style.setProperty('--gy',b.y+geometry.y+'px')
-  }
- }
- if(mix<1){
-  const limit=base-Math.max(height*Math.max(.4/s,observedPeak),top(n/2))-(normal?38:6)
-  const f=rig(n,cx,width,limit)
-  const tween=mode===2?ease(pairTween):1
-  if(mix===0)paintBoard(f)
-  else{
-   // Fade the frame in place instead of rebuilding all its pins as it recedes.
-   ctx.globalAlpha=1-mix
-   ctx.save()
-   ctx.translate(mid,0);ctx.scale(unit/(W/10.8),1);ctx.translate(-mid,0)
-   paintBoard(rig(n,axisX(m),2*W/10.8*step,limit))
-   ctx.restore()
-   ctx.globalAlpha=1
-  }
-  // Fade the earlier staircase while its selected interval changes width.
-  const fill=ctx.createLinearGradient(0,limit,0,base)
-  fill.addColorStop(0,'#71c9b980');fill.addColorStop(1,'#328d8c38')
-  if(tween<1){
-   const old=laws[depths.indexOf(prevN)],pitch=2*unit/Math.sqrt(prevN)
-   for(let j=0;j<=prevN;j++){
-    if(j===previousBar)continue
-    const h=old[j]*Math.sqrt(prevN)*height/2
-    if(h>.1)column(mid+(j-prevN/2)*pitch,pitch,h,fill,1-tween,.7*(1-tween),0)
-   }
-  }
-  for(let j=0;j<=n;j++){
-   const x=f.x(j),h=top(j)
-   if(x<-width||x>W+width||h<.02)continue
-   const on=(normal?anchorBox(n):inspectBar??n/2)===j
-   const dark=normal?.48:.8
-   if(on&&tween<1)continue
-   const opacity=(on?1:dark)*(1-mix)*(normal?1:tween)
-   column(x,width,h,fill,opacity,opacity*.7,0)
-   if(width>3&&n<256)line(x-width/2,base-h,x-width/2,base,'rgba(2,42,42,'+opacity*.55+')',1)
-  }
-  {
-   const k=normal?anchorBox(n):inspectBar??n/2,x=f.x(k),h=top(k)
-   const prev=2*unit/Math.sqrt(prevN)
-   const prevH=height*laws[depths.indexOf(prevN)][previousBar]*Math.sqrt(prevN)/2
-   const w=prev+(width-prev)*tween,v=prevH+(h-prevH)*tween
-   const center=x+(mid+(previousBar-prevN/2)*prev-x)*(1-tween)
-   if(tween<1)column(center,w,v,fill,1,1,0)
-   ctx.globalAlpha=1-mix
-   ctx.strokeStyle=gold;ctx.lineWidth=1.6
-   ctx.strokeRect(center-w/2,base-Math.max(2,v),w,Math.max(2,v))
-   ctx.globalAlpha=1
-  }
-  if(!normal&&n===32&&trial?.n>=20&&tween>0){
-   // Compare the same right-count boxes with the actual trial, without resampling.
-   const scale=height/(2*step*trial.n)
-   const guide=new Path2D()
-   for(let j=0;j<=n;j++){
-    const h=trial.counts[j]*scale
-    if(!trial.counts[j])continue
-    if(h>base-20)label('▲',f.x(j),12,mint,10)
-    guide.moveTo(f.x(j)-width*.44,base-Math.min(base-20,h));guide.lineTo(f.x(j)+width*.44,base-Math.min(base-20,h))
-   }
-   ctx.save();ctx.globalAlpha=.9*tween;ctx.lineWidth=2.5;ctx.strokeStyle=mint;ctx.stroke(guide);ctx.restore()
-  }
-  if(!example||example.length!==n+1||clock-origin>3.24){
-   example=route(toss(n));origin=clock-(paused?2.9:0)
-  }
-  if(mix===0&&tween===1){
-   const duration=growing&&n>32?.78:2.9
-   const t=Math.min(1,(clock-origin)/duration)
-   moving(f,example,1,t,base-top(example[n])-f.r,true)
-  }
- }
- ctx.globalAlpha=1-morph
- if(normal)line(3,base,W-3,base,'#d5cba8ad')
- if(normal&&figures){
-  const ticks=mix>.5?6:5
-  for(let i=-ticks;i<=ticks;i++){
-   let x=X(i)
-   line(x,base,x,base+5,'#a2cebfaa')
-   label(i,x,base+15,dim,14,'center','Georgia')
-  }
- }else if(!normal&&figures){
-  // Match actual box centres to the new scale. Nonintegral standard deviations
-  // are not rounded to whole counts when we position a tick.
-  const k=inspectBar??n/2, z=(2*k-n)/Math.sqrt(n),x=X(z), gap=2*unit/Math.sqrt(n)
-  const dx=clamp(x,27,W-27)
-  const old=base+14,now=base+36
-  ctx.globalAlpha=(1-morph)*ease(pairTween)
-  const taken=[]
-  for(const j of new Set([k,n/2,...Array.from({length:11},(_,i)=>n/2+(i-5)*Math.max(1,Math.round(Math.sqrt(n)/2)))])){
-   if(j<0||j>n)continue
-   const a=mid+(j-n/2)*gap,b=j===k?dx:a
-   if(j!==k&&(a<20||a>W-20||taken.some(t=>Math.abs(t-a)<(W>500?50:44))))continue
-   taken.push(b)
-   line(a,base,b,old-8,j===k?gold:'#a2cebfaa')
-   label('右'+j+'回',b,old,j===k?gold:dim,13)
-  }
-  line(4,base+25,W-4,base+25,'#b0d1c933')
-  for(let i=-5;i<=5;i++){
-   if(Math.abs(X(i)-dx)<(Number.isInteger(z)?20:34))continue
-   label(i,X(i),now,dim,14,'center','Georgia')
-  }
-  label(Number.isInteger(z)?z:'≈'+fixed(z),dx,now,gold,14)
- }else if(!normal&&barSelected){
-  const k=inspectBar??n/2
-  label('右'+k+'回　'+displayP(law[k]),clamp(X((2*k-n)/Math.sqrt(n)),64,W-64),base+17,gold,14)
- }
- ctx.globalAlpha=1
- if(normal||lineFade>0){
-  const contour=new Path2D()
-  for(let i=0;i<=Math.ceil(W);i++)contour.lineTo(i,yOf((i-mid)/unit))
-  if(normal&&mix>0){
-   const under=new Path2D(contour)
-   under.lineTo(W,base);under.lineTo(0,base);under.closePath()
-   ctx.fillStyle=jade(peak);ctx.globalAlpha=.21*mix;ctx.fill(under)
-   const [l,r]=endpoints(),a=X(l),b=X(r)
-   ctx.save();ctx.beginPath();ctx.rect(a,peak-2,b-a,base-peak+3);ctx.clip()
-   ctx.globalAlpha=.75*mix;ctx.fill(under);ctx.restore()
-   ctx.globalAlpha=mix
-   for(const z of [l,r]){
-    const u=X(z)
-    line(u,yOf(z),u,base,"#8ce6d385",1)
-    dot(u,base,3,mint)
-   }
-  }
-  ctx.globalAlpha=(1-morph)*(normal?1:lineFade);ctx.strokeStyle=white;ctx.lineWidth=2.15;ctx.stroke(contour);ctx.globalAlpha=1
- }
- if(normal){
-  ctx.save()
-  ctx.shadowColor='#002021';ctx.shadowBlur=4
-  // The rings recede where a falling bead crosses a control. Never move
-  // the sample to avoid a handle: its horizontal position is the outcome.
-  const movingBead=mix===1&&particleTime>0&&!pointer&&!reduced
-  const px=X(m+s*particleZ),u=Math.min(1,particleTime/1.95)
-  const py=lift+8+(base-lift-14)*u*u
-  if(figures&&mix===0){
-   const yy=yOf(m+s)+15
-   line(cx,yy,X(m+s),yy,white)
-   for(const u of [cx,X(m+s)])line(u,yy-4,u,yy+4,white)
-  }
-  for(let j=-1;j<=1;j++){
-   const z=m+j*s,x=X(z),y=yOf(z)
-   if(mix<1){ctx.setLineDash([3,4]);line(x,base,x,y,j?'#8ce6d397':'#f3c477aa');ctx.setLineDash([])}
-   if(mix>0){
-    if(movingBead)ctx.globalAlpha=.15+.85*ease(clamp((Math.hypot(x-px,y-py)-10)/12,0,1))
-    ctx.beginPath();ctx.arc(x,y,j?7.5:8,0,2*Math.PI)
-    stroke('#092c2e',4);stroke(j?mint:gold,2.4);ctx.globalAlpha=1
-   }else if(j){
-    dot(x,y,10,'#99eddb46');gem(x,y,6.5,pearl)
-   }else lightBall(x,y,{r:7,detail:1})
-  }
-  if(movingBead){
-   ctx.shadowBlur=0
-   if(u<1){
-    line(px,py-22*u,px,py,'#f5cc7b7d',1.5)
-    dot(px,py,5.9,'#092c2e')
-    lightBall(px,py,{r:4.7,detail:0})
-   }else{
-    const [left,right]=endpoints(),hit=m+s*particleZ>=left&&m+s*particleZ<=right
-    dot(px,py,6,'#032426')
-    gem(px,py,4.7,hit?sun:pearl)
-    if(hit){ctx.beginPath();ctx.arc(px,py,8,0,2*Math.PI);stroke(gold,1.2)}
-   }
-  }
-  ctx.restore()
-
- }
- ctx.restore()
-}
-function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slots();else if(comparing)drawComparison();else plot();dirty=false}
+function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slots();else if(mode===2)sandDraw();else curveDraw();dirty=false}
+// Only a release or a key press may change the words, never a drag in progress.
 function ending(){
- writeLead(showMachine?'金の頂点で位置を、緑の肩で広がりを変えよう。':
+ const fit=showMachine&&fitted()
+ near=Number(fit)
+ writeLead(showMachine?(fit?'動かしたのは、場所と広がりだけ。高さは、ひとりでに合った。':'金で場所を、緑で広がりを。動かせるのは、この二つだけ。'):
  area?'山をずらすと、塗った場所に入る確率は？':
  '山の下をなぞろう。金の球がそこに落ちる確率は？')
- $('h1').innerHTML=showMachine?titles[3]:'山はわかった。<br>次の一粒は？'
+ $('#machine').classList.toggle('primary',fit)
+ $('h1').innerHTML=showMachine?(fit?'二つで、<br>山が決まった。':titles[3]):'山はわかった。<br>次の一粒は？'
 }
 function status(){
  let lead, title=titles[mode]
@@ -502,7 +303,7 @@ function status(){
    $('#coinbar').hidden=showNumbers&&!figures
    $('#toss').hidden=showNumbers&&!figures
  }else if(mode===2){
-   lead=depthLead();title=depthTitle()
+   [title,lead]=sandWords()
  }else{
    lead=""
    readArea()
@@ -512,20 +313,19 @@ function status(){
  $('#axis').hidden=mode!==0||!figures
  $('#reset').hidden=true
  $('#next').hidden=mode===3
- $('#next').textContent=['10段の盤で確かめる','段を増やす','山を動かす'][mode]||''
+ $('#next').textContent=['10段の盤で確かめる','入口を広げてみる','曲線を重ねる'][mode]||''
  $('#pascal').setAttribute('aria-pressed',showNumbers);$('#pascal').textContent=showNumbers?'一粒に戻る':'道を数える'
- $('#line').setAttribute('aria-pressed',showLine)
  $('#return').disabled=showMachine
- $('#machine').classList.toggle('primary',showMachine)
- $('#machine').textContent=showMachine?'範囲を塗る':'釘を戻す'
+ $('#machine').textContent=showMachine?'範囲を塗る':'山を戻す'
  document.body.classList.toggle('final',mode===3&&!showMachine)
  $('#caption').hidden=mode===3&&!figures
- $('#caption').textContent=mode===1?(showNumbers?'箱をタップ':landed()?'左 '+(10-bin)+'回　右 '+bin+'回':'落下中'):mode===2?depthCaption():mode===3?(showMachine?depths[carry].toLocaleString('en-US')+' 段の山':'全体の面積 ＝ 1'):''
+ $('#caption').textContent=mode===1?(showNumbers?'箱をタップ':landed()?'左 '+(10-bin)+'回　右 '+bin+'回':'落下中'):mode===3&&!showMachine?'全体の面積 ＝ 1':''
  $('#motion').setAttribute('aria-label',paused?'動かす':'一時停止')
  $('#motion').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'+(paused?'<path d="M6 3L21 12L6 21Z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>')+'</svg>'
- $('#motion').hidden=mode===1&&(showNumbers?cascade>=10:coinTime>=2.1)
+ $('#motion').hidden=mode===2||mode===3&&showMachine||mode===1&&(showNumbers?cascade>=10:coinTime>=2.1)
  if(mode===0)trialUI()
- else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。'+(showNumbers?choose(10,bin)+'通り。':'')+'左右キーで道を選ぶ。':mode===2?'標準化した二項分布。左右キーで段数を変更。':'正規分布。左右キーで平均、上下キーで幅を変更。')
+ else if(mode===2)sandUI()
+ else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。'+(showNumbers?choose(10,bin)+'通り。':'')+'左右キーで道を選ぶ。':'粒の山と白い曲線。左右キーで場所、上下キーで広がりを変える。')
  dirty=true
 }
 function inspect(k){feedback='';oldPath=null;bits=toBin(k);syncCoins(true)}
@@ -540,101 +340,33 @@ function reveal(){
 }
 function setMode(m){
  if(m===mode&&stamp)return
- if(comparing){comparing=false;$('#depthPanel').hidden=false;$('#alignPanel').hidden=true}
  pointer=null;clearCoin()
- transition=1
- const bridge=m===2&&mode===1
- if(m===2)barSelected=false
- if(bridge){
-  $('#depth').value=depths.indexOf(10);inspectBar=bin
-  depthN=10;pairTween=1;targetZ=(2*bin-10)/Math.sqrt(10)
-  example=path;origin=clock;showLine=false;lineFade=0
-  transition=showNumbers&&!paused?0:1
- }
- if(m===3)particleTime=0
  if(m===3){
-  if(mode===2){carry=+$('#depth').value;mu=0;sd=1;$('#mu').value=0;$('#sd').value=1;area=null;vars()}
-  showMachine=true
+  particleTime=0;area=null;showMachine=true
+  falling=false
+  const at=getPile().moments(FALL).mean/UNIT
+  $('#mu').value=at>.1?-.9:.9;$('#sd').value=.8
+  mu=+$('#mu').value;sd=.8
  }
- dissolve=0
- if(mode===2&&m!==2)growing=false
+ dissolve=0;falling=false;pace=0
  mode=m
- if(m!==2)cv.setAttribute('aria-label','釘の盤')
+ document.body.classList.toggle('pile',m>1)
  tabs.forEach((b,i)=>b.setAttribute('aria-current',i===m));panels.forEach((p,i)=>p.hidden=i!==m)
  if(m===1)syncCoins(true)
  stamp=performance.now()
- status();resize();if(mode===2)depth(true)
-}
-function depthCaption(){
- const n=depths[+$('#depth').value]
- return n===32&&trial?.n>=20?trial.n.toLocaleString('en-US')+'粒の実測':figures?'道から計算'+(n>=64?'・釘は一部':''):''
-}
-function depthLead(){
- const n=depths[+$('#depth').value]
- if(n===10)return barSelected||figures?'金の箱へは'+choose(n,inspectBar??5)+'通り。棒の面積が、入る確率。':'球を増やしても箱は同じ。段を増やすと？'
- if(n===32&&trial?.n>=20)return '棒は道の数から求めた山。緑は実際に入った割合。'
- if(n===1024&&showLine)return '中心と広がりをそろえると、棒の輪郭はこの線へ。'
- if(n>=64)return '中心と広がりをそろえると、棒はどんどん細くなる。'
- return '釘が一段増えるたび、箱が一つ増える。'
-}
-function depthTitle(){
- if(depthN===32&&trial?.n>=20)return '最初の盤と、<br>同じ32段。'
- return depthN===1024&&showLine?'この曲線が、<br>正規分布。':depthN===10&&!barSelected&&!figures?'今度は、<br>釘を増やそう。':titles[2]
-}
-function depth(keep=false){
- const i=+$('#depth').value,n=depths[i]
- if(!keep){
-  barSelected=false;prevN=depthN;previousBar=inspectBar??prevN/2
-  inspectBar=anchorBox(n)
-  pairTween=n!==prevN&&!reduced&&!paused?0:1
-  if(n===1024&&prevN!==1024)showLine=true
-  if(n<prevN)showLine=false
- }
- depthN=n
- if(paused||reduced)lineFade=Number(showLine)
- if(n!==10)transition=1
- $('#n').textContent=n.toLocaleString('en-US')+' 段'
- if(i===depths.length-1){if(growing)showLine=true;growing=false}
- if(mode===2){
-  $('h1').innerHTML=depthTitle();writeLead(depthLead())
-  $('#caption').textContent=depthCaption()
- }
- const k=inspectBar??n/2,p=laws[i][k]*100
- const frac=n<=16?choose(n,k).toLocaleString('en-US')+' / '+(2**n).toLocaleString('en-US')+' ≈ ':''
- const value=p<.01?'0.01% 未満':p.toFixed(2)+'%'
- const place=k===n/2?'中央':'右'+k+'回'
- const spread=Math.sqrt(n)/2
- $('#ruler').textContent='中心は右'+(n/2)+'回　／　1目盛りは'+(Number.isInteger(spread)?spread:'約'+fixed(spread))+'回分'
- const pos=(k-n/2)/spread
- if(mode===2)$('#board').setAttribute('aria-label','釘の盤。右'+k+'回の箱の位置は'+(Number.isInteger(pos)?pos:'約'+fixed(pos))+'。'+$('#ruler').textContent)
-
- $('#depthNote').textContent=place+'の面積　'+frac+value
- $('#motion').hidden=false
- $('#line').textContent=showLine?'曲線を隠す':'曲線を重ねる'
- $('#pair').classList.toggle('invite',n===10&&!growing)
- $('#grow').classList.toggle('primary',n!==10||growing)
- $('#grow').textContent=growing?'止める':i===depths.length-1?'4段に戻す':'段を増やす'
- $('#line').setAttribute('aria-pressed',showLine);dirty=true
-}
-function readBar(x){
- barSelected=true
- const n=depths[+$('#depth').value]
- transition=1;growing=false
- pairTween=1;inspectBar=clamp(Math.round((x-mid)*5.4*Math.sqrt(n)/W+n/2),0,n)
- targetZ=(2*inspectBar-n)/Math.sqrt(n)
- depth(true)
+ status();resize()
 }
 function vars(){
  mu=+$('#mu').value;sd=+$('#sd').value
- if(mode===3){particleTime=0;readArea()}
+ if(mode===3){particleTime=0;readArea();if(!pointer)ending()}
  $('#mv').textContent=mu.toFixed(2);$('#sv').textContent=sd.toFixed(2);dirty=true
 }
 document.addEventListener('visibilitychange',()=>{stamp=performance.now()})
 function frame(now){
  const dt=Math.min(.10,Math.max(0,(now-stamp)/1000));stamp=now
  if(!document.hidden&&!$('dialog').open){
-  if(comparing)animateComparison(dt)
-  else if(!mode)advance(dt)
+  if(!mode)advance(dt)
+  else if(mode===2)animateSand(dt)
   else if(!paused){
    if(mode===3){
 
@@ -647,21 +379,14 @@ function frame(now){
      if(particleTime<2.1)dirty=true
     }
    }
-   if(mode===2&&lineFade!==Number(showLine)&&pairTween===1){
-    lineFade=clamp(lineFade+(showLine?1:-1)*dt/.7,0,1);dirty=true
-   }
-   if(mode===2&&pairTween<1){pairTween=Math.min(1,pairTween+dt/.9);origin=clock;dirty=true}
-   clock+=dt;transition=Math.min(1,transition+dt/1.15)
+   clock+=dt
    if(mode===1&&showNumbers&&cascade<10){
     const early=cascade<9
-    cascade=Math.min(10,cascade+dt/(cascade>=9?1.12:.54))
+    cascade=Math.min(10,cascade+dt/(cascade>=9?2.1:cascade<2?.95:.4))
     countStep();dirty=true
     if(early&&cascade>=9||cascade===10)status()
    }else if(mode===1&&!showNumbers&&coinTime<2.1){
    const was=landed();coinTime+=dt;reveal();if(!was&&landed()||coinTime>=2.1)status();dirty=true
-  }else if(mode===2||mode===3&&showMachine){
-   if(mode===2&&growing&&(stepClock+=dt)>([16,32].includes(depths[+$('#depth').value])?4.5:1.75)){stepClock=0;$('#depth').stepUp();depth()}
-   dirty=true
   }
  }
  }
@@ -681,9 +406,11 @@ function move(e,first=false){
  if(!pointer||pointer.id!==e.pointerId)return
  const {x,y,k}=pick(e)
  if(!mode){interact(e,x,y,first);return}
- if(pointer.action==='align'){
-  if(first){pointer.start=progress;destination=progress}
-  setComparison(pointer.start+3*(x-pointer.x)/(.78*W),true)
+ if(pointer.action==='sculpt')sculpt(x,y,first)
+ else if(pointer.action==='pull'){
+  // The pegs stay under the finger at first; later rows pass more quickly.
+  const d=(pointer.last-y)/rowStep()*(1+fall/12);pointer.last=y
+  falling=false;pace=Math.min(20,Math.abs(d)*30);setFall(Math.max(.001,fall+d))
  }else if(pointer.action==='select'){
   if(first||bin!==k)inspect(k)
  }else if(pointer.action==='range'){
@@ -692,22 +419,16 @@ function move(e,first=false){
   if(first)ending()
   readArea()
  }else if(pointer.action==='mean'){
-  $('#mu').value=(x-mid)/geometry.unit;vars()
+  $('#mu').value=(x-pointer.grabX-mid)/geometry.unit;vars()
  }else if(pointer.action==='spread'){
-  $('#sd').value=Math.abs((x-mid)/geometry.unit-mu);vars()
- }else if(pointer.action==='bar'){
-  readBar(x)
- }else if(pointer.action==='depth'){
-  if(first){pointer.start=+$('#depth').value;return}
-  const index=clamp(pointer.start+Math.round((x-pointer.x)*(depths.length-1)/(.74*W)),0,depths.length-1)
-  if(index!==+$('#depth').value){$('#depth').value=index;growing=false;depth()}
+  $('#sd').value=(Math.abs(x-mid-mu*geometry.unit)-pointer.grabS)/geometry.unit;vars()
  }
  draw()
 }
 cv.onpointerdown=e=>{
  if(pointer||!e.isPrimary||e.button!==0)return
  const {x,y}=pick(e)
- let action=comparing?'align':mode<2?'select':mode===2?(y>=gate-5?'bar':'depth'):Math.abs(x-geometry.cx)<sd*geometry.unit/2?'mean':'spread'
+ let action=mode<2?'select':mode===2?(fall?'pull':'sculpt'):Math.abs(x-geometry.cx)<sd*geometry.unit/2?'mean':'spread'
  if(mode===3){
   particleTime=0
   if(dissolve>0&&dissolve<1||!showMachine&&dissolve===0){dissolve=showMachine?0:1;draw()}
@@ -717,7 +438,7 @@ cv.onpointerdown=e=>{
    action=Math.min(a,b)<22?(a<=b?'mean':'spread'):'range'
   }
  }
- pointer={id:e.pointerId,action,x,y}
+ pointer={id:e.pointerId,action,x,y,last:y,grabX:mode===3?x-geometry.cx:0,grabS:mode===3?Math.abs(x-geometry.cx)-sd*geometry.unit:0}
  if(action==='range'){
   const z=measureX(x),[l,r]=endpoints()
   pointer.before=area
@@ -728,25 +449,19 @@ cv.onpointerdown=e=>{
 }
 cv.onpointermove=e=>move(e)
 cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>{if(e.pointerId===pointer?.id){if(!mode)endField(e)
- if(pointer.action==='align'&&e.type==='pointercancel')setComparison(pointer.start,true)
  if(pointer.action==='range'&&(e.type==='pointercancel'||area[1]-area[0]<.01)){
   area=pointer.before;readArea();ending();dirty=true
  }
- pointer=null}}
+ pointer=null
+ if(mode===3){ending();dirty=true}}}
 cv.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return
  e.preventDefault()
  const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),y=Number(e.key==='ArrowUp')-Number(e.key==='ArrowDown')
- if(comparing){setComparison(x+y>0?Math.floor(progress)+1:Math.ceil(progress)-1);return}
  if(!mode){trialKey(x,y);return}
  if(mode===1){
   if(x)inspect(clamp(bin+x,0,10))
- }else if(mode===2){
-  if(x){
-   const n=depthN,k=clamp((inspectBar??n/2)+x,0,n)
-   readBar(clamp(axisX((2*k-n)/Math.sqrt(n)),0,W))
-  }else{$('#depth').value=+$('#depth').value+y;growing=false;depth()}
- }
+ }else if(mode===2)sandKey(x,y)
  else if(!showMachine&&e.shiftKey){
   const [l,r]=endpoints()
   area=[clamp(l+x*.1,-7,r-.01),clamp(r+y*.1,l+.01,7)];readArea();ending()
@@ -785,28 +500,19 @@ for(let i=0;i<10;i++){
  b.onclick=e=>{if(!e.detail)flip(i)}
 }
 tabs.forEach((b,i)=>b.onclick=()=>setMode(i))
-$('#motion').onclick=()=>{paused=!paused;if(mode===3){dissolve=showMachine?0:1}transition=1;if(mode===2&&paused){growing=false;pairTween=1;depth(true)}status()}
+$('#motion').onclick=()=>{paused=!paused;if(mode===3){dissolve=showMachine?0:1}status()}
 $('#about').onclick=()=>{$('dialog').showModal();chapter(mode)}
 bindTrial()
 $('#next').onclick=()=>setMode(mode+1)
 $('#toss').onclick=()=>{feedback='';oldPath=null;bits=toss();showNumbers=false;paused=reduced;syncCoins(false)}
 $('#pascal').onclick=()=>{showNumbers=!showNumbers;coinTime=2.2;if(showNumbers)beginCount(true);reveal();status()}
 $('#recount').onclick=()=>{paused=reduced;beginCount(true);status()}
-$('#depth').oninput=()=>{growing=false;depth()}
-$('#grow').onclick=()=>{
- if(+$('#depth').value===depths.length-1){$('#depth').value=0;showLine=false}
- else if(growing)growing=false
- else{growing=!reduced;paused=reduced;stepClock=0;$('#depth').stepUp()}
- depth();status()
-}
-$('#line').onclick=()=>{showLine=!showLine;depth(true)}
 $('#mu').oninput=$('#sd').oninput=vars
 $('#machine').onclick=()=>machine(!showMachine)
 $('#return').onclick=()=>{setMode(0);resetTrial();startTrial()}
 $('#center').onclick=()=>{area=null;readArea();ending();dirty=true}
-bindCompare()
-$('#unit').onclick=()=>{area=null;$('#sd').value=1;$('#mu').value=0;vars();ending()}
-const keepWords=/緑の肩|両肩の間|金の頂点|金の枠|次の一粒|一粒ずつ|金の線|一歩を|真ん中|右へ[0-9]+回|[0-9,.]+(?:万粒|通り|粒|段|％|回|箱)|1\/1,024|正規分布|標準偏差|見比べよう|増やすと|増やしても|入れ替えたら|変えよう|増やそう|なぞると|範囲/g
+bindSand()
+const keepWords=/高い所|低い所|両隣|丸い山|好きな形|ひとりでに|両肩の間|金の頂点|金の枠|次の一粒|一粒ずつ|金の線|一歩を|真ん中|右へ[0-9]+回|[0-9,.]+(?:万粒|通り|粒|段|％|回|箱)|1\/1,024|正規分布|標準偏差|見比べよう|増やすと|増やしても|入れ替えたら|変えよう|増やそう|なぞると|範囲/g
 const leadNode=$('#lead')
 function writeLead(text){
  if(leadNode.textContent===text)return
@@ -820,37 +526,19 @@ function writeLead(text){
  }
  leadNode.replaceChildren(...nodes,text.slice(start))
 }
-vars();depth();syncCoins(true);setMode(0)
+vars();syncCoins(true);setMode(0)
 new ResizeObserver(resize).observe(cv)
 $('#fail').remove()
 requestAnimationFrame(frame)
 
-// Compare proportions from this run with exact laws. Each pair has a common scale.
+// The visitor's own pile before and after the pegs, on one scale.
 function compareShapes(){
- const svg=(values,scale,measured=false)=>{
-  const bars=values.map((p,i)=>{
-   const w=measured?196/values.length:196/(values.length-1),h=66*p/scale
-   return '<rect x="'+((i-(measured?0:.5))*w)+'" y="'+(69-h)+'" width="'+w+'" height="'+h+'"/>'
-  })
-  return '<svg viewBox="0 0 196 70" aria-hidden="true"><g fill="'+(measured?'#82d8c5':'#82d8c528')+'" stroke="'+(measured?'#0b3030':'#82d8c5')+'" stroke-width=".65">'+bars.join('')+'</g></svg>'
+ const q=getPile(),n=finished()?FALL:Math.floor(fall)
+ const svg=m=>{
+  const a=q.reach(m)
+  return '<svg viewBox="0 0 185 70" aria-hidden="true"><g fill="#82d8c5">'+Array.from(a,(c,i)=>c?'<rect x="'+(92.5+(i-5.5-m/2)*5)+'" y="'+(69-c*66/CAP)+'" width="5.1" height="'+c*66/CAP+'"/>':'').join('')+'</g></svg>'
  }
- const chart=(a,b,x,y,scale,measured)=>'<div><span>'+a+'</span><span>'+b+'</span></div><div>'+svg(x,scale,measured)+svg(y,scale,measured)+'</div>'
- let html=''
- if(trial?.seen>20){
-  const counts=n=>{
-   const values=Array(BINS).fill(0)
-   for(let i=1;i<=n;i++)values[trial.paths[i][ROWS]]+=1/n
-   return values
-  }
-  const a=counts(20),b=counts(trial.seen)
-  html=chart('32段・最初の20粒',trial.seen.toLocaleString('en-US')+'粒までの実測',a,b,Math.max(...a,...b),true)
- }
- // Same horizontal unit and vertical density for the two centred histograms.
- const bins=n=>{
-  const a=distribution(n),k=Math.floor(2*Math.sqrt(n))
-  return Array.from({length:k*2+1},(_,i)=>(a[n/2+i-k]||0)*Math.sqrt(n)/2)
- }
- $('#comparison').innerHTML=html+chart('4段・道から計算','64段・道から計算',bins(4),bins(64),.41,false)
+ $('#comparison').innerHTML='<div><span>積んだ形</span><span>'+FALL+'段の釘をくぐったあと</span></div><div>'+svg(0)+svg(FALL)+'</div>'
 }
 function chapter(i){
  $$('.reading article').forEach((a,j)=>a.hidden=i!==j)

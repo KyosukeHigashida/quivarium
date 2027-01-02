@@ -219,7 +219,7 @@ function observation(n){
 function metrics(){
  const n=trial.n
  const count=n.toLocaleString('en-US')+' 粒'
- const title=n===LIMIT?'なぜ、真ん中に<br>集まるんだろう？':n<40?'次の一粒は、<br>どこへ？':'山が<br>見えてきた？'
+ const title=n===LIMIT?'なぜ、真ん中に<br>集まる？':n<40?'次の一粒は、<br>どこへ？':'山が<br>見えてきた？'
  if($('h1').innerHTML!==title)$('h1').innerHTML=title
  const lead=observation(n)
  writeLead(lead)
