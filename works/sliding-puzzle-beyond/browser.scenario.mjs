@@ -13,12 +13,16 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   const outer = await box(), home = await place();
   const prose = await page.locator('.work-interpretation').innerText();
 
+  // はじめの盤は、つぎに押す駒が光っている
+  assert.equal(await key('ヒント').getAttribute('aria-pressed'), 'true');
+  assert(await stage.evaluate(() => board.hinted >= 0));
+
   // ヒントに従って三枚そろえると、最後の一枚が扉になる
   await key('2 × 2').click();
   const squares = await place();
   for (let n = 0; n < 3; n++) {
     for (let k = 0; k < 40 && await key('ヒント').count(); k++) {
-      await key('ヒント').click();
+      if (await key('ヒント').getAttribute('aria-pressed') === 'false') await key('ヒント').click();
       const i = await stage.evaluate(() => board.hinted);
       await frame.locator('#board button').nth(i).click();
     }
@@ -29,9 +33,33 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   // 裏: 二枚の入れかえ一回では直らず、離れた空きへも置き直せる
   await stage.waitForFunction(() => tab === 'swap' && document.getElementById('veil').hidden);
   assert.deepEqual(await place(), home);
+  await frame.locator('nav .inner').waitFor();
   for (const i of [0, 1]) await frame.locator('#board button').nth(i).click();
-  await key('おまかせでそろえる').click();
+  await key('おまかせで、すべらせる').click();
   await stage.waitForFunction(() => swapping.record[1] === false);
+  await fits();
+
+  // 輪の数: 二枚を入れかえるたびに、ちょうど一つだけ変わる
+  await frame.locator('nav [data-tab=ring]').click();
+  for (const i of [4, 0, 2]) await frame.locator('#board button').nth(i).click();
+  await key('ほかの紐も結ぶ').click();
+  await key('混ぜてみる').waitFor();
+  await stage.waitForFunction(() => !board.locked);
+  const rings = () => stage.evaluate(() => Model.loops(board.a).length);
+  for (const [i, j] of [[0, 1], [3, 6]]) {
+    const before = await rings();
+    for (const k of [i, j]) await frame.locator('#board button').nth(k).click();
+    assert.equal(Math.abs(await rings() - before), 1);
+    await stage.waitForFunction(() => !board.locked);
+  }
+  assert.deepEqual(await place(), home);
+  await fits();
+
+  // 空きマス: 塗ってから、すべらせる
+  await frame.locator('nav [data-tab=pair]').click();
+  await key('塗ってみる').click();
+  await stage.waitForFunction(() => board.painted);
+  assert.deepEqual(await place(), home);
   await fits();
 
   // 大きな盤: 端から小さくして解き、数字を出し入れできる
