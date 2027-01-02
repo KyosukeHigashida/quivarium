@@ -170,10 +170,10 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
       const [count, text, sides] = await p.evaluate(() => [
         Model.loops(board.a).length,
         document.getElementById('message').textContent,
-        document.querySelector('.line .now em').textContent,
+        document.querySelector('.count .now').textContent,
       ])
       assert(text.includes('では、' + count + ' 個'))
-      assert.equal(sides, String(count))
+      assert.equal(sides, count + ' 個')
     }
     await p.evaluate(() => board.tap(0))
     await p.evaluate(() => board.tap(1))
@@ -295,7 +295,7 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
         await p.waitForTimeout(800)
         const [state, sides] = await p.evaluate(() => [
           board.state,
-          [...document.querySelectorAll('.line .now')].map((c) => c.classList.contains('front')).reverse(),
+          [...document.querySelectorAll('.slot.now b')].map((c) => c.classList.contains('front')).reverse(),
         ])
         assert.equal(state.a[z], before.a[i])
         assert.equal(state.a[i], 8)

@@ -78,9 +78,59 @@ const Model = (() => {
     }
     return (tables[key] = d)
   }
-  const distance = (w, h, a) => table(w, h)[rank(a)]
+  // 3×3 は初手のために 9! 通りを列挙しない。マンハッタン距離を下界に
+  // IDA* で最短路を求める。空きの色から手数の偶奇は固定。隣は従来と同じ席順。
+  const moves3 = goal(9).map((z) => goal(9).filter((i) => near(3, i, z)))
+  const metric = goal(9).map((i) =>
+    goal(9).map((j) => Math.abs((i % 3) - (j % 3)) + Math.abs(Math.floor(i / 3) - Math.floor(j / 3))),
+  )
+  let route = new Map()
+  function hint3(a) {
+    const key = rank(a)
+    if (route.has(key)) return route.get(key)
+    const b = a.slice(),
+      path = []
+    // 到達できない側の終点は 6 と 7 を交換した盤。
+    const target = solvable(3, a) ? goal(9) : swap(goal(9), 6, 7)
+    const lower = b.reduce((sum, v, i) => sum + (v === 8 ? 0 : metric[i][target[v]]), 0)
+    function search(z, last, left, bound) {
+      if (bound > left) return false
+      if (!bound) return true
+      for (const i of moves3[z]) {
+        if (i === last) continue
+        const v = b[i],
+          t = target[v]
+        b[z] = v
+        b[i] = 8
+        path.push(i)
+        if (search(i, z, left - 1, bound + metric[z][t] - metric[i][t])) return true
+        path.pop()
+        b[i] = v
+        b[z] = 8
+      }
+      return false
+    }
+    const start = hole(a)
+    for (let limit = lower; limit <= 31; limit += 2) {
+      if (!search(start, -1, limit, lower)) continue
+      // おまかせ再生では残りの道を再探索しない。保持するのは直近の一本道だけ。
+      route = new Map()
+      let state = a,
+        z = start
+      for (const [k, i] of path.entries()) {
+        route.set(rank(state), { steps: path.length - k, next: i })
+        state = swap(state, i, z)
+        z = i
+      }
+      route.set(rank(state), { steps: 0, next: -1 })
+      return route.get(key)
+    }
+    throw Error('Invalid 3×3 board')
+  }
+  const distance = (w, h, a) => (w === 3 && h === 3 ? hint3(a).steps : table(w, h)[rank(a)])
   // 次にすべらせる駒の席。着いていれば -1
   function best(w, h, a) {
+    if (w === 3 && h === 3) return hint3(a).next
     const k = distance(w, h, a)
     if (!k) return -1
     return neighbours(w, a).find((i) => distance(w, h, swap(a, i, hole(a))) === k - 1)

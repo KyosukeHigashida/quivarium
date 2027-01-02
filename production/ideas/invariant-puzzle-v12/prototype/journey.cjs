@@ -111,7 +111,7 @@ async function journey(b, width, height, reduce) {
       await p.waitForTimeout(700)
     }
     await shot('ring')
-    await tap('なぜ、いつも一つだけ変わる？')
+    await tap('なぜ、一つだけ？')
     await p.getByText('輪が二つ。').waitFor()
     const bead = (i) => el('.beads button').nth(i)
     for (const [a, c, said] of [
@@ -141,10 +141,10 @@ async function journey(b, width, height, reduce) {
     await tap(cell(1))
     assert.match(await el('#message').innerText(), /食いちがった/)
     await tap('何手か、すべらせる')
-    await key('この色で、見ぬいてみる').waitFor({ timeout: 15000 })
+    await key('見ぬいてみる').waitFor({ timeout: 15000 })
     await shot('pair')
     assert.match(await el('#message').innerText(), /食いちがったまま/)
-    await tap('この色で、見ぬいてみる')
+    await tap('見ぬいてみる')
     await tap(el('nav .inner'))
     assert.match(await el('#message').innerText(), /もう一枚の扉/)
     await tap(cell(1))

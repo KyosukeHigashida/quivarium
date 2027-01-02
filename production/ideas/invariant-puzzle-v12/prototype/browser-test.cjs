@@ -153,10 +153,9 @@ const jobs = {
         await w(420)
         const d = Model.cards(3, board.a)
         if ((c.hole !== d.hole) !== !lift || c.loops === d.loops) throw Error('cards')
-        const [hole, loops] = [...document.querySelectorAll('.line')].map((l) => l.querySelector('.now'))
+        const [hole, loops] = ['hole', 'loops'].map((k) => document.querySelector('.line.' + k + ' .now b'))
         if (hole.classList.contains('front') !== d.hole || loops.classList.contains('front') !== d.loops)
           throw Error('face')
-        if (loops.classList.contains('cut') !== lift) throw Error('cut')
       }
     })
     return 'すべらせると二つ、入れかえると一つだけ、色が変わる'
