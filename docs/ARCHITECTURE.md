@@ -28,7 +28,7 @@ slugには小文字英数字とハイフンを使用。メタデータの日付�
 
 ## 検証・マージ・公開
 
-[検証・公開の正本](WORK_VALIDATION.md) と [実行設定](../.github/workflows/pages.yml) を参照。通常制作では PR で検証し、main への反映後に対象 SHA の自動公開を確認する。手動全体公開と定期回帰の適用条件は正本に従う。初回の Pages 設定はリポジトリ管理者が Source を GitHub Actions にする。公開範囲やアクセス権はこの運用では変更しない。
+[検証・公開の正本](WORK_VALIDATION.md) と [実行設定](../.github/workflows/pages.yml) を参照。工程の境界は [AGENTS.md](../AGENTS.md) に従う。初回の Pages 設定はリポジトリ管理者が Source を GitHub Actions にする。公開範囲やアクセス権はこの運用では変更しない。
 
 ## 任意メタデータ（後方互換）
 

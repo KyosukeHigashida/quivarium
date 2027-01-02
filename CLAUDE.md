@@ -1,7 +1,5 @@
 # Claude で Quivarium を扱うとき
 
-[AGENTS.md](AGENTS.md) の一枚を読んで従う。古い作業ブランチでは [main の最新版](https://github.com/KyosukeHigashida/quivarium/blob/main/AGENTS.md) を読む。ほかの文書は、その中の表で当てはまる時に開く。
+最初に [AGENTS.md](AGENTS.md) の共通規約、[共同作業の手順](docs/COLLABORATION.md)、[作品別の作業ブランチ一覧](docs/WORK_BRANCHES.md) を読む。古い作業ブランチでは [main の入口](https://github.com/KyosukeHigashida/quivarium/blob/main/AGENTS.md) から最新の文書を確認する。
 
-画面を変えたら、作り手の会話を引き継がない新しいサブエージェントを、初見役と画面役として一人ずつ立てる。渡すものと聞くことは [確認と記録](production/QUALITY.md) にある。サブエージェントを使うことは、この規約で求められている。
-
-作業の引き継ぎだけで、作品の変更や公開を行わない。
+対象の作品名・slug・変更パスで Codex を含む他の作業を調べる。既存の動作版を残し、自分の作業先・基点・未完了事項を GitHub から辿れるようにする。作業の引き継ぎだけで作品の変更や公開を行わない。

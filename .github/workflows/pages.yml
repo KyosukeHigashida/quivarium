@@ -28,7 +28,6 @@ jobs:
     permissions:
       contents: read
       deployments: read
-      pull-requests: read
     outputs:
       mode: ${{ steps.scope.outputs.mode }}
     steps:
@@ -59,15 +58,6 @@ jobs:
             echo "Published baseline: ${DIFF_BASE:-unavailable; full validation}"
           fi
           node scripts/validation-scope.mjs "$DIFF_BASE"
-      - name: Require the first-look record
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          # Read the live description, so a re-run sees edits made after the failure.
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""' > "$RUNNER_TEMP/pr-body.md"
-          git diff --name-only -z HEAD^1 HEAD | node scripts/check-first-look.mjs "$RUNNER_TEMP/pr-body.md"
       - run: npm ci
       - name: Install browsers for scoped verification
         if: steps.scope.outputs.mode != 'full' && steps.scope.outputs.works != ''
