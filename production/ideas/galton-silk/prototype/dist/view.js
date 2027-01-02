@@ -442,22 +442,11 @@ function plot(){
  if(normal){
   ctx.save()
   ctx.shadowColor='#002021';ctx.shadowBlur=4
-  // A single new draw from the continuous law. Never changes a recorded trial.
-  if(mix===1&&particleTime>0&&!pointer&&!reduced){
-   const x=X(m+s*particleZ),u=Math.min(1,particleTime/1.95)
-   const y=lift+8+(base-lift-14)*u*u
-   ctx.save()
-   if(u<1){
-    line(x,y-22*u,x,y,'#f5cc7b7d',1.5)
-    lightBall(x,y,{r:4.5,detail:0})
-   }else{
-    const [left,right]=endpoints(),hit=m+s*particleZ>=left&&m+s*particleZ<=right
-    dot(x,y,6,'#032426')
-    gem(x,y,4.7,hit?sun:pearl)
-    if(hit){ctx.beginPath();ctx.arc(x,y,8,0,2*Math.PI);stroke(gold,1.2)}
-   }
-   ctx.restore()
-  }
+  // The rings recede where a falling bead crosses a control. Never move
+  // the sample to avoid a handle: its horizontal position is the outcome.
+  const movingBead=mix===1&&particleTime>0&&!pointer&&!reduced
+  const px=X(m+s*particleZ),u=Math.min(1,particleTime/1.95)
+  const py=lift+8+(base-lift-14)*u*u
   if(figures&&mix===0){
    const yy=yOf(m+s)+15
    line(cx,yy,X(m+s),yy,white)
@@ -467,11 +456,25 @@ function plot(){
    const z=m+j*s,x=X(z),y=yOf(z)
    if(mix<1){ctx.setLineDash([3,4]);line(x,base,x,y,j?'#8ce6d397':'#f3c477aa');ctx.setLineDash([])}
    if(mix>0){
+    if(movingBead)ctx.globalAlpha=.15+.85*ease(clamp((Math.hypot(x-px,y-py)-10)/12,0,1))
     ctx.beginPath();ctx.arc(x,y,j?7.5:8,0,2*Math.PI)
-    stroke('#092c2e',4);stroke(j?mint:gold,2.4)
+    stroke('#092c2e',4);stroke(j?mint:gold,2.4);ctx.globalAlpha=1
    }else if(j){
     dot(x,y,10,'#99eddb46');gem(x,y,6.5,pearl)
    }else lightBall(x,y,{r:7,detail:1})
+  }
+  if(movingBead){
+   ctx.shadowBlur=0
+   if(u<1){
+    line(px,py-22*u,px,py,'#f5cc7b7d',1.5)
+    dot(px,py,5.9,'#092c2e')
+    lightBall(px,py,{r:4.7,detail:0})
+   }else{
+    const [left,right]=endpoints(),hit=m+s*particleZ>=left&&m+s*particleZ<=right
+    dot(px,py,6,'#032426')
+    gem(px,py,4.7,hit?sun:pearl)
+    if(hit){ctx.beginPath();ctx.arc(px,py,8,0,2*Math.PI);stroke(gold,1.2)}
+   }
   }
   ctx.restore()
 
