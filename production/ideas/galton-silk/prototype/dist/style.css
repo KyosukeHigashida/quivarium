@@ -295,5 +295,9 @@ body:not(.figures) #n{display:block}
 #restack,#release{white-space:nowrap}
 #panel section:last-of-type .actions{display:flex}
 #panel section:last-of-type .actions button{flex:1}
-@media(max-height:730px) and (orientation:portrait){.pile canvas{height:clamp(215px,calc(100svh - 372px),390px)}}
+@media(max-height:730px) and (orientation:portrait){.pile canvas{height:clamp(215px,calc(100svh - 408px),390px)}}
 label[for=fall]{min-height:30px}#fall+.actions{margin-top:12px}
+#another,#machine,#return{white-space:nowrap}
+@media(max-width:840px),(max-height:610px){#lead{min-height:0}}
+.pile #fall{margin-top:0}
+label[for=fall]{margin-top:10px}

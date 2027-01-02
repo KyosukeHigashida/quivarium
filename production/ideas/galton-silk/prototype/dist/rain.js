@@ -114,14 +114,10 @@ function inTrial(f){
   for(let k=0;k<BINS;k++)dot(f.x(k),f.floor-law32[k]*n*pitchY,1.9,white)
  }
  if(ratios){
-  const ghost=1-clamp(n/60,0,1)
-  if(ghost>0){
-   ctx.globalAlpha=.86*ghost
-   profile(f,k=>forecast[k]*f.depth,gold,[5,4],1.6)
-   ctx.globalAlpha=1
-  }
-  ctx.globalAlpha=1-ghost
-  profile(f,k=>fraction(k)*n*pitchY,gold,[],1.9)
+  // One line: the drawing settles, in view, onto the scale of the counts.
+  const settle=ease(clamp(n/60,0,1))
+  profile(f,k=>forecast[k]*f.depth*(1-settle)+fraction(k)*n*pitchY*settle,gold,settle<1?[5,4]:[],1.9)
+  ctx.globalAlpha=settle
   for(let i=0;i<BINS;i++)if(fraction(i)*n>cap)label('▲',f.x(i),f.lip-6,gold,10)
   ctx.globalAlpha=1
  }

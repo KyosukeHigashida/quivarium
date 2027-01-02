@@ -75,7 +75,7 @@ for(const [l,r,m,s,p] of [[-1,1,0,1,.682689492137],[1,-1,0,1,.682689492137],[.8,
 }
 for(let n=1;n<=10;n++)for(let k=0;k<=n;k++)assert.equal(choose(n,k),choose(n-1,k-1)+choose(n-1,k))
 console.log('PASS: interval probabilities and every Pascal sum')
-const {Pile,TRAY,FALL,SHAPES,CAP}=require('./dist/sand.js')
+const {Pile,TRAY,FALL,SHAPES,OTHERS,CAP,LOAD,level}=require('./dist/sand.js')
 const seeded=seed=>()=>(seed=seed*48271%2147483647)/2147483647
 const at=(i,n)=>i-(TRAY-1)/2-n/2
 const shapes=[...SHAPES,[1,0,0,0,0,0,0,0,0,0,1],[0,0,0,0,0,1,0,0,0,0,0]]
@@ -105,6 +105,15 @@ shapes.forEach((shape,s)=>{
  if(s<4)assert.ok(gap(FALL)<.03&&gap(FALL)<gap(0),s+' '+gap(0)+' '+gap(FALL))
  console.log('shape',s,'largest cumulative gap',gap(0).toFixed(3),'->',gap(FALL).toFixed(3))
 })
+for(const [h,held] of [[[0,0,0,0,0,0,0,0,0,0,0],[3]],[[1,1,1,1,1,1,1,1,1,1,1],[0,1,2]],[[.4,0,.9,.2,.1,1,1,0,0,.3,1],[5,4,3]]]){
+ const a=level(h,held);near(a.reduce((x,y)=>x+y,0),LOAD)
+ assert.ok(a.every(v=>v>=0&&v<=1));held.forEach(i=>near(a[i],h[i]))
+}
+for(const {shape,rows} of OTHERS){
+ const q=new Pile(shape,seeded(7+rows)),{mean,sd}=q.moments(rows);let c=0,m=0
+ q.reach(rows).forEach((k,i)=>{c+=k/q.total;m=Math.max(m,Math.abs(c-intervalMass(-60,at(i,rows)+.5,mean,sd)))})
+ assert.ok(m<.03,rows+' '+m)
+}
 // Raw flips, without repair: constant coins send every grain one way.
-const one=new Pile(SHAPES[3],()=>.1);assert.equal(one.moments(FALL).mean,-FALL/2)
+const one=new Pile(SHAPES[3],()=>.1);near(one.moments(FALL).mean,one.moments(0).mean-FALL/2)
 console.log('PASS: grains conserved, every split counted, centre and spread law, replay')

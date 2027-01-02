@@ -15,7 +15,7 @@ $('#figures').onclick=()=>{
 let W,H,D,mid,dx,dy,topY,gate,base,bh,pinR,ballR,mode=0,paused=reduced,clock=0
 let bin=5,path=route(toBin(bin)),net=edges(bin),showNumbers=false
 let bits=[1,0,1,0,0,1,1,0,1,0],coinTime=2.6
-let showMachine=true,mu=.9,sd=.8
+let held=0,showMachine=true,mu=.9,sd=.8
 let pointer=null,coinDrag=null,dirty=true,stamp=0
 const pegs=Array.from({length:10},(_,i)=>Array.from({length:i+1},(_,j)=>choose(i,j)))
 function sprite(colors){
@@ -273,6 +273,7 @@ function readArea(){
  $('#center').disabled=!area
 }
 function machine(on){
+ if(falling)setFall(goal)
  showMachine=on
  particleTime=0
  if(reduced||paused)dissolve=on?0:1
@@ -282,12 +283,17 @@ function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slo
 // Only a release or a key press may change the words, never a drag in progress.
 function ending(){
  const fit=showMachine&&fitted()
+ if(fit&&!near)matches++
  near=Number(fit)
- writeLead(showMachine?(fit?'動かしたのは、場所と広がりだけ。高さは、ひとりでに合った。':'金で場所を、緑で広がりを。動かせるのは、この二つだけ。'):
+ const again=matches>1||matches===1&&!fit
+ writeLead(showMachine?(fit?(matches>1?'角やへこみは消えた。残ったのは、場所と広がりだけ。':'高さは、ひとりでに合った。線の下の広さは、粒の量と同じ。'):
+  falling&&again?'線には角もへこみもない。釘をくぐると、どうなる？':again?'もう一度、金で場所を、緑で広がりを。':'金で場所を、緑で広がりを。動かせるのは、この二つだけ。'):
  area?'山をずらすと、塗った場所に入る確率は？':
  '山の下をなぞろう。金の球がそこに落ちる確率は？')
- $('#machine').classList.toggle('primary',fit)
- $('h1').innerHTML=showMachine?(fit?'二つで、<br>山が決まった。':titles[3]):'山はわかった。<br>次の一粒は？'
+ $('#machine').classList.toggle('primary',fit&&matches>1)
+ $('#another').classList.toggle('primary',fit&&matches<2)
+ $('#another').hidden=!showMachine;$('#return').hidden=showMachine
+ $('h1').innerHTML=showMachine?(fit?(matches>1?'どの山も、<br>二つで決まる。':'二つで、<br>ぴたり。'):falling&&again?'落ちる前には、<br>合わない。':again?'今度の山にも、<br>重ねよう。':titles[3]):'山はわかった。<br>次の一粒は？'
 }
 function status(){
  let lead, title=titles[mode]
@@ -316,7 +322,7 @@ function status(){
  $('#next').textContent=['10段の盤で確かめる','入口を広げてみる','曲線を重ねる'][mode]||''
  $('#pascal').setAttribute('aria-pressed',showNumbers);$('#pascal').textContent=showNumbers?'一粒に戻る':'道を数える'
  $('#return').disabled=showMachine
- $('#machine').textContent=showMachine?'範囲を塗る':'山を戻す'
+ $('#machine').textContent=showMachine?'次の一粒へ':'山を戻す'
  document.body.classList.toggle('final',mode===3&&!showMachine)
  $('#caption').hidden=mode===3&&!figures
  $('#caption').textContent=mode===1?(showNumbers?'箱をタップ':landed()?'左 '+(10-bin)+'回　右 '+bin+'回':'落下中'):mode===3&&!showMachine?'全体の面積 ＝ 1':''
@@ -328,7 +334,7 @@ function status(){
  else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。'+(showNumbers?choose(10,bin)+'通り。':'')+'左右キーで道を選ぶ。':'粒の山と白い曲線。左右キーで場所、上下キーで広がりを変える。')
  dirty=true
 }
-function inspect(k){feedback='';oldPath=null;bits=toBin(k);syncCoins(true)}
+function inspect(k){feedback='押した箱へ着く、道の一つ。右と左を入れ替えると？';oldPath=null;bits=toBin(k);syncCoins(true)}
 function syncCoins(instant){
  path=route(bits);bin=path[10];net=edges(bin);coinTime=instant||paused?2.2:0
  $$('#coins button').forEach((b,i)=>{b.firstChild.textContent=bits[i]?'右':'左';b.classList.toggle('heads',!!bits[i]);b.setAttribute('aria-label',(i+1)+'段目、'+b.textContent)})
@@ -341,14 +347,19 @@ function reveal(){
 function setMode(m){
  if(m===mode&&stamp)return
  pointer=null;clearCoin()
+ if(mode===3)takePile()
+ falling=false
  if(m===3){
-  particleTime=0;area=null;showMachine=true
-  falling=false
+  particleTime=0;area=null;showMachine=true;near=0;touched=false;wait=0
+  keepPile()
   const at=getPile().moments(FALL).mean/UNIT
-  $('#mu').value=at>.1?-.9:.9;$('#sd').value=.8
-  mu=+$('#mu').value;sd=.8
+  $('#mu').value=at>.05?-.7:.7;$('#sd').value=1.6
+  mu=+$('#mu').value;sd=1.6;matches=0;rise=reduced?1:0
+  own.pile=pile
+  // A pile left halfway keeps falling here instead of jumping to its end.
+  if(!finished()){if(reduced||paused)setFall(FALL);else falling=true}
  }
- dissolve=0;falling=false;pace=0
+ dissolve=0;pace=0
  mode=m
  document.body.classList.toggle('pile',m>1)
  tabs.forEach((b,i)=>b.setAttribute('aria-current',i===m));panels.forEach((p,i)=>p.hidden=i!==m)
@@ -357,16 +368,18 @@ function setMode(m){
  status();resize()
 }
 function vars(){
- mu=+$('#mu').value;sd=+$('#sd').value
- if(mode===3){particleTime=0;readArea();if(!pointer)ending()}
+ touched=true;mu=+$('#mu').value;sd=+$('#sd').value
+ if(mode===3){particleTime=0;readArea();if(!pointer){if(!falling)ending()}else near=Number(showMachine&&fitted())}
  $('#mv').textContent=mu.toFixed(2);$('#sv').textContent=sd.toFixed(2);dirty=true
 }
 document.addEventListener('visibilitychange',()=>{stamp=performance.now()})
 function frame(now){
  const dt=Math.min(.10,Math.max(0,(now-stamp)/1000));stamp=now
  if(!document.hidden&&!$('dialog').open){
+  if(rise<1&&mode===3){rise=Math.min(1,rise+dt/.9);dirty=true}
   if(!mode)advance(dt)
   else if(mode===2)animateSand(dt)
+  else if(mode===3&&(falling||landing<.9))animateSand(dt)
   else if(!paused){
    if(mode===3){
 
@@ -408,7 +421,13 @@ function move(e,first=false){
  if(!mode){interact(e,x,y,first);return}
  if(pointer.action==='sculpt')sculpt(x,y,first)
  else if(pointer.action==='pull'){
-  // The pegs stay under the finger at first; later rows pass more quickly.
+  // Sideways strokes are someone trying to draw; only a vertical pull moves
+  // the pegs. The pegs stay under the finger at first; later rows pass more quickly.
+  if(!pointer.pulling){
+   const u=Math.abs(x-pointer.x),v=Math.abs(y-pointer.y)
+   if(v<8||v<1.4*u)return
+   pointer.pulling=true;pointer.last=y;return
+  }
   const d=(pointer.last-y)/rowStep()*(1+fall/12);pointer.last=y
   falling=false;pace=Math.min(20,Math.abs(d)*30);setFall(Math.max(.001,fall+d))
  }else if(pointer.action==='select'){
@@ -428,16 +447,18 @@ function move(e,first=false){
 cv.onpointerdown=e=>{
  if(pointer||!e.isPrimary||e.button!==0)return
  const {x,y}=pick(e)
- let action=mode<2?'select':mode===2?(fall?'pull':'sculpt'):Math.abs(x-geometry.cx)<sd*geometry.unit/2?'mean':'spread'
+ let action=mode<2?'select':mode===2?(fall?'pull':'sculpt'):'mean'
  if(mode===3){
   particleTime=0
   if(dissolve>0&&dissolve<1||!showMachine&&dissolve===0){dissolve=showMachine?0:1;draw()}
-  const g=geometry,dist=Math.abs(x-g.cx)
+  const g=geometry,dist=Math.abs(x-g.cx),a=Math.hypot(dist,y-g.y),b=Math.hypot(dist-g.unit*sd,y-g.sy)
+  // Nearest in the plane; the gold point wins inside its own halo.
+  action=a<24||a<=b?'mean':'spread'
   if(!showMachine){
-   const a=Math.hypot(dist,y-g.y),b=Math.hypot(dist-g.unit*sd,y-g.sy)
-   action=Math.min(a,b)<22?(a<=b?'mean':'spread'):'range'
+   action=a<15||b<15?(a<=b?'mean':'spread'):'range'
   }
  }
+ held=near
  pointer={id:e.pointerId,action,x,y,last:y,grabX:mode===3?x-geometry.cx:0,grabS:mode===3?Math.abs(x-geometry.cx)-sd*geometry.unit:0}
  if(action==='range'){
   const z=measureX(x),[l,r]=endpoints()
@@ -453,7 +474,7 @@ cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>{if(e.pointerId===p
   area=pointer.before;readArea();ending();dirty=true
  }
  pointer=null
- if(mode===3){ending();dirty=true}}}
+ if(mode===3){near=held;if(!falling||!showMachine)ending();dirty=true}}}
 cv.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return
  e.preventDefault()

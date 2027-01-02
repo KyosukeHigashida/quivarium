@@ -45,9 +45,9 @@
 <section hidden>
 <div class="vars">
 <label for="mu"><span>場所<small>平均</small></span> <output id="mv"></output><input id="mu" type="range" min="-1.8" max="1.8" value=".9" step=".01"></label>
-<label for="sd"><span>広がり<small>標準偏差</small></span> <output id="sv"></output><input id="sd" type="range" min=".75" max="1.65" value=".8" step=".01"></label>
+<label for="sd"><span>広がり<small>標準偏差</small></span> <output id="sv"></output><input id="sd" type="range" min=".6" max="1.65" value=".8" step=".01"></label>
 </div>
-<div id="measure"><output id="share" aria-live="polite"></output><output id="mass" aria-live="polite"></output><button id="center">両肩の間</button></div><div class="actions"><button id="machine">範囲を塗る</button><button id="return" class="primary" disabled>最初の盤へ</button></div>
+<div id="measure"><output id="share" aria-live="polite"></output><output id="mass" aria-live="polite"></output><button id="center">両肩の間</button></div><div class="actions"><button id="another">別の山で試す</button><button id="machine">次の一粒へ</button><button id="return" class="primary" disabled>最初の盤へ</button></div>
 </section>
 <div class="links"><button id="reset" hidden>予想に戻る</button><button id="next" hidden></button></div>
 </div>
@@ -92,7 +92,7 @@
 <p class="keyline">高い所は減り、低い所は埋まる。</p>
 <p>これを何十段も重ねると、角も、へこみも、ならされていきます。そして残るのが、なだらかな一つの山。どんな形から始めても、段を増やすほど、同じ種類の曲線に近づいていきます。</p>
 <p>山の幅も高さも、あとから引き伸ばしてはいません。積んだときと同じ縮尺のまま、同じ粒が並び直しただけです。端が少しがたついているのは、本当に抽選しているからです。</p>
-<p>最初の盤も同じ仕組みです。一列だけに積んだ山が、32段の釘をくぐったもの。だから、あの山も丸くなりました。</p>
+<p>最初の盤も同じ仕組みです。全部の粒を一列だけに積んだ山が、32段の釘をくぐったもの、と見ることもできます。だから、あの山も丸くなりました。</p>
 <details><summary>もっと知りたい人へ　中心極限定理</summary>
 <p>粒の最初の場所を S、n 段で右へずれた回数から左へずれた回数を引いたものを D とすると、落ちた場所は S ＋ D/2 です。S は積んだ形で決まり、抽選の結果 D とは無関係です。</p>
 <p>ずれのほうの広がり（標準偏差）は √n/2 箱分。段が増えるほど大きくなります。一方、積んだ形の広がりは変わりません。段を増やすと、最初の形の違いは、全体の広がりに比べてどんどん小さくなります。</p>
@@ -103,12 +103,12 @@
 <article>
 <small>04　／　正規分布</small>
 <h2>どうして、<br>二つで足りる？</h2>
-<p>白い線で動かせるのは、場所と広がりだけ。それなのに、高さまで粒の山に合いました。線の下の面積が、落ちた粒と同じだけあるからです。広げれば低く、狭めれば高くなります。</p>
-<p>では、山の形を言い当てるのに、どうして二つで足りるのでしょう。積んだ形には、角もへこみもありました。それは釘をくぐるうちに、ならされて消えていきます。</p>
+<p>白い線で動かせるのは、場所と広がりだけ。この二つが合うと、高さまで粒の山に合います。線の下の面積が、落ちた粒と同じだけあるからです。広げれば低く、狭めれば高くなります。</p>
+<p>「別の山で試す」を押すと、落ちる前の形に白い線は合いません。角やへこみがあるからです。ところが釘を何十段もくぐると、また二つだけで重なります。40段でやめた山は細く、100段の山は広い。それでも、合わせるのは二つです。</p>
 <p class="keyline">残るのは、場所と広がり。</p>
-<p>右へ行く粒と左へ行く粒は、ほぼ同じだけ。だから、山のつり合う場所はほとんど動きません。広がりは、段の数に応じて増えていきます。それ以外の特徴は、見分けられなくなる。だから、二つ合わせれば重なります。</p>
+<p>右へ行く粒と左へ行く粒は、ほぼ同じだけ。だから、山のつり合う場所はほとんど動きません。広がりは、段の数に応じて増えていきます。ところが角やへこみは、くぐるたびに、隣どうしが混ざって薄まる一方です。最後まで残る違いが二つだけだから、二つ合わせれば重なります。</p>
 <p>この曲線が<strong>正規分布</strong>です。つり合う場所を<strong>平均</strong>、そこから緑の点までの横の距離を<strong>標準偏差</strong>といいます。緑の点は、坂がいちばん急なところ。ここを境に、曲線の曲がり方が変わります。</p>
-<p>「範囲を塗る」を押すと、山の下をなぞって、そこに落ちる確率を読めます。緑の点から緑の点までなら、山を細くしても広げても、約68％。</p>
+<p>「次の一粒へ」を押すと、山の下をなぞって、そこに落ちる確率を読めます。緑の点から緑の点までなら、山を細くしても広げても、約68％。</p>
 <p>それでも、次の一粒がどこに着くかは、まだわかりません。</p>
 <details><summary>もっと知りたい人へ　密度と確率</summary>
 <p>平均 μ と標準偏差 σ &gt; 0 を決めると、正規分布の密度がただ一つ決まります。</p>

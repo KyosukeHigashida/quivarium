@@ -6,7 +6,7 @@ export async function checkBead(page) {
     setMode(3)
     paused=true
     machine(false)
-    document.querySelector('#sd').value=.75
+    document.querySelector('#sd').value=.6
     vars()
     draw()
     const scale=panel.width/W
