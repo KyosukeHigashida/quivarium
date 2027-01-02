@@ -39,6 +39,19 @@ export async function checkPermanentArrival(chromium, base) {
       await frame().evaluate(() => { permanentWall.freeze(); permanentWall.run(3); });
       assert.equal(await frame().evaluate(() => permanentWall.state.phase), "walk");
 
+      // iOS can skip the wall when going back from a work. The visitor still lands on the wall.
+      await frame().evaluate(() => { const [x, y] = permanentWall.screen(0), canvas = document.querySelector("#wall canvas");
+        canvas.setPointerCapture = () => {};
+        for (const type of ["pointerdown", "pointerup"]) canvas.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "touch", clientX: x, clientY: y }));
+        if (permanentWall.state.phase !== "walk") throw new Error("opened before the click");
+        canvas.click(); });
+      await page.waitForURL(base + "works/hanoi/?from=permanent");
+      await page.evaluate(() => history.go(-2));
+      await page.waitForURL(hall);
+      await frame().evaluate(() => { permanentWall.freeze(); permanentWall.run(3); });
+      assert.equal(await frame().evaluate(() => permanentWall.state.phase), "walk");
+      assert.equal(await page.evaluate(() => water.at), "wall");
+
       await guest(page).locator("a.wordmark").click();
       await page.waitForURL(base);
       await settled(page, "entrance");
