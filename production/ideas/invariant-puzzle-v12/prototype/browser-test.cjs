@@ -63,7 +63,7 @@ const jobs = {
     for (const k of [0, 1, 3]) {
       await p.evaluate((k) => {
         play.shape = k
-        play.level[k] = 1
+        play.wins.length = 2
         play.deal()
       }, k)
       await solve()
@@ -119,7 +119,7 @@ const jobs = {
     const d = await cell(p, 3)
     await p.touchscreen.tap(d.x, d.y)
     await p.waitForFunction(() => tab === 'swap' && !crossing)
-    assert.equal(await p.textContent('#name'), '不変量パズル')
+    assert.equal(await p.textContent('#name'), 'スライドパズルの裏')
     await p.click('#gate')
     await p.waitForFunction(() => tab === 'play' && !crossing)
     return '三枚そろえると扉が開き、行き来できる'
@@ -137,8 +137,11 @@ const jobs = {
     return '一列まとめて押せる'
   },
   async cards(b) {
-    const p = await start(b, 'why')
+    const p = await start(b, 'pair')
     await p.evaluate(async () => {
+      pair.paint()
+      pair.join()
+      board.lift = true
       const w = (ms) => new Promise((r) => setTimeout(r, ms))
       for (let n = 0; n < 14; n++) {
         const c = Model.cards(3, board.a),
@@ -150,11 +153,13 @@ const jobs = {
         await w(420)
         const d = Model.cards(3, board.a)
         if ((c.hole !== d.hole) !== !lift || c.loops === d.loops) throw Error('cards')
-        if ([...cards.children].some((e) => e.dataset.side !== (d[e.dataset.k] ? 'front' : 'back')))
+        const [hole, loops] = [...document.querySelectorAll('.line')].map((l) => l.querySelector('.now'))
+        if (hole.classList.contains('front') !== d.hole || loops.classList.contains('front') !== d.loops)
           throw Error('face')
+        if (loops.classList.contains('cut') !== lift) throw Error('cut')
       }
     })
-    return 'すべらせると二枚、つまむと一枚'
+    return 'すべらせると二つ、入れかえると一つだけ、色が変わる'
   },
   async judge(b) {
     const p = await start(b, 'judge', { viewport: { width: 1280, height: 800 } })
@@ -169,6 +174,8 @@ const jobs = {
       }
       await p.click('#actions button:nth-child(' + (truth ? 1 : 2) + ')')
       await p.waitForFunction((n) => judge.streak.length === n + 1, n)
+      if (n === 0 || n === 1) assert.equal(truth, n === 1, 'はじめはそろわない盤、つぎはそろう盤')
+      if (truth) assert(await p.evaluate(() => doorRule.unlocked && board.portal === 'deep'))
       if (n === 1) {
         const c = await p.evaluate(() => Model.cards(3, judge.start))
         assert.equal(c.loops, c.hole)
@@ -177,7 +184,6 @@ const jobs = {
           ['front', 'front'],
         )
         assert.match(await p.innerText('#cards'), /9 個/)
-        assert.match(await p.innerText('#cards'), /明るい/)
       }
       assert((await p.textContent('#message')).startsWith('当たり'))
       if (n < 3) await p.getByRole('button', { name: 'つぎの盤' }).click()
@@ -199,6 +205,7 @@ const jobs = {
         if ([...board.a].sort((a, b) => a - b).some((v, i) => v !== i)) throw Error('perm')
         if (document.documentElement.scrollWidth > innerWidth) throw Error('width ' + tab)
       }
+      halt() // おまかせの途中で終わった時は、そこで止める
       return n
     })
     await p.waitForTimeout(1500)

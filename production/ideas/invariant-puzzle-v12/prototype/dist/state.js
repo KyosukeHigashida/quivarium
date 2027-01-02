@@ -48,9 +48,6 @@ function halt() {
 // The proposed second door can be changed independently of the lessons.
 const doorRule = {
   unlocked: false,
-  qualifies(given) {
-    return !!given && Model.solvable(3, given)
-  },
   unlock() {
     this.unlocked = true
     try {

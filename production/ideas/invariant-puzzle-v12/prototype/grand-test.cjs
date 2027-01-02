@@ -163,9 +163,9 @@ function solver() {
       )
     assert((await seen()).every((x) => x === 1))
     await p.evaluate(() => {
-      window.steps = []
+      window.fades = []
       const tick = () => {
-        steps.push(+getComputedStyle(document.querySelector('#world .label')).opacity)
+        fades.push(+getComputedStyle(document.querySelector('#world .label')).opacity)
         requestAnimationFrame(tick)
       }
       tick()
@@ -173,7 +173,7 @@ function solver() {
     await key(p, '数字').tap()
     await p.waitForTimeout(1400)
     assert((await seen()).every((x) => x === 0))
-    const steps = await p.evaluate(() => steps)
+    const steps = await p.evaluate(() => fades)
     assert(new Set(steps).size > 8 && steps.every((x, i) => !i || x <= steps[i - 1]), 'なめらかに消える')
     await p.click('nav [data-tab=grand]')
     assert((await seen()).every((x) => x === 0))
@@ -197,11 +197,9 @@ function solver() {
     await p.reload()
     await p.click('nav [data-tab=grand]')
     await key(p, '裏へ').tap()
-    await p.waitForSelector('#veil', { state: 'hidden' })
-    assert.equal(await p.evaluate(() => tab), 'swap')
+    await p.waitForFunction(() => tab === 'swap' && document.getElementById('veil').hidden)
     await key(p, '表へもどる').tap()
-    await p.waitForTimeout(1800)
-    assert.equal(await p.evaluate(() => tab), 'play')
+    await p.waitForFunction(() => tab === 'play')
     await p.close()
   }
   console.log('ok 大きな盤から裏へ')

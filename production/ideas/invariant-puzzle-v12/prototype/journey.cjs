@@ -36,6 +36,7 @@ async function journey(b, width, height, reduce) {
     const loc = typeof item === 'string' ? key(item) : item
     await p.waitForSelector('#veil', { state: 'hidden' })
     await loc.waitFor()
+    await p.waitForFunction(() => !document.getElementById('world').inert)
     const rect = await loc.boundingBox(),
       board = await el('#board').boundingBox()
     const fits = (r) => r.y >= -1 && r.y + r.height <= height + 1
@@ -50,8 +51,8 @@ async function journey(b, width, height, reduce) {
     if (process.env.SHOTS) await p.screenshot({ path: '/tmp/' + width + name + '.png' })
   }
   const solve = async () => {
+    if ((await key('ヒント').getAttribute('aria-pressed')) === 'false') await tap('ヒント')
     for (let n = 0; n < 40 && (await key('ヒント').count()); n++) {
-      await tap('ヒント')
       const h = await el('#board .hint rect').boundingBox()
       const index = await p.evaluate(
         ({ x, y, width, height }) => document.elementFromPoint(x + width / 2, y + height / 2).dataset.at,
@@ -65,16 +66,16 @@ async function journey(b, width, height, reduce) {
   try {
     await p.goto(url)
     await shot('start')
-    await tap('2 × 2')
+    assert.match(await el('#message').innerText(), /光っている駒/)
     for (let n = 0; n < 3; n++) {
       await solve()
       if (n < 2) await tap('つぎの盤')
     }
-    await tap('つぎの盤')
-    await tap('裏へ')
+    await tap('裏へ') // そろった絵のまま渡る。途中の盤なら、その並びのまま渡る
+    await el('nav .inner').waitFor() // 奥の扉は、初めから見えている
     await tap(cell(0))
     await tap(cell(1))
-    await tap('おまかせでそろえる')
+    await tap('おまかせで、すべらせる')
     await tap('残す二枚を選ぶ')
     await tap(cell(0))
     await tap(cell(2))
@@ -86,16 +87,12 @@ async function journey(b, width, height, reduce) {
         ),
     )
     assert.match(await el('#message').innerText(), /1 と 3/)
-    await shot('swap')
-    await tap('二枚の札へ')
-    await tap(cell(7)) // 矢印の付いた駒は、一度でうごく
-    await tap(cell(1))
+    await tap(cell(0))
     await tap(cell(2))
-    await p.waitForTimeout(700)
-    await shot('cards')
-    assert.match(await el('#cards').innerText(), /？？？/)
-    assert.doesNotMatch(await el('#cards').innerText(), /輪|空き/)
-    await tap('札は、何を見ている？')
+    await p.waitForTimeout(600)
+    await shot('swap')
+    assert.match(await el('#message').innerText(), /そろった/)
+    await tap('なぜ？　輪を数えてみる')
     for (const i of [4, 0, 2]) {
       await p.waitForFunction((i) => !document.querySelectorAll('#world #board button')[i].disabled, i)
       await tap(cell(i))
@@ -103,12 +100,17 @@ async function journey(b, width, height, reduce) {
     await tap('ほかの紐も結ぶ')
     assert.match(await el('#message').innerText(), /7 個/)
     await shot('walk')
-    assert.match(await el('#cards').innerText(), /輪の数は/)
-    await tap('混ぜてみる')
-    await tap(el('#board button[aria-label^="1 "]'))
-    await tap(el('#board button[aria-label^="2 "]'))
-    await p.waitForTimeout(1500)
-    await shot('why')
+    for (const [a, c, said] of [
+      [0, 1, /7 個から 6 個/],
+      [0, 1, /6 個から 7 個/],
+      [3, 6, /奇数と偶数は、かわりばんこ/],
+    ]) {
+      await tap(cell(a))
+      await tap(cell(c))
+      assert.match(await el('#message').innerText(), said)
+      await p.waitForTimeout(700)
+    }
+    await shot('ring')
     await tap('なぜ、いつも一つだけ変わる？')
     await p.getByText('輪が二つ。').waitFor()
     const bead = (i) => el('.beads button').nth(i)
@@ -125,16 +127,38 @@ async function journey(b, width, height, reduce) {
       await shot('knot' + c)
     }
     await tap('盤にもどる')
-    await tap('見ぬいてみる')
+    await tap('混ぜてみる')
+    await tap('つぎは、空きマス')
+    await tap('塗ってみる')
+    for (const i of [7, 4, 5]) {
+      await tap(cell(i))
+      await p.waitForTimeout(250)
+    }
+    await tap('輪の数も、並べてみる')
+    await tap(cell(4))
+    await p.waitForTimeout(500)
+    await tap(cell(0))
+    await tap(cell(1))
+    assert.match(await el('#message').innerText(), /食いちがった/)
+    await tap('何手か、すべらせる')
+    await key('この色で、見ぬいてみる').waitFor({ timeout: 15000 })
+    await shot('pair')
+    assert.match(await el('#message').innerText(), /食いちがったまま/)
+    await tap('この色で、見ぬいてみる')
+    await tap(el('nav .inner'))
+    assert.match(await el('#message').innerText(), /もう一枚の扉/)
     await tap(cell(1))
     await shot('judge')
     await tap('そろわない')
     await tap('つぎの盤')
     await tap('そろう')
-    await tap('表へ持ち帰って、自分でそろえる')
+    await el('#board .door').waitFor({ timeout: 20000 })
+    await shot('inner')
+    // 表へも、扉から出る。行って戻っても、奥の扉は開いたまま
+    await tap('表へもどる')
     await key('ヒント').waitFor()
-    await solve()
-    await tap(el('#board .door'))
+    await tap('裏へ')
+    await tap(el('nav .inner'))
     await p.getByText('小さな一周').waitFor()
     for (const i of [7, 4, 5, 8, 5, 4, 7, 8]) await tap(cell(i))
     await tap('離れた駒も回す')
@@ -173,7 +197,7 @@ async function journey(b, width, height, reduce) {
       if (!round) await tap('食いちがった盤でも試す')
     }
     await tap('表へ帰る')
-    await key('裏の裏へ').waitFor()
+    await key('裏へ').waitFor()
     await p.waitForSelector('#veil', { state: 'hidden' })
     assert.match(await el('#message').innerText(), /理由を知っている/)
     await shot('home')

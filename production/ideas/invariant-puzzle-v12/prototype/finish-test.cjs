@@ -156,25 +156,24 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
     })
   }
   const rings = async () => {
-    const p = await start('why', 'no-preference')
-    await p.evaluate(() => why.look())
-    await p.evaluate(() => why.follow(4))
-    await p.evaluate(() => (why.follow(0), open('judge')))
+    const p = await start('ring', 'no-preference')
+    await p.evaluate(() => ring.follow(4))
+    await p.evaluate(() => (ring.follow(0), open('judge')))
     await p.waitForTimeout(800)
-    await p.evaluate(() => open('why'))
+    await p.evaluate(() => open('ring'))
     assert.match(await p.innerText('#message'), /3 の席には、5 がいる/)
-    await p.evaluate(() => why.follow(2))
+    await p.evaluate(() => ring.follow(2))
     assert.match(await p.innerText('#message'), /輪が一つできた/)
     await p.getByRole('button', { name: 'ほかの紐も結ぶ' }).click()
     for (let n = 0; n < 12; n++) {
-      await p.evaluate(() => why.mix())
+      await p.evaluate(() => ring.mix())
       const [count, text, sides] = await p.evaluate(() => [
         Model.loops(board.a).length,
         document.getElementById('message').textContent,
-        [...document.querySelectorAll('#cards .card')].map((c) => c.dataset.side),
+        document.querySelector('.line .now em').textContent,
       ])
       assert(text.includes('では、' + count + ' 個'))
-      assert.equal(sides[0], count % 2 ? 'front' : 'back')
+      assert.equal(sides, String(count))
     }
     await p.evaluate(() => board.tap(0))
     await p.evaluate(() => board.tap(1))
@@ -211,14 +210,15 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
           await jump(n % 3 ? 'swap' : 'circle')
         } else if (['circle', 'carry', 'repair'].includes(tab)) await jump('swap')
         else {
-          open(['swap', 'why', 'judge'][n % 3])
+          open(['swap', 'ring', 'pair', 'judge'][n % 4])
           if (tab === 'swap')
             board.change(
               0,
               board.a[1] === 8 ? 2 : board.a[0] === 8 ? 1 : 1,
               board.a[0] === 8 || board.a[1] === 8 ? 'slide' : 'lift',
             )
-          if (tab === 'why' && !why.named && n % 2) why.look()
+          if (tab === 'ring' && ring.walk && n % 8 > 3) ring.tie()
+          if (tab === 'pair' && !pair.stage && n % 8 > 3) pair.paint()
           await jump(n % 5 === 0 ? 'circle' : 'play')
         }
         await new Promise((r) => setTimeout(r, 10))
@@ -227,12 +227,11 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
     })
   }
   const knots = async () => {
-    const p = await start('why')
+    const p = await start('ring')
     return p.evaluate(async () => {
-      why.look()
-      why.tie()
-      why.untie()
-      const lab = why.lab
+      ring.tie()
+      ring.untie()
+      const lab = ring.lab
       while (!lab.ready) await new Promise((r) => setTimeout(r, 10))
       for (let n = 0; n < 60; n++) {
         const x = lab.count,
@@ -280,10 +279,10 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
     await p.waitForTimeout(500)
     assert.deepEqual(await now(), ['7,1,2,3,4,5,6,8,0', 1])
     assert.match(await p.innerText('#message'), /回数はそのまま/)
-    await p.evaluate(() => open('why'))
-    for (const look of [false, true]) {
-      if (look) await p.evaluate(() => (why.look(), why.tie()))
-      await p.waitForTimeout(900)
+    await p.evaluate(() => open('pair'))
+    await p.evaluate(() => (pair.paint(), pair.join(), (board.lift = true), board.refresh()))
+    await p.waitForTimeout(900)
+    {
       for (let n = 0; n < 9; n++) {
         const [i, z, before, odd] = await p.evaluate((n) => {
           const z = Model.hole(board.a),
@@ -296,7 +295,7 @@ const url = require('node:url').pathToFileURL(__dirname + '/dist/index.html').hr
         await p.waitForTimeout(800)
         const [state, sides] = await p.evaluate(() => [
           board.state,
-          [...document.querySelectorAll('#cards .card')].map((c) => c.dataset.side === 'front'),
+          [...document.querySelectorAll('.line .now')].map((c) => c.classList.contains('front')).reverse(),
         ])
         assert.equal(state.a[z], before.a[i])
         assert.equal(state.a[i], 8)
