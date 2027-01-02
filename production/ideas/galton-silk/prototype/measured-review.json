@@ -1,143 +1,143 @@
 {
-  "version": 2,
-  "work": "galton-silk",
-  "revision": "bde693d37cbd9fc8c5d343ddb9ba2ae249b393b5",
-  "producer": "implementation",
-  "scope": "visual",
-  "scopeReason": "第3章と第4章を、縮尺を変えずに山がほどける盤と、自分で重ねる曲線に置き換えた。",
-  "knowledgeStatus": "retrieved",
-  "references": [
-    "production/quality-gate/README.md @ 6b84fc1",
-    "codex/galton-silk-v10-cycle @ c18bd655",
-    "Issue #271",
-    "production/ideas/galton-silk/prototype/README.md"
-  ],
-  "gates": [
-    {
-      "id": "G-MATH",
-      "reviewer": "model-test",
-      "status": "pass",
-      "evidence": "独立なモデル試験で粒の保存、分散に段数÷4が加わること、分かれた数の合計、正規分布との最大差3%未満（作品で使う形と段数）を検査。"
-    },
-    {
-      "id": "G-OVERLAP",
-      "reviewer": "visual-review",
-      "status": "pass",
-      "evidence": "1280×800と375×629で落下の連続画像と終端を確認。文字の重なりと欠けなし。"
-    },
-    {
-      "id": "G-FIRST",
-      "reviewer": "first-look-3",
-      "status": "pass",
-      "evidence": "375×629で全場面を案内なしに触り、操作不能の箇所なし。"
-    },
-    {
-      "id": "G-UI",
-      "reviewer": "visual-review",
-      "status": "pass",
-      "evidence": "主ボタンの位置が落下中と終端で変わらない。線が合うまで次の一粒を出さない。"
-    },
-    {
-      "id": "G-READ",
-      "reviewer": "first-look-3",
-      "status": "unverified",
-      "evidence": "2回目の審査で合わせる前の断定、段数の非表示、同じ山への誤った文を検出し修正。修正後に初見審査をやり直していない。"
-    },
-    {
-      "id": "G-MOTION",
-      "reviewer": "visual-review",
-      "status": "pass",
-      "evidence": "山頂の突起、山の置き換わり、完成形への飛びを修正後に再確認。消え際の短い残像が24枚中1枚。"
-    },
-    {
-      "id": "G-PERF",
-      "reviewer": "browser-check",
-      "status": "pass",
-      "evidence": "Chromium 3画面とWebKitGTK 375×629で通し操作。最大の描画間隔90ms以内、巻き戻しは25ms以内。実機は未確認。"
-    },
-    {
-      "id": "G-HANDOFF",
-      "reviewer": "browser-check",
-      "status": "pass",
-      "evidence": "対象コミットのdistで check.html 3画面、touch-check、bead-check が完走。"
-    }
-  ],
-  "feedbackChecks": [
-    {
-      "id": "FC-SELECT",
-      "reviewer": "browser-check",
-      "status": "unverified",
-      "applies": true,
-      "scopeReason": "盤と操作部品",
-      "evidence": "選択防止の指定は前版を継承。実機の長押しは未確認。"
-    },
-    {
-      "id": "FC-FOCUS",
-      "reviewer": "first-look-3",
-      "status": "pass",
-      "applies": true,
-      "scopeReason": "積んだ形と落ちた山",
-      "evidence": "点線、固定した箱、金の一粒から対応を説明できた。"
-    },
-    {
-      "id": "FC-PREMISE",
-      "reviewer": "first-look-3",
-      "status": "pass",
-      "applies": true,
-      "scopeReason": "曲線を重ねる対象",
-      "evidence": "自分で積んだ形から山が生じるのを見てから曲線に進めた。"
-    },
-    {
-      "id": "FC-CONTEXT",
-      "reviewer": "first-look-3",
-      "status": "unverified",
-      "applies": true,
-      "scopeReason": "場所、広がり、段数",
-      "evidence": "山ごとの段数と箱の単位を追加。追加後の初見審査なし。"
-    },
-    {
-      "id": "FC-ATTENTION",
-      "reviewer": "visual-review",
-      "status": "pass",
-      "applies": true,
-      "scopeReason": "落下と説明",
-      "evidence": "落下中は文を差し替えない。"
-    },
-    {
-      "id": "FC-SEQUENCE",
-      "reviewer": "first-look-3",
-      "status": "unverified",
-      "applies": true,
-      "scopeReason": "二つ目の山と次の一粒",
-      "evidence": "合うまで次の問いを出さない順に変更。変更後の初見審査なし。"
-    }
-  ],
-  "recurrences": [],
-  "metrics": {
-    "initialDefects": 8,
-    "authorDefects": null,
-    "authorRevisionRequests": null,
-    "activeMinutes": 35,
-    "authorWaitMinutes": 0,
-    "otherPausedMinutes": 0
+ "version": 2,
+ "work": "galton-silk",
+ "revision": "bde693d37cbd9fc8c5d343ddb9ba2ae249b393b5",
+ "producer": "implementation",
+ "scope": "visual",
+ "scopeReason": "第3章と第4章を、縮尺を変えずに山がほどける盤と、自分で重ねる曲線に置き換えた。",
+ "knowledgeStatus": "retrieved",
+ "references": [
+  "production/quality-gate/README.md @ 6b84fc1",
+  "codex/galton-silk-v10-cycle @ c18bd655",
+  "Issue #271",
+  "production/ideas/galton-silk/prototype/README.md"
+ ],
+ "gates": [
+  {
+   "id": "G-MATH",
+   "reviewer": "model-test",
+   "status": "pass",
+   "evidence": "独立なモデル試験で粒の保存、分散に段数÷4が加わること、分かれた数の合計、正規分布との最大差3%未満（作品で使う形と段数）を検査。"
   },
-  "initialCounting": "初稿の審査で再現した欠陥を症状ごとに集計。好みの指摘は除く。",
-  "axes": {
-    "experience": {
-      "reviewer": "first-look-3",
-      "status": "unverified",
-      "evidence": "予測不能、山の出現、道の数、形が丸くなる理由は画面から説明できた。二つで足りる理由は体験と文が半々。最終修正後は未審査。"
-    },
-    "art": {
-      "reviewer": "visual-review",
-      "status": "pass",
-      "evidence": "3回の審査で最終は合格。山の素材が石目に見える点は好みの課題として残る。"
-    }
+  {
+   "id": "G-OVERLAP",
+   "reviewer": "visual-review",
+   "status": "pass",
+   "evidence": "1280×800と375×629で落下の連続画像と終端を確認。文字の重なりと欠けなし。"
   },
-  "reproduce": "dist/index.html → 形を落とす → 積む → 落とす → 曲線を重ねる → 別の山で試す → 次の一粒へ",
-  "testing": {
-    "limits": "審査はAI。iPhone実機、Safari、Firefox、人間の初学者、作者の評価は未実施。WebKitは合成操作の通しのみ。"
+  {
+   "id": "G-FIRST",
+   "reviewer": "first-look-3",
+   "status": "pass",
+   "evidence": "375×629で全場面を案内なしに触り、操作不能の箇所なし。"
   },
-  "status": "held",
-  "holdReason": "最終修正後の初見審査と実機の確認が残る。"
+  {
+   "id": "G-UI",
+   "reviewer": "visual-review",
+   "status": "unverified",
+   "evidence": "主ボタンの位置が落下中と終端で変わらない。線が合うまで次の一粒を出さない。 実機の長押しによる文字選択は未確認のため保留。"
+  },
+  {
+   "id": "G-READ",
+   "reviewer": "first-look-3",
+   "status": "unverified",
+   "evidence": "2回目の審査で合わせる前の断定、段数の非表示、同じ山への誤った文を検出し修正。修正後に初見審査をやり直していない。"
+  },
+  {
+   "id": "G-MOTION",
+   "reviewer": "visual-review",
+   "status": "pass",
+   "evidence": "山頂の突起、山の置き換わり、完成形への飛びを修正後に再確認。消え際の短い残像が24枚中1枚。"
+  },
+  {
+   "id": "G-PERF",
+   "reviewer": "browser-check",
+   "status": "pass",
+   "evidence": "Chromium 3画面とWebKitGTK 375×629で通し操作。最大の描画間隔90ms以内、巻き戻しは25ms以内。実機は未確認。"
+  },
+  {
+   "id": "G-HANDOFF",
+   "reviewer": "browser-check",
+   "status": "pass",
+   "evidence": "対象コミットのdistで check.html 3画面、touch-check、bead-check が完走。"
+  }
+ ],
+ "feedbackChecks": [
+  {
+   "id": "FC-SELECT",
+   "reviewer": "browser-check",
+   "status": "unverified",
+   "applies": true,
+   "scopeReason": "盤と操作部品",
+   "evidence": "選択防止の指定は前版を継承。実機の長押しは未確認。"
+  },
+  {
+   "id": "FC-FOCUS",
+   "reviewer": "first-look-3",
+   "status": "pass",
+   "applies": true,
+   "scopeReason": "積んだ形と落ちた山",
+   "evidence": "点線、固定した箱、金の一粒から対応を説明できた。"
+  },
+  {
+   "id": "FC-PREMISE",
+   "reviewer": "first-look-3",
+   "status": "pass",
+   "applies": true,
+   "scopeReason": "曲線を重ねる対象",
+   "evidence": "自分で積んだ形から山が生じるのを見てから曲線に進めた。"
+  },
+  {
+   "id": "FC-CONTEXT",
+   "reviewer": "first-look-3",
+   "status": "unverified",
+   "applies": true,
+   "scopeReason": "場所、広がり、段数",
+   "evidence": "山ごとの段数と箱の単位を追加。追加後の初見審査なし。"
+  },
+  {
+   "id": "FC-ATTENTION",
+   "reviewer": "visual-review",
+   "status": "pass",
+   "applies": true,
+   "scopeReason": "落下と説明",
+   "evidence": "落下中は文を差し替えない。"
+  },
+  {
+   "id": "FC-SEQUENCE",
+   "reviewer": "first-look-3",
+   "status": "unverified",
+   "applies": true,
+   "scopeReason": "二つ目の山と次の一粒",
+   "evidence": "合うまで次の問いを出さない順に変更。変更後の初見審査なし。"
+  }
+ ],
+ "recurrences": [],
+ "metrics": {
+  "initialDefects": 8,
+  "authorDefects": null,
+  "authorRevisionRequests": null,
+  "activeMinutes": 35,
+  "authorWaitMinutes": 0,
+  "otherPausedMinutes": 0
+ },
+ "initialCounting": "初稿の審査で再現した欠陥を症状ごとに集計。好みの指摘は除く。",
+ "axes": {
+  "experience": {
+   "reviewer": "first-look-3",
+   "status": "unverified",
+   "evidence": "予測不能、山の出現、道の数、形が丸くなる理由は画面から説明できた。二つで足りる理由は体験と文が半々。最終修正後は未審査。"
+  },
+  "art": {
+   "reviewer": "visual-review",
+   "status": "pass",
+   "evidence": "3回の審査で最終は合格。山の素材が石目に見える点は好みの課題として残る。"
+  }
+ },
+ "reproduce": "dist/index.html → 形を落とす → 積む → 落とす → 曲線を重ねる → 別の山で試す → 次の一粒へ",
+ "testing": {
+  "limits": "審査はAI。iPhone実機、Safari、Firefox、人間の初学者、作者の評価は未実施。WebKitは合成操作の通しのみ。"
+ },
+ "status": "held",
+ "holdReason": "最終修正後の初見審査と実機の確認が残る。"
 }
