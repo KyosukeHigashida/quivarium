@@ -106,15 +106,17 @@ export async function checkPermanentArrival(chromium, base) {
 
 // The same page stays held at its offset in every engine, without needing WebGL.
 export async function checkBleed(browser, base) {
-  const page = await browser.newPage({ viewport: { width: 320, height: 560 }, screen: { width: 320, height: 700 } });
+  const page = await browser.newPage({ viewport: { width: 320, height: 560 } });
   try {
     page.setDefaultTimeout(20000);
     await page.addInitScript(() => {
       const supports = CSS.supports.bind(CSS);
       CSS.supports = (...rule) => rule[0] === "-webkit-touch-callout" || supports(...rule);
+      for (const [side, size] of [["width", 320], ["height", 700]]) Object.defineProperty(screen, side, { get: () => size });
     });
     await page.goto(base);
-    await page.waitForFunction(() => scrollY === 70);
+    await page.waitForFunction(() => scrollY === 70, null, { timeout: 8000 }).catch(async () => assert.fail("not held: " + JSON.stringify(await page.evaluate(() =>
+      ({ bleed, scrollY, innerHeight, screen: screen.height, page: document.documentElement.scrollHeight })))));
     await page.evaluate(() => scrollTo(0, 0));
     await page.waitForFunction(() => scrollY === 70);
     const art = await page.locator("canvas").first().evaluate(canvas => { const box = canvas.getBoundingClientRect(); return [box.top, box.bottom]; });

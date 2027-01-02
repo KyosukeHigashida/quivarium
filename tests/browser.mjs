@@ -58,6 +58,9 @@ try {
   if (process.env.BROWSER === "webkit" && !scoped) {
     const browser = await webkit.launch();
     try {
+      context = "webkit art behind the browser bars";
+      await checkBleed(browser, base);
+      console.log("PASS", context);
       for (const width of [375, 390, 430, 768, 1360]) {
         context = `webkit ${width}px permanent gallery`;
         await checkPublicNavigation(browser, base, width);
