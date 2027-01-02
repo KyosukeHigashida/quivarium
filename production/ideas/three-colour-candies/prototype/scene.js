@@ -4,7 +4,7 @@ const cv = $('#cv'), ctx = cv.getContext('2d'), calm = matchMedia('(prefers-redu
 const FLAT = ['#d9644c', '#3f8ea6', '#dba032'], STONE = [[226, 104, 80], [98, 188, 212], [232, 172, 62]], NAME = ['赤', '青', '黄'];
 const ISO = { th: 45, ph: 35.264 }, VIEW = [{ th: 0, ph: 90 }, { th: 0, ph: 0 }, { th: 90, ph: 0 }];
 const R = Math.PI / 180, C = Math.sqrt(3) / 2;
-let n = 2, W = 0, H = 0, dpr = 1, unit = 1;
+let n = 2, W = 0, H = 0, dpr = 1, unit = 1, cx = 0, cy = 0, zone = 0, side = false;   // cx,cy: 六角形の中心。zone: 飴置き場の幅か高さ
 let spots = M.places(2), put = new Map(), pile = null, tex = null;   // put: key -> {spot, t0}
 let step = 'pack', seen = 0, ghost = null;
 // phase: first 埋める → second 違う模様 → try 赤を増やす。答えへ進むボタンは try で3回試すまで出さない
@@ -27,7 +27,7 @@ function basis() {
   const r = [-Math.sin(t), Math.cos(t), 0], u = [-Math.sin(p) * Math.cos(t), -Math.sin(p) * Math.sin(t), Math.cos(p)];
   return [0, 1, 2].map(i => { const x = r[i] * unit, y = -u[i] * unit; return [x * c - y * z, x * z + y * c]; });
 }
-const at3 = (B, p) => { let x = W / 2, y = H / 2; for (let i = 0; i < 3; i++) { x += B[i][0] * (p[i] - n / 2); y += B[i][1] * (p[i] - n / 2); } return [x, y]; };
+const at3 = (B, p) => { let x = cx, y = cy; for (let i = 0; i < 3; i++) { x += B[i][0] * (p[i] - n / 2); y += B[i][1] * (p[i] - n / 2); } return [x, y]; };
 const AX = [[0, 1], [1, 2], [0, 2]];
 // 平面だけの菱形は k=0 の点として描く (平らな間は向きが (1,1,1) なので同じ位置)
 const spotPts = (B, sp) => { const c = M.corners(sp.u, sp.v); return c.map(([a, b]) => at3(B, [a, b, 0]).map((v, i) => v + (B[0][i] + B[1][i] + B[2][i]) * n / 2)); };
@@ -35,10 +35,33 @@ function path(pts, inset) {
   const cx = pts.reduce((a, p) => a + p[0], 0) / 4, cy = pts.reduce((a, p) => a + p[1], 0) / 4, k = 1 - inset;
   ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](cx + (p[0] - cx) * k, cy + (p[1] - cy) * k)); ctx.closePath();
 }
-function candy(pts, kind, a = 1, size = 1) {
-  const g = s.gap, rim = unit * .17 * g; ctx.globalAlpha = a; ctx.lineJoin = 'round'; ctx.fillStyle = ctx.strokeStyle = FLAT[kind];
-  path(pts, 1 - (1 - .31 * g) * size); ctx.lineWidth = Math.max(rim * size, .8); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+// 角の丸い飴の輪郭を一筆で描く (塗りと線を重ねると、半透明や影のとき中に余計な形が見える)
+function shape(pts, inset, r) {
+  const mx = pts.reduce((a, p) => a + p[0], 0) / 4, my = pts.reduce((a, p) => a + p[1], 0) / 4, P = pts.map(p => [mx + (p[0] - mx) * (1 - inset), my + (p[1] - my) * (1 - inset)]);
+  const ccw = P.reduce((a, p, i) => { const q = P[(i + 1) % 4]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) < 0, side = ccw ? Math.PI / 2 : -Math.PI / 2, dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) + side;
+  ctx.beginPath(); P.forEach((p, i) => ctx.arc(p[0], p[1], r, dir(P[(i + 3) % 4], p), dir(p, P[(i + 1) % 4]), ccw)); ctx.closePath();
 }
+function candy(pts, kind, a = 1, size = 1) {
+  const g = s.gap; ctx.globalAlpha = a; ctx.fillStyle = FLAT[kind];
+  shape(pts, 1 - (1 - .31 * g) * size, Math.max(unit * .17 * g * size, .8) / 2); ctx.fill(); ctx.globalAlpha = 1;
+}
+
+// ---- 飴置き場 ---- 赤・青・黄を、六角形の右 (縦長の画面では下) に置く。向きは入れるときと同じ
+const SAMPLE = [M.corners(1, 1), M.corners(1, 0), M.corners(0, 1)].map(c => { const a = (c[0][0] + c[2][0]) / 2, b = (c[0][1] + c[2][1]) / 2; return c.map(p => [p[0] - a, p[1] - b]); });
+const loose = (B, k, x, y, z = 1) => SAMPLE[k].map(([a, b]) => [x + (a * B[0][0] + b * B[1][0]) * z, y + (a * B[0][1] + b * B[1][1]) * z]);
+const rest = () => side ? .6 : Math.min(.56, (zone - 8) / (1.74 * unit));
+const home = k => side ? [W - zone / 2, cy + (k - 1) * unit * 1.02] : [W * (k + .5) / 3 - (phase === 'try' ? 13 : 0), H - zone / 2];
+let held = null, flies = [], sel = -1, touched = false;   // held: つまんでいる飴 {k, from, x, y, dx, dy, moved}
+const landing = h => { const u = free().used, B = basis(); let best = null, d = unit * .62; for (const sp of spots) if (sp.kind === h.k && sp.tri.every(q => !u.has(q))) { const p = spotPts(B, sp), e = Math.hypot((p[0][0] + p[2][0]) / 2 - h.x, (p[0][1] + p[2][1]) / 2 - h.y); if (e < d) { d = e; best = sp; } } return best; };
+function tray(B, now) { let live = false; if (step !== 'pack') return false; const z = rest(), c = counts();
+  for (const k of [0, 1, 2]) { const [x, y] = home(k); candy(loose(B, k, x, y, z), k); if (sel === k) { shape(loose(B, k, x, y, z), .31, unit * .085 + 4); ctx.strokeStyle = '#2b2724'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    if (!side && phase === 'try') { ctx.fillStyle = '#2b2724'; ctx.font = '600 22px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(c[k], x + (k === 1 ? .5 : .75) * unit * z + 9, y); } }
+  if (!touched && !calm) { live = true; const t = (now % 3600) / 3600, e = ease(Math.min(1, Math.max(0, (t - .2) / .45))), p = spotPts(B, spots.find(s => s.key === '-1,-1') || spots[0]), to = [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], [x, y] = home(0); // 手本: 赤い飴の影が入っていく
+    if (t > .15 && t < .88) candy(loose(B, 0, x + (to[0] - x) * e, y + (to[1] - y) * e, z + (1 - z) * e), 0, .5 * Math.min(1, (.88 - t) / .15)); }
+  flies = flies.filter(f => now - f.t0 < 240); for (const f of flies) { live = true; const e = ease((now - f.t0) / 240); candy(loose(B, f.k, f.x + (f.to[0] - f.x) * e, f.y + (f.to[1] - f.y) * e, 1 + (f.z - 1) * e), f.k, 1); }
+  if (held) { const g = held.moved && landing(held); if (g) { path(spotPts(B, g), .06); ctx.strokeStyle = '#2b2724'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.save(); ctx.shadowColor = 'rgba(50,35,20,.35)'; ctx.shadowBlur = 14 * dpr; ctx.shadowOffsetY = 8 * dpr; candy(loose(B, held.k, held.x, held.y), held.k); ctx.restore(); }
+  return live; }
 
 // ---- 光 ---- 面ごとに、日なたと隅の暗さを計算して絵にしておく
 function bake(h, N) {
@@ -85,6 +108,7 @@ function draw(now) {
     for (const [k, { i, t0 }] of nums) { const t = calm ? 1 : Math.min(1, (now - t0) / 200); if (t < 1) live = true; if (t <= 0 || !put.has(k)) continue; const p = spotPts(B, put.get(k).spot);
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${unit * .34 * (1.4 - .4 * t)}px system-ui,sans-serif`; ctx.fillText(i, (p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2 + unit * .02); }
     if (ghost) { const p = spotPts(B, ghost); if (put.has(ghost.key)) { path(p, .1); ctx.strokeStyle = '#2b2724'; ctx.lineWidth = 3; ctx.stroke(); } else candy(p, ghost.kind, .5); }
+    if (tray(B, now)) live = true;
   } else {
     // 単調な山なので、どの向き (奥行きが正) から見ても面は重ならない。描く順番は要らない。
     const sweep = -.25 + s.lit * 1.5;
@@ -101,15 +125,19 @@ function draw(now) {
 }
 const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
 function convex(P) { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = Q => { const o = []; for (const p of Q) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (p[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (p[0] - o.at(-2)[0]) <= 1e-6) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(P), ...half(P.reverse())]; }
-function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(3, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; unit = Math.min(W - 84, H - (H < 350 ? 74 : 112), 640) / (n * 1.66); wake(); }
+function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(3, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; side = matchMedia('(min-width:860px),(max-height:500px)').matches;
+  let e; if (side) { e = Math.min((W - 90) / 4.25, (H - (H < 350 ? 74 : 112)) / 3.32, 190); zone = .92 * e + 24; cx = (W - zone) / 2; cy = H / 2; } // 一辺2の飴の大きさ
+  else { zone = $('#count').offsetHeight; const h = H - zone; e = Math.min(W - 64, (h - (h < 320 ? 30 : 60)) * 1.02, 640) / 3.32; cx = W / 2; cy = h / 2; }
+  unit = e * 2 / n; $('#count').hidden = false; tally(); wake(); }
 new ResizeObserver(size).observe(cv);
 
 // ---- 言葉とボタン ----
-const say = (h, t) => { $('#head').textContent = h; $('#sub').textContent = t; };
+const say = (h, t) => { $('#head').textContent = h; $('#sub').textContent = t.replace('@', side ? '右' : '下'); };
 function acts(...list) { const focus = $('#acts').contains(document.activeElement); $('#acts').replaceChildren(...list.map(([t, f, c]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = c || ''; b.onclick = f; return b; })); if (focus) $('#acts .main')?.focus(); }
 const counts = () => { const c = [0, 0, 0]; if (pile) c.fill(n * n); else put.forEach(p => c[p.spot.kind]++); return c; };
 function tally() {
-  const c = counts(), ask = step === 'count', hide = !pile && !ask && phase !== 'try';
+  const c = counts(), ask = step === 'count', hide = !pile && !ask && (phase !== 'try' || !side);
+  $('#count').style.pointerEvents = ask ? '' : 'none';
   $('#count').innerHTML = hide ? '' : c.map((v, k) => { const sq = pile && seen > k, many = n > 2 && !sq, q = ask && !asked[k];
     const inner = `<span>${NAME[k]}</span><b>${q ? '?' : v}</b><span class="bits${sq ? ' sq' : ''}" style="--n:${n}${many ? ';display:none' : ''}">${q ? '' : '<i></i>'.repeat(v)}</span>`;
     return q ? `<button type="button" class="c ask" data-k="${k}" aria-label="${NAME[k]}を数える">${inner}</button>` : `<div class="c" data-k="${k}">${inner}</div>`; }).join('');
@@ -124,8 +152,8 @@ function record(full) { const id = sign(); if (!cards.some(k => k.id === id)) ca
 function shelf() { const show = phase === 'try' && step === 'pack', room = show ? 4 : 5; $('#shelf').innerHTML = pile || step === 'wall' ? '' : cards.slice(-room).map(card).join('') + (show ? '<button type="button" id="auto">おまかせで<br>詰める</button>' : '');
   if (show) $('#auto').onclick = deal; }
 const free = () => { const u = new Set([...put.values()].flatMap(p => p.spot.tri)); return { used: u, open: spots.filter(p => p.tri.every(t => !u.has(t))) }; };
-const SAY = { first: ['六角形を、飴ですき間なく埋めてください。', '押した所に飴が入ります。飴の色は、向きによって変わります。入れた飴を押すと、取り出せます。'],
-  second: ['さっきと違う模様に、詰めてみてください。', 'どんな順番でも、どんな向きでもかまいません。'],
+const SAY = { first: ['六角形を、飴ですき間なく埋めてください。', '@の飴を、六角形の中へ引っぱって入れます。何枚使ってもかまいません。'],
+  second: ['さっきと違う模様に、詰めてみてください。', '入れた飴は、引っぱって動かせます。六角形の外へ出すと、取り出せます。'],
   try: ['赤い飴を、もっと多く詰められますか？', 'すき間なく詰めて、赤を5枚以上にしてみてください。'] };
 const giveUp = () => phase === 'try' && (tries > 2 || solved) ? [['何回やってもできない', wall]] : [];
 function judge() {
@@ -139,11 +167,11 @@ function judge() {
     return acts(['詰め直す', clear, tries < 4 && !solved ? 'main' : ''], ...giveUp());
   }
   if (jam) { if (phase === 'try' && !jammed) { jammed = true; tries++; } if (phase === 'try') record(false);
-    say(phase === 'try' && c[0] > 4 ? `赤は${c[0]}枚。でも、すき間が残りました。` : 'すき間が残りました。', 'すき間を押すと、となりの飴が動きます。飴を押すと、取り出せます。');
+    say(phase === 'try' && c[0] > 4 ? `赤は${c[0]}枚。でも、すき間が残りました。` : 'すき間が残りました。', '飴は引っぱって動かせます。六角形の外へ出すと、取り出せます。');
     return acts(['全部出す', clear], ...giveUp()); }
   say(...SAY[phase]); acts(...(put.size ? [['全部出す', clear]] : []), ...giveUp());
 }
-function clear() { auto++; put.clear(); ghost = null; jammed = false; last = null; step = 'pack'; judge(); shelf(); wake(); if (document.activeElement === document.body && auto > 1) cv.focus({ preventScroll: true }); }
+function clear() { auto++; put.clear(); ghost = held = null; flies = []; jammed = false; last = null; step = 'pack'; judge(); shelf(); wake(); if (document.activeElement === document.body && auto > 1) cv.focus({ preventScroll: true }); }
 // 一色ずつ、飴に番号をつけて数える
 function count(k) { if (step !== 'count') return; asked[k] = true; nums.clear(); let i = 0; const t = performance.now();
   for (const key of [...put.keys()].filter(q => put.get(q).spot.kind === k).sort((a, b) => order(a) - order(b))) nums.set(key, { i: ++i, t0: t + (i - 1) * 160 });
@@ -151,7 +179,7 @@ function count(k) { if (step !== 'count') return; asked[k] = true; nums.clear();
   if (asked.filter(Boolean).length === 3) { record(true); acts(phase === 'first' ? ['違う模様に詰める', () => { phase = 'second'; clear(); }, 'main'] : ['赤を増やしてみる', () => { phase = 'try'; clear(); }, 'main']); } }
 const order = key => { const p = spotPts(basis(), put.get(key).spot); return (p[0][1] + p[2][1]) * 10 + p[0][0] + p[2][0]; };
 // おまかせ: まだ記録にない埋め方を一つ選んで、順に入れる
-async function deal() { clear(); const mine = auto, all = M.piles(2).map(h => M.faces(h, 2).map(f => f.key)), fresh = all.filter(k => !cards.some(c => c.id === k.slice().sort().join(' '))), from = fresh.length ? fresh : all, keys = from[Math.floor(Math.random() * from.length)];
+async function deal() { touched = true; clear(); const mine = auto, all = M.piles(2).map(h => M.faces(h, 2).map(f => f.key)), fresh = all.filter(k => !cards.some(c => c.id === k.slice().sort().join(' '))), from = fresh.length ? fresh : all, keys = from[Math.floor(Math.random() * from.length)];
   acts(); for (const k of keys) { put.set(k, { spot: spots.find(p => p.key === k), t0: performance.now() }); tally(); wake(); await new Promise(f => setTimeout(f, calm ? 0 : 70)); if (mine !== auto || step !== 'pack') return; } judge(); }
 // 並べて見る。気づくのは見る人に任せ、ここでは同じ数だと言わない
 function wall() { auto++; step = 'wall'; ghost = null; nums.clear(); $('#count').innerHTML = ''; shelf(); const full = cards.filter(k => k.full), gap = cards.filter(k => !k.full);
@@ -183,25 +211,37 @@ function bigLit() { step = 'core'; seen = 3; tally(); say('赤36、青36、黄36
 function restart() { flat(); unwall(); resize(2); pile = tex = null; seen = 0; cv.setAttribute('aria-label', '六角形の箱。矢印キーで場所を選び、Enterで飴を入れます'); clear(); }
 
 // ---- 操作 ----
-function aim(x, y) { const B = basis(), c = spots.map(sp => { const p = spotPts(B, sp); return { sp, d: Math.hypot((p[0][0] + p[2][0]) / 2 - x, (p[0][1] + p[2][1]) / 2 - y), p }; }).sort((a, b) => a.d - b.d);
-  if (!c.length || c[0].d > unit * .75) return null;
-  for (const { spot } of put.values()) if (within(spotPts(B, spot), x, y)) return spot;       // 飴の上なら、その飴
-  const u = free().used, open = c.find(q => q.d < unit * .62 && q.sp.tri.every(t => !u.has(t))); return (open || c[0]).sp; }
 const within = (P, x, y) => { let pos = 0, neg = 0; P.forEach((a, i) => { const b = P[(i + 1) % 4], z = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); z > 0 ? pos++ : neg++; }); return !pos || !neg; };
 function press(sp) { if (!sp) return; auto++; if (put.has(sp.key)) put.delete(sp.key); else { for (const [k, p] of put) if (p.spot.tri.some(t => sp.tri.includes(t))) put.delete(k); put.set(sp.key, { spot: sp, t0: performance.now() }); } judge(); wake(); }
 const spot = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-let drag = null, hush = ''; const turnable = () => pile && !busy && s.lit === 1 && !anims.length;
-cv.addEventListener('pointerdown', e => { if (e.button) return; cv.setPointerCapture(e.pointerId); if (step === 'pack') { ghost = aim(...spot(e)); drag = { id: e.pointerId, pack: 1 }; } else if (turnable()) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, th: s.th, ph: s.ph }; wake(); });
-cv.addEventListener('pointermove', e => { if (step === 'pack') { if (drag || e.pointerType === 'mouse') { let g = aim(...spot(e)); if (g?.key === hush && !drag) g = null; else if (!drag) hush = ''; if (g !== ghost) { ghost = g; wake(); } } } else if (drag && !drag.pack) { s.th = Math.max(0, Math.min(90, drag.th - (e.clientX - drag.x) * .32)); s.ph = Math.max(0, Math.min(90, drag.ph + (e.clientY - drag.y) * .32)); wake(); } });
-cv.addEventListener('pointerup', e => { if (drag?.pack) { const g = aim(...spot(e)); press(g); hush = g?.key || ''; ghost = null; } drag = null; wake(); });
-cv.addEventListener('pointercancel', () => { drag = null; ghost = null; wake(); });
-cv.addEventListener('pointerleave', () => { if (!drag) { ghost = null; wake(); } });
+let drag = null; const turnable = () => pile && !busy && s.lit === 1 && !anims.length;
+const drop = (k, sp) => put.set(sp.key, { spot: sp, t0: performance.now() - 1000 });
+function grab(e) { const [x, y] = spot(e), B = basis(), lift = e.pointerType === 'mouse' ? 0 : Math.min(46, unit * .6); auto++; ghost = null;
+  for (const [key, p] of put) { const q = spotPts(B, p.spot); if (within(q, x, y)) { put.delete(key); const mx = (q[0][0] + q[2][0]) / 2, my = (q[0][1] + q[2][1]) / 2; return { id: e.pointerId, k: p.spot.kind, from: p.spot, x: mx, y: my, dx: mx - x, dy: my - y - lift, px: x, py: y }; } }
+  const near = [0, 1, 2].map(k => { const [a, b] = home(k); return [side ? Math.hypot((a - x) * .8, b - y) : Math.abs(a + 8 - x) + (y < H - zone - 6 ? 1e4 : 0), k]; }).sort((a, b) => a[0] - b[0])[0];
+  if (near[0] < (side ? unit * .6 : W / 6 + 4)) { const [a, b] = home(near[1]); return { id: e.pointerId, k: near[1], from: null, x: a, y: b, dx: 0, dy: -lift, px: x, py: y }; }
+  return null; }
+function release(h, cancel) { const r = [h.x, h.y], sp = !cancel && h.moved && landing(h), B = basis(), back = () => { if (h.from) drop(h.k, h.from); };
+  if (sp) { drop(h.k, sp); sel = -1; return true; }
+  if (!h.moved || cancel) { if (!h.from && !cancel) sel = sel === h.k ? -1 : h.k; back(); return false; }
+  if (h.from && Math.hypot(r[0] - cx, r[1] - cy) < unit * 1.75) { back(); return false; }   // 中で置けない所なら元へ
+  flies.push({ k: h.k, x: h.x, y: h.y, to: home(h.k), z: rest(), t0: performance.now() }); return !!h.from; }
+cv.addEventListener('pointerdown', e => { if (e.button || held) return; cv.setPointerCapture(e.pointerId);
+  if (step === 'pack') { held = grab(e); if (held) { touched = true; cv.style.cursor = 'grabbing'; }
+    else if (sel >= 0) { const [x, y] = spot(e), g = landing({ k: sel, x, y }); if (g) { drop(sel, g); judge(); } } }   // 飴を選んでから場所を押しても入る
+  else if (turnable()) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, th: s.th, ph: s.ph }; wake(); });
+cv.addEventListener('pointermove', e => { const [x, y] = spot(e);
+  if (held && held.id === e.pointerId) { if (!held.moved && Math.hypot(x - held.px, y - held.py) < 6) return; held.moved = true; held.x = x + held.dx; held.y = y + held.dy; wake(); }
+  else if (step === 'pack' && e.pointerType === 'mouse') { const B = basis(); cv.style.cursor = [...put.values()].some(p => within(spotPts(B, p.spot), x, y)) || [0, 1, 2].some(k => within(loose(B, k, ...home(k), rest()), x, y)) ? 'grab' : ''; }
+  else if (drag && drag.id === e.pointerId) { s.th = Math.max(0, Math.min(90, drag.th - (e.clientX - drag.x) * .32)); s.ph = Math.max(0, Math.min(90, drag.ph + (e.clientY - drag.y) * .32)); wake(); } });
+const letGo = cancel => e => { if (held && held.id === e.pointerId) { const h = held; held = null; cv.style.cursor = ''; if (release(h, cancel)) judge(); } if (drag && drag.id === e.pointerId) drag = null; wake(); };
+cv.addEventListener('pointerup', letGo(false)); cv.addEventListener('pointercancel', letGo(true));
 cv.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (step === 'pack') { if (d) { e.preventDefault(); const B = basis(), mid = sp => { const p = spotPts(B, sp); return [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2]; }, o = ghost ? mid(ghost) : [W / 2, H / 2]; let best = null, v = 1e9;
+  if (step === 'pack') { touched = true; if (d) { e.preventDefault(); const B = basis(), mid = sp => { const p = spotPts(B, sp); return [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2]; }, o = ghost ? mid(ghost)   : [cx, cy]; let best = null, v = 1e9;
       for (const sp of spots) if (sp !== ghost) { const m = mid(sp), x = m[0] - o[0], y = m[1] - o[1], f = x * d[0] + y * d[1], g = Math.abs(x * d[1]) + Math.abs(y * d[0]); if (f > 2 && f + g * 2 < v) { v = f + g * 2; best = sp; } } if (best) ghost = best; wake(); }
     else if ((e.key === 'Enter' || e.key === ' ') && ghost) { e.preventDefault(); press(ghost); } }
   else if (d && turnable()) { e.preventDefault(); s.th = Math.max(0, Math.min(90, s.th - d[0] * 6)); s.ph = Math.max(0, Math.min(90, s.ph + d[1] * 6)); wake(); } });
 $('#about').onclick = () => { $('#how').hidden = solved; $('#why').open = solved; $('#dlg').showModal(); }; $('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-window.__q = { s, get step() { return step; }, get phase() { return phase; }, get cards() { return cards; }, get put() { return put; }, get busy() { return busy || anims.length > 0; }, M, mid(key) { const B = basis(), p = spotPts(B, spots.find(x => x.key === key)), r = cv.getBoundingClientRect(); return [r.left + (p[0][0] + p[2][0]) / 2, r.top + (p[0][1] + p[2][1]) / 2]; } };
+window.__q = { s, get step() { return step; }, get phase() { return phase; }, get cards() { return cards; }, get put() { return put; }, get busy() { return busy || anims.length > 0; }, M, home: k => { const r = cv.getBoundingClientRect(), h = home(k); return [r.left + h[0], r.top + h[1]]; }, lift: () => Math.min(46, unit * .6), mid(key) { const B = basis(), p = spotPts(B, spots.find(x => x.key === key)), r = cv.getBoundingClientRect(); return [r.left + (p[0][0] + p[2][0]) / 2, r.top + (p[0][1] + p[2][1]) / 2]; } };
 restart();
 })();
