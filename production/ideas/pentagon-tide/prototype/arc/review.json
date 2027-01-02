@@ -1,0 +1,135 @@
+{
+  "work": "pentagon-tide",
+  "revision": "a2ea4dbaa2923a917319844d261644ffa8d2a8de",
+  "producer": "Codex",
+  "scope": "visual",
+  "scopeReason": "半回転を直接操作し、角の軌跡と終点を比べる独立試作。改善2回。",
+  "status": "held",
+  "knowledgeStatus": "retrieved",
+  "references": [
+    "main a4b04a8 docs/WORK_READING_EXPERIENCE.md",
+    "production/quality-gate/README.md",
+    "production/ideas/pentagon-tide/prototype/README.md"
+  ],
+  "gates": [
+    {
+      "id": "G-MATH",
+      "status": "pass",
+      "evidence": "4試験。整数分割した101形×91角度と元版の1001標本。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "G-OVERLAP",
+      "status": "pass",
+      "evidence": "375幅で短辺の透過と操作時の位置を確認。5画面で縦ずれ0。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "G-FIRST",
+      "status": "pass",
+      "evidence": "PCと375の初見で弧の操作を修正後再検査。",
+      "reviewer": "Independent walkthrough"
+    },
+    {
+      "id": "G-UI",
+      "status": "unverified",
+      "evidence": "操作領域のみ選択を無効化。実機長押し未検証。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "G-READ",
+      "status": "pass",
+      "evidence": "三角形・正方形にも通る表現、解題の初期閉を再検査。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "G-MOTION",
+      "status": "pass",
+      "evidence": "途中角の取消と逆再生の再開、端の座標と画素を照合。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "G-PERF",
+      "status": "unverified",
+      "evidence": "同期回転p95最大0.3ms。PC描画待ち約1秒の警告が残る。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "G-HANDOFF",
+      "status": "pass",
+      "evidence": "配備先で弧を押して90度、ドラッグで180度、変形へ復帰。",
+      "reviewer": "Codex"
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "id": "FC-SELECT",
+      "applies": true,
+      "scopeReason": "直接操作",
+      "status": "unverified",
+      "evidence": "領域を限定。実機未確認。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "FC-FOCUS",
+      "applies": true,
+      "scopeReason": "写しと床",
+      "status": "pass",
+      "evidence": "金の点と金の輪郭を追跡。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "FC-PREMISE",
+      "applies": true,
+      "scopeReason": "変形と回転",
+      "status": "pass",
+      "evidence": "床を変形してから写しを操作。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "FC-CONTEXT",
+      "applies": true,
+      "scopeReason": "色と役割",
+      "status": "pass",
+      "evidence": "朱色の写しと固定の床を区別。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "FC-ATTENTION",
+      "applies": true,
+      "scopeReason": "回転中の観察",
+      "status": "pass",
+      "evidence": "弧上で停止・逆方向再開。",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "FC-SEQUENCE",
+      "applies": true,
+      "scopeReason": "問いから解題へ",
+      "status": "pass",
+      "evidence": "解題と数学的背景は初期閉。",
+      "reviewer": "Codex"
+    }
+  ],
+  "axes": {
+    "experience": {
+      "status": "pass",
+      "reviewer": "Independent walkthrough",
+      "evidence": "e5fa80cで弧のタップに失敗。c075368でPCの三角形と375幅の正方形で89度、再生中42度と43度で止めた。"
+    },
+    "art": {
+      "status": "unverified",
+      "reviewer": "Independent visual review",
+      "evidence": "c075368でPCと390幅の明暗、実線と点線、180度の一致を確認。端の短辺を隠すつまみは再修正後に制作側が確認。"
+    }
+  },
+  "recurrences": [],
+  "metrics": {
+    "initialDefects": 6,
+    "authorDefects": null,
+    "authorRevisionRequests": null,
+    "activeMinutes": 13,
+    "authorWaitMinutes": 0,
+    "otherPausedMinutes": 0
+  }
+}
