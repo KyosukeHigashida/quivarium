@@ -25,11 +25,6 @@ export const exhibitions = new Map([
     representative: 'holonomy-memory',
     question: '矢印を一周運ぶと、向きは元に戻る？',
     description: '一周して戻った矢印の向きと、同じ半径の球の体積。測り方を変えると、空間の曲がり方のどこまでが見えるでしょう。'
-  }],
-  ['fourier-analysis', {
-    title: 'Fourier ― 移動、対称性、スペクトル',
-    question: '矢印を回すだけで、隣にずらした形を作れる？',
-    description: '円周に並ぶ矢印を、隣へ一つずつ送ります。根元を動かさずに矢印を回すと、同じ配置を作れるでしょうか。点の数や初めの並びを変えて、二つの動きを見比べます。'
   }]
 ]);
 

@@ -6,7 +6,10 @@ export const gates = ["G-MATH","G-OVERLAP","G-FIRST","G-UI","G-READ","G-MOTION",
 export const feedbackChecks = Object.freeze({
   "FC-SELECT": {gate:"G-UI", strength:"required", context:"interactive surface or controls"},
   "FC-FOCUS": {gate:"G-FIRST", strength:"required", context:"linked, zoomed, or focused views"},
-  "FC-PREMISE": {gate:"G-READ", strength:"conditional", context:"understanding depends on an unfamiliar source object or operation"}
+  "FC-PREMISE": {gate:"G-READ", strength:"conditional", context:"understanding depends on an unfamiliar source object or operation"},
+  "FC-CONTEXT": {gate:"G-READ", strength:"conditional", context:"meaningful objects, viewpoint, measures, terms or headings"},
+  "FC-ATTENTION": {gate:"G-READ", strength:"conditional", context:"essential reading or simultaneous observation"},
+  "FC-SEQUENCE": {gate:"G-READ", strength:"conditional", context:"comparison, staged discovery, chapter or question"}
 });
 const narrowRequired = new Set(["G-MATH","G-OVERLAP","G-READ","G-HANDOFF"]);
 const statuses = new Set(["pass","fail","unverified","not_applicable"]);

@@ -43,3 +43,10 @@ test("non-applicable decision requires reasons",()=>{const r=fixture();Object.as
 test("applicable narrow feedback cannot be skipped via parent gate",()=>{const r=fixture();r.scope="narrow";gate(r,"G-UI").status="not_applicable";assert.match(checkReview(r).join(),/contradicts parent gate FC-SELECT/);});
 test("visual feedback must be independently reviewed",()=>{const r=fixture();fc(r,"FC-FOCUS").reviewer=r.producer;assert.match(checkReview(r).join(),/independent feedback reviewer needed/);});
 test("recurrence subcheck belongs to its parent, not a new double-counted gate",()=>{const r=fixture();r.metrics.initialDefects=1;r.recurrences=[{id:"G-UI",checkId:"FC-SELECT",cause:"review_missed",prior:"earlier finding",evidence:"same symptom"}];assert.deepEqual(checkReview(r),[]);r.recurrences[0].checkId="FC-FOCUS";assert.match(checkReview(r).join(),/invalid recurrence feedback check/);});
+
+for (const id of ["FC-CONTEXT","FC-ATTENTION","FC-SEQUENCE"]) {
+  test(id+" missing from new review is rejected",()=>{const r=fixture();r.feedbackChecks=r.feedbackChecks.filter(x=>x.id!==id);assert.match(checkReview(r).join(),new RegExp("missing or duplicate feedback check "+id));});
+  test(id+" failed observation cannot be offset by a passing parent",()=>{const r=fixture();fc(r,id).status="fail";assert.match(checkReview(r).join(),new RegExp("unresolved feedback contradicts passing parent "+id));});
+  test(id+" unverified observation cannot be ready",()=>{const r=fixture();fc(r,id).status="unverified";gate(r,"G-READ").status="unverified";assert.match(checkReview(r).join(),new RegExp("unresolved feedback "+id));r.status="held";assert.deepEqual(checkReview(r),[]);});
+  test(id+" conditional non-applicability is valid with evidence",()=>{const r=fixture();Object.assign(fc(r,id),{applies:false,status:"not_applicable",scopeReason:"unrelated simple display or local edit",evidence:"fixture contains no relevant feature"});assert.deepEqual(checkReview(r),[]);});
+}

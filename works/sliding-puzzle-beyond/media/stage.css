@@ -1,0 +1,1478 @@
+/* ---- 三つの世界の色 ---- */
+:root,
+#world,
+#ghost {
+  --ink: var(--FRONT-INK);
+  --soft: var(--World-softInk);
+  --paper: var(--FRONT-PAPER);
+  --blue: var(--FRONT-BLUE);
+  --onmain: var(--World-white);
+  --rule: var(--World-line);
+  --serif: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', serif;
+}
+:root.ura,
+#world.ura,
+#ghost.ura {
+  --ink: var(--BACK-INK);
+  --soft: var(--World-backSoft);
+  --paper: var(--World-backPaper);
+  --blue: var(--BACK-mark);
+  --onmain: var(--World-backPaper);
+  --rule: var(--World-backRule);
+}
+:root.oku,
+#world.oku,
+#ghost.oku {
+  --ink: var(--DEEP-INK);
+  --soft: var(--World-deepSoft);
+  --paper: var(--World-deepPaper);
+  --onmain: var(--World-deepPaper);
+  --rule: var(--World-deepRule);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.75 system-ui,
+    -apple-system,
+    'Hiragino Sans',
+    sans-serif;
+  font-feature-settings: 'palt';
+}
+#world,
+#ghost {
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  min-height: 100svh;
+}
+#world {
+  position: relative;
+  z-index: 1;
+}
+#ghost {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.page {
+  width: min(1120px, 92%);
+  margin: auto;
+  padding: 22px 0 60px;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  margin: 0;
+  letter-spacing: 0.04em;
+}
+p {
+  margin: 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---- 上の帯 ---- */
+header {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 1px solid var(--rule);
+}
+h1 {
+  font-size: 20px;
+  flex: 1;
+}
+nav {
+  display: flex;
+  align-self: stretch;
+  gap: clamp(4px, 2vw, 24px);
+}
+nav button {
+  padding: 6px 10px;
+  color: var(--soft);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+nav [aria-current='true'] {
+  color: var(--ink);
+  font-weight: 650;
+  border-color: var(--ink);
+}
+#gate,
+#deepGate {
+  border: 1px solid var(--ink);
+  border-radius: 99px;
+  padding: 3px 15px;
+  margin-left: 10px;
+  font-size: 14px;
+  min-height: 38px;
+  white-space: nowrap;
+}
+nav:not([hidden]) ~ #gate {
+  margin-left: clamp(10px, 4vw, 60px);
+}
+#deepGate {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+
+/* ---- 盤と、かたわらの言葉 ---- */
+/* 帰る扉が、盤の外へ少しはみ出しても文に重ならない */
+#stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(32px, 6vw, 80px);
+  padding-top: clamp(18px, 4vh, 40px);
+}
+#stage figure {
+  margin: 0;
+  grid-row: 1/3;
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  min-height: min(600px, 74svh);
+}
+.say {
+  grid-column: 2;
+  padding-top: clamp(0px, 3vh, 30px);
+}
+aside {
+  grid-column: 2;
+}
+h2 {
+  font-size: clamp(23px, 2.4vw, 31px);
+  line-height: 1.4;
+}
+#lead {
+  margin-top: 10px;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+#board {
+  position: relative;
+  width: min(100%, calc(min(600px, 74svh) * var(--w) / var(--h)));
+  max-width: calc(100vw - 54px);
+  aspect-ratio: var(--w) / var(--h);
+}
+#board svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--w), 1fr);
+  touch-action: pan-y pinch-zoom;
+}
+.cells button {
+  min-height: 0;
+  color: transparent;
+  touch-action: pan-y pinch-zoom;
+  border-radius: 3px;
+}
+.cells button:disabled {
+  pointer-events: none;
+}
+.cells .grab {
+  touch-action: none;
+  cursor: grab;
+}
+.cells .door {
+  cursor: pointer;
+}
+svg text {
+  font-family: 'Avenir Next', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.leaf,
+.num {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+}
+.tile {
+  transition: opacity 0.5s;
+}
+.tile.up {
+  filter: drop-shadow(0 7px 7px var(--World-shadow));
+}
+.done .tile {
+  opacity: 1;
+}
+.done svg {
+  animation: pop 0.7s ease-out;
+}
+@keyframes pop {
+  35% {
+    transform: scale(1.03);
+  }
+}
+/* 開いた扉の奥で、輪がゆっくり息をする */
+.opened .ring {
+  animation: breathe 3.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.09);
+  }
+}
+.cords path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.net path {
+  fill: currentColor;
+  stroke: var(--paper);
+  stroke-width: 5;
+  paint-order: stroke;
+}
+.fading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+#shapes:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+#shapes button {
+  padding: 4px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  min-height: 40px;
+}
+#shapes [aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+#message {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.6;
+  min-height: 3.2em;
+  margin-top: 20px;
+  text-wrap: pretty;
+}
+#actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  min-height: 46px;
+}
+#actions button {
+  padding: 8px 20px;
+  border: 1px solid var(--ink);
+  border-radius: 99px;
+}
+#actions .main {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--onmain);
+  font-weight: 600;
+}
+#actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+[data-tab='swap'] #actions .main {
+  order: -1;
+}
+[data-tab='swap'] #actions button:disabled:not(:only-child) {
+  display: none;
+}
+
+/* ---- 表: 集めた絵 ---- */
+.goal {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 10px;
+}
+.goal > svg {
+  width: auto;
+  height: 58px;
+  max-width: 88px;
+  border-radius: 3px;
+}
+.goal p {
+  font-size: 13px;
+  color: var(--soft);
+  margin-right: auto;
+}
+.shelf {
+  display: flex;
+  gap: 8px;
+}
+.shelf svg,
+.shelf i {
+  width: 50px;
+  height: 50px;
+  border-radius: 3px;
+}
+.shelf i {
+  border: 1.5px dashed var(--soft);
+  opacity: 0.45;
+}
+.shelf .waiting {
+  opacity: 0;
+}
+.flying {
+  position: fixed;
+  z-index: 5;
+  transform-origin: 0 0;
+  border-radius: 3px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px var(--World-shadow));
+}
+
+/* ---- 裏: 記録と札 ---- */
+.tally p {
+  font-size: 14px;
+  color: var(--soft);
+}
+.tally ol {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.tally li {
+  width: 40px;
+  text-align: center;
+}
+.tally b {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border: 1px solid var(--rule);
+  font-size: 20px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+.tally .now b {
+  border: 2px solid var(--blue);
+}
+.tally span {
+  font-size: 13px;
+  color: var(--soft);
+}
+#cards {
+  display: flex;
+  gap: 22px;
+  margin-top: 18px;
+}
+.card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  perspective: 400px;
+}
+.card p {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.card b,
+.card span {
+  display: block;
+  white-space: nowrap;
+}
+.card span {
+  color: var(--soft);
+}
+.turn {
+  position: relative;
+  width: 54px;
+  height: 74px;
+  flex: none;
+  transform-style: preserve-3d;
+}
+.turn i {
+  position: absolute;
+  inset: 0;
+  font-size: 24px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.turn i,
+.first i {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  font-family: var(--serif);
+  font-style: normal;
+  font-weight: 500;
+  border: 1.5px solid var(--ink);
+}
+.front {
+  background: var(--BACK-INK);
+  color: var(--World-backPaper);
+}
+.back {
+  background: var(--World-backPaper);
+  color: var(--BACK-INK);
+}
+.turn .back,
+.first .back {
+  border-color: var(--World-backEdge);
+}
+.secret .turn i {
+  color: transparent;
+}
+.secret .turn i:not(.shut)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle,
+    var(--mono) 0 5px,
+    transparent 5.6px 9px,
+    var(--mono) 9.6px 11.4px,
+    transparent 12px 15px,
+    var(--mono) 15.6px 16.6px,
+    transparent 17.2px
+  );
+}
+.turn .front {
+  --mono: var(--World-backPaper);
+}
+.turn .back {
+  --mono: var(--BACK-INK);
+}
+/* 名前が現れる時の波紋 */
+.card {
+  position: relative;
+}
+.card u {
+  position: absolute;
+  right: -72px;
+  top: 50%;
+  width: 200px;
+  height: 200px;
+  margin-top: -100px;
+  border: 4px solid;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.untied > svg,
+.untied > .cells {
+  visibility: hidden;
+}
+.knot,
+.beads {
+  position: absolute;
+  inset: 0;
+}
+.knot path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.beads button {
+  position: absolute;
+  width: 15%;
+  height: 15%;
+  min-height: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.shut {
+  background: var(--World-backClosed);
+  color: var(--soft);
+}
+.turn .shut {
+  border-color: var(--World-closedEdge);
+}
+[data-side='front'] .back,
+[data-side='shut'] .back,
+[data-side='shut'] .front {
+  transform: rotateY(180deg);
+}
+[data-side='back'] .front,
+[data-side='front'] .shut,
+[data-side='back'] .shut {
+  transform: rotateY(-180deg);
+}
+/* 早送りの間は、二枚がそろって回り続ける */
+.quietly p {
+  opacity: 0;
+}
+.busy .turn {
+  animation: spin 1.1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+#key {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--soft);
+  line-height: 1.8;
+}
+#key b {
+  font: 500 13px var(--serif);
+  background: var(--BACK-INK);
+  color: var(--World-backPaper);
+  border: 1px solid var(--BACK-INK);
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+#key .b {
+  background: var(--World-backPaper);
+  color: var(--BACK-INK);
+  border-color: var(--World-backEdge);
+}
+.rules {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  border-top: 1px solid var(--rule);
+}
+.rules li {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  padding: 7px 2px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.rules .on {
+  color: var(--ink);
+}
+.rules b {
+  font-weight: 600;
+}
+.found {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.found i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid;
+}
+.score {
+  font-size: 14px;
+  color: var(--soft);
+}
+details {
+  margin-top: 18px;
+}
+summary {
+  display: inline-block;
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  border-radius: 99px;
+  padding: 6px 15px;
+  font-size: 14px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:before {
+  content: '＋ ';
+}
+details[open] summary:before {
+  content: '− ';
+}
+details p {
+  font-size: 15px;
+  margin-top: 10px;
+  color: var(--soft);
+}
+
+/* ---- 裏の裏: 彫られた絵に、帰った駒から灯がともる ---- */
+.engrave * {
+  fill: var(--DEEP-plate);
+  stroke: var(--DEEP-line);
+  stroke-width: 1.5;
+}
+.engrave [fill='none'] {
+  fill: none;
+}
+.colour {
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.home .colour,
+.done .colour {
+  opacity: 1;
+  transition-duration: 0.3s;
+}
+/* 追う三枚は、色紙に紺一色で刷った版画。余白の細い枠が付く */
+.frame {
+  fill: none;
+  stroke: none;
+  stroke-width: 2.5;
+}
+.star .colour {
+  opacity: 0;
+}
+.star .engrave * {
+  fill: var(--star);
+  stroke: var(--DEEP-PAPER);
+  stroke-width: 2.2;
+}
+.star .engrave [fill='none'] {
+  fill: none;
+}
+.star .frame {
+  stroke: var(--DEEP-PAPER);
+}
+.badge circle {
+  fill: var(--DEEP-INK);
+}
+.badge text {
+  fill: var(--DEEP-PAPER);
+}
+.star .badge circle {
+  fill: var(--DEEP-PAPER);
+}
+.star .badge text {
+  fill: var(--star);
+}
+.done .star .colour {
+  opacity: 1;
+}
+.done .star .frame {
+  stroke: none;
+}
+/* 選べる席は、地の色が静かに明るむ */
+.offer .frame {
+  stroke: var(--DEEP-INK);
+  animation: blink 1.9s ease-in-out infinite;
+}
+.offer .engrave * {
+  fill: var(--World-deepLift);
+}
+.offer .engrave [fill='none'] {
+  fill: none;
+}
+.glow {
+  opacity: 0.3;
+  animation: glow 1.5s ease-in-out infinite;
+}
+@keyframes glow {
+  50% {
+    opacity: 0.05;
+  }
+}
+.call {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: call 1.5s ease-in-out infinite;
+}
+@keyframes call {
+  50% {
+    transform: scale(1.14);
+    opacity: 0.5;
+  }
+}
+.seats text {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.seat {
+  fill: var(--DEEP-INK);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--DEEP-plate);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.cover {
+  display: none;
+}
+.cover rect {
+  fill: var(--DEEP-plate);
+  stroke: var(--DEEP-line);
+  stroke-width: 1.5;
+}
+.cover path {
+  fill: none;
+  stroke: var(--World-deepRule);
+  stroke-width: 1.5;
+}
+.cover text {
+  fill: var(--DEEP-INK);
+}
+.covered .cover {
+  display: inline;
+}
+.covered .colour,
+.covered .engrave,
+.covered .frame,
+.covered .badge {
+  visibility: hidden;
+}
+.oku .done .void {
+  opacity: 0;
+}
+/* 空きの通り道 */
+.cords .bed {
+  stroke: var(--DEEP-PAPER);
+}
+.cords .band {
+  stroke: var(--DEEP-blank);
+}
+/* これから回る向き。三つの矢印が、順にふくらむ */
+.plan g {
+  animation: pass 1.8s ease-in-out calc(var(--k) * 0.3s) infinite;
+}
+.far {
+  opacity: 0.55;
+}
+@keyframes pass {
+  25% {
+    filter: brightness(1.22);
+  }
+  50% {
+    filter: none;
+  }
+}
+.route {
+  position: relative;
+  display: grid;
+  gap: 0;
+  padding-top: 38px;
+}
+.route span {
+  text-align: center;
+  font-size: 14px;
+  color: var(--soft);
+  border-left: 1px solid var(--rule);
+  line-height: 1.4;
+  padding-top: 4px;
+}
+.route span:first-child {
+  border-left: 0;
+}
+.route:before,
+.route:after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule);
+}
+.route:after {
+  width: calc(100% * var(--at));
+  background: var(--blue);
+}
+.route input {
+  position: absolute;
+  z-index: 1;
+  left: -13px;
+  top: 0;
+  width: calc(100% + 26px);
+  height: 42px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.route input::-webkit-slider-runnable-track {
+  height: 42px;
+}
+.route input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 8px;
+  border-radius: 50%;
+  border: 5px solid var(--paper);
+  background: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.route input::-moz-range-track {
+  background: none;
+}
+.route input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 5px solid var(--paper);
+  background: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.first {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.first i {
+  width: 32px;
+  height: 43px;
+  font-size: 17px;
+}
+.first span:last-child {
+  color: var(--ink);
+  margin-left: 4px;
+}
+[data-tab='repair'] #extra {
+  margin-top: 12px;
+}
+
+/* ---- 扉をくぐる ---- */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  overflow: hidden;
+}
+#veil i {
+  position: absolute;
+  border: 1.6vmax solid;
+  border-radius: 50%;
+}
+
+/* ---- 解説 ---- */
+#story {
+  max-width: 40em;
+  margin: clamp(44px, 9vh, 96px) auto 0;
+  border-top: 1px solid var(--rule);
+  padding-top: 36px;
+}
+#story p {
+  margin: 0 0 1.2em;
+  line-height: 1.95;
+}
+#story h2 {
+  margin-bottom: 0.8em;
+}
+#story h3 {
+  font-size: 20px;
+  margin: 2.2em 0 0.8em;
+}
+#story sup,
+#story sub {
+  line-height: 0;
+  font-size: 0.72em;
+}
+#board,
+button,
+summary,
+nav,
+#cards,
+#extra,
+#key {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- 縦の小さな画面 ---- */
+@media (max-width: 760px) {
+  .page {
+    padding-top: 4px;
+  }
+  header {
+    flex-wrap: wrap;
+    min-height: 44px;
+  }
+  h1 {
+    font-size: 17px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  nav button {
+    padding: 2px 10px;
+    font-size: 15px;
+    min-height: 40px;
+  }
+  #gate,
+  #deepGate,
+  nav:not([hidden]) ~ #gate {
+    margin: 3px 0 3px 8px;
+    padding: 2px 13px;
+  }
+  #stage {
+    display: flex;
+    flex-direction: column;
+    padding-top: 10px;
+  }
+  .say {
+    padding: 0;
+  }
+  h2 {
+    font-size: 21px;
+  }
+  #lead {
+    font-size: 14px;
+    line-height: 1.55;
+    margin-top: 3px;
+  }
+  #stage figure {
+    min-height: 0;
+    margin-top: 12px;
+  }
+  #board {
+    width: min(100vw - 54px, calc(var(--side) * var(--w) / var(--h)));
+  }
+  aside {
+    display: flex;
+    flex-direction: column;
+  }
+  #key,
+  #extra,
+  details {
+    order: 2;
+  }
+  [data-tab='carry'] #extra,
+  [data-tab='repair'] #extra,
+  [data-tab='play'] #extra {
+    order: 0;
+  }
+  #message {
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 3em;
+    margin-top: 11px;
+  }
+  #actions {
+    margin: 8px 0;
+    gap: 8px;
+  }
+  #actions button {
+    padding: 6px 16px;
+    font-size: 15px;
+  }
+  #shapes:not(:empty) {
+    margin-top: 12px;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #shapes button {
+    padding: 4px 13px;
+  }
+  .goal {
+    margin: 9px 0 4px;
+    gap: 10px;
+  }
+  .goal > svg {
+    height: 46px;
+  }
+  .shelf svg,
+  .shelf i {
+    width: 44px;
+    height: 44px;
+  }
+  #cards {
+    margin-top: 11px;
+    gap: 8px;
+    justify-content: space-around;
+  }
+  .card {
+    gap: 8px;
+  }
+  .card p {
+    font-size: 13px;
+  }
+  .turn {
+    width: 40px;
+    height: 54px;
+  }
+  .turn i {
+    font-size: 19px;
+  }
+  [data-tab='judge'] #message {
+    min-height: 1.5em;
+  }
+  #key {
+    font-size: 13px;
+    line-height: 1.65;
+    margin-top: 6px;
+  }
+  details {
+    margin-top: 12px;
+  }
+  #story p {
+    font-size: 15px;
+  }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  #stage {
+    padding-top: 6px;
+  }
+  #stage figure {
+    margin-top: 7px;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  #lead {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  #message {
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 2.9em;
+    margin-top: 7px;
+  }
+  #shapes:not(:empty),
+  #cards {
+    margin-top: 7px;
+  }
+  .turn {
+    width: 32px;
+    height: 43px;
+  }
+  #actions {
+    margin: 5px 0;
+  }
+  #actions button {
+    padding: 4px 13px;
+    font-size: 14px;
+  }
+}
+/* ---- 横に寝かせた画面 ---- */
+@media (min-width: 761px) and (max-height: 520px) {
+  .page {
+    padding-top: 0;
+    width: 95%;
+  }
+  header {
+    min-height: 38px;
+  }
+  h1 {
+    font-size: 16px;
+  }
+  nav button,
+  #gate,
+  #deepGate {
+    min-height: 36px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 14px;
+  }
+  #gate,
+  #deepGate {
+    min-height: 30px;
+  }
+  #stage {
+    grid-template-columns: auto 1fr;
+    gap: 0 28px;
+    padding-top: 8px;
+  }
+  #stage figure {
+    min-height: 0;
+    place-items: start center;
+    padding: 0 18px;
+  }
+  #board {
+    width: calc(min(84svh, 56vw * var(--h) / var(--w)) * var(--w) / var(--h));
+  }
+  .say {
+    padding: 0;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  #lead,
+  #message {
+    font-size: 14px;
+    line-height: 1.45;
+    margin-top: 3px;
+  }
+  #message {
+    min-height: 2.9em;
+    margin-top: 7px;
+  }
+  aside {
+    display: flex;
+    flex-direction: column;
+  }
+  #key,
+  #extra,
+  details {
+    order: 2;
+  }
+  [data-tab='carry'] #extra,
+  [data-tab='repair'] #extra {
+    order: 0;
+  }
+  #cards,
+  #actions,
+  #shapes:not(:empty) {
+    margin-top: 6px;
+  }
+  #actions button,
+  #shapes button {
+    font-size: 14px;
+    padding: 2px 14px;
+    min-height: 38px;
+  }
+  .turn {
+    width: 32px;
+    height: 43px;
+  }
+  .turn i {
+    font-size: 16px;
+  }
+  .goal > svg {
+    height: 40px;
+  }
+  .shelf svg,
+  .shelf i {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#actions [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.wedge {
+  stroke-width: 5;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.home.offer .frame {
+  stroke-width: 4;
+  filter: drop-shadow(0 0 1.5px var(--DEEP-PAPER));
+}
+
+@media (max-width: 760px) and (max-height: 720px) {
+  [data-tab='play'] .goal {
+    margin: 2px 0;
+  }
+  .goal > svg,
+  .shelf svg,
+  .shelf i {
+    height: 40px;
+  }
+}
+
+/* 盤は、どの場面でも、いつも同じ大きさで同じ所に置く。
+   上に来る文は高さを決めておき、下の文や札やボタンがどう変わっても、盤は動かない */
+#stage figure {
+  place-items: start center;
+  align-self: start;
+}
+@media (max-width: 760px) {
+  #stage {
+    --side: min(43svh, 100vw - 54px);
+  }
+  #stage figure {
+    flex: none;
+    height: var(--side);
+    align-self: stretch;
+    place-items: center;
+  }
+  #stage h2 {
+    height: 1.4em;
+    white-space: nowrap;
+  }
+  #lead {
+    height: 3.1em;
+  }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  #stage {
+    --side: min(41svh, 100vw - 54px);
+  }
+  #lead {
+    height: 2.8em;
+  }
+}
+.etch * {
+  fill: var(--BACK-tile);
+  stroke: var(--BACK-etch);
+  stroke-width: 1.6;
+}
+.etch [fill='none'] {
+  fill: none;
+}
+.cords .nest path,
+.knot .nest path {
+  stroke: none;
+}
+/* 帯の高さも、入口のボタンが増えても変えない */
+@media (max-width: 760px) {
+  header {
+    height: 85px;
+    align-content: flex-start;
+  }
+  nav {
+    height: 40px;
+  }
+}
+@media (min-width: 761px) {
+  header {
+    height: 49px;
+  }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  header {
+    height: 39px;
+  }
+}
+
+/* ---- 大きな盤 ---- */
+.label {
+  transition: opacity 0.7s ease var(--d, 0s);
+}
+.bare .label {
+  opacity: 0;
+}
+/* 端がそろうと、番号と継ぎ目が消えて、一枚の絵になる */
+.set .label {
+  opacity: 0;
+}
+.set .leaf {
+  opacity: 0;
+  transition: opacity 0.4s 0.5s;
+}
+/* 残りの盤をふちどる色の帯。端がそろうたびに、波のように寄せる */
+.ripple {
+  transition: transform 0.95s cubic-bezier(0.45, 0, 0.15, 1);
+}
+/* いま運ぶ駒は、一色で刷った版画になる。席に着くと、もとの色に戻る */
+.print * {
+  transition:
+    fill 0.35s,
+    stroke 0.35s;
+}
+.star .print * {
+  fill: var(--star);
+  stroke: var(--FRONT-PAPER);
+  stroke-width: 5;
+}
+.lead {
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+/* 数字の出し入れ。駒に付いた丸い番号と同じ形 */
+.say {
+  position: relative;
+}
+#digits {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  margin-top: calc(0.7 * clamp(23px, 2.4vw, 31px) - 22px);
+  font-size: 14px;
+  white-space: nowrap;
+}
+#digits svg {
+  width: 26px;
+  height: 26px;
+}
+#digits circle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  transition: fill 0.5s;
+}
+#digits text {
+  fill: var(--paper);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+#digits[aria-pressed='true'] circle {
+  fill: var(--ink);
+}
+#digits[aria-pressed='true'] text {
+  opacity: 1;
+}
+[data-tab='grand'] #shapes {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  max-width: 420px;
+}
+[data-tab='grand'] #shapes button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: 1;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--soft);
+}
+#shapes button svg,
+#shapes button i {
+  width: 46px;
+  height: 46px;
+  border-radius: 3px;
+}
+#shapes button i {
+  border: 1.5px dashed var(--soft);
+  opacity: 0.45;
+}
+#shapes button .waiting {
+  opacity: 0;
+}
+[data-tab='grand'] #shapes [aria-pressed='true'] {
+  background: none;
+  color: var(--ink);
+  font-weight: 650;
+}
+[data-tab='grand'] #shapes span {
+  border-bottom: 3px solid transparent;
+}
+[data-tab='grand'] #shapes [aria-pressed='true'] span {
+  border-color: var(--ink);
+}
+@media (max-width: 760px) {
+  #shapes button svg,
+  #shapes button i {
+    width: 34px;
+    height: 34px;
+  }
+  [data-tab='grand'] #extra {
+    order: 0;
+  }
+}
+@media (max-width: 760px) {
+  [data-tab='grand'] #shapes {
+    margin-top: 13px;
+  }
+  [data-tab='play'] nav,
+  [data-tab='grand'] nav {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  #shapes button svg,
+  #shapes button i {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 760px) {
+  h1 {
+    line-height: 44px;
+  }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  #shapes button svg,
+  #shapes button i {
+    width: 28px;
+    height: 28px;
+  }
+  [data-tab='grand'] #shapes button {
+    gap: 2px;
+  }
+  [data-tab='grand'] .goal {
+    margin: 0;
+  }
+}
+@media (max-width: 760px) {
+  #digits {
+    margin-top: -7px;
+  }
+}
+@media (min-width: 761px) {
+  #digits {
+    top: clamp(0px, 3vh, 30px);
+  }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  #digits {
+    top: 0;
+    margin-top: -9px;
+  }
+}
+
+/* 展示ページの中では、解説は盤の外に置く */
+html {
+  scrollbar-gutter: auto;
+}
+#story {
+  display: none;
+}
+.page {
+  padding-bottom: 12px;
+}

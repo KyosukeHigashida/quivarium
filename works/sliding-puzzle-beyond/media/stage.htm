@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>スライドパズルの裏の裏 — Quivarium</title>
+  <link rel="stylesheet" href="stage.css" />
+  <main id="world">
+    <div class="page">
+      <header>
+        <h1 id="name"></h1>
+        <nav></nav>
+        <button type="button" id="deepGate" hidden></button><button type="button" id="gate" hidden></button>
+      </header>
+      <section id="stage">
+        <div class="say">
+          <h2 id="title"></h2>
+          <p id="lead"></p>
+          <button type="button" id="digits" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" /><text x="12" y="16.8" font-size="13.5">1</text></svg><span></span></button>
+        </div>
+        <figure><div id="board"></div></figure>
+        <aside>
+          <div id="shapes"></div>
+          <div id="cards" hidden></div>
+          <ul id="key" hidden></ul>
+          <p id="message" aria-live="polite"></p>
+          <div id="extra"></div>
+          <div id="actions"></div>
+          <details id="help">
+            <summary></summary>
+            <p></p>
+          </details>
+        </aside>
+      </section>
+      <article id="story" hidden></article>
+    </div>
+  </main>
+  <div id="veil" hidden></div>
+  <script defer src="palette.js"></script>
+  <script defer src="copy.js"></script>
+  <script type="module">
+    import { Model } from '../model.js'
+    window.Model = Model
+  </script>
+  <script defer src="state.js"></script>
+  <script defer src="board.js"></script>
+  <script defer src="knot.js"></script>
+  <script defer src="deep.js"></script>
+  <script defer src="grand.js"></script>
+  <script defer src="app.js"></script>
+</html>
