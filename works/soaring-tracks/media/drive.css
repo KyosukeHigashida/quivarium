@@ -1,4 +1,4 @@
-#run :is(#mirrorBar,#seatBtn,#views,#hint,#prevCar,#nextCar,#experiment,#dive,#place){display:none!important}
+#run :is(#mirrorBar,#seatBtn,#views,#hint,#prevCar,#nextCar,#experiment,#place){display:none!important}
 #run #screen{--sky:linear-gradient(145deg,#173641f7,#091921f5);--gold:#f3d494;--edge:1px solid #debb798c}
 #run #screen :is(#bar,#cameraPick,#worldButton){
  position:absolute;z-index:4;top:12px;bottom:auto;display:flex;align-items:center;justify-content:center;
@@ -23,7 +23,6 @@
 #steps{display:flex;gap:5px;justify-content:center;margin-top:11px}
 #steps i{width:5px;height:5px;border-radius:5px;background:#fff5}
 #steps .done{background:#eac281}#steps .current{width:20px;background:#ffda8a}
-#lesson #skipDrive{pointer-events:auto;border:0;background:none;color:#d0dddd;font:500 12px system-ui;min-height:44px;text-shadow:0 1px 4px black;padding:0 14px}
 #screen[data-lesson="5"] :is(#steps,#skipDrive){display:none}
 #run .guiding{outline:2px solid #ffdc8b;outline-offset:2px;animation:beacon 1.55s ease-in-out infinite;filter:drop-shadow(0 0 7px #ffc24f)}
 #run #helm.guiding{border-radius:50%;outline-offset:-4px}
@@ -65,11 +64,10 @@
 }
 @media(max-height:430px){
  #lesson #steps{display:none}
- #lesson #skipDrive{position:absolute;top:0;right:-15%;min-height:40px}
- #lesson{width:70%;top:65px}
+ #lesson{top:65px}
 }
 #run #lesson[hidden]{display:none}
-#run #lesson #skipDrive{margin-top:4px;color:#fff7e0;background:#071922db;border:1px solid #e1c79662;border-radius:24px;font-size:13px}
+#run #lesson #skipDrive{color:#fff7e0;background:#071922db;border:1px solid #e1c79662}
 #lesson #spoken{isolation:isolate;position:relative}
 #spoken::before{content:"";position:absolute;inset:-20px -8px;z-index:-1;background:radial-gradient(ellipse,#04121ee0 12%,#04121e00 72%)}
 #run #odos{gap:7px}
@@ -87,7 +85,6 @@
  #run #odos{gap:5px}
  #run .drums i{width:11px;font-size:15px}
  #run .odo{font-size:12px;gap:2px}
- #run #lesson #skipDrive{min-height:40px}
  #atlantic.ribbon #thread{max-height:32svh}
 }
 @media(max-width:350px){#run .drums i{width:10px;font-size:14px}}
@@ -105,3 +102,24 @@ main[data-seat=in] #run .stage aside{padding-bottom:max(14px,env(safe-area-inset
 #atlantic.ribbon #edgeStory{min-height:4.8em}
 main[data-seat=in] #run:has(#screen[data-lesson]) #toBrane:enabled{background:linear-gradient(155deg,#25474c,#0d2831 66%);color:#fff1d4;box-shadow:none}
 @media(max-height:700px){#atlantic.ribbon #thread{max-height:29svh}#atlantic.ribbon .room{padding:10px 14px}#atlantic.ribbon #edgeStory{font-size:14px;margin:4px 0}}
+
+/* 案内の鍵。「次へ」を押すまで、ほめ言葉は消えない。 */
+#lessonKeys{display:flex;justify-content:center;gap:10px;margin-top:6px}
+#run #lesson #lessonKeys button{pointer-events:auto;position:static;margin:0;min-height:44px;padding:0 16px;border-radius:24px;font:600 13px system-ui}
+#run #lesson #nextDrive{background:linear-gradient(#ffe2a0,#e9bc68);color:#11282c;border:1px solid #fff0c4;padding-inline:26px}
+#run #lesson #nextDrive[hidden]{display:none}
+#screen[data-lesson="5"] #skipDrive{display:none}
+/* 向かい合う点を貼り合わせた面への入口。入るまでは金色で目立たせる。 */
+#run #screen #dive{top:128px;right:auto;left:50%;transform:translateX(-50%);width:max-content;min-height:44px;padding:0 18px;font:600 13px system-ui;background:linear-gradient(#ffe2a0,#e9bc68);color:#11282c;border:1px solid #fff0c4;box-shadow:0 2px 14px #0007}
+#run #screen #dive[data-glued]{background:var(--sky);color:#ffe0a3;border:var(--edge)}
+#run #screen #dive[hidden],#run.choosing #screen #dive{display:none!important}
+#run #screen[data-lesson] #dive{top:218px}
+#run #screen #passed{top:180px!important}
+@media(max-height:570px){#run #screen[data-lesson] #dive{top:182px}}
+@media(min-width:560px){#run #screen #dive,#run #screen[data-lesson] #dive{left:12px;top:70px;transform:none}#run #screen #passed{top:124px!important}}
+@media(max-height:430px){
+ #run #lesson{width:min(76%,470px)}
+ #run #lesson #lessonKeys{margin-top:4px}
+}
+@media(min-width:560px) and (max-width:899px){#run #screen[data-lesson] #dive{top:116px}}
+#spoken strong{word-break:auto-phrase}

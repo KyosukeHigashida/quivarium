@@ -18,6 +18,33 @@ export default async function ({ page, work, assert, width, checkBackground }) {
     await frame.getByText('運転ガイドをもう一度', { exact: true }).click();
   }
   assert.match(await el('lesson').innerText(), /アクセル/);
+  // Looking around never ends the guide, and its words wait for the reader.
+  const says = () => el('spoken').innerText();
+  const look = async () => {
+    const r = await work.locator('iframe').boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height * .45);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width / 2 + 60, r.y + r.height * .45 + 30, { steps: 4 });
+    await page.mouse.up();
+  };
+  await el('cameraPick').click();
+  await el('driveMenu').getByText('遠くから', { exact: true }).click();
+  await look();
+  assert.match(await says(), /アクセル/);
+  await el('pedal').press('ArrowUp', { delay: 300 });
+  await stage.waitForFunction(() => document.getElementById('spoken').innerText.includes('加速'));
+  await look();
+  assert.match(await says(), /加速/);
+  await el('nextDrive').click();
+  assert.match(await says(), /ハンドル/);
+  await el('helm').press('ArrowRight', { delay: 300 });
+  await stage.waitForFunction(() => document.getElementById('spoken').innerText.includes('手を離す'));
+  // The view was already tried, so the guide goes on to the worlds.
+  await el('nextDrive').click();
+  assert.match(await says(), /宇宙は/);
+  await el('look').click();
+  await frame.getByText('運転ガイドをもう一度', { exact: true }).click();
+  assert.match(await says(), /アクセル/);
   await el('skipDrive').click();
   assert(await el('lesson').isHidden());
   const viaMenu = async id => {
@@ -76,6 +103,23 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   await stage.waitForFunction(() => document.getElementById('worldButton').textContent.includes('射影平面'));
   await stage.waitForFunction(() => document.getElementById('place').textContent.includes('1571 m'));
   assert.equal(await page.evaluate(() => window.history.length), history);
+
+  // The glued surface is one press away, from the seat and from outside.
+  const dive = () => el('dive').innerText();
+  assert.match(await dive(), /ボーイ曲面へ/);
+  await el('dive').click();
+  assert.match(await dive(), /ほどいて/);
+  await el('dive').click();
+  assert.match(await dive(), /ボーイ曲面へ/);
+
+  // The ride goes on while a car is chosen, and the choice closes the garage.
+  await el('play').click();
+  await el('carBtn').click();
+  const running = await trip();
+  await stage.waitForFunction(was => document.getElementById('cluster').innerHTML !== was, running);
+  await frame.locator('#bays button').nth(6).click();
+  assert(await el('garage').isHidden());
+  await el('play').click();
 
   // From outside, a vertical drag turns the shape and leaves the page where it is.
   await el('cameraPick').click();
