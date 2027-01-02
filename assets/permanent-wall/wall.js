@@ -371,8 +371,8 @@ function advance(dt){
   if(pan){if(mouse){gaze[0]=camX+(mouse.x-W/2)/unit;gaze[1]=camY-(mouse.y-H/2)/unit;keep()}}
   else if(grab){
    // 灯りは指の下にある。画面の端へ運ぶと、その先へ壁が送られる
-   const go=(v,size,lo,hi)=>{const e=(v/size-.5)*2;return Math.sign(e)*clamp((Math.abs(e)-lo)/(hi-lo))**2*5.2*dt}
-   camX=clamp(camX+go(grab.x,W,.76,1),a,b);camY=clamp(camY-go(grab.y,H,.8,1),c,d)
+   const go=(v,v0,size,lo,hi)=>{const e=(v/size-.5)*2;return (v-v0)*Math.sign(e)<24?0:Math.sign(e)*clamp((Math.abs(e)-lo)/(hi-lo))**2*5.2*dt}
+   camX=clamp(camX+go(grab.x,grab.from[0],W,.76,1),a,b);camY=clamp(camY-go(grab.y,grab.from[1],H,.8,1),c,d)
    const p=under(grab.x+grab.dx,grab.y+grab.dy);gaze[0]=clamp(p[0],WEST+.3,EAST-.3);gaze[1]=clamp(p[1],FLOOR+.1,TOP+.9)+DROP
   }else if(mouse&&used&&mouse.inside){
    // 画面の端へ灯りを運ぶと、その先へ歩く
@@ -404,7 +404,7 @@ function advance(dt){
  const n=chosen?{c:chosen,d:0}:near(...gaze),w=grab?0:S(1.5-n.d/.95)
  grip+=((grab?1:0)-grip)*(1-Math.exp(-dt*12))
  const goal=[mix(gaze[0],n.c.x,w),mix(gaze[1]-DROP,n.c.y-DROP,w)]
- if(grab)for(let i=0;i<2;i++){const d=(goal[i]-lamp[i])*(1-Math.exp(-dt*45));lamp[i]+=d;speed[i]=0;aim[i]+=(goal[i]+(i?DROP-.08:0)-aim[i])*(1-Math.exp(-dt*11))}
+ if(grab)for(let i=0;i<2;i++){const d=(goal[i]-lamp[i])*(1-Math.exp(-dt*45));lamp[i]+=d;speed[i]=0;aim[i]+=(goal[i]+(i?DROP-.08:0)-aim[i])*(1-Math.exp(-dt*45))}
  else for(let i=0;i<2;i++){const a=(goal[i]-lamp[i])*95-speed[i]*19.5;speed[i]+=a*dt;lamp[i]+=speed[i]*dt;aim[i]+=(goal[i]+(i?DROP-.08:0)-aim[i])*(1-Math.exp(-dt*11))}
  if(phase==='enter'){
   open=quick?1:S((since-.1)/1.5)
@@ -489,13 +489,17 @@ const world=(x,y)=>[focus[0]+(x-W/2)/unit/zoom,focus[1]-(y-H/2)/unit/zoom]
 const begin=()=>{if(!used){used=true;html.classList.add('used')}}
 let press=null
 const lampAt=()=>{const p=see(...lamp);return [W/2+(p[0]-focus[0])*unit,H/2-(p[1]-focus[1])*unit]}
-// 灯りの玉は小さいので、見た目よりずっと広い範囲でつかめるようにする
+// 明るい範囲は、どこに触れても灯りとしてつかめる。ただし横にすべらせ始めたら壁を送る。
+// 少し押さえてからなら、横にも灯りを運べる
+const POOL=1.75
+const hold=()=>{clearTimeout(press?.timer);const [x,y]=lampAt();free=true;settle=null;still=0;grab={x:press.to[0],y:press.to[1],dx:x-press.to[0],dy:y-press.to[1],from:press.to}}
 canvas.onpointerdown=e=>{
  if(phase!=='walk'||press)return
  begin();canvas.setPointerCapture(e.pointerId);press={id:e.pointerId,x:e.pageX,y:e.pageY,moved:false}
  fling=[0,0]
  if(e.pointerType!=='mouse'){
-  mouse=null;const [x,y]=lampAt();press.lamp=Math.hypot(x-e.pageX,y-e.pageY)<Math.max(80,Math.min(W,H)*.11)&&[x-e.pageX,y-e.pageY]
+  mouse=null;const [x,y]=world(e.pageX,e.pageY);press.to=[e.pageX,e.pageY]
+  press.light=Math.hypot(x-aim[0],y-clamp(y,lamp[1],aim[1]))<POOL;if(press.light)press.timer=setTimeout(()=>{if(press?.light&&!press.moved&&phase==='walk')hold()},260)
  }
 }
 canvas.onpointermove=e=>{
@@ -505,8 +509,9 @@ canvas.onpointermove=e=>{
  if(!held)return
  if(!press.moved){
   if(Math.hypot(x-press.x,y-press.y)<=9)return
-  press.moved=true;free=true;settle=null;still=0
-  if(press.lamp)grab={x,y,dx:press.lamp[0],dy:press.lamp[1]};else pan={x,y,t:performance.now(),v:[0,0],at:[camX,camY]}
+  press.moved=true;if(grab){grab.x=x;grab.y=y;return}
+  if(press.light&&Math.abs(y-press.y)>Math.abs(x-press.x)*.7){press.to=[x,y];hold();return}
+  clearTimeout(press.timer);free=true;settle=null;still=0;pan={x,y,t:performance.now(),v:[0,0],at:[camX,camY]}
   return
  }
  if(grab){grab.x=x;grab.y=y;return}
@@ -526,9 +531,9 @@ function pick(){clearTimeout(chosenTap);const c=tapped;tapped=null;if(c)enter(c)
 canvas.onclick=pick
 canvas.onpointerup=canvas.onpointercancel=e=>{
  if(press?.id!==e.pointerId)return
- const p=press;press=null;still=0
+ const p=press;press=null;still=0;clearTimeout(p.timer)
  if(pan){fling=performance.now()-pan.t<90&&!calm.matches?pan.v.map(v=>clamp(v,-16,16)):[0,0];pan=null}
- if(grab){settle=visible(lamp[0],lamp[1]+.4);still=1;grab=null}
+ if(grab){settle=visible(...gaze);still=1;grab=null}
  if(!p.moved&&e.type==='pointerup'&&phase==='walk'){
   const [x,y]=world(e.pageX,e.pageY),n=near(x,y+.12)
   if(Math.abs(n.c.x-x)<1.3&&Math.abs(n.c.y-.25-y)<1.5)choose(n.c);else if(e.pointerType!=='mouse'){free=true;settle=visible(x,y+.2)}
@@ -580,7 +585,7 @@ document.fonts.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask
 globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,sand,refresh,route,origin(){const b=$('a.wordmark').getBoundingClientRect();return [b.x+b.height/2,b.y+scrollY+b.height/2]},
  focus(){canvas.focus({preventScroll:true})},get prepared(){return prepared},hole(h){hole=h},walkTo:i=>walkTo(cells[i]),
  run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}render();gl.finish()},
- get state(){return {phase,open,page,ready,near:near(...gaze).c.id,view:[camX,camY],lamp:lampAt(),scale:unit}},
+ get state(){return {phase,open,page,ready,near:near(...gaze).c.id,view:[camX,camY],lamp:lampAt(),pool:[W/2+(aim[0]-focus[0])*unit,H/2-(aim[1]-focus[1])*unit],scale:unit}},
  screen(i){const c=cells[i];return [W/2+(c.x-focus[0])*unit*zoom,H/2-(c.y-focus[1])*unit*zoom]}}
 route()
 }

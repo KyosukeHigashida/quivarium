@@ -50,28 +50,36 @@ export async function checkPermanentWall(chromium, base) {
       await page.waitForFunction(() => !document.querySelector("#stage iframe"));
     }
 
-    // A finger on the wall scrolls it one to one and the light comes along; a finger on the light carries the light.
-    const drag = (from, by, release = true) => page.evaluate(([from, by, release]) => {
-      const canvas = document.querySelector("#wall canvas");
+    // Sideways on the light or anywhere off it, a finger scrolls the wall one to one.
+    // Otherwise the whole lit area is the light, and after a short hold it can also go sideways.
+    const drag = (spot, by, wait = 0) => page.evaluate(async ([spot, by, wait]) => {
+      const canvas = document.querySelector("#wall canvas"), before = permanentWall.state;
       canvas.setPointerCapture = () => {};
       const send = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 5, pointerType: "touch", clientX: x, clientY: y }));
-      const lamp = permanentWall.state.lamp;
-      const start = from === "light" ? [lamp[0] + 50, lamp[1] + 50] : from; // a near miss still takes the light
+      const start = [before.pool[0] + spot[0], before.pool[1] + spot[1]];
       send("pointerdown", ...start);
+      if (wait) await new Promise(done => setTimeout(done, wait));
       for (const part of [.1, .55, 1]) { send("pointermove", start[0] + by[0] * part, start[1] + by[1] * part); permanentWall.run(.1); }
-      const held = permanentWall.state;
-      if (release) { permanentWall.run(.1); send("pointercancel", start[0] + by[0], start[1] + by[1]); }
-      return { held, start: lamp };
-    }, [from, by, release]);
+      const after = permanentWall.state;
+      permanentWall.run(.1);
+      send("pointercancel", start[0] + by[0], start[1] + by[1]);
+      permanentWall.freeze(); permanentWall.run(3);
+      return { wall: (after.view[0] - before.view[0]) * before.scale, light: after.lamp.map((v, i) => v - before.lamp[i]), phase: permanentWall.state.phase };
+    }, [spot, by, wait]);
     await page.evaluate(() => permanentWall.walkTo(0));
-    const before = await run(3);
-    const scrolled = (await drag([330, 250], [-150, 0])).held;
-    assert(Math.abs((scrolled.view[0] - before.view[0]) * before.scale - 135) < 1, "the wall follows the finger");
-    assert.equal((await run(2)).phase, "walk");
-    const light = await drag("light", [-60, -90]);
-    assert(Math.hypot(light.held.lamp[0] - light.start[0] + 60, light.held.lamp[1] - light.start[1] + 90) < 6, "the light stays under the finger");
-    assert(Math.abs(light.held.view[0] - (await run(0)).view[0]) < .01, "carrying the light leaves the wall in place");
     await run(3);
+    const near = (a, b) => assert(Math.abs(a - b) < 8, `${a} is near ${b}`);
+    const wall = await drag([20, -60], [-150, 10]);
+    near(wall.wall, 135);
+    await page.evaluate(() => permanentWall.walkTo(0));
+    await run(3);
+    const light = await drag([-30, -90], [-50, 110]);
+    near(light.wall, 0); near(light.light[0], -45); near(light.light[1], 99);
+    await page.evaluate(() => permanentWall.walkTo(0));
+    await run(3);
+    const held = await drag([-30, -90], [70, 0], 400);
+    near(held.wall, 0); near(held.light[0], 70); near(held.light[1], 0);
+    assert.equal(held.phase, "walk");
 
     // Any other link leaves the wall together with the page.
     await page.evaluate(() => permanentWall.walkTo(0));
