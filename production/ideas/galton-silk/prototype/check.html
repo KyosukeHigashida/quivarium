@@ -141,6 +141,7 @@ f.onload=async()=>{
   const mine=w.eval('own.heap.join()');go(2);assert(w.eval('heap.join()')===mine&&q('#n').textContent==='100 段','own pile returns');slideTo(8);go(3);assert(w.eval('fall<20&&falling'),'keeps falling')
   assert(q('#machine').style.visibility==='hidden','no claim while falling');go(2);assert(q('#n').textContent==='8 段','halfway pile is kept');slideTo(100);go(3)
   {const t=w.eval('getPile().moments(goal)');set('#mu',t.mean/5);set('#sd',t.sd/5)}
+  {const t=w.eval('getPile().moments(goal)');set('#sd',t.sd/5*.86);assert(q('#machine').style.visibility==='hidden','a summit 16% too high is no match');set('#sd',t.sd/5)}
   assert(!q('#machine').style.visibility,'asked after a fit')
   q('#machine').click();set('#mu',0);set('#sd',1);await next();await next()
   const mx=q('#mu').getBoundingClientRect().y

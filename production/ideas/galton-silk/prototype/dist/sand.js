@@ -343,10 +343,11 @@ function bindSand(){
 }
 
 // The visitor lays one curve over their own pile. Its area always equals the
-// pile's; only its position and its width can be moved.
+// pile's; only its position and its width can be moved. Within a tenth of the
+// pile's own width, the summits also agree to about a tenth.
 function fitted(){
  const {mean,sd:s}=getPile().moments(goal)
- return finished()&&touched&&Math.abs(mu-mean/UNIT)<.13&&Math.abs(sd-s/UNIT)<.13
+ return finished()&&touched&&Math.abs(mu*UNIT-mean)<.12*s&&Math.abs(sd*UNIT/s-1)<.1
 }
 // The line warms as it approaches, before the match itself.
 function warmth(){
