@@ -74,3 +74,23 @@ test('3×3 から 8×8 まで、そろえた端に触れずに、一回りずつ
     assert(M.solved(a));
   }
 });
+
+test('3×3 の初手・最長手順・両側の盤で、全探索と同じ最短手を返す', () => {
+  const all = M.table(3, 3)
+  const distance = a => all[a.reduce((r, v, i) =>
+    r * (9 - i) + a.slice(i + 1).filter(x => x < v).length, 0)]
+  const hard = [7, 5, 6, 1, 4, 3, 2, 8, 0]
+  assert.equal(distance(hard), 31)
+  for (const start of [M.mix(3, 3, 3).board, hard, ...Array.from({ length: 32 }, () => M.random(3, 3))]) {
+    for (let a of [start, start.map(v => v === 6 ? 7 : v === 7 ? 6 : v)]) {
+      for (let d = distance(a); d >= 0; d--) {
+        const before = a.slice(), z = M.hole(a)
+        assert.equal(M.distance(3, 3, a), d)
+        const i = M.advise(3, 3, a)
+        assert.deepEqual(a, before)
+        assert.equal(i, M.neighbours(3, a).find(j => distance(M.swap(a, j, z)) === d - 1) ?? -1)
+        if (d) a = M.swap(a, i, z)
+      }
+    }
+  }
+})
