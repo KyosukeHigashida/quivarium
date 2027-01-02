@@ -190,9 +190,10 @@ while(seams.length<4)seams.push(-99)
 const WEST=-COL*.62,EAST=edge-GAP-COL*.25
 const DROP=1.20,LZ=2.5 // 結ぶ灯りの位置は図の中心の DROP 下、壁から LZ
 const D=14
+const tall=()=>globalThis.bleed?.height??innerHeight // 操作ボタンの後ろまで含めた高さ
 let dirty=false,W,H,ratio=2,unit,zoomIn,portrait
 function layout(){
- W=innerWidth;H=innerHeight;portrait=H>W
+ W=innerWidth;H=tall();portrait=H>W
  edges();unit=Math.max((H-inset[0]-inset[1])/(portrait?8.45:7.62),portrait?0:82)
  zoomIn=Math.max(1.02,Math.min(W/3.12,H/3.75)/unit)
  const d=Math.min(devicePixelRatio||1,ratio,Math.sqrt(2.4e6/(W*H)))
@@ -201,7 +202,7 @@ function layout(){
 }
 let inset=[0,0]
 function edges(){const s=getComputedStyle($('#hint'));inset=[parseFloat(s.getPropertyValue('scroll-margin-top'))||0,parseFloat(s.getPropertyValue('scroll-margin-bottom'))||0]}
-function refresh(){const old=inset.join();edges();if(dirty||old!==inset.join()||W!==innerWidth||H!==innerHeight)layout()}
+function refresh(){const old=inset.join();edges();if(dirty||old!==inset.join()||W!==innerWidth||H!==tall())layout()}
 // 壁の文字。影と同じ型に描くので、灯りが来たときに読める
 const grain=gl.createTexture() // 入口の砂。波でゆがめて描く
 function sand(paper,key){
@@ -465,17 +466,17 @@ const begin=()=>{if(!used){used=true;html.classList.add('used')}}
 let press=null
 canvas.onpointerdown=e=>{
  if(phase!=='walk'||press)return
- begin();canvas.setPointerCapture(e.pointerId);press={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
- if(e.pointerType!=='mouse'){mouse=null;fling=[0,0];touch={x:e.clientX,y:e.clientY,t:performance.now(),v:[0,0]}}
+ begin();canvas.setPointerCapture(e.pointerId);press={id:e.pointerId,x:e.pageX,y:e.pageY,moved:false}
+ if(e.pointerType!=='mouse'){mouse=null;fling=[0,0];touch={x:e.pageX,y:e.pageY,t:performance.now(),v:[0,0]}}
 }
 canvas.onpointermove=e=>{
  if(phase!=='walk')return
- if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>9)press.moved=true
- if(e.pointerType==='mouse'){if(age()>1.2){begin();mouse={x:e.clientX,y:e.clientY,inside:true}}return}
+ if(press?.id===e.pointerId&&Math.hypot(e.pageX-press.x,e.pageY-press.y)>9)press.moved=true
+ if(e.pointerType==='mouse'){if(age()>1.2){begin();mouse={x:e.pageX,y:e.pageY,inside:true}}return}
  if(!touch||press?.id!==e.pointerId||!press.moved)return
- const now=performance.now(),dt=Math.max(.008,(now-touch.t)/1000),gain=1.55/unit,dx=(e.clientX-touch.x)*gain,dy=-(e.clientY-touch.y)*gain
+ const now=performance.now(),dt=Math.max(.008,(now-touch.t)/1000),gain=1.55/unit,dx=(e.pageX-touch.x)*gain,dy=-(e.pageY-touch.y)*gain
  gaze[0]+=dx;gaze[1]+=dy;keep()
- const k=Math.min(1,dt*22);touch.v[0]=mix(touch.v[0],dx/dt,k);touch.v[1]=mix(touch.v[1],dy/dt,k);touch.x=e.clientX;touch.y=e.clientY;touch.t=now
+ const k=Math.min(1,dt*22);touch.v[0]=mix(touch.v[0],dx/dt,k);touch.v[1]=mix(touch.v[1],dy/dt,k);touch.x=e.pageX;touch.y=e.pageY;touch.t=now
 }
 const age=()=>t-born
 canvas.onpointerup=canvas.onpointercancel=e=>{
@@ -483,7 +484,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
  const p=press;press=null
  if(touch){fling=performance.now()-touch.t<90?touch.v.map((v,i)=>clamp(v*(i?.35:.85),-13,13)):[0,0];touch=null;still=0}
  if(!p.moved&&e.type==='pointerup'&&phase==='walk'){
-  const [x,y]=world(e.clientX,e.clientY),n=near(x,y+.12)
+  const [x,y]=world(e.pageX,e.pageY),n=near(x,y+.12)
   if(Math.abs(n.c.x-x)<1.3&&Math.abs(n.c.y-.25-y)<1.5)enter(n.c);else if(e.pointerType!=='mouse'){gaze[0]=x;gaze[1]=y}
  }
 }
@@ -531,7 +532,7 @@ function prepare(){
 }
 document.fonts.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask).join('')+'常設展').then(()=>{},()=>{}).finally(()=>{lettered=true;letter();prepare()})
 // 試験用: 時計を外から進める
-globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,sand,refresh,route,origin(){const b=$('a.wordmark').getBoundingClientRect();return [b.x+b.height/2,b.y+b.height/2]},
+globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,sand,refresh,route,origin(){const b=$('a.wordmark').getBoundingClientRect();return [b.x+b.height/2,b.y+scrollY+b.height/2]},
  focus(){canvas.focus({preventScroll:true})},get prepared(){return prepared},hole(h){hole=h},walkTo:i=>walkTo(cells[i]),
  run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}render();gl.finish()},
  get state(){return {phase,open,page,ready,near:near(...gaze).c.id}},

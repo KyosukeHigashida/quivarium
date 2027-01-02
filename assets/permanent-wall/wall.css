@@ -1,27 +1,27 @@
 /* 影の壁。html.wall のときだけ使い、ほかの端末では permanent.css の一覧がそのまま出る */
 @font-face { font-family:"Shippori Mincho Wall"; src:url("shippori-mincho.woff2") format("woff2"); font-weight:500; font-display:swap }
 #wall { display:none }
-html.wall { background:#0d090c; overflow:hidden; overscroll-behavior:none }
+html.wall { height:100%; background:#0d090c; overflow:hidden; overscroll-behavior:none }
 html.wall.inside { background:#f8f6f0 }
-html.wall body { background:none; overflow:hidden }
+html.wall body { background:none; overflow:hidden; position:relative; height:var(--full,100%); min-height:0; margin:0 }
 html.wall :is(.selection, #kyokusui) { display:none }
 html.wall #wall { display:block }
-#wall canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:none; outline:0 }
+#wall canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:none; outline:0 }
 #wall canvas:focus-visible { box-shadow:inset 0 0 0 1px #f0d9bd55 }
 #wall, html.wall .site-header { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent }
 html.crossing { background:none }
-html.crossing #wall { position:fixed; inset:0; z-index:5 }
+html.crossing #wall { position:absolute; inset:0; z-index:5 }
 html.crossing :is(.site-header, #hint), html.away :is(.site-header, #hint) { opacity:0 !important; visibility:hidden; pointer-events:none; transition:opacity .4s,visibility .4s }
-:root { --top-edge:env(safe-area-inset-top); --bottom-edge:env(safe-area-inset-bottom) }
-#hint { scroll-margin:var(--top-edge,0px) 0 var(--bottom-edge,0px); position:fixed; left:50%; bottom:max(14px,var(--bottom-edge)); transform:translateX(-50%); margin:0; white-space:nowrap; pointer-events:none;
+:root { --above:0px; --below:0px; --top-edge:calc(env(safe-area-inset-top) + var(--above)); --bottom-edge:calc(env(safe-area-inset-bottom) + var(--below)) }
+#hint { scroll-margin:var(--top-edge,0px) 0 var(--bottom-edge,0px); position:absolute; left:50%; bottom:calc(var(--below) + max(14px,var(--bottom-edge) - var(--below))); transform:translateX(-50%); margin:0; white-space:nowrap; pointer-events:none;
   color:#f0d9bd; font:500 16px/1.8 "Shippori Mincho Wall","Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.06em; text-shadow:0 0 10px #050409,0 0 4px #050409; transition:opacity .7s }
 html.wall .site-header a:not(.wordmark) { align-items:center; display:flex; min-height:44px; padding:0 12px }
-html.wall .site-header { position:fixed; z-index:1; top:var(--top-edge); left:0; right:0; width:auto; margin:0; padding:0 clamp(6px,1.4vw,20px) 0 clamp(18px,2.4vw,34px); color:#f0d9bd; text-shadow:0 0 10px #050409,0 0 4px #050409; transition:opacity .7s }
+html.wall .site-header { position:absolute; z-index:1; top:var(--top-edge); left:0; right:0; width:auto; margin:0; padding:0 clamp(6px,1.4vw,20px) 0 clamp(18px,2.4vw,34px); color:#f0d9bd; text-shadow:0 0 10px #050409,0 0 4px #050409; transition:opacity .7s }
 html.wall .wordmark img { filter:brightness(0) invert(.9) sepia(.28) }
 html.wall.entering :is(.site-header, #hint) { opacity:0; pointer-events:none; visibility:hidden; transition:opacity .7s,visibility 0s .7s }
-#stage iframe { position:fixed; z-index:2; inset:var(--top-edge) 0 0; width:100%; height:calc(100% - var(--top-edge)); border:0; background:#f8f6f0; opacity:0; pointer-events:none; transition:opacity .42s }
+#stage iframe { position:absolute; z-index:2; inset:0; box-sizing:border-box; width:100%; height:100%; border:solid #f8f6f0; border-width:var(--top-edge) 0 var(--below); background:#f8f6f0; opacity:0; pointer-events:none; transition:opacity .42s }
 #stage iframe.on { opacity:1; pointer-events:auto }
 @media(max-width:600px){ #hint { font-size:15px; letter-spacing:.03em } html.wall .wordmark img { width:116px } }
-@media(max-height:480px){ #hint { bottom:max(5px,var(--bottom-edge)); font-size:14px } }
+@media(max-height:480px){ #hint { bottom:calc(var(--below) + max(5px,var(--bottom-edge) - var(--below))); font-size:14px } }
 @media(prefers-reduced-motion:reduce){ #hint, #stage iframe, html.wall .site-header { transition-duration:.01s !important } }
 @media print { #wall { display:none !important } html.wall .selection { display:block !important } }

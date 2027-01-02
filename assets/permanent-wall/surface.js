@@ -25,14 +25,14 @@ function go(to){
 function invite(){
  if(guest)return
  guest=document.createElement('iframe');guest.dataset.water='';guest.src=page[own==='wall'?'entrance':'wall'];guest.title=own==='wall'?'Quivarium の入口':'常設展';guest.allow='fullscreen; autoplay'
- guest.style.cssText=`position:fixed;inset:0;width:100%;height:100%;border:0;background:none;z-index:${own==='wall'?0:5};visibility:hidden;pointer-events:none`
+ guest.style.cssText=`position:absolute;inset:0;width:100%;height:var(--full,100%);border:0;background:none;z-index:${own==='wall'?0:5};visibility:hidden;pointer-events:none`
  guest.addEventListener('load',share);document.body.append(guest)
 }
 function move(to){
  busy=true;invite()
  const opening=to==='wall',html=document.documentElement,shade=own==='wall'?document.querySelector('#wall'):guest
  const quiet=on=>(own==='wall'?html:guest.contentDocument?.querySelector('#wall')&&guest.contentDocument.documentElement)?.classList?.toggle('crossing',on) // 渡る間は壁の見出しを隠す
- let start=0,open=0,x,y,full,scale
+ let start=0,open=0,x,y,full,scale,tall
  const done=()=>{
   const {E,W}=api();at=to;busy=false;W.hole(null);E.hole(null)
   if(opening){E.sleep(true);quiet(false);if(own==='wall')guest.style.visibility='hidden'}
@@ -48,7 +48,7 @@ function move(to){
   start||=now;const t=(now-start)/1000,{E,W}=api()
   if(t>8&&!open){location.assign(page[to]);return} // 用意ができなければ、普通のページ移動にする
   if(!open&&E&&W?.prepared){
-   open=now;share();[x,y]=(opening?E:W).origin();full=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))
+   open=now;share();[x,y]=(opening?E:W).origin();tall=globalThis.bleed?.height??innerHeight;full=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,tall-y))
    scale=Math.max(.8,Math.min(1.6,Math.min(innerWidth,innerHeight)/620)) // 波長と幅。広い画面では大きな波にする
    W.sand(...E.paper);quiet(true);E.chrome(!opening);E.sleep(false);W.hole([x,y,0,[opening?1:-1,86*scale,62*scale,0]])
    html.classList.remove('away');guest.style.visibility=shade.style.visibility=''
@@ -69,12 +69,12 @@ const COLOR={entrance:'#f1eee4',wall:'#0d090c'}
 // 画面の端の帯 (時計や操作ボタンの後ろ) も、いま見えているページの色にする
 function tint(color=at){
  color=COLOR[color]??color;let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
- if(m.content!==color)m.content=color;document.documentElement.style.background=color
+ if(m.content!==color)m.content=color;document.documentElement.style.background=color;if(own==='entrance')document.body.style.background=color
 }
 // 枠の中では端の余白が分からないので、親が測って渡す
 function share(){
- const s=document.createElement('i');s.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(s)
- const c=getComputedStyle(s),r=guest?.contentDocument?.documentElement;r?.style.setProperty('--top-edge',c.paddingTop);r?.style.setProperty('--bottom-edge',c.paddingBottom);s.remove();if(at==='entrance')api().W?.refresh?.()
+ const s=document.createElement('i');s.style.cssText='position:fixed;visibility:hidden;padding:var(--top-edge) 0 var(--bottom-edge)';document.body.append(s)
+ const c=getComputedStyle(s),r=guest?.contentDocument?.documentElement;r?.style.setProperty('--top-edge',c.paddingTop);r?.style.setProperty('--bottom-edge',c.paddingBottom);r?.style.setProperty('--below',(globalThis.bleed?.below??0)+'px');s.remove();if(at==='entrance')api().W?.refresh?.()
 }
 if(!box){
  if(own==='entrance'||ready())tint()
