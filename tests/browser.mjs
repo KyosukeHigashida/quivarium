@@ -26,7 +26,7 @@ if (!dist) throw new Error("Run scoped browser checks through npm run check:work
 
 const temp = await mkdtemp(join(tmpdir(), "quivarium-browser-"));
 const screenshots = process.env.SCREENSHOTS;
-const engines = process.env.BROWSER === "firefox" ? [firefox] : [chromium];
+const engines = [{ firefox, webkit }[process.env.BROWSER] ?? chromium];
 const launcher = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", temp]);
 let context = "browser setup";
 try {
@@ -54,7 +54,8 @@ try {
   console.log(`Discovered ${scenarios.size} work scenarios for ${ids.length} works`);
   for (const id of ids) if (!scenarios.has(id)) console.log(`SKIP ${id}: no browser.scenario.mjs; shared smoke checks still run`);
 
-  // WebKit checks the release path only. Individual work suites run in both other engines.
+  // The full WebKit run checks the release path only. webkit-works.yml runs the
+  // individual work suites in WebKit, one scoped process per work.
   if (process.env.BROWSER === "webkit" && !scoped) {
     const browser = await webkit.launch();
     try {
