@@ -69,8 +69,8 @@ function moving(f,path,id,t,landing,solo){
   y=a+(landing-a)*clamp((t-.84)/.16,0,1)**2
  }
  if(solo){
-  if(u>0)trace(f,path,u,id,f.detail?1:id<4?.95:.72,id<4&&f.n<=ROWS)
-  if(u>=f.n)line(x,f.lip-f.off,x,y,gold,1.4+f.detail)
+  if(u>0)trace(f,path,u,id,f.sketch ? .28 : f.detail?1:id<4?.95:.72,id<4&&f.n<=ROWS)
+  if(u>=f.n)line(x,f.lip-f.off,x,y,f.sketch?gold+"50":gold,1.4+f.detail)
   lightBall(x,y,f)
  }else if(f.density>125)ctx.drawImage(f.bead,x-r,y-r,2*r,2*r)
  else gem(x,y,r)
@@ -82,6 +82,7 @@ function beforeTrial(f){
   line(f.x(k-.5),f.floor,f.x(k+.5),f.floor,gold,2)
  }
  const t=Math.min(1,demoTime/2.4)
+ f.sketch=forecast.some(Boolean)
  moving(f,sample,1,t,f.floor-f.r,true)
  if(forecast.some(Boolean))profile(f,k=>forecast[k]*f.depth,gold,[],2)
  else if(k===null){
@@ -169,7 +170,7 @@ function trialUI(){
  $('#prediction').hidden=running
  $('#experiment').hidden=!running
  $('#motion').hidden=running
- $('#next').hidden=!finished
+ $('#next').hidden=!finished&&!(running&&trial.seen===LIMIT)
  $('#axis').hidden=!figures
  $('#reset').hidden=!running
  $('#caption').textContent=running?(figures?'実測 ・ 32段':''):selected===null?'':'道の一例'
@@ -184,7 +185,7 @@ function trialUI(){
  }else{
   const k=selected,painted=forecast.some(Boolean)
   $('#clear').hidden=!painted&&k===null
-  writeLead(k===null?(painted?'金の線が、あなたの予想。':'釘に当たるたび、左と右は半々。'):
+  writeLead(k===null?(painted?'金の線が、あなたの予想。':'左右は半々。たくさん落とすと、どの箱に何粒？'):
    k===0||k===ROWS?'端へは一本道。真ん中へは？':
    k===16?'左右が同じ回数なら、どの順でも真ん中。':
    '跳ねる順番が違っても、同じ箱に着く。')
@@ -210,6 +211,7 @@ function observation(n){
  if(fast)return 'でこぼこだった山が、どう変わる？'
  if(ratios&&n<60)return '金の線は、今の粒数に合わせた予想。'
  if(n<4)return '右も左も、毎回半々。'
+ if(n===20&&trial.seen===LIMIT)return '箱の数は同じ。1万粒の山と比べてみよう。'
  if(n<40)return '33個の箱。どこに何粒入った？'
  if(n<1000)return '箱を押すと、入った粒数が見える。'
  return '20粒のときも、こんな形だった？'

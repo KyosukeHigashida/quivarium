@@ -271,15 +271,16 @@ function clearCoin(){
 }
 let pairTween=1,prevN=4
 const axisX=z=>mid+z*W/10.8
-const displayP=p=>p>0&&p<.00005?'0.01%未満':p<1&&p>.99995?'99.99%超':(100*p).toFixed(2)+'%'
+const displayP=p=>p<.00005?'0.01%未満':p>=.99995?'99.99%超':(100*p).toFixed(2)+'%'
 const endpoints=()=>area??[mu-sd,mu+sd]
 const fixed=x=>(Math.abs(x)<.005?0:x).toFixed(2)
 function readArea(){
  const [l,r]=endpoints()
+ const pct=l===r?'0%':displayP(intervalMass(l,r,mu,sd))
  const n=depths[carry],k=anchorBox(n),p=laws[carry][k]
  $('#mass').textContent=showMachine?'金の枠の面積　'+displayP(p):
-  fixed(l)+' 〜 '+fixed(r)+'　'+displayP(intervalMass(l,r,mu,sd))
- $('#share').textContent=showMachine?'':area?displayP(intervalMass(l,r,mu,sd)):'両肩の間　約68％'
+  fixed(l)+' 〜 '+fixed(r)+'　'+pct
+ $('#share').textContent=showMachine?'':area?pct:'両肩の間　約68％'
  $('#center').hidden=showMachine||(!area&&!figures)
  $('#measure').style.visibility=showMachine&&!figures?'hidden':''
  $('#center').disabled=!area
@@ -293,7 +294,11 @@ function machine(on){
 function plot(){
  const normal=mode===3,m=normal?mu:0,s=normal?sd:1,law=normal?laws[carry]:laws[+$('#depth').value],n=law.length-1
  const mix=normal?ease(dissolve):0
- const unit=W/(10.8+3.6*mix),step=s/Math.sqrt(n),cx=mid+m*unit,height=(base-gate-6)/.4*(normal?(.84+.16*mix):1)
+ // Keep the carried box in frame over the full range of either control.
+ const fit=normal?Math.max(10.8,2*(2.15+1.65*(Math.abs(2*anchorBox(n)-n)+1)/Math.sqrt(n))):10.8
+ const unit=W/(fit+(14.4-fit)*mix),step=s/Math.sqrt(n),cx=mid+m*unit
+ const observedPeak=!normal&&n===32&&trial?.n>=20?Math.max(...trial.counts)/(2*step*trial.n):0
+ const height=(base-gate-6)/Math.max(.4,observedPeak)*(normal?(.84+.16*mix):1)
  const lift=mix*Math.max(0,base-height*phi(m,m,s)*.5-H*.51)
  const morph=normal||n!==10?0:1-ease(transition)
  const yOf=x=>base-height*phi(x,m,s)
@@ -312,7 +317,7 @@ function plot(){
   }
  }
  if(mix<1){
-  const limit=base-Math.max(height*.4/s,top(n/2))-(normal?38:6)
+  const limit=base-Math.max(height*Math.max(.4/s,observedPeak),top(n/2))-(normal?38:6)
   const f=rig(n,cx,width,limit)
   const tween=mode===2?ease(pairTween):1
   if(mix===0)paintBoard(f)
@@ -437,39 +442,39 @@ function plot(){
  if(normal){
   ctx.save()
   ctx.shadowColor='#002021';ctx.shadowBlur=4
-  const tag=(word,x,y,c,align='center')=>{
-   ctx.font='14px sans-serif';ctx.textAlign=align;ctx.textBaseline='middle'
-   ctx.lineWidth=4;ctx.strokeStyle='#072f30';ctx.strokeText(word,x,y)
-   label(word,x,y,c,14,align)
+  // A single new draw from the continuous law. Never changes a recorded trial.
+  if(mix===1&&particleTime>0&&!pointer&&!reduced){
+   const x=X(m+s*particleZ),u=Math.min(1,particleTime/1.95)
+   const y=lift+8+(base-lift-14)*u*u
+   ctx.save()
+   if(u<1){
+    line(x,y-22*u,x,y,'#f5cc7b7d',1.5)
+    lightBall(x,y,{r:4.5,detail:0})
+   }else{
+    const [left,right]=endpoints(),hit=m+s*particleZ>=left&&m+s*particleZ<=right
+    dot(x,y,6,'#032426')
+    gem(x,y,4.7,hit?sun:pearl)
+    if(hit){ctx.beginPath();ctx.arc(x,y,8,0,2*Math.PI);stroke(gold,1.2)}
+   }
+   ctx.restore()
   }
-  if(figures){
+  if(figures&&mix===0){
    const yy=yOf(m+s)+15
    line(cx,yy,X(m+s),yy,white)
    for(const u of [cx,X(m+s)])line(u,yy-4,u,yy+4,white)
-   tag('広がり',Math.min(W-50,X(m+s)+9),yOf(m+s)-15,white,'left')
-   const ty=Math.max(14,peak-24)
-   ctx.fillStyle='#062728ee';ctx.beginPath();ctx.roundRect(cx-21,ty-11,42,22,9);ctx.fill()
-   tag('平均',cx,ty,gold)
-   ctx.globalAlpha=1
   }
   for(let j=-1;j<=1;j++){
    const z=m+j*s,x=X(z),y=yOf(z)
    if(mix<1){ctx.setLineDash([3,4]);line(x,base,x,y,j?'#8ce6d397':'#f3c477aa');ctx.setLineDash([])}
-   if(j){
+   if(mix>0){
+    ctx.beginPath();ctx.arc(x,y,j?7.5:8,0,2*Math.PI)
+    stroke('#092c2e',4);stroke(j?mint:gold,2.4)
+   }else if(j){
     dot(x,y,10,'#99eddb46');gem(x,y,6.5,pearl)
    }else lightBall(x,y,{r:7,detail:1})
   }
   ctx.restore()
-  // A single new draw from the continuous law. Never changes a recorded trial.
-  if(mix===1&&particleTime>0&&particleTime<2.7&&!pointer&&!reduced){
-   const x=X(m+s*particleZ),u=Math.min(1,particleTime/1.95)
-   const y=lift+8+(base-lift-14)*u*u
-   ctx.save()
-   ctx.globalAlpha=.85*clamp((2.7-particleTime)/.7,0,1)
-   line(x,y-22*u,x,y,'#f5cc7b7d',1.5)
-   lightBall(x,y,{r:4.5,detail:0})
-   ctx.restore()
-  }
+
  }
  ctx.restore()
 }
@@ -477,7 +482,7 @@ function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slo
 function ending(){
  writeLead(showMachine?'金の頂点で位置を、緑の肩で広がりを変えよう。':
  area?'山をずらすと、塗った場所に入る確率は？':
- '緑の両肩の間に落ちる確率。山を広げると？')
+ '山の下をなぞろう。金の球がそこに落ちる確率は？')
  $('h1').innerHTML=showMachine?titles[3]:'山はわかった。<br>次の一粒は？'
 }
 function status(){
@@ -488,7 +493,7 @@ function status(){
    if(!showNumbers&&!feedback)title='10段の盤で、<br>一粒を追おう。'
    if(showNumbers&&cascade>=9&&few===5)title='道が多いほど、<br>よく入る。'
    lead=showNumbers?'どの道も同じ確率。'+(cascade<9?'最後は、左か右のどちらから？':why):
-    feedback||(few===0?'一度だけ逆に跳ねたら？':'右と左の順番を入れ替えても、同じ箱に着く？')
+    feedback||(few===0?'一度だけ逆に跳ねたら？':'右と左をドラッグで交換。着く箱も変わる？')
    $('#addition').hidden=!showNumbers
    $('#key').hidden=showNumbers
    $('#coinbar').hidden=showNumbers&&!figures
@@ -559,17 +564,18 @@ function setMode(m){
 }
 function depthCaption(){
  const n=depths[+$('#depth').value]
- return n===32&&trial?.n>=20?'緑の横線は実測':figures?'道から計算'+(n>=64?'・釘は一部':''):''
+ return n===32&&trial?.n>=20?trial.n.toLocaleString('en-US')+'粒の実測':figures?'道から計算'+(n>=64?'・釘は一部':''):''
 }
 function depthLead(){
  const n=depths[+$('#depth').value]
  if(n===10)return barSelected||figures?'金の箱へは'+choose(n,inspectBar??5)+'通り。棒の面積が、入る確率。':'球を増やしても箱は同じ。段を増やすと？'
- if(n===32&&trial?.n>=20)return '球を増やすと、実測の山が棒に近づく。'
+ if(n===32&&trial?.n>=20)return '棒は道の数から求めた山。緑は実際に入った割合。'
  if(n===1024&&showLine)return '中心と広がりをそろえると、棒の輪郭はこの線へ。'
  if(n>=64)return '中心と広がりをそろえると、棒はどんどん細くなる。'
  return '釘が一段増えるたび、箱が一つ増える。'
 }
 function depthTitle(){
+ if(depthN===32&&trial?.n>=20)return '最初の盤と、<br>同じ32段。'
  return depthN===1024&&showLine?'この曲線が、<br>正規分布。':depthN===10&&!barSelected&&!figures?'今度は、<br>釘を増やそう。':titles[2]
 }
 function depth(keep=false){
@@ -635,7 +641,7 @@ function frame(now){
      if(!particleTime)particleZ=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())
      particleTime+=dt
      if(particleTime>5)particleTime=0
-     if(particleTime<2.9)dirty=true
+     if(particleTime<2.1)dirty=true
     }
    }
    if(mode===2&&lineFade!==Number(showLine)&&pairTween===1){
@@ -698,7 +704,7 @@ function move(e,first=false){
 cv.onpointerdown=e=>{
  if(pointer||!e.isPrimary||e.button!==0)return
  const {x,y}=pick(e)
- let action=comparing?'align':mode<2?'select':mode===2?(y>=gate-5?'bar':'depth'):Math.abs(x-axisX(mu))<sd*W/21.6?'mean':'spread'
+ let action=comparing?'align':mode<2?'select':mode===2?(y>=gate-5?'bar':'depth'):Math.abs(x-geometry.cx)<sd*geometry.unit/2?'mean':'spread'
  if(mode===3){
   particleTime=0
   if(dissolve>0&&dissolve<1||!showMachine&&dissolve===0){dissolve=showMachine?0:1;draw()}
@@ -748,7 +754,7 @@ function flip(i,j=i){
  const same=bits[i]===bits[j]
  oldPath=i!==j&&same?null:path
  if(i===j)bits[i]=1-bits[i];else [bits[i],bits[j]]=[bits[j],bits[i]]
- feedback=i===j?'箱も一つ、'+(bits[i]?'右':'左')+'へ。':
+ feedback=i===j?'箱も一つ、'+(bits[i]?'右':'左')+'へ。次は右と左をドラッグで交換。':
  same?'同じ向きだと、道もそのまま。':'道は変わった。着く箱は同じ。'
  syncCoins(true);draw()
 }

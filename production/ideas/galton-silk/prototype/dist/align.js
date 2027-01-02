@@ -14,25 +14,25 @@ function pairFrame(n,t,w,h){
 if(typeof module!=='undefined')module.exports={pairFrame}
 let comparing=false,progress=0,destination=0
 const comparisonText=[
- ['どっちの山が<br>広い？','横は右へ跳ねた回数。ひと箱の幅は同じ。','中心をそろえる'],
- ['真ん中を<br>重ねても。','緑の印までの距離が、山の広がり。下は上の2倍。','広がりをそろえる'],
- ['幅が違うと、<br>高さは？','棒を横に引き伸ばしても、面積はその箱に入る確率のまま。','山を重ねる'],
- ['てっぺんが、<br>ほぼ重なった。','16段の棒は幅も取り分もほぼ半分。だから高さは近い。','16段から続ける']
+ ['どっちの山が<br>広い？','同じ箱幅で比べよう。棒の面積が入る確率。','中心をそろえる'],
+ ['中心をそろえると？','金から緑までが広がり。上は右1回分、下は2回分。','広がりをそろえる'],
+ ['高さも<br>重なるかな？','上の棒を横に広げ、面積を保つぶん低くした。','山を重ねる'],
+ ['てっぺんが、<br>ほぼ重なった。','中央の棒は、幅も入る確率もほぼ半分。だから高さが近い。','16段から続ける']
 ]
 function comparisonUI(){
- const i=Math.floor(progress+.0001), [title,hint,action]=comparisonText[i]
- const key=i+'/'+figures
+ const i=Math.floor(progress), [title,hint,action]=comparisonText[i]
+ const key=i+'/'+figures+'/'+(progress===0)
  if($('#alignPanel').dataset.step!==key){
   $('#alignPanel').dataset.step=key
   $('h1').innerHTML=title;writeLead(hint)
   $('#alignStep').textContent=action
-  $('#priorStep').textContent=i?'ひとつ戻す':'盤に戻る'
+  $('#priorStep').textContent=progress>0?'ひとつ戻す':'盤に戻る'
   $('#alignRead').textContent=i===3?'中央の確率　4段 37.50%　16段 19.64%':'広がり　4段は右1回分　16段は右2回分'
  }
  $('#align').value=Math.round(progress*100)
  $('#align').setAttribute('aria-valuetext',['右の回数','中心が一致','広がりも一致','重ねた山'][i])
  cv.setAttribute('aria-label','4段と16段の比較。'+hint+' 左右キーで進む、戻る。')
- $('#alignStep').disabled=destination!==progress
+ $('#alignStep').setAttribute('aria-disabled',String(destination!==progress))
  $('#motion').hidden=$('#next').hidden=$('#caption').hidden=$('#axis').hidden=true
  dirty=true
 }
@@ -70,7 +70,15 @@ function bindCompare(){
  $('#pair').onclick=enterComparison
  $('#align').oninput=e=>setComparison(+e.target.value/100,true)
  $('#priorStep').onclick=()=>progress===0?exitComparison():setComparison(Math.ceil(progress)-1)
- $('#alignStep').onclick=()=>progress===3?exitComparison(true):setComparison(Math.floor(progress)+1)
+ $('#alignStep').onclick=()=>{
+  if(destination!==progress)return
+  if(progress===3)exitComparison(true)
+  else setComparison(Math.floor(progress)+1)
+ }
+ $('#spreadHelp').onclick=()=>{
+  $('dialog').showModal();chapter(2)
+  const note=$('#spreadNote');note.open=true;note.scrollIntoView({block:'start'})
+ }
 }
 function drawComparison(){
  const a=pairFrame(4,progress,W,H),b=pairFrame(16,progress,W,H),u=a.overlay
@@ -103,6 +111,14 @@ function drawComparison(){
    stroke(gold,1.8)
   }
   ctx.globalAlpha=Math.max(0,1-5*u)
+  if(n===4&&progress<.9){
+   ctx.save()
+   ctx.globalAlpha=clamp(1-progress/.75,0,1)
+   const lx=W*.57, ly=peak+H*.115
+   line(x+pitch*.46,ly,lx-8,ly,gold+'88')
+   label('中央は16通り中6通り',lx,ly,gold,W<375?11:14,'left')
+   ctx.restore()
+  }
   const margin=W<430?10:18
   label(n+'段',margin,floor-H*.29,n===4?gold:mint,15,'left')
   ctx.restore()
@@ -112,15 +128,17 @@ function drawComparison(){
    label('右'+(n/2+Math.sqrt(n)/2)+'回',x+unit+7,floor+19,mint,13,'left')
    ctx.restore()
   }
-  if(n===4&&u>.19)continue
+  ctx.save()
+  if(n===4)ctx.globalAlpha=Math.max(0,1-5*u)
   for(const [pos,c] of [[x,gold],[x+unit,mint]]){
    line(pos,floor,pos,floor+12,c,1.3);dot(pos,floor+16,3.2,c)
   }
   line(x,floor+16,x+unit,floor+16,mint,1.6)
+  ctx.restore()
  }
  if(u>0){
   ctx.save();ctx.globalAlpha=u
-  const y=H*.18
+  const y=H*.28
   line(mid-76,y,mid-53,y,gold,2);label('4段',mid-44,y,gold,15,'left')
   line(mid+16,y,mid+39,y,mint,2);label('16段',mid+48,y,mint,15,'left')
   ctx.restore()
