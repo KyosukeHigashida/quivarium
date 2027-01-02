@@ -19,7 +19,3 @@ for (const n of [3, 6]) { const h = M.shuffled(n, Math.random, 300), f = M.faces
   const t = f.flatMap(x => M.triangles(...x.key.split(',').map(Number))); assert.equal(new Set(t).size, 6 * n * n);
   for (const k of [0, 1, 2]) assert.equal(f.filter(x => x.kind === k).length, n * n); }
 console.log('ok: 24の三角形, 30の置き場所, 埋め方20通り=箱の山20通り, すべて4・4・4, 赤だけなら最大', most);
-// すき間が残ったとき (赤だけ10枚) は、箱が見える山に詰め直す。埋まっていれば、その詰め方のまま
-const keys = h => new Set(M.faces(h, 2).map(f => f.key));
-const b = M.closest(2, new Set(reds.slice(0, 3).map(r => r.key))).reduce((x, y) => x + y); assert(b >= 3 && b <= 5);
-for (const h of M.piles(2)) assert.deepEqual(M.closest(2, keys(h)), h);

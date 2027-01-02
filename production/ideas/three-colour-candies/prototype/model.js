@@ -51,17 +51,6 @@
     })(0);
     return out;
   }
-  // 置いてある飴をできるだけ残して、隙間のない詰め方にする
-  function closest(n, keys) {
-    let best = null, score = -1;
-    for (const h of piles(n)) {
-      const boxes = h.reduce((a, b) => a + b, 0), whole = keys.size === 3 * n * n;
-      if (!whole && (boxes < 3 || boxes > n ** 3 - 3)) continue;   // 詰め直すときは、箱が見える山を選ぶ
-      const s = faces(h, n).reduce((c, f) => c + (keys.has(f.key) ? 1 : 0), 0);
-      if (s > score) { score = s; best = h; }
-    }
-    return best;
-  }
   // 箱の出し入れを何度も繰り返した山
   function shuffled(n, random, rounds = 1500) {
     const h = Array.from({ length: n * n }, (_, a) => (Math.floor(a / n) + a % n < n - 1 ? n : Math.floor(a / n) + a % n === n - 1 ? n >> 1 : 0));
@@ -72,6 +61,6 @@
     }
     return h;
   }
-  const api = { SPAN, kindOf, corners, triangles, places, faces, piles, closest, shuffled };
+  const api = { SPAN, kindOf, corners, triangles, places, faces, piles, shuffled };
   if (typeof module !== 'undefined') module.exports = api; else root.Model = api;
 })(this);

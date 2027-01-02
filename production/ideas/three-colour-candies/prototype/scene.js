@@ -6,7 +6,10 @@ const ISO = { th: 45, ph: 35.264 }, VIEW = [{ th: 0, ph: 90 }, { th: 0, ph: 0 },
 const R = Math.PI / 180, C = Math.sqrt(3) / 2;
 let n = 2, W = 0, H = 0, dpr = 1, unit = 1;
 let spots = M.places(2), put = new Map(), pile = null, tex = null;   // put: key -> {spot, t0}
-let step = 'pack', seen = 0, tries = 0, ghost = null, kb = -1, jamNote = false;
+let step = 'pack', seen = 0, ghost = null;
+// phase: first 埋める → second 違う模様 → try 赤を増やす。答えへ進むボタンは try で3回試すまで出さない
+let phase = 'first', tries = 0, jammed = false, asked = [], solved = false, cards = [], auto = 0, last = null;
+let nums = new Map();   // 数えているときに飴に書く番号: key -> {i, t0}
 // 画面の状態。roll: 平らな模様の傾き, gap: 飴のすき間, lit: 光の進み (0..1)
 const s = { th: 45, ph: 35.264, roll: 30, gap: 1, lit: 0 };
 let anims = [], raf = 0;
@@ -79,6 +82,8 @@ function draw(now) {
       const f = p => { const q = at3(B, p); return [q[0] + (B[0][0] + B[1][0] + B[2][0]) * n / 2, q[1] + (B[0][1] + B[1][1] + B[2][1]) * n / 2]; }; ctx.moveTo(...f(a)); ctx.lineTo(...f(b)); }
     ctx.stroke(); ctx.restore();
     for (const { spot, t0 } of put.values()) { const t = calm ? 1 : Math.min(1, (now - t0) / 220); if (t < 1) live = true; candy(spotPts(B, spot), spot.kind, 1, .55 + .45 * (1 - Math.pow(1 - t, 3)) + .1 * Math.sin(t * Math.PI)); }
+    for (const [k, { i, t0 }] of nums) { const t = calm ? 1 : Math.min(1, (now - t0) / 200); if (t < 1) live = true; if (t <= 0 || !put.has(k)) continue; const p = spotPts(B, put.get(k).spot);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${unit * .34 * (1.4 - .4 * t)}px system-ui,sans-serif`; ctx.fillText(i, (p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2 + unit * .02); }
     if (ghost) { const p = spotPts(B, ghost); if (put.has(ghost.key)) { path(p, .1); ctx.strokeStyle = '#2b2724'; ctx.lineWidth = 3; ctx.stroke(); } else candy(p, ghost.kind, .5); }
   } else {
     // 単調な山なので、どの向き (奥行きが正) から見ても面は重ならない。描く順番は要らない。
@@ -96,51 +101,86 @@ function draw(now) {
 }
 const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
 function convex(P) { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = Q => { const o = []; for (const p of Q) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (p[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (p[0] - o.at(-2)[0]) <= 1e-6) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(P), ...half(P.reverse())]; }
-function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(3, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; unit = Math.min(W - 84, H - 112, 640) / (n * 1.66); wake(); }
+function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(3, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; unit = Math.min(W - 84, H - (H < 350 ? 74 : 112), 640) / (n * 1.66); wake(); }
 new ResizeObserver(size).observe(cv);
 
 // ---- 言葉とボタン ----
 const say = (h, t) => { $('#head').textContent = h; $('#sub').textContent = t; };
 function acts(...list) { const focus = $('#acts').contains(document.activeElement); $('#acts').replaceChildren(...list.map(([t, f, c]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = c || ''; b.onclick = f; return b; })); if (focus) $('#acts .main')?.focus(); }
+const counts = () => { const c = [0, 0, 0]; if (pile) c.fill(n * n); else put.forEach(p => c[p.spot.kind]++); return c; };
 function tally() {
-  const c = [0, 0, 0]; if (pile) c.fill(n * n); else put.forEach(p => c[p.spot.kind]++);
-  $('#count').innerHTML = c.map((v, k) => { const sq = seen > k; const many = n > 2 && !sq;
-    return `<div class="c" data-k="${k}"><span>${NAME[k]}</span><b>${v}</b><span class="bits${sq ? ' sq' : ''}" style="--n:${n}${many ? ';display:none' : ''}">${'<i></i>'.repeat(v)}</span></div>`; }).join('');
+  const c = counts(), ask = step === 'count', hide = !pile && !ask && phase !== 'try';
+  $('#count').innerHTML = hide ? '' : c.map((v, k) => { const sq = pile && seen > k, many = n > 2 && !sq, q = ask && !asked[k];
+    const inner = `<span>${NAME[k]}</span><b>${q ? '?' : v}</b><span class="bits${sq ? ' sq' : ''}" style="--n:${n}${many ? ';display:none' : ''}">${q ? '' : '<i></i>'.repeat(v)}</span>`;
+    return q ? `<button type="button" class="c ask" data-k="${k}" aria-label="${NAME[k]}を数える">${inner}</button>` : `<div class="c" data-k="${k}">${inner}</div>`; }).join('');
+  for (const b of $('#count').querySelectorAll('.ask')) b.onclick = () => count(+b.dataset.k);
 }
+// ---- 手元に残る記録 ----
+const sign = () => [...put.keys()].sort().join(' ');
+function picture(keys) { const P = (a, b) => { const x = (b - a) * C, y = (a + b) / 2, q = Math.PI / 6; return [x * Math.cos(q) - y * Math.sin(q), x * Math.sin(q) + y * Math.cos(q)]; }, hex = [[2, 2], [2, 0], [0, -2], [-2, -2], [-2, 0], [0, 2]], j = l => l.map(([a, b]) => P(a, b).map(v => v.toFixed(2)).join()).join(' ');
+  return `<svg viewBox="-2.15 -1.95 4.3 3.9" aria-hidden="true"><polygon points="${j(hex)}" fill="#c4c0bb" stroke="#f0ede8" stroke-width=".16" stroke-linejoin="round"/>${keys.map(k => { const [u, v] = k.split(',').map(Number); return `<polygon points="${j(M.corners(u, v))}" fill="${FLAT[M.kindOf(u, v)]}" stroke="#e9e5df" stroke-width=".07"/>`; }).join('')}</svg>`; }
+const card = k => `<div class="card${k.full ? '' : ' gap'}" role="img" aria-label="${k.full ? 'すき間なし' : 'すき間あり'}、赤${k.c[0]}、青${k.c[1]}、黄${k.c[2]}">${picture(k.keys)}<span><b class="r">${k.c[0]}</b><b class="b">${k.c[1]}</b><b class="y">${k.c[2]}</b></span></div>`;
+function record(full) { const id = sign(); if (!cards.some(k => k.id === id)) cards.push({ id, keys: [...put.keys()], c: counts(), full }); shelf(); }
+function shelf() { const show = phase === 'try' && step === 'pack', room = show ? 4 : 5; $('#shelf').innerHTML = pile || step === 'wall' ? '' : cards.slice(-room).map(card).join('') + (show ? '<button type="button" id="auto">おまかせで<br>詰める</button>' : '');
+  if (show) $('#auto').onclick = deal; }
 const free = () => { const u = new Set([...put.values()].flatMap(p => p.spot.tri)); return { used: u, open: spots.filter(p => p.tri.every(t => !u.has(t))) }; };
-const PACK = ['赤い飴を、ほかの色より多く詰められる？', '六角形をすき間なく埋めてください。押した所に飴が入ります。色は向きで決まっていて、もう一度押すと取り出せます。'];
+const SAY = { first: ['六角形を、飴ですき間なく埋めてください。', '押した所に飴が入ります。飴の色は、向きによって変わります。入れた飴を押すと、取り出せます。'],
+  second: ['さっきと違う模様に、詰めてみてください。', 'どんな順番でも、どんな向きでもかまいません。'],
+  try: ['赤い飴を、もっと多く詰められますか？', 'すき間なく詰めて、赤を5枚以上にしてみてください。'] };
+const giveUp = () => phase === 'try' && (tries > 2 || solved) ? [['何回やってもできない', wall]] : [];
 function judge() {
-  tally(); const c = [0, 0, 0]; put.forEach(p => c[p.spot.kind]++);
-  const empty = 6 * n * n - put.size * 2;
-  if (!empty) { tries++; say('赤4、青4、黄4。', tries < 2 ? '同じ数になりました。別の詰め方なら、赤を5枚にできるでしょうか。' : `${tries}回詰めて、いつも同じ数です。なぜでしょう。`);
-    return acts(['なぜ同じ数？', light, 'main'], ['詰め直す', clear]); }
-  if (!free().open.length) { jamNote = true; say(c[0] > 4 ? `赤は${c[0]}枚。でも、すき間が残りました。` : 'すき間が残りました。', 'すき間を押すと、となりの飴が動きます。飴を押すと取り出せます。');
-    return acts(['なぜ埋まらない？', light, 'main'], ['全部出す', clear]); }
-  say(...PACK); acts(...(tries || jamNote ? [['答えを見る', light]] : []), ...(put.size ? [['全部出す', clear]] : []));
+  nums.clear(); tally(); const c = counts(), filled = put.size === 3 * n * n, jam = !filled && !free().open.length;
+  if (filled) {
+    if (phase === 'second' && cards.some(k => k.id === sign())) { say('さっきと同じ模様です。', '飴をいくつか取り出して、違う模様にしてみてください。'); return acts(['全部出す', clear]); }
+    if (phase !== 'try') { step = 'count'; asked = []; ghost = null; tally(); acts();
+      return phase === 'first' ? say('赤、青、黄。それぞれ何枚ありますか？', '下の「?」を押すと、飴に番号がつきます。') : say('今度は、それぞれ何枚でしょう。', '枚数を思い浮かべてから、「?」を押してください。'); }
+    if (last !== sign()) { tries++; last = sign(); } record(true);
+    say(tries < 2 ? '赤は4枚でした。' : '今度も、赤は4枚でした。', tries < 2 ? 'ほかの詰め方なら、増えるでしょうか。' : 'まだ試していない詰め方なら、増えるでしょうか。');
+    return acts(['詰め直す', clear, tries < 4 && !solved ? 'main' : ''], ...giveUp());
+  }
+  if (jam) { if (phase === 'try' && !jammed) { jammed = true; tries++; } if (phase === 'try') record(false);
+    say(phase === 'try' && c[0] > 4 ? `赤は${c[0]}枚。でも、すき間が残りました。` : 'すき間が残りました。', 'すき間を押すと、となりの飴が動きます。飴を押すと、取り出せます。');
+    return acts(['全部出す', clear], ...giveUp()); }
+  say(...SAY[phase]); acts(...(put.size ? [['全部出す', clear]] : []), ...giveUp());
 }
-function clear() { put.clear(); ghost = null; judge(); wake(); cv.focus({ preventScroll: true }); }
+function clear() { auto++; put.clear(); ghost = null; jammed = false; last = null; step = 'pack'; judge(); shelf(); wake(); if (document.activeElement === document.body && auto > 1) cv.focus({ preventScroll: true }); }
+// 一色ずつ、飴に番号をつけて数える
+function count(k) { if (step !== 'count') return; asked[k] = true; nums.clear(); let i = 0; const t = performance.now();
+  for (const key of [...put.keys()].filter(q => put.get(q).spot.kind === k).sort((a, b) => order(a) - order(b))) nums.set(key, { i: ++i, t0: t + (i - 1) * 160 });
+  tally(); wake(); $('#count .ask')?.focus({ preventScroll: true });
+  if (asked.filter(Boolean).length === 3) { record(true); acts(phase === 'first' ? ['違う模様に詰める', () => { phase = 'second'; clear(); }, 'main'] : ['赤を増やしてみる', () => { phase = 'try'; clear(); }, 'main']); } }
+const order = key => { const p = spotPts(basis(), put.get(key).spot); return (p[0][1] + p[2][1]) * 10 + p[0][0] + p[2][0]; };
+// おまかせ: まだ記録にない埋め方を一つ選んで、順に入れる
+async function deal() { clear(); const mine = auto, all = M.piles(2).map(h => M.faces(h, 2).map(f => f.key)), fresh = all.filter(k => !cards.some(c => c.id === k.slice().sort().join(' '))), from = fresh.length ? fresh : all, keys = from[Math.floor(Math.random() * from.length)];
+  acts(); for (const k of keys) { put.set(k, { spot: spots.find(p => p.key === k), t0: performance.now() }); tally(); wake(); await new Promise(f => setTimeout(f, calm ? 0 : 70)); if (mine !== auto || step !== 'pack') return; } judge(); }
+// 並べて見る。気づくのは見る人に任せ、ここでは同じ数だと言わない
+function wall() { auto++; step = 'wall'; ghost = null; nums.clear(); $('#count').innerHTML = ''; shelf(); const full = cards.filter(k => k.full), gap = cards.filter(k => !k.full);
+  $('#wall').innerHTML = `<h3>すき間なし</h3><div>${full.slice(-9).map(card).join('')}</div>` + (gap.length ? `<h3>すき間あり</h3><div>${gap.slice(-3).map(card).join('')}</div>` : ''); $('#wall').hidden = false; cv.style.visibility = 'hidden';
+  say('試した詰め方を、並べてみました。', '見比べて、気づくことはありますか。'); acts(['もう少し試す', () => { unwall(); clear(); }, 'back'], ['光を当ててみる', light, 'main']); }
+function unwall() { $('#wall').hidden = true; cv.style.visibility = ''; }
 
 let faceList = [], busy = false;
 async function light() {
-  if (busy) return; busy = true; ghost = null; const fixed = put.size * 2 < 6 * n * n;
-  if (n === 2) pile = M.closest(2, new Set(put.keys()));
-  faceList = M.faces(pile, n); tex = null; step = 'box'; seen = 0; acts(); tally(); if (n === 2) say('なぜ、三色がそろうのか。', '');
+  if (busy) return; busy = true; ghost = null; unwall();
+  if (n === 2) { const inBox = h => h.reduce((a, b) => a + b, 0), of = k => M.piles(2).find(h => M.faces(h, 2).every(f => k.keys.includes(f.key))), all = cards.filter(k => k.full).map(of).reverse();
+    pile = all.find(h => inBox(h) > 1 && inBox(h) < 7) || all[0]; }   // 最後に詰めた模様。できれば箱が見えるもの
+  faceList = M.faces(pile, n); tex = null; step = 'box'; seen = 0; acts(); tally(); shelf(); if (n === 2) say('さっき詰めた模様に、光を当てます。', '');
   cv.setAttribute('aria-label', '箱の山。矢印キーで向きを変えられます');
   await to({ roll: 0, gap: n > 3 ? .5 : .55 }, 900); tex = bake(pile, n); document.body.classList.add('lit');
   await to({ lit: 1, gap: 0 }, 1700); await to({ th: 30, ph: 27 }, 800); await to({ th: 45, ph: 35.264 }, 900);
-  busy = false; if (n === 2) box(fixed); else bigLit();
+  busy = false; if (n === 2) box(); else bigLit();
 }
 const KEEP = () => to({ ...ISO }, 1100);
-function box(fixed) { step = 'box'; seen = 0; tally(); say('平らな模様は、箱の山だった。', (fixed ? 'すき間がないように詰め直して、光を当てました。' : '') + ({ 0: 'これは、まだ箱のない部屋です。', 8: 'これは、箱をぎっしり積んだ部屋です。' }[pile.reduce((a, b) => a + b, 0)] || '') + '赤い飴は箱の上、青は左、黄は右を向いた面です。'); acts(['上から見る', () => look(0), 'main'], ['詰め直す', restart]); }
+function box() { solved = true; step = 'box'; seen = 0; tally(); say('平らな模様は、箱の山だった。', ({ 0: 'これは、まだ箱のない部屋です。', 8: 'これは、箱をぎっしり積んだ部屋です。' }[pile.reduce((a, b) => a + b, 0)] || '') + '赤い飴は箱の上、青は左、黄は右を向いた面です。'); acts(['上から見る', () => look(0), 'main'], ['詰め直す', restart]); }
 const LOOK = [['上から見ると、赤だけになる。', '箱の段差は消えて、2×2の正方形。赤は4枚です。', '左から見る'], ['左から見ると、青だけになる。', '同じ大きさの正方形。青も4枚です。', '右から見る'], ['右から見ると、黄だけになる。', 'これも同じ正方形。黄も4枚です。', '元の向きに戻す']];
 async function look(k) { step = 'look' + k; acts(); await to(VIEW[k], k === 1 ? 1500 : 1700); if (step !== 'look' + k) return; seen = Math.max(seen, k + 1); tally(); say(LOOK[k][0], LOOK[k][1]);
-  acts(['戻る', () => k ? look(k - 1) : (KEEP(), box(false)), 'back'], [LOOK[k][2], () => k < 2 ? look(k + 1) : core(), 'main']); }
-async function core() { step = 'core'; acts(); await to({ ...ISO }, 1500); say('三色は、同じ正方形を三方向から見たもの。', 'だから、すき間なく詰めると、赤だけを増やすことはできません。箱をなぞると、向きを変えられます。'); acts(['戻る', () => look(2), 'back'], ['もっと大きく', big, 'main'], ['詰め直す', restart]); }
+  acts(['戻る', () => k ? look(k - 1) : (KEEP(), box()), 'back'], [LOOK[k][2], () => k < 2 ? look(k + 1) : core(), 'main']); }
+async function core() { step = 'core'; acts(); await to({ ...ISO }, 1500); say('三色は、同じ正方形を三方向から見たもの。', 'だから、すき間なく詰めると三色は必ず同じ枚数で、赤だけは増やせません。箱をなぞると、向きを変えられます。'); acts(['戻る', () => look(2), 'back'], ['もっと大きく', big, 'main'], ['詰め直す', restart]); }
 function resize(N) { n = N; spots = N === 2 ? M.places(2) : []; size(); }
 function flat() { document.body.classList.remove('lit'); Object.assign(s, { ...ISO, roll: 30, gap: 1, lit: 0 }); anims = []; }
 function big() { flat(); resize(6); pile = M.shuffled(6, Math.random); faceList = M.faces(pile, 6); tex = null; step = 'big'; seen = 0; $('#count').innerHTML = ''; say('108枚なら、どの色が多い？', 'でたらめに詰めた、大きな六角形です。'); acts(['光を当てる', light, 'main']); cv.setAttribute('aria-label', '108枚の飴を詰めた六角形'); wake(); }
-function bigLit() { step = 'core'; seen = 3; tally(); say('赤36、青36、黄36。', '上からも、左からも、右からも、6×6の正方形です。箱をなぞって、確かめてください。'); acts(['別の詰め方', big, 'main'], ['はじめから', restart]); }
-function restart() { flat(); resize(2); pile = tex = null; put.clear(); step = 'pack'; seen = 0; cv.setAttribute('aria-label', '六角形の箱。矢印キーで場所を選び、Enterで飴を入れます'); judge(); wake(); }
+function bigLit() { step = 'core'; seen = 3; tally(); say('赤36、青36、黄36。', '上からも、左からも、右からも、6×6の正方形です。箱をなぞって、確かめてください。'); acts(['別の詰め方', big, 'main'], ['はじめから', () => { phase = 'first'; tries = 0; solved = false; cards = []; restart(); }]); }
+function restart() { flat(); unwall(); resize(2); pile = tex = null; seen = 0; cv.setAttribute('aria-label', '六角形の箱。矢印キーで場所を選び、Enterで飴を入れます'); clear(); }
 
 // ---- 操作 ----
 function aim(x, y) { const B = basis(), c = spots.map(sp => { const p = spotPts(B, sp); return { sp, d: Math.hypot((p[0][0] + p[2][0]) / 2 - x, (p[0][1] + p[2][1]) / 2 - y), p }; }).sort((a, b) => a.d - b.d);
@@ -148,7 +188,7 @@ function aim(x, y) { const B = basis(), c = spots.map(sp => { const p = spotPts(
   for (const { spot } of put.values()) if (within(spotPts(B, spot), x, y)) return spot;       // 飴の上なら、その飴
   const u = free().used, open = c.find(q => q.d < unit * .62 && q.sp.tri.every(t => !u.has(t))); return (open || c[0]).sp; }
 const within = (P, x, y) => { let pos = 0, neg = 0; P.forEach((a, i) => { const b = P[(i + 1) % 4], z = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); z > 0 ? pos++ : neg++; }); return !pos || !neg; };
-function press(sp) { if (!sp) return; if (put.has(sp.key)) put.delete(sp.key); else { for (const [k, p] of put) if (p.spot.tri.some(t => sp.tri.includes(t))) put.delete(k); put.set(sp.key, { spot: sp, t0: performance.now() }); } judge(); wake(); }
+function press(sp) { if (!sp) return; auto++; if (put.has(sp.key)) put.delete(sp.key); else { for (const [k, p] of put) if (p.spot.tri.some(t => sp.tri.includes(t))) put.delete(k); put.set(sp.key, { spot: sp, t0: performance.now() }); } judge(); wake(); }
 const spot = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 let drag = null, hush = ''; const turnable = () => pile && !busy && s.lit === 1 && !anims.length;
 cv.addEventListener('pointerdown', e => { if (e.button) return; cv.setPointerCapture(e.pointerId); if (step === 'pack') { ghost = aim(...spot(e)); drag = { id: e.pointerId, pack: 1 }; } else if (turnable()) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, th: s.th, ph: s.ph }; wake(); });
@@ -161,7 +201,7 @@ cv.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight
       for (const sp of spots) if (sp !== ghost) { const m = mid(sp), x = m[0] - o[0], y = m[1] - o[1], f = x * d[0] + y * d[1], g = Math.abs(x * d[1]) + Math.abs(y * d[0]); if (f > 2 && f + g * 2 < v) { v = f + g * 2; best = sp; } } if (best) ghost = best; wake(); }
     else if ((e.key === 'Enter' || e.key === ' ') && ghost) { e.preventDefault(); press(ghost); } }
   else if (d && turnable()) { e.preventDefault(); s.th = Math.max(0, Math.min(90, s.th - d[0] * 6)); s.ph = Math.max(0, Math.min(90, s.ph + d[1] * 6)); wake(); } });
-$('#about').onclick = () => $('#dlg').showModal(); $('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-window.__q = { s, get step() { return step; }, get put() { return put; }, get busy() { return busy || anims.length > 0; }, M, mid(key) { const B = basis(), p = spotPts(B, spots.find(x => x.key === key)), r = cv.getBoundingClientRect(); return [r.left + (p[0][0] + p[2][0]) / 2, r.top + (p[0][1] + p[2][1]) / 2]; } };
+$('#about').onclick = () => { $('#how').hidden = solved; $('#why').open = solved; $('#dlg').showModal(); }; $('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+window.__q = { s, get step() { return step; }, get phase() { return phase; }, get cards() { return cards; }, get put() { return put; }, get busy() { return busy || anims.length > 0; }, M, mid(key) { const B = basis(), p = spotPts(B, spots.find(x => x.key === key)), r = cv.getBoundingClientRect(); return [r.left + (p[0][0] + p[2][0]) / 2, r.top + (p[0][1] + p[2][1]) / 2]; } };
 restart();
 })();
