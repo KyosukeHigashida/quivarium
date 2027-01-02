@@ -50,6 +50,28 @@ export async function checkPermanentWall(chromium, base) {
       await page.waitForFunction(() => !document.querySelector("#stage iframe"));
     }
 
+    // A finger on the wall scrolls it one to one and the light comes along; a finger on the light carries the light.
+    const drag = (from, by, release = true) => page.evaluate(([from, by, release]) => {
+      const canvas = document.querySelector("#wall canvas");
+      canvas.setPointerCapture = () => {};
+      const send = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 5, pointerType: "touch", clientX: x, clientY: y }));
+      const start = from === "light" ? permanentWall.state.lamp : from;
+      send("pointerdown", ...start);
+      for (const part of [.1, .55, 1]) { send("pointermove", start[0] + by[0] * part, start[1] + by[1] * part); permanentWall.run(.1); }
+      const held = permanentWall.state;
+      if (release) { permanentWall.run(.1); send("pointercancel", start[0] + by[0], start[1] + by[1]); }
+      return { held, start };
+    }, [from, by, release]);
+    await page.evaluate(() => permanentWall.walkTo(0));
+    const before = await run(3);
+    const scrolled = (await drag([330, 250], [-150, 0])).held;
+    assert(Math.abs((scrolled.view[0] - before.view[0]) * before.scale - 135) < 1, "the wall follows the finger");
+    assert.equal((await run(2)).phase, "walk");
+    const light = await drag("light", [-60, -90]);
+    assert(Math.hypot(light.held.lamp[0] - light.start[0] + 60, light.held.lamp[1] - light.start[1] + 90) < 6, "the light stays under the finger");
+    assert(Math.abs(light.held.view[0] - (await run(0)).view[0]) < .01, "carrying the light leaves the wall in place");
+    await run(3);
+
     // Any other link leaves the wall together with the page.
     await page.evaluate(() => permanentWall.walkTo(0));
     await run(3);

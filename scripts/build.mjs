@@ -213,7 +213,7 @@ function permanentGallery({ workById }) {
     </main>
     <div id="wall">
       <canvas tabindex="0" role="application" aria-label="常設展の壁。矢印キーで影から影へ灯りを運び、Enter キーで作品に入ります。"></canvas>
-      <p id="hint">灯りを運ぶ。気になる影を押すと、作品へ。</p>
+      <p id="hint">灯りをつかんで運ぶ。影を押すと、作品へ。</p>
       <div id="stage"></div>
     </div>` });
 }

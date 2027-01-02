@@ -248,7 +248,8 @@ function letter(){
 // gaze: 見ている壁の場所。lamp はそこから決まる
 const first=cells[0],gaze=[ROOMS[0].x,TOP-.1],lamp=[gaze[0],gaze[1]-1,LZ],speed=[0,0],aim=[gaze[0],gaze[1]]
 let camX=0,camY=0,camGoal=0,t=0,born=0,last=0,lit=0,used=false
-let mouse=null,touch=null,fling=[0,0],still=0
+// 指で壁を送る (pan) か、灯りをつかんで運ぶ (grab)。free は、送った場所に画面をとどめている間
+let mouse=null,pan=null,grab=null,free=false,settle=null,fling=[0,0],still=0,grip=0
 // 入口に重ねた枠の中では、住所と履歴は親のもの。波紋がひらくまで待つ
 const host=hosted?parent:window
 if(hosted)html.classList.add('crossing')
@@ -256,6 +257,8 @@ let chosen=null,phase=host===window?'walk':'hold',turn=0,from=null,to=null,lette
 const near=(x,y)=>cells.reduce((a,c)=>{const d=Math.hypot(c.x-x,c.y-y);return d<a.d?{c,d}:a},{d:1e9})
 const spanX=()=>{const h=W/unit/2;return WEST+h>EAST-h?[(WEST+EAST)/2,(WEST+EAST)/2]:[WEST+h,EAST-h]}
 const spanY=()=>{const h=H/unit/2,head=portrait?.62:.34;const lo=FLOOR-.42+h-inset[1]/unit,hi=CEIL+head-h+inset[0]/unit;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi]}
+// 画面に収まっている作品のうち、いちばん近いもの
+const visible=(x,y)=>{const h=W/unit/2-1,seen=cells.filter(c=>Math.abs(c.x-camX)<h),all=seen.length?seen:cells;return all.reduce((a,c)=>Math.hypot(c.x-x,c.y-y)<Math.hypot(a.x-x,a.y-y)?c:a)}
 const keep=()=>{gaze[0]=clamp(gaze[0],WEST+.6,EAST-.6);gaze[1]=clamp(gaze[1],LOW-.7,TOP+.7)}
 
 /* ---------- drawing ---------- */
@@ -313,7 +316,7 @@ function build(){
  }
  const f=lit*(calm.matches?1:1+.02*Math.sin(t*7.3)*Math.sin(t*2.9))*(1+1.5*page)
  const halo=(r,c,a)=>B.glow.add(L[0],L[1],L[0],L[1],r,r,0,0,...c,a*f,...c,a*f)
- halo(1.0,[1,.50,.2],.09);halo(.30,[1,.62,.3],.42);halo(.070,[1,.9,.7],6)
+ halo(1.0+.3*grip,[1,.50,.2],.09+.05*grip);halo(.30+.16*grip,[1,.62,.3],.42+.14*grip);halo(.070,[1,.9,.7],6)
  if(!calm.matches)for(const m of motes){
   const x=lamp[0]+((m[0]+t*.004*(m[3]-.5)+9)%1-.5)*3.6,y=lamp[1]+((m[1]+t*.010*m[3])%1)*2.9-.5
   const a=Math.max(0,1-((x-aim[0])**2+(y-aim[1])**2)/3)*Math.sin(Math.PI*((m[1]+t*.010*m[3])%1))
@@ -364,26 +367,45 @@ function advance(dt){
  if(phase==='walk'){
   if(!used&&age>2.1&&!quick){gaze[0]=mix(ROOMS[0].x,first.x,S((age-2.1)/1.9));gaze[1]=mix(TOP-.1,first.y,S((age-2.1)/1.9))}
   if(!used&&quick){gaze[0]=first.x;gaze[1]=first.y}
-  if(mouse&&used&&mouse.inside){
+  const [a,b]=spanX(),[c,d]=spanY()
+  if(pan){if(mouse){gaze[0]=camX+(mouse.x-W/2)/unit;gaze[1]=camY-(mouse.y-H/2)/unit;keep()}}
+  else if(grab){
+   // 灯りは指の下にある。画面の端へ運ぶと、その先へ壁が送られる
+   const go=(v,size,lo,hi)=>{const e=(v/size-.5)*2;return Math.sign(e)*clamp((Math.abs(e)-lo)/(hi-lo))**2*5.2*dt}
+   camX=clamp(camX+go(grab.x,W,.76,1),a,b);camY=clamp(camY-go(grab.y,H,.8,1),c,d)
+   const p=under(grab.x+grab.dx,grab.y+grab.dy);gaze[0]=clamp(p[0],WEST+.3,EAST-.3);gaze[1]=clamp(p[1],FLOOR+.1,TOP+.9)+DROP
+  }else if(mouse&&used&&mouse.inside){
    // 画面の端へ灯りを運ぶと、その先へ歩く
-   const e=(mouse.x/W-.5)*2,a=Math.max(0,Math.abs(e)-.66)/.34
-   camGoal+=Math.sign(e)*a*a*5.2*dt
-   gaze[0]=camX+(mouse.x-W/2)/unit;gaze[1]=camY-(mouse.y-H/2)/unit
-  }else if(!touch){
-   gaze[0]+=fling[0]*dt;gaze[1]+=fling[1]*dt
-   const d=Math.exp(-dt*3.2);fling[0]*=d;fling[1]*=d
-   if(used&&Math.hypot(...fling)<1.4){still+=dt;const n=near(...gaze),k=1-Math.exp(-dt*5);if(still>.12&&!mouse?.inside){gaze[0]+=(n.c.x-gaze[0])*k;gaze[1]+=(n.c.y-gaze[1])*k}}else still=0
+   const e=(mouse.x/W-.5)*2,k=Math.max(0,Math.abs(e)-.66)/.34
+   camGoal=clamp(camGoal+Math.sign(e)*k*k*5.2*dt,a,b);free=false
+   gaze[0]=camX+(mouse.x-W/2)/unit;gaze[1]=camY-(mouse.y-H/2)/unit;keep()
+   camX+=(camGoal-camX)*(1-Math.exp(-dt*6));camY+=(clamp(gaze[1]*.9,c,d)-camY)*(1-Math.exp(-dt*3))
+  }else if(free){
+   // 送った勢いで流れ、端では戻る。止まると、灯りが見えている作品の前に落ち着く
+   const ease=k=>1-Math.exp(-dt*k),x=camX,y=camY
+   camX+=fling[0]*dt;camY+=fling[1]*dt
+   if(camX!==clamp(camX,a,b)){fling[0]*=1-ease(18);camX+=(clamp(camX,a,b)-camX)*ease(10)}
+   if(camY!==clamp(camY,c,d)){fling[1]*=1-ease(18);camY+=(clamp(camY,c,d)-camY)*ease(10)}
+   fling=fling.map(v=>v*(1-ease(2.3)))
+   if(!settle){gaze[0]+=camX-x;gaze[1]+=camY-y;keep()}
+   if(Math.hypot(...fling)<.7&&(still+=dt)>.08){
+    settle??=visible(...gaze);for(const i of [0,1])gaze[i]+=(settle[i?'y':'x']-gaze[i])*ease(5)
+    const h=Math.max(0,W/unit/2-1.6),v=Math.max(0,H/unit/2-2)
+    camX+=(clamp(clamp(camX,settle.x-h,settle.x+h),a,b)-camX)*ease(4);camY+=(clamp(clamp(camY,settle.y-.3-v,settle.y-.3+v),c,d)-camY)*ease(4)
+   }
+   camGoal=clamp(camX,a,b)
+  }else{
+   if(used){const n=near(...gaze),k=1-Math.exp(-dt*5);if((still+=dt)>.12){gaze[0]+=(n.c.x-gaze[0])*k;gaze[1]+=(n.c.y-gaze[1])*k}}
+   keep();camGoal=clamp(gaze[0],a,b)
+   camX+=(camGoal-camX)*(1-Math.exp(-dt*3.4));camY+=(clamp(gaze[1]*.9,c,d)-camY)*(1-Math.exp(-dt*3))
   }
-  keep()
-  if(!mouse?.inside)camGoal=gaze[0]
-  const [a,b]=spanX(),[c,d]=spanY();camGoal=clamp(camGoal,a,b)
-  camX+=(camGoal-camX)*(1-Math.exp(-dt*(mouse?.inside?6:3.4)))
-  camY+=(clamp(gaze[1]*.9,c,d)-camY)*(1-Math.exp(-dt*3))
  }else since+=dt
  // 影の近くでは、灯りが結ぶ位置へ吸い付く
- const n=chosen?{c:chosen,d:0}:near(...gaze),w=S(1.5-n.d/.95)
+ const n=chosen?{c:chosen,d:0}:near(...gaze),w=grab?0:S(1.5-n.d/.95)
+ grip+=((grab?1:0)-grip)*(1-Math.exp(-dt*12))
  const goal=[mix(gaze[0],n.c.x,w),mix(gaze[1]-DROP,n.c.y-DROP,w)]
- for(let i=0;i<2;i++){const a=(goal[i]-lamp[i])*95-speed[i]*19.5;speed[i]+=a*dt;lamp[i]+=speed[i]*dt;aim[i]+=(goal[i]+(i?DROP-.08:0)-aim[i])*(1-Math.exp(-dt*11))}
+ if(grab)for(let i=0;i<2;i++){const d=(goal[i]-lamp[i])*(1-Math.exp(-dt*45));lamp[i]+=d;speed[i]=0;aim[i]+=(goal[i]+(i?DROP-.08:0)-aim[i])*(1-Math.exp(-dt*11))}
+ else for(let i=0;i<2;i++){const a=(goal[i]-lamp[i])*95-speed[i]*19.5;speed[i]+=a*dt;lamp[i]+=speed[i]*dt;aim[i]+=(goal[i]+(i?DROP-.08:0)-aim[i])*(1-Math.exp(-dt*11))}
  if(phase==='enter'){
   open=quick?1:S((since-.1)/1.5)
   const start=quick?.1:2.0
@@ -416,14 +438,14 @@ function rise(x,y){
  from=[...under(x,y),0];to=[gaze[0],gaze[1]-DROP,DROP-.08];if(used){const n=near(...gaze).c;to=[n.x,n.y-DROP,DROP-.08]}
  play()
 }
-function sink(){if(phase!=='walk'&&phase!=='rise')return;from=to=null;phase='sink';turn=.001;touch=null;press=null}
+function sink(){if(phase!=='walk'&&phase!=='rise')return;from=to=null;phase='sink';turn=.001;pan=grab=settle=press=null}
 // 作品は本物のページを重ねて開く。住所も作品のものになり、ブラウザの「戻る」で壁に帰る
 let pushed=false
 const fixed=document.createElement('base');fixed.href=location.href.split('#')[0];document.head.prepend(fixed) // 住所が変わっても、このページの部品は元の場所から読む
 const home=document.title
 function enter(cell,push=true){
  if(phase!=='walk')return
- used=true;chosen=cell;gaze[0]=cell.x;gaze[1]=cell.y;fling=[0,0];touch=null;phase='enter';since=0;open=page=0;ready=false
+ used=true;chosen=cell;gaze[0]=cell.x;gaze[1]=cell.y;fling=[0,0];pan=grab=settle=null;phase='enter';since=0;open=page=0;ready=false
  html.classList.add('entering','used')
  const f=document.createElement('iframe');frameEl=f;f.title=cell.title;f.allow='fullscreen; autoplay'
  f.onload=()=>{
@@ -466,19 +488,33 @@ host.addEventListener('popstate',route);if(host!==window)addEventListener('pageh
 const world=(x,y)=>[focus[0]+(x-W/2)/unit/zoom,focus[1]-(y-H/2)/unit/zoom]
 const begin=()=>{if(!used){used=true;html.classList.add('used')}}
 let press=null
+const lampAt=()=>{const p=see(...lamp);return [W/2+(p[0]-focus[0])*unit,H/2-(p[1]-focus[1])*unit]}
 canvas.onpointerdown=e=>{
  if(phase!=='walk'||press)return
  begin();canvas.setPointerCapture(e.pointerId);press={id:e.pointerId,x:e.pageX,y:e.pageY,moved:false}
- if(e.pointerType!=='mouse'){mouse=null;fling=[0,0];touch={x:e.pageX,y:e.pageY,t:performance.now(),v:[0,0]}}
+ fling=[0,0]
+ if(e.pointerType!=='mouse'){
+  mouse=null;const [x,y]=lampAt();press.lamp=Math.hypot(x-e.pageX,y-e.pageY)<46&&[x-e.pageX,y-e.pageY]
+ }
 }
 canvas.onpointermove=e=>{
  if(phase!=='walk')return
- if(press?.id===e.pointerId&&Math.hypot(e.pageX-press.x,e.pageY-press.y)>9)press.moved=true
- if(e.pointerType==='mouse'){if(age()>1.2){begin();mouse={x:e.pageX,y:e.pageY,inside:true}}return}
- if(!touch||press?.id!==e.pointerId||!press.moved)return
- const now=performance.now(),dt=Math.max(.008,(now-touch.t)/1000),gain=1.55/unit,dx=(e.pageX-touch.x)*gain,dy=-(e.pageY-touch.y)*gain
- gaze[0]+=dx;gaze[1]+=dy;keep()
- const k=Math.min(1,dt*22);touch.v[0]=mix(touch.v[0],dx/dt,k);touch.v[1]=mix(touch.v[1],dy/dt,k);touch.x=e.pageX;touch.y=e.pageY;touch.t=now
+ const x=e.pageX,y=e.pageY,held=press?.id===e.pointerId
+ if(e.pointerType==='mouse'&&age()>1.2){begin();mouse={x,y,inside:true}}
+ if(!held)return
+ if(!press.moved){
+  if(Math.hypot(x-press.x,y-press.y)<=9)return
+  press.moved=true;free=true;settle=null;still=0
+  if(press.lamp)grab={x,y,dx:press.lamp[0],dy:press.lamp[1]};else pan={x,y,t:performance.now(),v:[0,0],at:[camX,camY]}
+  return
+ }
+ if(grab){grab.x=x;grab.y=y;return}
+ if(!pan)return
+ // 壁は指についてくる。端より先は、ゴムのように重くなる
+ const now=performance.now(),dt=Math.max(.008,(now-pan.t)/1000),move=[-(x-pan.x)/unit,(y-pan.y)/unit],k=Math.min(1,dt*22),old=[camX,camY]
+ const put=(i,[lo,hi])=>{pan.at[i]+=move[i];pan.v[i]=mix(pan.v[i],move[i]/dt,k);const c=clamp(pan.at[i],lo,hi);return c+(pan.at[i]-c)*.3}
+ camX=put(0,spanX());camY=put(1,spanY());camGoal=clamp(camX,...spanX())
+ gaze[0]+=camX-old[0];gaze[1]+=camY-old[1];keep();pan.x=x;pan.y=y;pan.t=now
 }
 const age=()=>t-born
 // 作品は click で開く。iOS は、指の操作と認めた瞬間 (click) から 10 秒を過ぎて足した履歴を「戻る」で飛ばし、
@@ -489,18 +525,19 @@ function pick(){clearTimeout(chosenTap);const c=tapped;tapped=null;if(c)enter(c)
 canvas.onclick=pick
 canvas.onpointerup=canvas.onpointercancel=e=>{
  if(press?.id!==e.pointerId)return
- const p=press;press=null
- if(touch){fling=performance.now()-touch.t<90?touch.v.map((v,i)=>clamp(v*(i?.35:.85),-13,13)):[0,0];touch=null;still=0}
+ const p=press;press=null;still=0
+ if(pan){fling=performance.now()-pan.t<90&&!calm.matches?pan.v.map(v=>clamp(v,-16,16)):[0,0];pan=null}
+ if(grab){settle=visible(lamp[0],lamp[1]+.4);still=1;grab=null}
  if(!p.moved&&e.type==='pointerup'&&phase==='walk'){
   const [x,y]=world(e.pageX,e.pageY),n=near(x,y+.12)
-  if(Math.abs(n.c.x-x)<1.3&&Math.abs(n.c.y-.25-y)<1.5)choose(n.c);else if(e.pointerType!=='mouse'){gaze[0]=x;gaze[1]=y}
+  if(Math.abs(n.c.x-x)<1.3&&Math.abs(n.c.y-.25-y)<1.5)choose(n.c);else if(e.pointerType!=='mouse'){free=true;settle=visible(x,y+.2)}
  }
 }
 document.addEventListener('pointerleave',()=>{if(mouse)mouse.inside=false})
 canvas.onwheel=e=>{
  e.preventDefault();if(phase!=='walk')return
  begin();const k=e.deltaMode?16:1,d=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*k/unit*1.1
- if(mouse?.inside){const [a,b]=spanX();camGoal=clamp(camGoal+d,a,b)}else{gaze[0]+=d;keep();still=-.15}
+ if(mouse?.inside){const [a,b]=spanX();camGoal=clamp(camGoal+d,a,b)}else{free=true;settle=null;still=-.15;camX=clamp(camX+d,...spanX());gaze[0]+=d;keep()}
 }
 canvas.onkeydown=e=>{
  if(phase!=='walk')return
@@ -511,7 +548,7 @@ canvas.onkeydown=e=>{
  for(const c of cells){const a=(c.x-here.x)*v[0]+(c.y-here.y)*v[1],b=Math.abs((c.x-here.x)*v[1])+Math.abs((c.y-here.y)*v[0]);if(a>.6&&a+b*2<best){best=a+b*2;to=c}}
  if(to)walkTo(to)
 }
-function walkTo(c){begin();mouse=null;fling=[0,0];gaze[0]=c.x;gaze[1]=c.y}
+function walkTo(c){begin();mouse=pan=grab=settle=null;free=false;fling=[0,0];gaze[0]=c.x;gaze[1]=c.y}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&chosen)back()})
 canvas.oncontextmenu=e=>e.preventDefault()
 
@@ -542,7 +579,7 @@ document.fonts.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask
 globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,sand,refresh,route,origin(){const b=$('a.wordmark').getBoundingClientRect();return [b.x+b.height/2,b.y+scrollY+b.height/2]},
  focus(){canvas.focus({preventScroll:true})},get prepared(){return prepared},hole(h){hole=h},walkTo:i=>walkTo(cells[i]),
  run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}render();gl.finish()},
- get state(){return {phase,open,page,ready,near:near(...gaze).c.id}},
+ get state(){return {phase,open,page,ready,near:near(...gaze).c.id,view:[camX,camY],lamp:lampAt(),scale:unit}},
  screen(i){const c=cells[i];return [W/2+(c.x-focus[0])*unit*zoom,H/2-(c.y-focus[1])*unit*zoom]}}
 route()
 }
