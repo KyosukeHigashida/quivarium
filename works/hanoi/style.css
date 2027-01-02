@@ -99,3 +99,10 @@
   .hanoi-example .hanoi-graph {max-height:clamp(245px,36svh,365px)}
   .hanoi-example .hanoi-readout {margin-block-start:.4rem}
 }
+
+/* Interactive diagrams only: prevent native selection during graph/disk gestures. */
+.hanoi-example :is(.hanoi-graph, .hanoi-board) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
