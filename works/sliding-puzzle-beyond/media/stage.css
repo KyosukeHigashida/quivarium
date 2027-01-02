@@ -127,8 +127,7 @@ nav [aria-current='true'] {
   font-weight: 650;
   border-color: var(--ink);
 }
-#gate,
-#deepGate {
+#gate {
   border: 1px solid var(--ink);
   border-radius: 99px;
   padding: 3px 15px;
@@ -139,10 +138,6 @@ nav [aria-current='true'] {
 }
 nav:not([hidden]) ~ #gate {
   margin-left: clamp(10px, 4vw, 60px);
-}
-#deepGate {
-  color: var(--blue);
-  border-color: var(--blue);
 }
 
 /* ---- 盤と、かたわらの言葉 ---- */
@@ -460,44 +455,6 @@ svg text {
 .first .back {
   border-color: var(--World-backEdge);
 }
-.secret .turn i {
-  color: transparent;
-}
-.secret .turn i:not(.shut)::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle,
-    var(--mono) 0 5px,
-    transparent 5.6px 9px,
-    var(--mono) 9.6px 11.4px,
-    transparent 12px 15px,
-    var(--mono) 15.6px 16.6px,
-    transparent 17.2px
-  );
-}
-.turn .front {
-  --mono: var(--World-backPaper);
-}
-.turn .back {
-  --mono: var(--BACK-INK);
-}
-/* 名前が現れる時の波紋 */
-.card {
-  position: relative;
-}
-.card u {
-  position: absolute;
-  right: -72px;
-  top: 50%;
-  width: 200px;
-  height: 200px;
-  margin-top: -100px;
-  border: 4px solid;
-  border-radius: 50%;
-  pointer-events: none;
-}
 .untied > svg,
 .untied > .cells {
   visibility: hidden;
@@ -569,40 +526,6 @@ svg text {
   background: var(--World-backPaper);
   color: var(--BACK-INK);
   border-color: var(--World-backEdge);
-}
-.rules {
-  list-style: none;
-  padding: 0;
-  margin: 4px 0 0;
-  border-top: 1px solid var(--rule);
-}
-.rules li {
-  display: flex;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--rule);
-  padding: 7px 2px;
-  color: var(--soft);
-  font-size: 15px;
-}
-.rules .on {
-  color: var(--ink);
-}
-.rules b {
-  font-weight: 600;
-}
-.found {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  font-size: 14px;
-  color: var(--soft);
-}
-.found i {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 3px solid;
 }
 .score {
   font-size: 14px;
@@ -956,7 +879,6 @@ nav,
     min-height: 40px;
   }
   #gate,
-  #deepGate,
   nav:not([hidden]) ~ #gate {
     margin: 3px 0 3px 8px;
     padding: 2px 13px;
@@ -1114,15 +1036,13 @@ nav,
     font-size: 16px;
   }
   nav button,
-  #gate,
-  #deepGate {
+  #gate {
     min-height: 36px;
     padding-top: 0;
     padding-bottom: 0;
     font-size: 14px;
   }
-  #gate,
-  #deepGate {
+  #gate {
     min-height: 30px;
   }
   #stage {
@@ -1463,6 +1383,170 @@ nav,
   #digits {
     top: 0;
     margin-top: -9px;
+  }
+}
+
+/* ---- 裏の道しるべ。つぎの場面に小さな灯、道の終わりに、もう一枚の扉 ---- */
+nav button {
+  position: relative;
+}
+nav .next::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+nav .inner {
+  padding: 2px 8px;
+  display: grid;
+  place-items: center;
+}
+.inner svg {
+  height: 30px;
+  overflow: visible;
+}
+.inner rect {
+  fill: var(--World-backClosed);
+  stroke: var(--World-backEdge);
+  stroke-width: 1.5;
+}
+.inner path {
+  display: none;
+}
+.inner text {
+  fill: var(--soft);
+}
+.ready.inner rect {
+  fill: var(--DEEP-PAPER);
+  stroke: var(--BACK-mark);
+}
+.ready.inner path {
+  display: inline;
+  fill: var(--BACK-mark);
+}
+.ready.inner text {
+  display: none;
+}
+.shelf .keyhole {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  border-style: solid;
+  border-radius: 24px 24px 3px 3px;
+  opacity: 0.75;
+}
+
+/* ---- 裏: 一手ごとの色を、小さな札で並べる ---- */
+.floor rect {
+  transition: fill 0.45s;
+}
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.line > span {
+  width: 50px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.line b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--World-backEdge);
+  border-radius: 3px;
+  font: 500 15px/1 var(--serif);
+}
+.line .front {
+  border-color: var(--BACK-INK);
+}
+.line .now {
+  animation: pop 0.45s ease-out;
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+/* 二枚を入れかえた手の前に、切れ目を入れる */
+.line .cut {
+  position: relative;
+  margin-left: 9px;
+}
+.line .cut::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: -5px;
+  bottom: -5px;
+  border-left: 2px solid var(--blue);
+}
+.steps .line {
+  gap: 4px;
+}
+.steps b {
+  width: 34px;
+  height: 46px;
+  font-size: 12px;
+  align-content: center;
+  gap: 3px;
+}
+.steps em {
+  font:
+    600 19px/1 system-ui,
+    sans-serif;
+}
+.line u {
+  text-decoration: none;
+  width: 21px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--blue);
+}
+[data-tab='ring'] #extra,
+[data-tab='pair'] #extra {
+  order: -1;
+}
+.ledger {
+  margin-top: 16px;
+}
+@media (min-width: 761px) {
+  [data-tab='ring'] aside,
+  [data-tab='pair'] aside {
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (max-width: 760px) {
+  nav .inner,
+  nav button {
+    padding: 2px 7px;
+  }
+  .line > span {
+    width: 44px;
+  }
+}
+@media (max-height: 720px) {
+  .ledger {
+    margin-top: 9px;
+  }
+  .ledger b {
+    height: 27px;
+  }
+  .steps b {
+    height: 42px;
   }
 }
 

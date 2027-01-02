@@ -398,6 +398,7 @@ function cycleMark(x, y, r) {
 }
 let serial = 0
 class Board {
+  painted = true
   constructor(el, { onmove = () => {}, ontap = null } = {}) {
     this.el = el
     el.tabIndex = -1
@@ -562,7 +563,7 @@ class Board {
       id +
       'c"><rect x="1.5" y="1.5" width="97" height="97" rx="3"/></clipPath><clipPath id="' +
       id +
-      'p"><rect x="6.5" y="6.5" width="87" height="87" rx="3"/></clipPath></defs><g>' +
+      'p"><rect x="6.5" y="6.5" width="87" height="87" rx="3"/></clipPath></defs><g class="floor">' +
       cells +
       '</g>' +
       (big
@@ -633,8 +634,18 @@ class Board {
       b.dataset.at = i
       this.cells.append(b)
     }
+    if (look === 'plain' && !this.painted) this.paint(false)
     this.refresh()
     this.draw()
+  }
+  // マスを、右下から順に、明るい色と暗い色に塗り分ける
+  paint(on, sweep) {
+    this.painted = on
+    const { w, h, n } = this
+    this.svg.querySelectorAll('.floor rect').forEach((el, i) => {
+      el.style.transitionDelay = (sweep ? (w - 1 - (i % w) + h - 1 - Math.floor(i / w)) * 0.22 : 0) + 's'
+      el.style.fill = on ? '' : World.backClosed
+    })
   }
   cancel() {
     cancelAnimationFrame(this.raf)
@@ -1121,6 +1132,7 @@ class Board {
       if (i !== j) this.change(j, i, i === z ? 'place' : 'lift')
       else {
         this.picked = -1
+        this.onpick?.()
         this.refresh()
         this.wake()
       }
@@ -1134,6 +1146,7 @@ class Board {
     if (this.lift && i !== z) {
       this.picked = this.a[i]
       this.hinted = -1
+      this.onpick?.()
       this.refresh()
       this.wake()
     }
