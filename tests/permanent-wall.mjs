@@ -55,12 +55,13 @@ export async function checkPermanentWall(chromium, base) {
       const canvas = document.querySelector("#wall canvas");
       canvas.setPointerCapture = () => {};
       const send = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 5, pointerType: "touch", clientX: x, clientY: y }));
-      const start = from === "light" ? permanentWall.state.lamp : from;
+      const lamp = permanentWall.state.lamp;
+      const start = from === "light" ? [lamp[0] + 50, lamp[1] + 50] : from; // a near miss still takes the light
       send("pointerdown", ...start);
       for (const part of [.1, .55, 1]) { send("pointermove", start[0] + by[0] * part, start[1] + by[1] * part); permanentWall.run(.1); }
       const held = permanentWall.state;
       if (release) { permanentWall.run(.1); send("pointercancel", start[0] + by[0], start[1] + by[1]); }
-      return { held, start };
+      return { held, start: lamp };
     }, [from, by, release]);
     await page.evaluate(() => permanentWall.walkTo(0));
     const before = await run(3);

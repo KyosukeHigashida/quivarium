@@ -489,12 +489,13 @@ const world=(x,y)=>[focus[0]+(x-W/2)/unit/zoom,focus[1]-(y-H/2)/unit/zoom]
 const begin=()=>{if(!used){used=true;html.classList.add('used')}}
 let press=null
 const lampAt=()=>{const p=see(...lamp);return [W/2+(p[0]-focus[0])*unit,H/2-(p[1]-focus[1])*unit]}
+// 灯りの玉は小さいので、見た目よりずっと広い範囲でつかめるようにする
 canvas.onpointerdown=e=>{
  if(phase!=='walk'||press)return
  begin();canvas.setPointerCapture(e.pointerId);press={id:e.pointerId,x:e.pageX,y:e.pageY,moved:false}
  fling=[0,0]
  if(e.pointerType!=='mouse'){
-  mouse=null;const [x,y]=lampAt();press.lamp=Math.hypot(x-e.pageX,y-e.pageY)<46&&[x-e.pageX,y-e.pageY]
+  mouse=null;const [x,y]=lampAt();press.lamp=Math.hypot(x-e.pageX,y-e.pageY)<Math.max(80,Math.min(W,H)*.11)&&[x-e.pageX,y-e.pageY]
  }
 }
 canvas.onpointermove=e=>{
