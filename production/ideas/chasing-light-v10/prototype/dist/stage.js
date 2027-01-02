@@ -32,7 +32,7 @@ function rig(z,m){
  const passing=mix(-S.course*(S.tm-3),S.bx,S.bw)
  return {p,cs,sn,mid:0,size,d,far,floor:-.44,foot:p(0,0),ceiling:p(0,3),
   baseX:mix(-pass,passing,ease(z/.55)),
-  B:[-1.02*m.k,-.44,mix(-2.3,-2.68,ease(z))],baseK:mix(1,Math.sqrt(1-(S.run*S.course)**2),ease(z)),
+  B:[mix(-.55,-1.02,ease(z))*m.k,mix(-.02,-.44,ease(z)),mix(-2.3,-2.68,ease(z))],baseK:mix(1,Math.sqrt(1-(S.run*S.course)**2),ease(z)),
   station:[mix(-pass,passing,ease(z/.55)),1.5,21]}
 }
 function resize(){
@@ -123,7 +123,7 @@ function view(at){
   C.fillStyle=gold;C.fillRect(77,4,1,11);txt('光の速さ',80,9,gold,'left')
  }
  if(S.target&&still){const [x,y,R]=S.target(r,m);ring(x,y,R+(calm?0:Math.round(Math.sin(at*4))),gold)}
- if(S.crew&&still&&S.q===1){const c=p(...r.B);badge(c[0],c[1]-1.38*c[3]-8,'船長',blue)}
+ if(S.crew&&still&&S.q===1){const c=p(...r.B);badge(c[0],c[1]-Math.min(1.38*c[3],48)-8,'船長',blue)}
  if(S.names){const [x]=p(0,1.5);if(x>8&&x<W-8)badge(x,p(0,3.6)[1]-9,'宇宙船',blue);badge(W*.5,H*.91,'宇宙基地',gold);if(still&&S.q<.5)badge(H*.12,H*.66,'あなた',gold)}
  else if(still&&S.width!==null)badge(W*.5,H-8,'もしもの船を、基地から見る',white)
  else if(still)badge(W*.5,H-8,S.split?(S.q?'船から見た光':'基地から見た光'):S.near?'基地から見た船':S.q>.5?'宇宙船の中':'宇宙基地の中',S.q>.5?blue:gold)

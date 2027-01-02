@@ -177,26 +177,131 @@ function base(r,at){
  }
 }
 
-// 船長。大きさごとに描き起こすので、どの遠さでも粒がそろう。
-const crewArt=new Map()
-function crew(high,bob){
- const key=high+'/'+bob;if(crewArt.has(key))return crewArt.get(key)
- const k=high/80,c=document.createElement('canvas'),keep=D;c.width=Math.ceil(84*k)+2;c.height=Math.ceil(110*k)+2;D=c.getContext('2d')
- within({a:k,d:k,e:1,f:1},()=>{
-  person(true,bob/1.9)
-  D.clearRect(0,ty(78),c.width,c.height);rect(32,76,24,6,'#17273d');rect(42,77,6,3,'#91c8cf')
-  for(const i of [34,46]){rect(i,79,10,27,'#091528');rect(i+1,80,7,16,'#304f6a');rect(i+1,94,7,3,'#557e9b');rect(i-3,100,12,6,'#182941');rect(i-3,103,11,2,'#71b4c7')}
- })
- D=keep;if(crewArt.size>160)crewArt.clear();crewArt.set(key,c);return c
-}
-function astronaut(r,at){
- const {p,B,cs}=r
- let [x,y,d,s]=p(...B)
- const high=Math.round(1.38*s)
+// 船長。ピコと同じく、遠く・中くらい・近くを1粒ずつ描いてあり、引きのばさない。slim は縮んだ船に乗っているときの遠くの姿。
+const crewInk={K:'#0c0d21',h:'#2b3766',l:'#4d64a0',s:'#d98a64',S:'#f7b98a',r:'#b75f50',e:'#83eadf',u:'#3f6d8e',U:'#264a68',t:'#6fa9bd',c:'#d5edf0',g:'#ffce86',b:'#a9d3de',B:'#5d8ea3'}
+const crewArt={
+near:`
+....KKKK................
+...KllhhK.KKKKKK........
+..KllhhhhKllllllKK......
+..KlhhhhKlllhhhhhhK.....
+..KhhhhKllhhhhhhhhhK....
+...KhhKllhhhhhhhhhhhK...
+....KKKlhhhhhhhhhhhhK...
+....KhhhhhhhhhhhhhhhhK..
+....KhhKKKKhhhhhhhhhhK..
+....KhKeeeeKhhShhSShhK..
+....KhKeBBeKhSSSSSSShK..
+....KhKeBBeKSSKKSSSKSK..
+....KhKeBBeKSSKKSSSKSK..
+....KhKeeeeKSSKKSSSKSK..
+....KhhKKKeSSSSSSSSSSK..
+....KhhhhKseSSSSSSSSSK..
+.....KhhhKsseeeSSrrSK...
+......KKKKKssssSSSSK....
+..........KKssssKKK.....
+......KKKKKcccccKKK.....
+.....KtttuuccccuuttK....
+....KttuuuuucuuuuuttK...
+....KtuuuuuuKuuuuuuuK...
+....KguuuuuuKuugguuuK...
+....KgguuuuuKuuuuuKgK...
+....KuuKuuuuKuuuuuKuuK..
+....KuuKuuuuKuuuuuKuuK..
+....KuuKuuuuKuuuuuKuuK..
+....KuuKUuuuKuuuuuKuuK..
+....KccKUuuuKuuuuuKccK..
+....KSSKKKKKKKKKKKKSSK..
+....KSsKBBBBBggBBBKSsK..
+.....KKKKKKKKKKKKKKKK...
+.......KUuuuuuuuutK.....
+.......KUuuuuuuuutK.....
+.......KUuuuKUuuutK.....
+.......KUuuuKUuuutK.....
+.......KUuuuKUuuutK.....
+.......KUuuuKUuuutK.....
+.......KUuuuKUuuutK.....
+.......KUuuuKUuuutK.....
+.......KUuuuKUuuutK.....
+.......KKKKKKKKKKKK.....
+.......KBbbbKBbbbbK.....
+.......KBbbbKBbbbbK.....
+.......KBbbbKKBbbbbK....
+.......KBbbbbKBbbbbbK...
+.......KKKKKKKKKKKKKK...`,
+mid:`
+..KKK..........
+.KlhhKKKKKK....
+.KhhhKlllhhK...
+.KhhKlhhhhhhK..
+..KKlhhhhhhhhK.
+..KhKKKhhhhhhK.
+..KKeeeKhSShhK.
+..KKeBeKSKSSKK.
+..KKeeeKSKSSKK.
+..KhKKeSSSSSSK.
+..KhhKseeSSrSK.
+...KKKKsssSKK..
+....KKcccccK...
+..KttucccuutK..
+..KtuuuKuuuuK..
+..KguuuKuguuK..
+..KuKuuKuuKuK..
+..KuKuuKuuKuK..
+..KuKUuKuuKuK..
+..KSKBBBgBKSK..
+...KKKKKKKKK...
+....KUuuuutK...
+....KUuKUutK...
+....KUuKUutK...
+....KUuKUutK...
+....KUuKUutK...
+....KKKKKKKK...
+....KBbKBbbK...
+....KBbbKBbbK..
+....KKKKKKKKK..`,
+far:`
+.ll......
+llhllhh..
+hhlhhhhh.
+..heehhh.
+..heeSKS.
+..hheSSS.
+...hsSS..
+..tcccu..
+.ttucuut.
+.guuuugu.
+.tuuuuut.
+.SUBBgUS.
+..UuuUu..
+..Uu.Uu..
+..Uu.Uu..
+..Bb.Bbb.`,
+slim:`
+.ll..
+lhll.
+hhhhh
+hehhh
+heSKS
+hhSSS
+.hsS.
+.tcu.
+tucut
+guuug
+tuuut
+SBgBS
+.UuU.
+.U.U.
+.U.U.
+.B.Bb`}
+const crewSprite=size=>paint('crew'+size,...(rows=>[rows[0].length,rows.length,()=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='.')rect(row.length-1-i,j,1,1,crewInk[ch])}))])(crewArt[size].trim().split('\n')))
+function astronaut(r){
+ const {p,B}=r
+ const [x,y,d,s]=p(...B),high=1.38*s
  if(d<=.2||high<6||high>160)return
- const c=crew(high,Math.round(Math.sin(at*1.9)*.64)),k=high/80,wide=Math.round(c.width*mix(r.scale,1,Math.abs(r.sn)))
+ const k=mix(r.scale,1,Math.abs(r.sn)),slim=high<23&&k<.8,c=crewSprite(slim?'slim':high<23?'far':high<38?'mid':'near'),n=slim?5:Math.max(2,Math.round(c.width*k))
  face('#040a1988',...[[.46,0],[.28,.25],[-.28,.25],[-.46,0],[-.28,-.25],[.28,-.25]].map(([i,j])=>p(B[0]+i,B[1],B[2]+j)))
- C.save();C.translate(Math.round(x),Math.round(y));if(cs>.91)C.scale(-1,1);C.drawImage(c,-Math.round(44*k*wide/c.width),-Math.round(106*k)-1,wide,c.height);C.restore()
+ C.drawImage(c,Math.round(x)-Math.round(n/2),Math.round(y)-c.height+1,n,c.height)
 }
 function vessel(r,m,at){
  const {p,mid,cs,sn,floor}=r
@@ -250,14 +355,14 @@ function vessel(r,m,at){
  C.save();C.globalAlpha*=1-.84*ease(sn*2)
  rail(nearZ,true);C.restore()
  // The optical table, vertical posts and mirrors all use the same local origins.
- if(cs>=0)astronaut(r,at)
+ if(cs>=0)astronaut(r)
  box(-3.43,floor,-.23,3.43,-.09,.23,navy)
  box(-3.49,-.10,-.25,3.49,0,.25,['#395771','#24384f','#152338'])
  box(-.32,0,-.12,.32,.075,.12,ice)
  for(let a of [-.37,.37])segment(p(a,0,-.16),p(a,3,-.16),'#659eb57a',1)
  box(-.53,3,-.12,.53,3.18,.12,steel)
  for(let x of [-3,3])box(x-.05,0,-.16,x+.05,.59,.16,fire)
- if(cs<0)astronaut(r,at)
+ if(cs<0)astronaut(r)
 }
 
 
