@@ -109,10 +109,17 @@ void main(){
  o=vec4(c,1);
 }`
 const toneFS=`#version 300 es
-precision highp float;in vec2 uv;out vec4 o;uniform sampler2D src,mask;uniform float time,page;uniform vec2 heart;uniform vec4 hole,rings,inks;uniform float aspect;
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D src,mask;uniform float time,page;uniform vec2 heart;uniform vec4 hole,wave;uniform sampler2D sand;uniform vec2 size;
+// 波: wave = (壁が内側なら1 外側なら-1, 波長, 幅, 強さ)。後ろに引く波のほうが長い
+float ring(float r){float a=r/(wave.z*(r<0.?1.35:.85));return exp(-a*a);}uniform float aspect;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
- vec3 c=texture(src,uv).rgb;c=1.-exp(-c*1.55);c=pow(c,vec3(.4545));c=mix(c,c*c*(3.-2.*c),.32);
+ vec2 P=vec2(0),dir=vec2(0),at=uv;float rho=0.,slope=0.,lift=0.;
+ if(hole.w>0.){
+  P=vec2(gl_FragCoord.x/hole.w,size.y-gl_FragCoord.y/hole.w);vec2 v=P-hole.xy;float d=length(v);dir=v/max(d,1.);rho=d-hole.z;
+  slope=ring(rho)*sin(rho/wave.y*6.2832)*wave.w*min(1.,d/40.);lift=slope*wave.y*.115;at=uv-dir*lift*vec2(1,-1)/size;
+ }
+ vec3 c=texture(src,at).rgb;c=1.-exp(-c*1.55);c=pow(c,vec3(.4545));c=mix(c,c*c*(3.-2.*c),.32);
  vec2 v=uv-.5;c*=1.-.42*dot(v,v);
  if(page>0.){ // 灯りが強まり、壁がそのまま作品の紙になる。影は最後まで残る
   float r=length((uv-heart)*vec2(aspect,1.)),k=smoothstep(r*.55,r*.55+.35,page*1.25);
@@ -120,12 +127,13 @@ void main(){
   c=mix(c,paper,k);
  }
  c+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*.018;o=vec4(c,1);
- if(hole.w>0.){ // 水面のひらいた所だけを描き、縁に波紋の輪を重ねる。外は透けて入口が見える
-  float d=length(vec2(gl_FragCoord.x/hole.w,gl_FragCoord.y/hole.w)-hole.xy),a=smoothstep(.6,-.6,d-hole.z)*step(.5,hole.z);
-  o=vec4(c*a,a);
-  for(int i=0;i<4;i++){
-   float k=smoothstep(1.,.2,abs(d-rings[i]))*inks[i],b=smoothstep(.9,.1,abs(d-rings[i]-1.6))*inks[i]*.8;
-   o=mix(o,vec4(1.,.992,.957,1.),k);o=mix(o,vec4(.553,.502,.384,1.),b);}
+ if(hole.w>0.){ // 波の片側が壁、反対側が砂。砂は線ごと波にゆがみ、波から離れた所は透けて本物の入口が見える
+  float side=smoothstep(.7,-.7,rho*wave.x),far=smoothstep(wave.z*2.3,wave.z*1.6,abs(rho));
+  vec3 s=texture(sand,(P-dir*lift)/size).rgb*(1.+.05*slope);
+  float q=rho/wave.y*2.-.5,n=round(q),line=(q-n)*wave.y*.5,k=ring(n*wave.y*.5+wave.y*.25)*wave.w;
+  s=mix(s,vec3(.569,.518,.404),smoothstep(1.,.1,abs(line))*min(1.,k*1.5)*.66);s=mix(s,vec3(1.,.992,.949),smoothstep(1.2,.2,abs(line-1.4))*min(1.,k*1.5));
+  c+=vec3(1.,.72,.42)*(smoothstep(1.6,.1,abs(line))*k*.34+max(slope,0.)*.10);
+  o=mix(vec4(s*far,far),vec4(c,1),side);
  }
 }`
 const parallel=gl.getExtension('KHR_parallel_shader_compile') // 読み込みを待つ間、画面を止めない
@@ -138,7 +146,7 @@ function program(vs,fs){
  const at={};return {get busy(){return !!parallel&&!gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR)},
   check(){if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join(''))},
   use(set){gl.useProgram(p);for(const k in set){const v=set[k],l=at[k]??=gl.getUniformLocation(p,k)
-  if(v.length)gl['uniform'+v.length+'fv'](l,v);else if(k==='mask'||k==='src')gl.uniform1i(l,v);else gl.uniform1f(l,v)}}}
+  if(v.length)gl['uniform'+v.length+'fv'](l,v);else if(k==='mask'||k==='src'||k==='sand')gl.uniform1i(l,v);else gl.uniform1f(l,v)}}}
 }
 const P={mask:program(capsuleVS,maskFS),plateMask:program(plateVS,plateMaskFS),wire:program(capsuleVS,wireFS),plate:program(plateVS,plateFS),glow:program(capsuleVS,glowFS),bead:program(capsuleVS,beadFS),text:program(textVS,textFS),wall:program(fullVS,wallFS),tone:program(fullVS,toneFS)}
 const hosted=(()=>{try{return window.frameElement?.dataset.water!==undefined}catch{return false}})()
@@ -185,13 +193,21 @@ const D=14
 let dirty=false,W,H,ratio=2,unit,zoomIn,portrait
 function layout(){
  W=innerWidth;H=innerHeight;portrait=H>W
- unit=Math.max(H/(portrait?8.45:7.62),portrait?0:82)
+ edges();unit=Math.max((H-inset[0]-inset[1])/(portrait?8.45:7.62),portrait?0:82)
  zoomIn=Math.max(1.02,Math.min(W/3.12,H/3.75)/unit)
  const d=Math.min(devicePixelRatio||1,ratio,Math.sqrt(2.4e6/(W*H)))
  canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
  maskT.size(canvas.width,canvas.height);room.size(canvas.width,canvas.height);dirty=false;if(phase!=='hold'||lettered)letter()
 }
+let inset=[0,0]
+function edges(){const s=getComputedStyle($('#hint'));inset=[parseFloat(s.getPropertyValue('scroll-margin-top'))||0,parseFloat(s.getPropertyValue('scroll-margin-bottom'))||0]}
+function refresh(){const old=inset.join();edges();if(dirty||old!==inset.join()||W!==innerWidth||H!==innerHeight)layout()}
 // 壁の文字。影と同じ型に描くので、灯りが来たときに読める
+const grain=gl.createTexture() // 入口の砂。波でゆがめて描く
+function sand(paper,key){
+ if(sandAt===key)return
+ sandAt=key;gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,grain);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paper);smooth();gl.activeTexture(gl.TEXTURE0)
+}
 const ink=gl.createTexture();let labels=[]
 function letter(){
  const k=Math.min(220,unit*zoomIn*canvas.width/W),a=document.createElement('canvas'),g=a.getContext('2d')
@@ -235,10 +251,10 @@ let mouse=null,touch=null,fling=[0,0],still=0
 // 入口に重ねた枠の中では、住所と履歴は親のもの。波紋がひらくまで待つ
 const host=hosted?parent:window
 if(hosted)html.classList.add('crossing')
-let chosen=null,phase=host===window?'walk':'hold',turn=0,from=null,to=null,lettered=false,prepared=false,hole=null,half=false,open=0,page=0,since=0,ready=false,frameEl=null
+let chosen=null,phase=host===window?'walk':'hold',turn=0,from=null,to=null,lettered=false,prepared=false,hole=null,half=false,sandAt=null,open=0,page=0,since=0,ready=false,frameEl=null
 const near=(x,y)=>cells.reduce((a,c)=>{const d=Math.hypot(c.x-x,c.y-y);return d<a.d?{c,d}:a},{d:1e9})
 const spanX=()=>{const h=W/unit/2;return WEST+h>EAST-h?[(WEST+EAST)/2,(WEST+EAST)/2]:[WEST+h,EAST-h]}
-const spanY=()=>{const h=H/unit/2,head=portrait?.62:.34;const lo=FLOOR-.42+h,hi=CEIL+head-h;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi]}
+const spanY=()=>{const h=H/unit/2,head=portrait?.62:.34;const lo=FLOOR-.42+h-inset[1]/unit,hi=CEIL+head-h+inset[0]/unit;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi]}
 const keep=()=>{gaze[0]=clamp(gaze[0],WEST+.6,EAST-.6);gaze[1]=clamp(gaze[1],LOW-.7,TOP+.7)}
 
 /* ---------- drawing ---------- */
@@ -307,14 +323,15 @@ const motes=Array.from({length:44},(_,i)=>[.618034,.754878,.569840,.381966].map(
 function render(){
  // 波紋の間は、縁の動きを毎コマ、重い壁の絵は一コマおきに描く。見えている円の外は描かない
  const ring=hole,dpr=canvas.width/W;let clip=null
- if(ring){const r=ring[2]+60,x=Math.max(0,Math.floor((ring[0]-r)*dpr)),y=Math.max(0,Math.floor((H-ring[1]-r)*dpr));clip=[x,y,Math.min(canvas.width,Math.ceil((ring[0]+r)*dpr))-x,Math.min(canvas.height,Math.ceil((H-ring[1]+r)*dpr))-y]}
+ if(ring&&ring[3][0]>0){const r=ring[2]+ring[3][2]*2.4,x=Math.max(0,Math.floor((ring[0]-r)*dpr)),y=Math.max(0,Math.floor((H-ring[1]-r)*dpr));clip=[x,y,Math.min(canvas.width,Math.ceil((ring[0]+r)*dpr))-x,Math.min(canvas.height,Math.ceil((H-ring[1]+r)*dpr))-y]}
  half=ring?!half:false
  if(!ring||half)scene(clip)
  const view=[focus[0],focus[1],2*unit/W*zoom,2*unit/H*zoom]
  gl.viewport(0,0,canvas.width,canvas.height);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
- if(clip){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.SCISSOR_TEST);gl.scissor(...clip)}
- gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskT.tex);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,room.tex)
- P.tone.use({src:0,mask:1,time:calm.matches?0:t,page,hole:ring?[ring[0],H-ring[1],ring[2],dpr]:[0,0,0,0],rings:ring?ring[3]:[0,0,0,0],inks:ring?ring[4]:[0,0,0,0],heart:[((lamp[0]-focus[0])*view[2]+1)/2,((lamp[1]-focus[1])*view[3]+1)/2],aspect:W/H});full()
+ if(ring){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+ if(clip){gl.enable(gl.SCISSOR_TEST);gl.scissor(...clip)}
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,grain);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskT.tex);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,room.tex)
+ P.tone.use({src:0,mask:1,time:calm.matches?0:t,page,sand:2,size:[W,H],hole:ring?[ring[0],ring[1],ring[2],dpr]:[0,0,0,0],wave:ring?ring[3]:[1,1,1,0],heart:[((lamp[0]-focus[0])*view[2]+1)/2,((lamp[1]-focus[1])*view[3]+1)/2],aspect:W/H});full()
  gl.disable(gl.SCISSOR_TEST)
 }
 function scene(clip){
@@ -370,7 +387,7 @@ function advance(dt){
   open=quick?1:S((since-.1)/1.5)
   const start=quick?.1:2.0
   if(since>start&&(ready||since>start+9)||page>0)page=Math.min(1,page+dt/(quick?.3:.95))
-  if(page>=.82&&!frameEl.classList.contains('on')){frameEl.classList.add('on');html.classList.add('inside');host.document.title=frameEl.contentDocument?.title||home;frameEl.focus({preventScroll:true})}
+  if(page>=.82&&!frameEl.classList.contains('on')){frameEl.classList.add('on');html.classList.add('inside');host.water?.tint('#f8f6f0');host.document.title=frameEl.contentDocument?.title||home;frameEl.focus({preventScroll:true})}
   if(page===1&&since>start+1.6)phase='inside'
  }
  if(phase==='leave'){
@@ -382,7 +399,7 @@ function advance(dt){
  const k=S(open);zoom=mix(1,zoomIn,k)
  focus=chosen?[mix(camX,chosen.x,k),mix(camY,chosen.y-.30,k)]:[camX,camY]
 }
-// 波紋がひらく・閉じる間の灯り。ひらく点から題字の下へ、閉じるときはその点へ
+// 波紋がひらく間の灯り。ひらく点から題字の下へ移る。戻るときは、そのまま波にのまれる
 const under=(x,y)=>[camX+(x-W/2)/unit*(1-LZ/D),camY-(y-H/2)/unit] // 画面のその場所に灯りが見える、灯りの位置
 function tide(dt){
  turn+=dt;lit=1
@@ -393,12 +410,12 @@ function tide(dt){
 function rise(x,y){
  if(!html.classList.contains('wall'))return
  chosen=null;open=page=0;html.classList.remove('entering','inside')
- if(dirty||W!==innerWidth||H!==innerHeight)layout()
+ refresh()
  phase='rise';turn=.001;speed[0]=speed[1]=0;if(!used){gaze[0]=ROOMS[0].x;gaze[1]=TOP-.1;camX=camGoal=clamp(gaze[0],...spanX());camY=clamp(gaze[1]*.9,...spanY())}mouse=null;fling=[0,0]
  from=[...under(x,y),0];to=[gaze[0],gaze[1]-DROP,DROP-.08];if(used){const n=near(...gaze).c;to=[n.x,n.y-DROP,DROP-.08]}
  play()
 }
-function sink(x,y){if(phase!=='walk'&&phase!=='rise')return;from=[lamp[0],lamp[1],aim[1]-lamp[1]];to=[...under(x,y),0];phase='sink';turn=.001;touch=null;press=null}
+function sink(){if(phase!=='walk'&&phase!=='rise')return;from=to=null;phase='sink';turn=.001;touch=null;press=null}
 // 作品は本物のページを重ねて開く。住所も作品のものになり、ブラウザの「戻る」で壁に帰る
 let pushed=false
 const fixed=document.createElement('base');fixed.href=location.href.split('#')[0];document.head.prepend(fixed) // 住所が変わっても、このページの部品は元の場所から読む
@@ -430,7 +447,7 @@ function follow(e){
 function leave(){
  if(phase!=='inside'&&phase!=='enter')return
  if(gl.isContextLost()){host.location.reload();return} // 端末が壁の絵を手放していたら、描き直す
- phase='leave';pushed=false;host.document.title=home;const f=frameEl;frameEl=null;f.classList.remove('on');html.classList.remove('inside')
+ phase='leave';pushed=false;host.water?.tint();host.document.title=home;const f=frameEl;frameEl=null;f.classList.remove('on');html.classList.remove('inside')
  setTimeout(()=>f.remove(),450);play()
 }
 // 住所に合わせる: 作品か、壁か
@@ -510,11 +527,12 @@ layout();camX=camGoal=clamp(gaze[0],...spanX());camY=clamp(gaze[1]*.9,...spanY()
 function prepare(){
  if(host===window){prepared=true;return}
  if(Object.values(P).some(p=>p.busy)){setTimeout(prepare,40);return}
- try{for(const k in P)P[k].check();lit=1;eye=[camX,lamp[1]];focus=[camX,camY];hole=[20,20,8,[0,0,0,0],[0,0,0,0]];half=false;render();gl.flush();hole=null;prepared=true}catch(error){giveUp();console.warn(error)}
+ try{for(const k in P)P[k].check();lit=1;eye=[camX,lamp[1]];focus=[camX,camY];hole=[20,20,8,[1,80,50,0]];half=false;render();gl.flush();hole=null;prepared=true}catch(error){giveUp();console.warn(error)}
 }
 document.fonts.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask).join('')+'常設展').then(()=>{},()=>{}).finally(()=>{lettered=true;letter();prepare()})
 // 試験用: 時計を外から進める
-globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,route,focus(){canvas.focus({preventScroll:true})},get prepared(){return prepared},hole(h){hole=h},walkTo:i=>walkTo(cells[i]),
+globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,sand,refresh,route,origin(){const b=$('a.wordmark').getBoundingClientRect();return [b.x+b.height/2,b.y+b.height/2]},
+ focus(){canvas.focus({preventScroll:true})},get prepared(){return prepared},hole(h){hole=h},walkTo:i=>walkTo(cells[i]),
  run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}render();gl.finish()},
  get state(){return {phase,open,page,ready,near:near(...gaze).c.id}},
  screen(i){const c=cells[i];return [W/2+(c.x-focus[0])*unit*zoom,H/2-(c.y-focus[1])*unit*zoom]}}

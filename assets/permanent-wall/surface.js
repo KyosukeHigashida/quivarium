@@ -1,5 +1,5 @@
-// 入口の水面と常設展の壁を、一つの波紋でつなぐ。「常設展」の赤い点から水面がひらいて壁が見え、
-// 戻るときは同じ点へ閉じて、灯りが赤い点に、魚が川に帰る。
+// 入口の水面と常設展の壁を、大きな波紋でつなぐ。曲水をタップしたときの波を大きくしたもので、
+// 「常設展」の赤い点から広がって壁に変わり、戻るときは壁のロゴから広がって水面に変わる。
 // 先に開いたページが親になり、もう片方を枠で重ねる。住所と履歴は親のものを使う。
 const own=document.querySelector('#wall')?'wall':'entrance',page={entrance:new URL('../../',import.meta.url).href,wall:new URL('../../permanent.html',import.meta.url).href}
 let box=null;try{box=window.frameElement?.dataset.water!==undefined?parent:null}catch{}
@@ -26,17 +26,18 @@ function invite(){
  if(guest)return
  guest=document.createElement('iframe');guest.dataset.water='';guest.src=page[own==='wall'?'entrance':'wall'];guest.title=own==='wall'?'Quivarium の入口':'常設展';guest.allow='fullscreen; autoplay'
  guest.style.cssText=`position:fixed;inset:0;width:100%;height:100%;border:0;background:none;z-index:${own==='wall'?0:5};visibility:hidden;pointer-events:none`
- document.body.append(guest)
+ guest.addEventListener('load',share);document.body.append(guest)
 }
 function move(to){
  busy=true;invite()
  const opening=to==='wall',html=document.documentElement,shade=own==='wall'?document.querySelector('#wall'):guest
  const quiet=on=>(own==='wall'?html:guest.contentDocument?.querySelector('#wall')&&guest.contentDocument.documentElement)?.classList?.toggle('crossing',on) // 渡る間は壁の見出しを隠す
- let start=0,open=0,x,y,full
+ let start=0,open=0,x,y,full,scale
  const done=()=>{
   const {E,W}=api();at=to;busy=false;W.hole(null);E.hole(null)
   if(opening){E.sleep(true);quiet(false);if(own==='wall')guest.style.visibility='hidden'}
-  else{W.freeze();E.chrome(true);E.ring();shade.style.visibility='hidden';if(own==='wall')html.classList.add('away')}
+  else{W.freeze();shade.style.visibility='hidden';if(own==='wall')html.classList.add('away')}
+  tint()
   const top=own!==to;guest.style.pointerEvents=top?'':'none'
   if(top){titles[to]=guest.contentDocument.title;guest.contentWindow.focus()}
   if(opening)W.route();(opening?W:E).focus()
@@ -47,26 +48,39 @@ function move(to){
   start||=now;const t=(now-start)/1000,{E,W}=api()
   if(t>8&&!open){location.assign(page[to]);return} // 用意ができなければ、普通のページ移動にする
   if(!open&&E&&W?.prepared){
-   open=now;[x,y]=E.origin();full=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+60
-   quiet(true);E.chrome(false);E.sleep(false);W.hole([x,y,opening?0:full,[0,0,0,0],[0,0,0,0]])
+   open=now;share();[x,y]=(opening?E:W).origin();full=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))
+   scale=Math.max(.8,Math.min(1.6,Math.min(innerWidth,innerHeight)/620)) // 波長と幅。広い画面では大きな波にする
+   W.sand(...E.paper);quiet(true);E.chrome(!opening);E.sleep(false);W.hole([x,y,0,[opening?1:-1,86*scale,62*scale,0]])
    html.classList.remove('away');guest.style.visibility=shade.style.visibility=''
-   if(opening)W.rise(x,y);else W.sink(x,y)
+   if(opening){E.ring();W.rise(x,y)}else W.sink()
   }
   if(open){
-   // 開く前に小さな輪が広がり、そこから水面がひらく。閉じるときは逆に、輪が点へ集まる
-   const s=(now-open)/1000,k=clamp((s-(opening?.32:.2))/1.7),u=opening?k:1-k
-   const R=full*(opening?u*u*(2.2-1.2*u):Math.pow(u,1.7)*(1.25-.25*u)),near=opening?Math.min(1,s/.32):1
-   const fade=S((1-R/full)*5)*S(s*6),spread=opening?near:Math.min(1,.25+R/120)
-   W.hole([x,y,R,[0,9,23,43].map((d,i)=>Math.max(R+d*spread,opening?near*[7,18,32,49][i]:0)),[.95,.7,.45,.25].map(a=>a*fade)]);E.hole([x,y,R])
+   // 立ち上がりはゆっくり、そのあとは水の波のようにほぼ一定の速さで、画面の外まで抜ける
+   const s=(now-open)/1000,w=62*scale,k=clamp((s-.12)/1.9),R=(full+w*2.4)*(k<.3?1.961*k*k:.1765+(k-.3)*1.1765)
+   W.hole([x,y,R,[opening?1:-1,86*scale,w,S(s*2.2)]]);E.hole(opening?[x,y,R+w*2*S(R/w)]:null)
+   if(k>.5)tint(to)
    if(k===1){done();return}
   }
   requestAnimationFrame(frame)
  }
  requestAnimationFrame(frame)
 }
+const COLOR={entrance:'#f1eee4',wall:'#0d090c'}
+// 画面の端の帯 (時計や操作ボタンの後ろ) も、いま見えているページの色にする
+function tint(color=at){
+ color=COLOR[color]??color;let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
+ if(m.content!==color)m.content=color;document.documentElement.style.background=color
+}
+// 枠の中では端の余白が分からないので、親が測って渡す
+function share(){
+ const s=document.createElement('i');s.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(s)
+ const c=getComputedStyle(s),r=guest?.contentDocument?.documentElement;r?.style.setProperty('--top-edge',c.paddingTop);r?.style.setProperty('--bottom-edge',c.paddingBottom);s.remove();if(at==='entrance')api().W?.refresh?.()
+}
 if(!box){
+ if(own==='entrance'||ready())tint()
+ addEventListener('resize',share)
  if(ready())setTimeout(()=>{if(ready()&&!busy)invite()},own==='wall'?5000:900)
- globalThis.water={go,get at(){return at},get busy(){return busy}}
+ globalThis.water={go,tint,get at(){return at},get busy(){return busy}}
  addEventListener('popstate',()=>{const to=wanted();pushed=to!==own;if(!busy&&to!==at)ready()||guest?move(to):location.reload()})
 }
 // 入口の「常設展」と壁のロゴは波紋で渡る。枠の中のほかのリンクは、ページごと移る

@@ -12,15 +12,16 @@ html.wall #wall { display:block }
 html.crossing { background:none }
 html.crossing #wall { position:fixed; inset:0; z-index:5 }
 html.crossing :is(.site-header, #hint), html.away :is(.site-header, #hint) { opacity:0 !important; visibility:hidden; pointer-events:none; transition:opacity .4s,visibility .4s }
-#hint { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); margin:0; white-space:nowrap; pointer-events:none;
+:root { --top-edge:env(safe-area-inset-top); --bottom-edge:env(safe-area-inset-bottom) }
+#hint { scroll-margin:var(--top-edge,0px) 0 var(--bottom-edge,0px); position:fixed; left:50%; bottom:max(14px,var(--bottom-edge)); transform:translateX(-50%); margin:0; white-space:nowrap; pointer-events:none;
   color:#f0d9bd; font:500 16px/1.8 "Shippori Mincho Wall","Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.06em; text-shadow:0 0 10px #050409,0 0 4px #050409; transition:opacity .7s }
 html.wall .site-header a:not(.wordmark) { align-items:center; display:flex; min-height:44px; padding:0 12px }
-html.wall .site-header { position:fixed; z-index:1; top:env(safe-area-inset-top); left:0; right:0; width:auto; margin:0; padding:0 clamp(6px,1.4vw,20px) 0 clamp(18px,2.4vw,34px); color:#f0d9bd; text-shadow:0 0 10px #050409,0 0 4px #050409; transition:opacity .7s }
+html.wall .site-header { position:fixed; z-index:1; top:var(--top-edge); left:0; right:0; width:auto; margin:0; padding:0 clamp(6px,1.4vw,20px) 0 clamp(18px,2.4vw,34px); color:#f0d9bd; text-shadow:0 0 10px #050409,0 0 4px #050409; transition:opacity .7s }
 html.wall .wordmark img { filter:brightness(0) invert(.9) sepia(.28) }
 html.wall.entering :is(.site-header, #hint) { opacity:0; pointer-events:none; visibility:hidden; transition:opacity .7s,visibility 0s .7s }
-#stage iframe { position:fixed; z-index:2; inset:0; width:100%; height:100%; border:0; background:#f8f6f0; opacity:0; pointer-events:none; transition:opacity .42s }
+#stage iframe { position:fixed; z-index:2; inset:var(--top-edge) 0 0; width:100%; height:calc(100% - var(--top-edge)); border:0; background:#f8f6f0; opacity:0; pointer-events:none; transition:opacity .42s }
 #stage iframe.on { opacity:1; pointer-events:auto }
 @media(max-width:600px){ #hint { font-size:15px; letter-spacing:.03em } html.wall .wordmark img { width:116px } }
-@media(max-height:480px){ #hint { bottom:5px; font-size:14px } }
+@media(max-height:480px){ #hint { bottom:max(5px,var(--bottom-edge)); font-size:14px } }
 @media(prefers-reduced-motion:reduce){ #hint, #stage iframe, html.wall .site-header { transition-duration:.01s !important } }
 @media print { #wall { display:none !important } html.wall .selection { display:block !important } }
