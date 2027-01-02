@@ -1167,6 +1167,7 @@ class Board {
     b.setPointerCapture(e.pointerId)
     this.drag = {
       id: e.pointerId,
+      hinted: this.hinted,
       i,
       v: this.a[i],
       x: e.clientX,
@@ -1227,8 +1228,11 @@ class Board {
       if (e.type === 'pointerup' && j === d.i) this.tap(d.i)
       return
     }
-    const [x, y] = this.p[d.v],
-      back = () => this.go(d.v, this.at(d.i), 190)
+    const back = () => {
+      this.hinted = d.hinted
+      this.draw()
+      this.go(d.v, this.at(d.i), 190)
+    }
     if (e.type !== 'pointerup' || j < 0) return back()
     if (!this.lift) return d.p > 42 ? this.change(d.i, d.z, 'slide', 120) : back()
     if (j === d.i) return back()

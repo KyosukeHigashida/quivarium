@@ -17,6 +17,21 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   assert.equal(await key('ヒント').getAttribute('aria-pressed'), 'true');
   assert(await stage.evaluate(() => board.hinted >= 0));
 
+  // ドラッグ途中で画面を離れても盤とヒントが戻り、次の一手を受け付ける。
+  const first = await stage.evaluate(() => board.hinted);
+  const tile = frame.locator('#board button').nth(first);
+  await tile.scrollIntoViewIfNeeded();
+  const r = await tile.boundingBox();
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width * .8, r.y + r.height / 2);
+  assert(await stage.evaluate(() => board.drag?.moved));
+  await stage.evaluate(() => window.dispatchEvent(new Event('blur')));
+  assert(await stage.evaluate(i => !board.drag && board.hinted === i, first));
+  await page.mouse.up();
+  await tile.click();
+  assert(await stage.evaluate(i => Model.hole(board.a) === i, first));
+
   // ヒントに従って三枚そろえると、最後の一枚が扉になる
   await key('2 × 2').click();
   const squares = await place();
