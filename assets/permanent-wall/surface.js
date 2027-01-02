@@ -81,7 +81,11 @@ if(!box){
  addEventListener('resize',share)
  if(ready())setTimeout(()=>{if(ready()&&!busy)invite()},own==='wall'?5000:900)
  globalThis.water={go,tint,get at(){return at},get busy(){return busy}}
- addEventListener('popstate',()=>{const to=wanted();pushed=to!==own;if(!busy&&to!==at)ready()||guest?move(to):location.reload()})
+ addEventListener('popstate',()=>{
+  const to=wanted()
+  // 作品から「戻る」で壁を飛び越えて入口まで来てしまったら、壁に留まる (iOS のブラウザは履歴を飛ばすことがある)
+  if(!busy&&to==='entrance'&&own===to&&at==='wall'&&['enter','inside'].includes(api().W?.state.phase)){history.forward();return}
+  pushed=to!==own;if(!busy&&to!==at)ready()||guest?move(to):location.reload()})
 }
 // 入口の「常設展」と壁のロゴは波紋で渡る。枠の中のほかのリンクは、ページごと移る
 document.addEventListener('click',e=>{

@@ -443,8 +443,10 @@ function follow(e){
  if(to.pathname===here.pathname&&to.search===here.search&&to.hash)return
  if(!/^https?:$/.test(to.protocol))return
  e.preventDefault()
- if(/\/permanent\.html$/.test(to.pathname)){if(pushed)host.history.back();else leave()}else host.location.assign(to)
+ if(/\/permanent\.html$/.test(to.pathname)){back()}else host.location.assign(to)
 }
+// 続けて二度押されても、履歴は一つしか戻らない
+function back(){if(pushed){pushed=false;host.history.back()}else leave()}
 function leave(){
  if(phase!=='inside'&&phase!=='enter')return
  if(gl.isContextLost()){host.location.reload();return} // 端末が壁の絵を手放していたら、描き直す
@@ -479,13 +481,19 @@ canvas.onpointermove=e=>{
  const k=Math.min(1,dt*22);touch.v[0]=mix(touch.v[0],dx/dt,k);touch.v[1]=mix(touch.v[1],dy/dt,k);touch.x=e.pageX;touch.y=e.pageY;touch.t=now
 }
 const age=()=>t-born
+// 作品は click で開く。iOS は、指の操作と認めた瞬間 (click) から 10 秒を過ぎて足した履歴を「戻る」で飛ばし、
+// 壁を越えて入口まで戻してしまう。pointerup は操作と認められないことがある
+let chosenTap=0,tapped=null
+function choose(c){clearTimeout(chosenTap);tapped=c;chosenTap=setTimeout(pick,400)}
+function pick(){clearTimeout(chosenTap);const c=tapped;tapped=null;if(c)enter(c)}
+canvas.onclick=pick
 canvas.onpointerup=canvas.onpointercancel=e=>{
  if(press?.id!==e.pointerId)return
  const p=press;press=null
  if(touch){fling=performance.now()-touch.t<90?touch.v.map((v,i)=>clamp(v*(i?.35:.85),-13,13)):[0,0];touch=null;still=0}
  if(!p.moved&&e.type==='pointerup'&&phase==='walk'){
   const [x,y]=world(e.pageX,e.pageY),n=near(x,y+.12)
-  if(Math.abs(n.c.x-x)<1.3&&Math.abs(n.c.y-.25-y)<1.5)enter(n.c);else if(e.pointerType!=='mouse'){gaze[0]=x;gaze[1]=y}
+  if(Math.abs(n.c.x-x)<1.3&&Math.abs(n.c.y-.25-y)<1.5)choose(n.c);else if(e.pointerType!=='mouse'){gaze[0]=x;gaze[1]=y}
  }
 }
 document.addEventListener('pointerleave',()=>{if(mouse)mouse.inside=false})
@@ -504,9 +512,8 @@ canvas.onkeydown=e=>{
  if(to)walkTo(to)
 }
 function walkTo(c){begin();mouse=null;fling=[0,0];gaze[0]=c.x;gaze[1]=c.y}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&chosen){if(pushed)host.history.back();else leave()}})
+addEventListener('keydown',e=>{if(e.key==='Escape'&&chosen)back()})
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 
 /* ---------- loop ---------- */
 let handle=0,slow=0
