@@ -138,6 +138,19 @@ export function fadeIn(param,at){
   param.linearRampToValueAtTime(level,at+seconds)
 }
 
+// Close the last gain before the audio device. currentTime can trail the
+// device by one buffer, so the ramp starts a little ahead of it: a ramp that
+// begins in the past would jump, and the jump is heard as a sharp click.
+export const LEAD=.015, FADE=.045
+export function gateTo(param,level,now,length=FADE){
+ const from=param.value
+ param.cancelScheduledValues(0)
+ param.setValueAtTime(from,now)
+ param.setValueAtTime(from,now+LEAD)
+ param.linearRampToValueAtTime(level,now+LEAD+length)
+ return LEAD+length
+}
+
 export function install(read) {
  const Audio = window.AudioContext || window.webkitAudioContext
  if(!Audio)return
@@ -147,7 +160,7 @@ export function install(read) {
  button.type='button'
  button.style.cssText='margin-inline-start:auto;padding:0 7px;min-width:73px;white-space:nowrap;font:600 12px system-ui;border:1px solid #e4c28e66;border-radius:22px'
  let enabled=false, muted=false, seen=false, timer, stopTimer, last=0, audible=false
- let v=0,mix=0,step=0,next=0,ctx,master,delay,noise
+ let v=0,mix=0,step=0,next=0,ctx,gate,master,delay,noise,leaving=false,leaveTimer
  let intro,introduced=false
  const voices=[],bus=[],filter=[]
  function label(){
@@ -176,7 +189,8 @@ function start(){
    const x=i/2048-1,a=Math.abs(x)
    return a<=.70?x:Math.sign(x)*(.70+.24*Math.tanh((a-.70)/.24))
  })
- comp.connect(ceiling);ceiling.connect(ctx.destination)
+ gate=gain(ctx.destination,0)
+ comp.connect(ceiling);ceiling.connect(gate)
  intro=gain(comp,0)
  master=gain(intro,0);delay=ctx.createDelay();delay.delayTime.value=.348;delay.connect(gain(master,.28));delay.connect(gain(delay,.31))
  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
@@ -188,7 +202,12 @@ function start(){
    const pan=ctx.createStereoPanner();pan.pan.value=p;pan.connect(bus[w]);return pan
  })
 
- ctx.onstatechange=()=>{label();beginPlayback()}
+ ctx.onstatechange=()=>{
+  label()
+  // A call or another app can take the device away. Come back from silence.
+  if(ctx.state!=='running'){clearInterval(timer);timer=null;gateTo(gate.gain,0,ctx.currentTime,0)}
+  else beginPlayback()
+ }
  next=ctx.currentTime+.035
 }
 function hit(dest,t,hz,len,amp,type='sine',attack=.006,end=0,hold=0){
@@ -399,25 +418,27 @@ function beginPlayback(){
   fadeIn(intro.gain,next)
  }
  master.gain.setTargetAtTime(.81,now,.07)
+ gateTo(gate.gain,1,now,.09)
  last=now
  schedule();timer=setInterval(schedule,35)
 }
 function sync(){
  if(!ctx||ctx.state==='closed')return
- const active=enabled&&!muted&&seen&&!document.hidden
+ const active=enabled&&!muted&&seen&&!leaving&&!document.hidden
  if(active===audible&&(!active||ctx.state==='running'&&timer))return
  clearTimeout(stopTimer)
  audible=active
  if(!active){
   clearInterval(timer);timer=null
-  master.gain.setTargetAtTime(0,ctx.currentTime,.024)
-  stopTimer=setTimeout(()=>{if(!audible&&ctx.state==='running')ctx.suspend().catch(()=>{})},160)
+  gateTo(gate.gain,0,ctx.currentTime)
+  // Stop the device only after the silence has reached the speaker.
+  stopTimer=setTimeout(()=>{if(!audible&&ctx.state==='running')ctx.suspend().catch(()=>{})},400)
  }else if(ctx.state==='running')beginPlayback()
  else ctx.resume().then(beginPlayback).catch(label)
  label()
 }
 function unlock(){
- if(muted||document.hidden||!seen)return
+ if(muted||document.hidden||!seen||leaving)return
  try{
   if(!ctx)start()
   enabled=true
@@ -456,11 +477,38 @@ const observer=new IntersectionObserver(entries=>{
 })
 observer.observe(document.getElementById('screen'))
 document.addEventListener('visibilitychange',visibility)
+// Fade before the page goes: once it is unloading, sound is cut mid-wave.
+function leave(){
+ leaving=true;sync()
+ clearTimeout(leaveTimer)
+ // A cancelled navigation or a download keeps the page, and the music.
+ leaveTimer=setTimeout(()=>{leaving=false;sync()},4000)
+}
+function link(e){
+ const a=e.target.closest?.('a[href]')
+ if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ if(a.hasAttribute('download')||a.target&&!['_self','_top','_parent'].includes(a.target))return
+ const here=a.ownerDocument.location,to=new URL(a.href,here)
+ if(!/^https?:$/.test(to.protocol)||to.origin+to.pathname+to.search===here.origin+here.pathname+here.search)return
+ leave()
+}
+for(const source of sources){
+ source.defaultView.addEventListener('click',link,{signal:listeners.signal})
+ source.defaultView.addEventListener('beforeunload',leave,{signal:listeners.signal})
+}
 window.addEventListener('pagehide',e=>{
+ clearTimeout(leaveTimer)
  if(e.persisted){seen=false;sync();return}
  listeners.abort();observer.disconnect()
- clearInterval(timer);clearTimeout(stopTimer)
- if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{})}
+ const quiet=!audible
+ seen=false;sync()
+ clearTimeout(stopTimer)
+ if(ctx){
+  ctx.onstatechange=null
+  // Closing at once would cut the last buffer.
+  const close=()=>ctx.close().catch(()=>{})
+  if(quiet)close();else setTimeout(close,400)
+ }
 })
-window.addEventListener('pageshow',e=>{if(e.persisted){seen=true;visibility()}})
+window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;seen=true;visibility()}})
 }

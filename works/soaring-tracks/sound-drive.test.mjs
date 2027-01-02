@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { worlds } from './model.js'
-import { scoreFor, tempo, blend, stereo, variation, fadeIn } from './media/sound-drive.js'
+import { scoreFor, tempo, blend, stereo, variation, fadeIn, gateTo, LEAD } from './media/sound-drive.js'
 
 test('all nine worlds use A except the folded hyperbolic hills',()=>{
   assert.equal(Object.keys(worlds).length,9)
@@ -92,4 +92,17 @@ test('the quiet entrance follows the audio clock after any autoplay delay',()=>{
   for(let i=1;i<events.length;i++){
     assert.ok(events[i][1]>events[i-1][1]&&events[i][0]>events[i-1][0])
   }
+})
+
+test('leaving fades from the present level to silence, never in the past',()=>{
+  const calls=[]
+  const param={value:.6}
+  for(const name of ['cancelScheduledValues','setValueAtTime','linearRampToValueAtTime'])
+    param[name]=(...args)=>calls.push([name,...args])
+  const length=gateTo(param,0,10)
+  assert.ok(length<=.08,'finish before a phone freezes the page')
+  assert.deepEqual(calls,[
+    ['cancelScheduledValues',0],['setValueAtTime',.6,10],['setValueAtTime',.6,10+LEAD],
+    ['linearRampToValueAtTime',0,10+length]
+  ])
 })
