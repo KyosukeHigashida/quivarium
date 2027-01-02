@@ -4,6 +4,12 @@
 
 **2026-12-26 JST 照合**　基準は main [`c12efb7`](https://github.com/KyosukeHigashida/quivarium/commit/c12efb7f45ef95f3050e96ccbd3c84e3b37f7084)。作品名または slug で検索する。作品のリンクは各ブランチの現在のファイル、SHA は照合時点の版を開く。先端や担当は変わるため、着手時にリモートと PR を再確認する。
 
+## 2027-01-02 JST　引き継ぎ依頼中の試作
+
+| 作品・範囲 | 作業ブランチ・確認版 | 担当・状態 |
+| --- | --- | --- |
+| [偶然のかたち](https://github.com/KyosukeHigashida/quivarium/tree/c18bd655ae1b3cc66489e498a7d30bd2b3e83798/production/ideas/galton-silk/prototype/)（`galton-silk`）第10版。共有試作の第9版から派生。 | [`codex/galton-silk-v10-cycle`](https://github.com/KyosukeHigashida/quivarium/tree/codex/galton-silk-v10-cycle) · [`c18bd655`](https://github.com/KyosukeHigashida/quivarium/commit/c18bd655ae1b3cc66489e498a7d30bd2b3e83798) · [PR #269](https://github.com/KyosukeHigashida/quivarium/pull/269) | Codexの作業は停止。Claudeに[Issue #271](https://github.com/KyosukeHigashida/quivarium/issues/271)でスマホの左右操作と正規分布への導線の改修を依頼。受領・次の作業ブランチは未確認。 |
+
 ## 未統合の作品と展示
 
 下表は Claude の作業ブランチ。照合時点でこの3本に開いている PR はない。作業者が今も編集中かどうかはブランチだけでは判定できない。
