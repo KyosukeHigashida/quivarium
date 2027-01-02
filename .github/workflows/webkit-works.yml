@@ -1,0 +1,84 @@
+name: Check works in WebKit
+
+# Reports Safari-engine problems per work. This is deliberately separate from
+# pages.yml, so a failure here never blocks publication.
+on:
+  pull_request:
+    paths:
+      - 'works/**'
+      - 'tests/browser.mjs'
+      - 'scripts/check-work.mjs'
+      - '.github/workflows/webkit-works.yml'
+  schedule:
+    - cron: '41 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-works-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  works:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Select works
+        id: scope
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/validation-scope.mjs
+      - name: List this shard
+        id: shard
+        env:
+          MODE: ${{ steps.scope.outputs.mode }}
+          AFFECTED_WORKS: ${{ steps.scope.outputs.works }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [[ "$MODE" == full ]]; then
+            mapfile -t works < <(find works -mindepth 2 -maxdepth 2 -name work.json -printf '%h\n' | xargs -n1 basename | sort)
+          else
+            read -r -a works <<< "$AFFECTED_WORKS"
+          fi
+          selected=()
+          for i in "${!works[@]}"; do
+            if (( i % 4 == SHARD )); then selected+=("${works[$i]}"); fi
+          done
+          echo "works=${selected[*]}" | tee -a "$GITHUB_OUTPUT"
+      - run: npm ci
+        if: steps.shard.outputs.works != ''
+      - name: Prepare WebKit
+        if: steps.shard.outputs.works != ''
+        run: time bash scripts/prepare-ci-browsers.sh webkit
+      - name: Check each work
+        if: steps.shard.outputs.works != ''
+        env:
+          BROWSER: webkit
+          WORKS: ${{ steps.shard.outputs.works }}
+        run: |
+          read -r -a works <<< "$WORKS"
+          failed=()
+          for id in "${works[@]}"; do
+            echo "::group::$id"
+            if npm run check:work -- "$id"; then result=PASS; else result=FAIL; failed+=("$id"); fi
+            echo "::endgroup::"
+            echo "WEBKIT $result $id"
+          done
+          {
+            echo "### WebKit: ${#works[@]} works, ${#failed[@]} failed"
+            for id in "${failed[@]}"; do echo "- FAIL $id"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+          (( ${#failed[@]} == 0 ))

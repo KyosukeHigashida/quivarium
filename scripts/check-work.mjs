@@ -47,7 +47,7 @@ try {
   }
   const browsers = process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "firefox"];
   for (const browser of browsers) {
-    if (!["chromium", "firefox"].includes(browser)) throw new Error(`Unknown browser: ${browser}`);
+    if (!["chromium", "firefox", "webkit"].includes(browser)) throw new Error(`Unknown browser: ${browser}`);
   }
   // The two browser processes have separate servers and share only read-only build output.
   const results = await Promise.allSettled(browsers.map(browser =>
