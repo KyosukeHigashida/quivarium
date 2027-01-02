@@ -229,4 +229,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 五角形の潮目・半回転（2027-01-02）
 
-[五角形の潮目 v1.1-rc1](production/ideas/pentagon-tide/prototype/arc/) の dist/ を HTTP で開く。「半回転」を押し、金の点を弧に沿って動かす。node --test test.mjs。元版 v1.0 は親に保持。試作のみ。
+[五角形の潮目 v1.1-rc2](production/ideas/pentagon-tide/prototype/arc/) の dist/ を HTTP で開く。「半回転」を押し、金の点を弧に沿って動かす。node --test test.mjs。元版 v1.0 は親に保持。試作のみ。

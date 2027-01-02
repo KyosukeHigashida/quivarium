@@ -1,4 +1,5 @@
 <!doctype html><meta charset="utf-8"><pre>running</pre><script type=module>
+import {layout,turn} from './floor.js';
 const log=document.querySelector('pre'),check=(x,msg)=>{if(!x)throw Error(msg)};
 window.onunhandledrejection=e=>log.textContent+=e.reason.stack;window.onerror=msg=>log.textContent+=' Error '+msg;
 const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -8,7 +9,7 @@ for(const [width,height] of [[375,812],[390,844],[1280,830],[812,375],[320,680]]
  const w=f.contentWindow,d=f.contentDocument,$=x=>d.querySelector(x),c=$('#sea'),play=$('#play'),flip=$('#flip');
  const val=()=>+c.getAttribute('aria-valuenow'),run=()=>play.getAttribute('aria-label')==='一時停止',active=()=>flip.getAttribute('aria-pressed')==='true';
  check(c.dataset.ready&&d.documentElement.scrollWidth<=width,'ready/width '+width);
- let start=val();for(let j=0;j<6;j++)await tick();
+ let start=val();for(let j=0;j<4;j++)await tick();
  check(run()&&start!==val(),'auto');
  play.click();check(!run(),'pause');
  const b=c.getBoundingClientRect(),top=flip.getBoundingClientRect().top;
@@ -28,14 +29,49 @@ for(const [width,height] of [[375,812],[390,844],[1280,830],[812,375],[320,680]]
  choose(1);advance(2,1000);check(val()===100,'slow selection');
  key('Home');check(val()===0,'home');key('End');check(val()===100,'end');
  choose(0);advance(5);check(val()>0&&val()<100,'moving');
- choose(.5);advance(20);check(val()===50,'retarget');
+ choose(.5);advance(20);check(val()===50,'retarget');check(!d.querySelector('details').open,'conclusion');
  for(const event of ['pointercancel','lostpointercapture','Escape','blur']){
   send('pointerdown',100);send('pointermove',-300,3);check(val()===50,'second');
   send('pointermove',900);check(val()===100,'moved');
   if(event==='Escape')key(event);else if(event==='blur')w.dispatchEvent(new w.Event(event));else send(event,160);
   check(val()===50,'rollback '+event);
  }
- flip.click();advance(20);check(active(),'turn');flip.click();advance(26);check(!active()&&val()===50,'reverse');
+ flip.click();advance(20);check(val()>0&&val()<180,'animated');
+ const {p,pivot}=layout(b.width,b.height,.5,1);
+ const at=(type,t,id=2)=>{
+  const [x,y]=turn(p,pivot,t)[1];
+  c.dispatchEvent(new w.PointerEvent(type,{bubbles:true,pointerId:id,pointerType:width>900?'mouse':'touch',clientX:b.x+x,clientY:b.y+y,isPrimary:id===2}));
+ };
+ const initial=val();at('pointerdown',initial/180);advance(4);check(val()===initial,'pause');
+ at('pointermove',.6,3);check(val()===initial,'second pointer');
+ at('pointermove',.6);check(Math.abs(val()-108)<2,'drag angle '+val());
+ at('pointercancel',.6);check(val()===initial,'angle cancel');
+ advance(60);check(val()===180,'completion');
+ let costs=[];
+ at('pointerdown',1);
+ for(let i=1;i<=120;i++){
+  const phase=Math.abs((i%40)-20)/20;
+  const t=performance.now();at('pointermove',phase);costs.push(performance.now()-t);
+  check(Math.abs(val()-phase*180)<2,'scrub '+val());maxShift=Math.max(maxShift,offset());
+ }
+ at('pointerup',1);at('pointermove',0);check(val()>=179,'release angle');
+ costs.sort((x,y)=>x-y);
+ key('Home');check(val()===0,'start');key('ArrowRight');check(val()===5,'key');key('End');check(val()===180,'end');
+ const checkPoint=t=>{
+  const [x,y]=turn(p,pivot,t)[1],g=c.getContext('2d');
+  const rgba=g.getImageData(Math.round(x*c.width/b.width),Math.round(y*c.height/b.height),1,1).data;
+  check(rgba[0]<42&&rgba[2]<110,'tip pixel '+t+' '+rgba);
+ };
+ checkPoint(1);
+ at('pointerdown',.5);at('pointerup',.5);check(Math.abs(val()-90)<2,'tap arc');
+ check(!$('#observation').textContent.includes('止め'),'paused prompt');
+ at('pointerdown',1);at('pointerup',1);check(val()===180,'tap end');
+ play.click();advance(20);play.click();const paused=val();advance(8);check(val()===paused,'pause reverse');
+ play.click();advance(8);check(val()<paused,'reverse resumed');
+ key('Home');checkPoint(0);
+ for(let i=0;i<18;i++)key('ArrowRight');
+ checkPoint(.5);
+ play.click();advance(5);check(active(),'turn');flip.click();advance(26);check(!active()&&val()===50,'reverse');
  flip.click();advance(41);
  send('pointerdown',100);send('pointermove',60);send('pointercancel',60);
  check(active(),'turned');choose(1);advance(25);check(val()===100&&!active(),'leave');
@@ -52,7 +88,7 @@ for(const [width,height] of [[375,812],[390,844],[1280,830],[812,375],[320,680]]
  let blank=0;for(let j=3;j<pix.length;j+=4)if(pix[j]<180)blank++;
  check(!blank,'blank '+blank);check(w.scrollY===0,'scroll');
  times.sort((a,b)=>a-b);
- log.textContent+='\n'+JSON.stringify({width,height,maxShift,bottom:Math.round(top+flip.offsetHeight),blank,p95:+times[94].toFixed(2),max:+times[99].toFixed(2)});
+ log.textContent+='\n'+JSON.stringify({width,height,maxShift,bottom:Math.round(top+flip.offsetHeight),blank,rotate95:+costs[113].toFixed(2),p95:+times[94].toFixed(2),max:+times[99].toFixed(2)});
  check(maxShift<1&&top+flip.offsetHeight<height,'motion / clipping');f.remove();
 }
 log.textContent+=' done';

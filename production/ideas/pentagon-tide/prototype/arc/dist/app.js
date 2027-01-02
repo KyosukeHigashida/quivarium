@@ -31,6 +31,7 @@ function draw(){
   const key=proof&&zoom===1?[W,H,dpr,r].join(':'):'';
   if(key&&key===cached)ctx.drawImage(floor,0,0,W,H);
   else{
+  ctx.clearRect(0,0,W,H);
   const paths=[polygon(p),polygon(q)],grid=new Path2D();
   const bounds=paths.map((_,i)=>{
     const poly=i?q:p, xs=poly.map(a=>a[0]),ys=poly.map(a=>a[1]);
@@ -105,21 +106,21 @@ function draw(){
       ctx.beginPath();ctx.moveTo(x+s*9,y);ctx.lineTo(x+s*3,y-4);ctx.lineTo(x+s*3,y+4);ctx.fill();
     }
   }
-  const tag=proof?'proof'+edges+(proof.back?'back':angle===1?'end':'turn'):edges!==5?String(edges):r<.32?'left':r>.68?'right':'5';
+  const tag=proof?'proof'+edges+proof.playing+(proof.back?'back':angle===1?'end':'turn'):edges!==5?String(edges):r<.32?'left':r>.68?'right':'5';
   if(info!==tag){
     info=tag;
-    $('hint').textContent=proof?'金の点を弧に沿って動かそう。':'金の点を左右に引き、「半回転」を押そう。';
+    $('hint').textContent=proof?'弧をタップ、または金の点を引こう。':'金の点を左右に引き、「半回転」を押そう。';
     canvas.dataset.turn=String(!!proof);
     canvas.setAttribute('aria-label',proof?'写しの回転角。左右キーで調整、HomeとEndで両端へ':'タイルの変形。左右キーで移動、HomeとEndで両端へ');
     canvas.setAttribute('aria-valuemax',proof?'180':'100');
-    $('shape').textContent=proof?'写しの回転角':edges+'つの角';
-    $('observation').textContent=proof?(angle===1?'隣の一枚に重なった。':'弧の途中を押して止める。'):edges===3?'二辺が消えて、正三角形に。':edges===4?'一辺が消えて、正方形に。':tag==='left'?'左へ引くと、二辺が縮む。':tag==='right'?'右へ引くと、一辺が縮む。':'端で消える辺はどれ？';
+    if(!proof)$('shape').textContent=edges+'つの角';
+    $('observation').textContent=proof?(proof.back?'変形に戻ります。':angle===1?'隣の一枚に重なった。':proof.playing?'朱色の写しを追おう。':angle===0?'元の位置です。':'角と輪郭を見比べよう。'):edges===3?'二辺が消えて、正三角形に。':edges===4?'一辺が消えて、正方形に。':tag==='left'?'左へ引くと、二辺が縮む。':tag==='right'?'右へ引くと、一辺が縮む。':'端で消える辺はどれ？';
     choices.forEach((b,i)=>b.setAttribute('aria-pressed',[3,5,4][i]===edges));
     $('flip').setAttribute('aria-pressed',!!proof);
     $('flip').lastElementChild.textContent=proof?'変形へ':'半回転';
   }
   if(proof){
-    const degrees=angle===1?180:Math.floor(angle*180);
+    const degrees=angle===1?180:Math.min(179,Math.floor(angle*180+1e-7));
     if(canvas.getAttribute('aria-valuenow')!==String(degrees))canvas.setAttribute('aria-valuenow',degrees);
     const label='写しの回転角 '+degrees+'°';
     if(canvas.getAttribute('aria-valuetext')!==label){
@@ -140,7 +141,7 @@ function resize(){
 }
 function sync(){
   const playing=run||proof?.playing;
-  const text=playing?'一時停止':proof?(proof.amount===1?'逆に回す':'回す'):'自動再生';
+  const text=playing?'一時停止':proof?(proof.back?'戻る':proof.amount===1||proof.to===0&&proof.amount>0?'逆に回す':'回す'):'自動再生';
   if($('play').getAttribute('aria-label')===text)return;
   $('play').setAttribute('aria-label',text);$('play').lastElementChild.textContent=text;
   $('symbol').setAttribute('d',playing?'M4 2H7V16H4ZM11 2H14V16H11Z':'M4 2L16 9L4 16Z');
@@ -187,6 +188,10 @@ function endDrag(rollback){
   if(!drag)return;
   const d=drag;drag=null;
   if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
+  if(!rollback&&proof&&d.proof&&proof.amount!==d.proof.amount){
+    if(proof.amount>.988)proof.amount=1;
+    if(proof.amount<.012)proof.amount=0;
+  }
   if(rollback){r=d.r;direction=d.direction;run=d.run;anim=d.anim;proof=d.proof;hold=d.hold;sync();schedule()}
   draw();
 }
@@ -205,7 +210,8 @@ function flip(){
   endDrag(false);pause();
   if(!proof){
     rotate(1);
-  }else if(reduced.matches||proof.back)proof=null;
+  }else if(reduced.matches)proof=null;
+  else if(proof.back)rotate(1);
   else proof={back:true,playing:true,elapsed:0,fromAngle:proof.amount,fromZoom:proof.zoom,zoom:proof.zoom,amount:proof.amount};
   sync();draw();schedule();
 }
@@ -215,7 +221,7 @@ $('play').onclick=()=>{
     endDrag(false);pause();
     if(proof.playing)proof.playing=false;
     else if(proof.back)proof.playing=true;
-    else rotate(proof.amount===1?0:1);
+    else rotate(proof.amount===1||proof.to===0&&proof.amount>0?0:1);
     draw();schedule();return;
   }
   if(run){pause();return}
@@ -226,12 +232,25 @@ $('play').onclick=()=>{
 choices.forEach(b=>b.onclick=()=>go(+b.dataset.to));
 function begin(e,live){
   if(e.button!==0||!e.isPrimary||drag)return;
+  if(proof&&proof.zoom<1){
+    // Finish framing before measuring an angle around the shared midpoint.
+    proof={...proof,zoom:1,fromZoom:1,elapsed:0,back:false,fromAngle:0,to:1};draw();
+  }
   drag={id:e.pointerId,r,run,anim,proof,hold,x:e.clientX,direction,scale:proof?layout(W,H,r).size:view.size};
   pause();
   if(proof){
     drag.bounds=canvas.getBoundingClientRect();
     proof={amount:proof.amount,zoom:proof.zoom,playing:false};
     drag.v=vector(e);
+    if(drag.v){
+      const start=view.p[1].map((x,i)=>x-view.pivot[i]), radius=Math.hypot(...start);
+      const a=sweep(start,drag.v);
+      if(Math.abs(Math.hypot(...drag.v)-radius)<25){
+        const t=a<-.5?a+2:a;
+        if(t>-.07&&t<1.07&&Math.abs(t-proof.amount)*Math.PI*radius>12)
+          proof.amount=t<.025?0:t>.975?1:clamp(t);
+      }
+    }
   }
   if(live)canvas.setPointerCapture(e.pointerId);draw();
 }
