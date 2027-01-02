@@ -206,11 +206,11 @@ function observation(n){
  }
  if(theory)return '白い点は、箱ごとに予想される粒数。'
  if(joinedTrial(n))return n<100?'紫は前回。どこが違う？':'20粒に戻すと、紫の山と重なる？'
- if(n===LIMIT)return '粒を増やすと、でこぼこが小さくなる。'
+ if(n===LIMIT)return '箱はずっと33個。20粒の山と比べてみよう。'
  if(fast)return 'でこぼこだった山が、どう変わる？'
  if(ratios&&n<60)return '金の線は、今の粒数に合わせた予想。'
  if(n<4)return '右も左も、毎回半々。'
- if(n<40)return 'まだ空っぽの箱もある。'
+ if(n<40)return '33個の箱。どこに何粒入った？'
  if(n<1000)return '箱を押すと、入った粒数が見える。'
  return '20粒のときも、こんな形だった？'
 }

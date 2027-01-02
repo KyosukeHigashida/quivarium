@@ -9,6 +9,7 @@ $('#figures').onclick=()=>{
  figures=!figures
  document.body.classList.toggle('figures',figures)
  $('#figures').setAttribute('aria-pressed',figures)
+ if(comparing){comparisonUI();draw();return}
  status();if(mode===1&&showNumbers)countStep();if(mode===2)depth(true)
  draw()
 }
@@ -268,7 +269,7 @@ function clearCoin(){
   b.classList.remove('dragging','selected');b.firstChild.style.transform=''
  }
 }
-let matchRows=false,pairTween=1,prevN=4
+let pairTween=1,prevN=4
 const axisX=z=>mid+z*W/10.8
 const displayP=p=>p>0&&p<.00005?'0.01%未満':p<1&&p>.99995?'99.99%超':(100*p).toFixed(2)+'%'
 const endpoints=()=>area??[mu-sd,mu+sd]
@@ -352,22 +353,10 @@ function plot(){
    const w=prev+(width-prev)*tween,v=prevH+(h-prevH)*tween
    const center=x+(mid+(previousBar-prevN/2)*prev-x)*(1-tween)
    if(tween<1)column(center,w,v,fill,1,1,0)
-   if(matchRows){
-    ctx.setLineDash([4,4]);ctx.strokeStyle='#ffedbed4';ctx.lineWidth=1.2
-    ctx.strokeRect(x-prev/2,base-prevH,prev,prevH);ctx.setLineDash([])
-   }
    ctx.globalAlpha=1-mix
    ctx.strokeStyle=gold;ctx.lineWidth=1.6
    ctx.strokeRect(center-w/2,base-Math.max(2,v),w,Math.max(2,v))
    ctx.globalAlpha=1
-   if(matchRows){
-    const y=base-v*.50
-    line(x-w/2,y,x+w/2,y,gold,2)
-    for(const side of [-1,1])line(x+side*w/2,y-4,x+side*w/2,y+4,gold,2)
-    const tx=x+unit*2.18
-    line(x+w/2,y,tx-5,y,'#f7cb8370')
-    label('幅 '+(n===4?'1':'0.5'),tx,y,gold,14,'left')
-   }
   }
   if(!normal&&n===32&&trial?.n>=20&&tween>0){
    // Compare the same right-count boxes with the actual trial, without resampling.
@@ -384,7 +373,7 @@ function plot(){
   if(!example||example.length!==n+1||clock-origin>3.24){
    example=route(toss(n));origin=clock-(paused?2.9:0)
   }
-  if(mix===0&&!matchRows&&tween===1){
+  if(mix===0&&tween===1){
    const duration=growing&&n>32?.78:2.9
    const t=Math.min(1,(clock-origin)/duration)
    moving(f,example,1,t,base-top(example[n])-f.r,true)
@@ -421,14 +410,6 @@ function plot(){
    label(i,X(i),now,dim,14,'center','Georgia')
   }
   label(Number.isInteger(z)?z:'≈'+fixed(z),dx,now,gold,14)
- }else if(!normal&&matchRows){
-  // Both samples use the same two anchors, one standard deviation apart.
-  const y=base+14
-  line(mid,y,X(1),y,mint,1.2)
-  dot(mid,y,3,gold);dot(X(1),y,3,mint)
-  label('右'+n/2+'回',mid-8,y,gold,13,'right')
-  label('右'+(n/2+Math.sqrt(n)/2)+'回',X(1)+8,y,mint,13,'left')
-  label('約'+Math.round(100*law[n/2])+'％',mid,y+22,gold,14)
  }else if(!normal&&barSelected){
   const k=inspectBar??n/2
   label('右'+k+'回　'+displayP(law[k]),clamp(X((2*k-n)/Math.sqrt(n)),64,W-64),base+17,gold,14)
@@ -492,11 +473,11 @@ function plot(){
  }
  ctx.restore()
 }
-function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slots();else plot();dirty=false}
+function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slots();else if(comparing)drawComparison();else plot();dirty=false}
 function ending(){
- writeLead(showMachine?'金の頂点を横へ。緑の肩を外へ。':
+ writeLead(showMachine?'金の頂点で位置を、緑の肩で広がりを変えよう。':
  area?'山をずらすと、塗った場所に入る確率は？':
- '山の下をなぞって、次の一粒を待とう。')
+ '緑の両肩の間に落ちる確率。山を広げると？')
  $('h1').innerHTML=showMachine?titles[3]:'山はわかった。<br>次の一粒は？'
 }
 function status(){
@@ -504,9 +485,10 @@ function status(){
  if(mode===1){
    const few=Math.min(bin,10-bin),count=choose(10,bin)
    const why=few===0?'端へは1通り。隣の箱を押すと？':few===5?'端は1通り。真ん中は252通り。':'ここへは'+count+'通り。真ん中へは？'
+   if(!showNumbers&&!feedback)title='10段の盤で、<br>一粒を追おう。'
    if(showNumbers&&cascade>=9&&few===5)title='道が多いほど、<br>よく入る。'
-   lead=showNumbers?'どの道も同じ確率。'+(cascade<9?'上の二つを足そう。':why):
-    feedback||(few===0?'一度だけ逆に跳ねたら？':'「右」と「左」をひとつずつ、入れ替えてみよう。')
+   lead=showNumbers?'どの道も同じ確率。'+(cascade<9?'最後は、左か右のどちらから？':why):
+    feedback||(few===0?'一度だけ逆に跳ねたら？':'右と左の順番を入れ替えても、同じ箱に着く？')
    $('#addition').hidden=!showNumbers
    $('#key').hidden=showNumbers
    $('#coinbar').hidden=showNumbers&&!figures
@@ -522,7 +504,7 @@ function status(){
  $('#axis').hidden=mode!==0||!figures
  $('#reset').hidden=true
  $('#next').hidden=mode===3
- $('#next').textContent=['一粒の道へ','段を増やす','山を動かす'][mode]||''
+ $('#next').textContent=['10段の盤で確かめる','段を増やす','山を動かす'][mode]||''
  $('#pascal').setAttribute('aria-pressed',showNumbers);$('#pascal').textContent=showNumbers?'一粒に戻る':'道を数える'
  $('#line').setAttribute('aria-pressed',showLine)
  $('#return').disabled=showMachine
@@ -533,7 +515,7 @@ function status(){
  $('#caption').textContent=mode===1?(showNumbers?'箱をタップ':landed()?'左 '+(10-bin)+'回　右 '+bin+'回':'落下中'):mode===2?depthCaption():mode===3?(showMachine?depths[carry].toLocaleString('en-US')+' 段の山':'全体の面積 ＝ 1'):''
  $('#motion').setAttribute('aria-label',paused?'動かす':'一時停止')
  $('#motion').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'+(paused?'<path d="M6 3L21 12L6 21Z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>')+'</svg>'
- $('#motion').hidden=mode===2&&matchRows||mode===1&&(showNumbers?cascade>=10:coinTime>=2.1)
+ $('#motion').hidden=mode===1&&(showNumbers?cascade>=10:coinTime>=2.1)
  if(mode===0)trialUI()
  else cv.setAttribute('aria-label',mode===1?'10段の盤。右に'+bin+'回の箱。'+(showNumbers?choose(10,bin)+'通り。':'')+'左右キーで道を選ぶ。':mode===2?'標準化した二項分布。左右キーで段数を変更。':'正規分布。左右キーで平均、上下キーで幅を変更。')
  dirty=true
@@ -550,20 +532,21 @@ function reveal(){
 }
 function setMode(m){
  if(m===mode&&stamp)return
+ if(comparing){comparing=false;$('#depthPanel').hidden=false;$('#alignPanel').hidden=true}
  pointer=null;clearCoin()
  transition=1
  const bridge=m===2&&mode===1
  if(m===2)barSelected=false
  if(bridge){
-  $('#depth').value=depths.indexOf(10);inspectBar=bin;matchRows=false
+  $('#depth').value=depths.indexOf(10);inspectBar=bin
   depthN=10;pairTween=1;targetZ=(2*bin-10)/Math.sqrt(10)
   example=path;origin=clock;showLine=false;lineFade=0
   transition=showNumbers&&!paused?0:1
  }
  if(m===3)particleTime=0
  if(m===3){
-  if(mode===2){carry=+$('#depth').value;if(matchRows){targetZ=0;inspectBar=depthN/2}mu=0;sd=1;$('#mu').value=0;$('#sd').value=1;area=null;vars()}
-  matchRows=false;showMachine=true
+  if(mode===2){carry=+$('#depth').value;mu=0;sd=1;$('#mu').value=0;$('#sd').value=1;area=null;vars()}
+  showMachine=true
  }
  dissolve=0
  if(mode===2&&m!==2)growing=false
@@ -576,25 +559,24 @@ function setMode(m){
 }
 function depthCaption(){
  const n=depths[+$('#depth').value]
- return matchRows?'点線は'+prevN+'段':n===32&&trial?.n>=20?'緑の横線は実測':figures?'道から計算'+(n>=64?'・釘は一部':''):''
+ return n===32&&trial?.n>=20?'緑の横線は実測':figures?'道から計算'+(n>=64?'・釘は一部':''):''
 }
 function depthLead(){
  const n=depths[+$('#depth').value]
- if(matchRows)return n===4?'中心と広がりをそろえて、重ねよう。':'幅は半分。中央に入る割合も、ほぼ半分。'
- if(n===10)return barSelected||figures?'金の箱へは'+choose(n,inspectBar??5)+'通り。棒の面積が、入る確率。':'球を増やしても、箱の数は変わらない。'
+ if(n===10)return barSelected||figures?'金の箱へは'+choose(n,inspectBar??5)+'通り。棒の面積が、入る確率。':'球を増やしても箱は同じ。段を増やすと？'
  if(n===32&&trial?.n>=20)return '球を増やすと、実測の山が棒に近づく。'
  if(n===1024&&showLine)return '中心と広がりをそろえると、棒の輪郭はこの線へ。'
  if(n>=64)return '中心と広がりをそろえると、棒はどんどん細くなる。'
- return '山を重ねて比べるため、中心と広がりをそろえよう。'
+ return '釘が一段増えるたび、箱が一つ増える。'
 }
 function depthTitle(){
- return depthN===1024&&showLine?'この曲線が、<br>正規分布。':matchRows?'高さは<br>変わった？':depthN===10&&!barSelected&&!figures?'今度は、<br>釘を増やそう。':titles[2]
+ return depthN===1024&&showLine?'この曲線が、<br>正規分布。':depthN===10&&!barSelected&&!figures?'今度は、<br>釘を増やそう。':titles[2]
 }
 function depth(keep=false){
  const i=+$('#depth').value,n=depths[i]
  if(!keep){
   barSelected=false;prevN=depthN;previousBar=inspectBar??prevN/2
-  matchRows=false;inspectBar=anchorBox(n)
+  inspectBar=anchorBox(n)
   pairTween=n!==prevN&&!reduced&&!paused?0:1
   if(n===1024&&prevN!==1024)showLine=true
   if(n<prevN)showLine=false
@@ -617,10 +599,11 @@ function depth(keep=false){
  const pos=(k-n/2)/spread
  if(mode===2)$('#board').setAttribute('aria-label','釘の盤。右'+k+'回の箱の位置は'+(Number.isInteger(pos)?pos:'約'+fixed(pos))+'。'+$('#ruler').textContent)
 
- $('#depthNote').textContent=matchRows?'中央の高さ　'+(n===4?'0.375':'0.393')+'　　面積　'+value:place+'の面積　'+frac+value
- $('#pair').textContent=matchRows?(n===4?'16段と重ねる':'4段と重ねる'):'4段と16段を比べる'
- $('#motion').hidden=matchRows
-
+ $('#depthNote').textContent=place+'の面積　'+frac+value
+ $('#motion').hidden=false
+ $('#line').textContent=showLine?'曲線を隠す':'曲線を重ねる'
+ $('#pair').classList.toggle('invite',n===10&&!growing)
+ $('#grow').classList.toggle('primary',n!==10||growing)
  $('#grow').textContent=growing?'止める':i===depths.length-1?'4段に戻す':'段を増やす'
  $('#line').setAttribute('aria-pressed',showLine);dirty=true
 }
@@ -628,7 +611,7 @@ function readBar(x){
  barSelected=true
  const n=depths[+$('#depth').value]
  transition=1;growing=false
- matchRows=false;pairTween=1;inspectBar=clamp(Math.round((x-mid)*5.4*Math.sqrt(n)/W+n/2),0,n)
+ pairTween=1;inspectBar=clamp(Math.round((x-mid)*5.4*Math.sqrt(n)/W+n/2),0,n)
  targetZ=(2*inspectBar-n)/Math.sqrt(n)
  depth(true)
 }
@@ -641,7 +624,8 @@ document.addEventListener('visibilitychange',()=>{stamp=performance.now()})
 function frame(now){
  const dt=Math.min(.10,Math.max(0,(now-stamp)/1000));stamp=now
  if(!document.hidden&&!$('dialog').open){
-  if(!mode)advance(dt)
+  if(comparing)animateComparison(dt)
+  else if(!mode)advance(dt)
   else if(!paused){
    if(mode===3){
 
@@ -666,7 +650,7 @@ function frame(now){
     if(early&&cascade>=9||cascade===10)status()
    }else if(mode===1&&!showNumbers&&coinTime<2.1){
    const was=landed();coinTime+=dt;reveal();if(!was&&landed()||coinTime>=2.1)status();dirty=true
-  }else if(mode===2&&!matchRows||mode===3&&showMachine){
+  }else if(mode===2||mode===3&&showMachine){
    if(mode===2&&growing&&(stepClock+=dt)>([16,32].includes(depths[+$('#depth').value])?4.5:1.75)){stepClock=0;$('#depth').stepUp();depth()}
    dirty=true
   }
@@ -688,7 +672,10 @@ function move(e,first=false){
  if(!pointer||pointer.id!==e.pointerId)return
  const {x,y,k}=pick(e)
  if(!mode){interact(e,x,y,first);return}
- if(pointer.action==='select'){
+ if(pointer.action==='align'){
+  if(first){pointer.start=progress;destination=progress}
+  setComparison(pointer.start+3*(x-pointer.x)/(.78*W),true)
+ }else if(pointer.action==='select'){
   if(first||bin!==k)inspect(k)
  }else if(pointer.action==='range'){
   const v=measureX(x)
@@ -711,7 +698,7 @@ function move(e,first=false){
 cv.onpointerdown=e=>{
  if(pointer||!e.isPrimary||e.button!==0)return
  const {x,y}=pick(e)
- let action=mode<2?'select':mode===2?(y>=gate-5?'bar':'depth'):Math.abs(x-axisX(mu))<sd*W/21.6?'mean':'spread'
+ let action=comparing?'align':mode<2?'select':mode===2?(y>=gate-5?'bar':'depth'):Math.abs(x-axisX(mu))<sd*W/21.6?'mean':'spread'
  if(mode===3){
   particleTime=0
   if(dissolve>0&&dissolve<1||!showMachine&&dissolve===0){dissolve=showMachine?0:1;draw()}
@@ -732,6 +719,7 @@ cv.onpointerdown=e=>{
 }
 cv.onpointermove=e=>move(e)
 cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>{if(e.pointerId===pointer?.id){if(!mode)endField(e)
+ if(pointer.action==='align'&&e.type==='pointercancel')setComparison(pointer.start,true)
  if(pointer.action==='range'&&(e.type==='pointercancel'||area[1]-area[0]<.01)){
   area=pointer.before;readArea();ending();dirty=true
  }
@@ -740,6 +728,7 @@ cv.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return
  e.preventDefault()
  const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),y=Number(e.key==='ArrowUp')-Number(e.key==='ArrowDown')
+ if(comparing){setComparison(x+y>0?Math.floor(progress)+1:Math.ceil(progress)-1);return}
  if(!mode){trialKey(x,y);return}
  if(mode===1){
   if(x)inspect(clamp(bin+x,0,10))
@@ -806,15 +795,7 @@ $('#mu').oninput=$('#sd').oninput=vars
 $('#machine').onclick=()=>machine(!showMachine)
 $('#return').onclick=()=>{setMode(0);resetTrial();startTrial()}
 $('#center').onclick=()=>{area=null;readArea();ending();dirty=true}
-$('#pair').onclick=()=>{
- const current=depths[+$('#depth').value]
- barSelected=false
- const dest=matchRows&&current===4?16:4
- prevN=dest===4?16:4;previousBar=prevN/2;showLine=false;lineFade=0
- pairTween=matchRows&&!paused&&!reduced?0:1
- matchRows=true;growing=false;inspectBar=null
- $('#depth').value=depths.indexOf(dest);depth(true)
-}
+bindCompare()
 $('#unit').onclick=()=>{area=null;$('#sd').value=1;$('#mu').value=0;vars();ending()}
 const keepWords=/緑の肩|両肩の間|金の頂点|金の枠|次の一粒|一粒ずつ|金の線|一歩を|真ん中|右へ[0-9]+回|[0-9,.]+(?:万粒|通り|粒|段|％|回|箱)|1\/1,024|正規分布|標準偏差|見比べよう|増やすと|増やしても|入れ替えたら|変えよう|増やそう|なぞると|範囲/g
 const leadNode=$('#lead')

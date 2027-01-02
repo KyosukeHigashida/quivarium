@@ -75,3 +75,20 @@ for(const [l,r,m,s,p] of [[-1,1,0,1,.682689492137],[1,-1,0,1,.682689492137],[.8,
 }
 for(let n=1;n<=10;n++)for(let k=0;k<=n;k++)assert.equal(choose(n,k),choose(n-1,k-1)+choose(n-1,k))
 console.log('PASS: interval probabilities and every Pascal sum')
+const {pairFrame}=require('./dist/align.js')
+for(const [w,h] of [[339,387],[669,576],[290,225]]){
+ for(let step=0;step<=300;step++){
+  const t=step/100, [a,b]=[4,16].map(n=>pairFrame(n,t,w,h))
+  if(t===0)assert.equal(a.pitch,b.pitch)
+  if(t>=1)assert.equal(a.x,b.x)
+  if(t>=2)assert.ok(Math.abs(a.unit-b.unit)<1e-8)
+  if(t===3)assert.equal(a.floor,b.floor)
+  for(const [n,f] of [[4,a],[16,b]]){
+   const area=distribution(n).reduce((sum,p)=>sum+f.pitch*p*f.area/f.pitch,0)
+   assert.ok(Math.abs(area-a.area)<1e-7)
+   assert.ok(f.floor-distribution(n)[n/2]*f.area/f.pitch>0)
+   assert.ok(f.x-(n+1)*f.pitch/2>=0&&f.x+(n+1)*f.pitch/2<=w)
+  }
+ }
+}
+console.log('PASS: common count scale, aligned centres, spread, area and bounds across 301 frames')

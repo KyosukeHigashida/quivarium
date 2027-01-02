@@ -255,3 +255,15 @@ body:not(.figures) #recount{color:var(--light);text-decoration:none}
 body:not(.figures) #measure:has(#center[hidden]){justify-content:center}
 .vars label:first-child{color:var(--gold)}
 .vars label:last-child{color:var(--mint)}
+button,nav,#board,#panel input,#coins,#stage{user-select:none;-webkit-user-select:none}
+#alignPanel small{font-size:13px;color:var(--mint)}
+#alignRead{color:var(--light);font-size:14px}
+body:not(.figures) #alignRead{display:none}
+#alignPanel .actions{margin-top:14px}
+#alignStep:disabled{opacity:.72}
+#pair.invite{background:linear-gradient(115deg,#f8da9f,#e5b86c);color:#122f2a;border-radius:28px;width:100%;font-weight:600;min-height:44px;text-decoration:none}
+#depthPanel .actions button{font-size:14px}
+@media(max-width:680px){
+ #depthPanel .actions button,#alignPanel .actions button{min-height:44px;font-size:14px}
+ #alignRead{font-size:13px}
+}
