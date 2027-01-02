@@ -266,7 +266,7 @@ const fixed=x=>(Math.abs(x)<.005?0:x).toFixed(2)
 function readArea(){
  const [l,r]=endpoints()
  const pct=l===r?'0%':displayP(intervalMass(l,r,mu,sd))
- $('#mass').textContent=showMachine?'':fixed(l)+' 〜 '+fixed(r)+'　'+pct
+ $('#mass').textContent=showMachine?'':(l*UNIT).toFixed(1)+' 〜 '+(r*UNIT).toFixed(1)+' 箱'+'　'+pct
  $('#share').textContent=showMachine?'':area?pct:'両肩の間　約68％'
  $('#center').hidden=showMachine||(!area&&!figures)
  $('#measure').style.visibility=showMachine?'hidden':''
@@ -283,15 +283,18 @@ function draw(){ctx.clearRect(0,0,W,H);if(!mode)fieldDraw();else if(mode===1)slo
 // Only a release or a key press may change the words, never a drag in progress.
 function ending(){
  const fit=showMachine&&fitted()
- if(fit&&!near)matches++
+ if(fit&&!getPile().matched){getPile().matched=true;matches++}
  near=Number(fit)
- const again=matches>1||matches===1&&!fit
+ const again=tries>0
  writeLead(showMachine?(fit?(matches>1?'角やへこみは消えた。残ったのは、場所と広がりだけ。':'高さは、ひとりでに合った。線の下の広さは、粒の量と同じ。'):
-  falling&&again?'線には角もへこみもない。釘をくぐると、どうなる？':again?'もう一度、金で場所を、緑で広がりを。':'金で場所を、緑で広がりを。動かせるのは、この二つだけ。'):
+  falling&&again?'線には角もへこみもない。釘をくぐると、どうなる？':again?goal+'段の釘をくぐった山。金で場所を、緑で広がりを。':'金で場所を、緑で広がりを。動かせるのは、この二つだけ。'):
  area?'山をずらすと、塗った場所に入る確率は？':
  '山の下をなぞろう。金の球がそこに落ちる確率は？')
  $('#machine').classList.toggle('primary',fit&&matches>1)
  $('#another').classList.toggle('primary',fit&&matches<2)
+ // The next grain is asked about only when the line really describes the pile.
+ $('#machine').style.visibility=showMachine&&!fit?'hidden':''
+ $('#another').disabled=falling
  $('#another').hidden=!showMachine;$('#return').hidden=showMachine
  $('h1').innerHTML=showMachine?(fit?(matches>1?'どの山も、<br>二つで決まる。':'二つで、<br>ぴたり。'):falling&&again?'落ちる前には、<br>合わない。':again?'今度の山にも、<br>重ねよう。':titles[3]):'山はわかった。<br>次の一粒は？'
 }
@@ -353,9 +356,9 @@ function setMode(m){
   particleTime=0;area=null;showMachine=true;near=0;touched=false;wait=0
   keepPile()
   const at=getPile().moments(FALL).mean/UNIT
-  $('#mu').value=at>.05?-.7:.7;$('#sd').value=1.6
-  mu=+$('#mu').value;sd=1.6;matches=0;rise=reduced?1:0
-  own.pile=pile
+  $('#mu').value=at>.05?-.55:.55;$('#sd').value=1.45
+  mu=+$('#mu').value;sd=1.45;matches=0;rise=reduced?1:0
+  tries=0;leaving=null;getPile().matched=false
   // A pile left halfway keeps falling here instead of jumping to its end.
   if(!finished()){if(reduced||paused)setFall(FALL);else falling=true}
  }
@@ -370,7 +373,7 @@ function setMode(m){
 function vars(){
  touched=true;mu=+$('#mu').value;sd=+$('#sd').value
  if(mode===3){particleTime=0;readArea();if(!pointer){if(!falling)ending()}else near=Number(showMachine&&fitted())}
- $('#mv').textContent=mu.toFixed(2);$('#sv').textContent=sd.toFixed(2);dirty=true
+ $('#mv').textContent=(mu*UNIT).toFixed(1);$('#sv').textContent=(sd*UNIT).toFixed(1);dirty=true
 }
 document.addEventListener('visibilitychange',()=>{stamp=performance.now()})
 function frame(now){

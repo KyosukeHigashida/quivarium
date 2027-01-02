@@ -67,7 +67,7 @@ class Pile{
 if(typeof module!=='undefined')module.exports={Pile,TRAY,FALL,SPAN,CAP,UNIT,SHAPES,OTHERS,LOAD,level}
 
 if(typeof document!=='undefined'){
- var heap=SHAPES[0].slice(),pile=null,former=null,fall=0,falling=false,pace=0,shaped=false,turn=0,lattice=null,landing=9,hintTime=0,matches=0,rise=1,stroked=[],goal=FALL,own=null,other=0,touched=false,wait=0
+ var heap=SHAPES[0].slice(),pile=null,former=null,fall=0,falling=false,pace=0,shaped=false,turn=0,lattice=null,landing=9,hintTime=0,matches=0,rise=1,stroked=[],goal=FALL,own=null,other=0,touched=false,wait=0,tries=0,leaving=null
 }
 const finished=()=>fall===goal
 const sandPitch=()=>W/SPAN
@@ -120,7 +120,11 @@ function streamPegs(strength){
  }
  // The last real row is number FALL-1; nothing is drawn below it.
  const end=Math.min(H,base+(FALL-fall)*s)
- if(end>base)paint(base,end,strength)
+ if(end>base){
+  paint(base,end,strength)
+  const v=ctx.createLinearGradient(0,H-16,0,H);v.addColorStop(0,'#0000');v.addColorStop(1,'#000')
+  ctx.save();ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=1;ctx.fillStyle=v;ctx.fillRect(0,H-16,W,16);ctx.restore()
+ }
 }
 // The gold grain leaves its thread on the pegs it has already crossed.
 function goldThread(){
@@ -200,8 +204,10 @@ function sandBody(f,alpha=1){
     const shoulder=Math.max(strips[j-1]?.all||0,strips[j+1]?.all||0),top=Math.min(all,shoulder),from=both?0:low
     ctx.globalAlpha=strength
     if(top>from)ctx.fillRect(x,b-top,w+.4,top-from)
-    // A sliver of a coming box is no needle: it gains substance as it widens.
-    if(all>top){ctx.globalAlpha=strength*clamp(w/p,0,1)**2;ctx.fillRect(x,b-all,w+.4,all-Math.max(top,from))}
+    // A summit one sliver wide is only two boxes passing. It joins the
+    // silhouette once it has almost the width of a real box.
+    const body=ease(clamp((w/p-.74)/.26,0,1))
+    if(all>top&&body){ctx.globalAlpha=strength*body;ctx.fillRect(x,b-all,w+.4,all-Math.max(top,from))}
    })
   }
   paint(fill,true,alpha)
@@ -279,7 +285,7 @@ function animateSand(dt){
  if(mode===2&&!fall&&!shaped&&!reduced){hintTime+=dt;dirty=true}
  if(!falling){if(pace){pace=Math.max(0,pace-90*dt);dirty=true}return}
  // Slow enough to follow the first splits, then the same rule speeds up.
- if(wait>0){wait-=dt;return}
+ if(wait>0){wait-=dt;dirty=true;return}
  const v=mode===3?1+.42*fall:.62+.3*fall,settle=mode===3?clamp((goal-fall)/9,.16,1):clamp((goal-fall)/22,.05,1)
  pace=v*settle;setFall(fall+pace*dt)
  if(mode===3&&finished())ending()
@@ -309,16 +315,17 @@ function anotherPile(){
  const {shape,rows}=OTHERS[other++%OTHERS.length],lean=shape.reduce((a,h,i)=>a+h*(i-5),0)
  // Always on the far side of the line, so that both numbers have work to do.
  heap=lean*mu>0?shape.slice().reverse():shape.slice()
+ leaving=[getPile(),fall];tries++
  pile=null;goal=rows;fall=0;pace=0;landing=9;near=0;touched=false;wait=.9
  if(reduced)setFall(goal)
  else{falling=true;stamp=performance.now()}
  dirty=true;ending()
 }
 // The visitor's own pile waits in the third room while others are tried.
-function keepPile(){own={heap,pile,former,turn,shaped}}
+function keepPile(){own={heap,pile:getPile(),former,turn,shaped,at:fall}}
 function takePile(){
  if(own)({heap,pile,former,turn,shaped}=own)
- own=null;goal=FALL;fall=pile?FALL:0
+ goal=FALL;fall=own?own.at:0;own=null
 }
 function bindSand(){
  $('#another').onclick=anotherPile
@@ -339,7 +346,24 @@ function bindSand(){
 // pile's; only its position and its width can be moved.
 function fitted(){
  const {mean,sd:s}=getPile().moments(goal)
- return finished()&&touched&&Math.abs(mu-mean/UNIT)<.11&&Math.abs(sd-s/UNIT)<.1
+ return finished()&&touched&&Math.abs(mu-mean/UNIT)<.13&&Math.abs(sd-s/UNIT)<.13
+}
+// The line warms as it approaches, before the match itself.
+function warmth(){
+ if(!finished())return 0
+ const {mean,sd:s}=getPile().moments(goal)
+ return .4*clamp(1-Math.hypot(mu-mean/UNIT,sd-s/UNIT)/.6,0,1)
+}
+function exchange(){
+ if(wait<=.6||!leaving){
+  const a=clamp((.6-wait)/.3,0,1)
+  ctx.save();ctx.translate(0,-(1-a)*18);sandBody(fall,a*.92);ctx.restore()
+  return
+ }
+ const now=[pile,fall];[pile,fall]=leaving
+ const a=clamp((wait-.6)/.3,0,1)
+ ctx.save();ctx.beginPath();ctx.rect(0,0,W,sandBase());ctx.clip();ctx.translate(0,(1-a)*18);sandBody(fall,a*.92);ctx.restore()
+ ;[pile,fall]=now
 }
 let near=0
 function curveDraw(){
@@ -352,8 +376,8 @@ function curveDraw(){
  }
  if(leave<1){
   ctx.save();ctx.globalAlpha=1-leave;streamPegs(1-leave);ctx.restore()
-  sandBody(fall,(1-leave)*.92)
-  ctx.save();ctx.globalAlpha=.62*(1-leave);outline(q.rows[0],0,gold,[2,4],1.3);ctx.restore()
+  if(wait>0)exchange();else sandBody(fall,(1-leave)*.92)
+  ctx.save();ctx.globalAlpha=.62*(1-leave)*clamp((.6-wait)/.3,0,1);outline(q.rows[0],0,gold,[2,4],1.3);ctx.restore()
  }
  line(4,b,W-4,b,'#d5cba8ad',1.3)
  const contour=new Path2D()
@@ -369,9 +393,9 @@ function curveDraw(){
   for(const z of [l,r]){const u=X(z);line(u,yOf(z),u,b,'#8ce6d385',1);dot(u,b,3,mint)}
   ctx.globalAlpha=1
  }
- if(figures)for(let i=-3;i<=3;i++){line(X(i),b,X(i),b+5,'#a2cebfaa');label(i,X(i),b+15,dim,14,'center','Georgia')}
+ if(figures)for(let i=-3;i<=3;i++){line(X(i),b,X(i),b+5,'#a2cebfaa');dot(X(i),b+15,10,'#082c2dee');label(i*UNIT,X(i),b+15,dim,14,'center','Georgia')}
  ctx.save()
- const glow=near*(1-leave)
+ const glow=Math.max(near,showMachine?warmth():0)*(1-leave)
  if(glow){ctx.shadowColor='#fff3c8';ctx.shadowBlur=18*glow}
  const ends=ctx.createLinearGradient(0,0,W,0)
  ends.addColorStop(0,'#f6f6e900');ends.addColorStop(.06,white);ends.addColorStop(.94,white);ends.addColorStop(1,'#f6f6e900')

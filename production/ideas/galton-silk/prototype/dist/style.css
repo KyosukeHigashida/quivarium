@@ -301,3 +301,5 @@ label[for=fall]{min-height:30px}#fall+.actions{margin-top:12px}
 @media(max-width:840px),(max-height:610px){#lead{min-height:0}}
 .pile #fall{margin-top:0}
 label[for=fall]{margin-top:10px}
+#another:disabled{opacity:.4;cursor:default}
+@media(max-height:730px) and (orientation:portrait){#figures,#about{min-height:36px}header{align-content:space-between}}
