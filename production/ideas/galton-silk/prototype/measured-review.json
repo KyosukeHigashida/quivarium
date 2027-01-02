@@ -1,201 +1,143 @@
 {
   "version": 2,
   "work": "galton-silk",
-  "revision": "7d8823212a390b3e4014978c0d998783501dab64",
+  "revision": "bde693d37cbd9fc8c5d343ddb9ba2ae249b393b5",
   "producer": "implementation",
   "scope": "visual",
-  "scopeReason": "4段と16段の山を手で標準化し、章間の接続と玉の重なりを変更する。第9版からの継続改修。",
+  "scopeReason": "第3章と第4章を、縮尺を変えずに山がほどける盤と、自分で重ねる曲線に置き換えた。",
   "knowledgeStatus": "retrieved",
   "references": [
-    "production/quality-gate/README.md @ a4b04a816e790359449c475666453e36e9d02f7c",
-    "work/quivarium-prototypes @ fac363f0f82addd06652c71f3898c76ed5f2da66",
-    "production/ideas/galton-silk/prototype/README.md",
-    "production/ideas/galton-silk/prototype/bead-check.mjs"
+    "production/quality-gate/README.md @ 6b84fc1",
+    "codex/galton-silk-v10-cycle @ c18bd655",
+    "Issue #271",
+    "production/ideas/galton-silk/prototype/README.md"
   ],
   "gates": [
     {
       "id": "G-MATH",
-      "reviewer": "model-and-interaction",
+      "reviewer": "model-test",
       "status": "pass",
-      "evidence": "10段の1024経路と端、巻戻し、標準化の各時点での面積を検査。16段の中央は19.64%。平均1の区間0〜2で68.27%。途中の縮尺や有限区間の端で誤った等号を出さない。"
+      "evidence": "独立なモデル試験で粒の保存、分散に段数÷4が加わること、分かれた数の合計、正規分布との最大差3%未満（作品で使う形と段数）を検査。"
     },
     {
       "id": "G-OVERLAP",
       "reviewer": "visual-review",
       "status": "pass",
-      "evidence": "375×667と1280×800、数値あり、標準偏差0.60。頂点と肩を通る玉が輪の前に見える。文字、ラベル、途中と終端も点検。画素試験は前版の遮蔽を検出し、修正後は30点通過。"
+      "evidence": "1280×800と375×629で落下の連続画像と終端を確認。文字の重なりと欠けなし。"
     },
     {
       "id": "G-FIRST",
-      "reviewer": "first-look",
+      "reviewer": "first-look-3",
       "status": "pass",
-      "evidence": "初見で一粒を落とし、20粒へ戻したときに次の一手が消えることを発見。改修後は20粒から経路に移り、方向の交換と一つの反転を区別できた。"
+      "evidence": "375×629で全場面を案内なしに触り、操作不能の箇所なし。"
     },
     {
       "id": "G-UI",
-      "reviewer": "first-look",
+      "reviewer": "visual-review",
       "status": "pass",
-      "evidence": "375×812と1280×800で通常の問いから進める。計算や目盛りは数値表示へ。左右の変更後にも交換操作に戻れる。比較の段階は一つずつ進め、戻せる。"
+      "evidence": "主ボタンの位置が落下中と終端で変わらない。線が合うまで次の一粒を出さない。"
     },
     {
       "id": "G-READ",
-      "reviewer": "first-look",
-      "status": "pass",
-      "evidence": "4段の中央6/16を直前の道と結び、同じ箱幅、金の中心、緑の印、面積を保った重ね合わせ、16段からの続きの順に追えた。32段の20粒の実測も見切れない。"
+      "reviewer": "first-look-3",
+      "status": "unverified",
+      "evidence": "2回目の審査で合わせる前の断定、段数の非表示、同じ山への誤った文を検出し修正。修正後に初見審査をやり直していない。"
     },
     {
       "id": "G-MOTION",
       "reviewer": "visual-review",
       "status": "pass",
-      "evidence": "比較途中と終端、10段から16段の操作位置を確認。修正後は輪の近くでだけ輪が薄まり、落下中の球の芯・縁・尾を追える。着地の印は次の玉まで残る。"
+      "evidence": "山頂の突起、山の置き換わり、完成形への飛びを修正後に再確認。消え際の短い残像が24枚中1枚。"
     },
     {
       "id": "G-PERF",
-      "reviewer": "model-and-interaction",
+      "reviewer": "browser-check",
       "status": "pass",
-      "evidence": "Chromiumの初回と連続操作を分離。単独の標準偏差0.60↔1.65を各120回。375幅、1440幅の入力から次の描画コールバックまで最大27、34ms（v9で51、96ms）。フレーム間隔最大119、34ms。119msは1回。既存observeInteractionで比較元と最終版の全4条件でreview=false。追加計測の外れ値は別記。"
+      "evidence": "Chromium 3画面とWebKitGTK 375×629で通し操作。最大の描画間隔90ms以内、巻き戻しは25ms以内。実機は未確認。"
     },
     {
       "id": "G-HANDOFF",
-      "reviewer": "model-and-interaction",
+      "reviewer": "browser-check",
       "status": "pass",
-      "evidence": "固定した7d882321のdistを両幅で開き、16段の中央、最後の区間、20粒への復帰を確認。配信用ソースのdistと検査用コピーが一致。"
+      "evidence": "対象コミットのdistで check.html 3画面、touch-check、bead-check が完走。"
     }
   ],
   "feedbackChecks": [
     {
       "id": "FC-SELECT",
-      "reviewer": "model-and-interaction",
-      "status": "pass",
+      "reviewer": "browser-check",
+      "status": "unverified",
       "applies": true,
-      "scopeReason": "盤、範囲と説明を操作",
-      "evidence": "両幅で盤のドラッグに文字選択が混ざらず、解説文はコピーできる。"
+      "scopeReason": "盤と操作部品",
+      "evidence": "選択防止の指定は前版を継承。実機の長押しは未確認。"
     },
     {
       "id": "FC-FOCUS",
-      "reviewer": "first-look",
+      "reviewer": "first-look-3",
       "status": "pass",
       "applies": true,
-      "scopeReason": "経路と山、二つの尺度の対応",
-      "evidence": "同じ箱に着く並びを見てから、金の中心と緑の印を動かして山全体を重ねられる。"
+      "scopeReason": "積んだ形と落ちた山",
+      "evidence": "点線、固定した箱、金の一粒から対応を説明できた。"
     },
     {
       "id": "FC-PREMISE",
-      "reviewer": "first-look",
+      "reviewer": "first-look-3",
       "status": "pass",
       "applies": true,
-      "scopeReason": "広がりと面積の意味",
-      "evidence": "4段の6/16を見てから同じ箱幅を比較できる。金から緑までの回数が1と2。緑の意味はその場で開ける。"
+      "scopeReason": "曲線を重ねる対象",
+      "evidence": "自分で積んだ形から山が生じるのを見てから曲線に進めた。"
     },
     {
       "id": "FC-CONTEXT",
-      "reviewer": "first-look",
-      "status": "pass",
+      "reviewer": "first-look-3",
+      "status": "unverified",
       "applies": true,
-      "scopeReason": "実測、理論、区間の意味",
-      "evidence": "32段の実測を元の粒数と突き合わせ、最後は同じ範囲で平均を動かすと確率が97.52%から51.20%に変化。"
+      "scopeReason": "場所、広がり、段数",
+      "evidence": "山ごとの段数と箱の単位を追加。追加後の初見審査なし。"
     },
     {
       "id": "FC-ATTENTION",
-      "reviewer": "first-look",
+      "reviewer": "visual-review",
       "status": "pass",
       "applies": true,
-      "scopeReason": "落下と同時に観察する印",
-      "evidence": "方向を変えても交換への案内が残る。着地で区間の内外を追え、文字と玉の競合を再検査。"
+      "scopeReason": "落下と説明",
+      "evidence": "落下中は文を差し替えない。"
     },
     {
       "id": "FC-SEQUENCE",
-      "reviewer": "first-look",
-      "status": "pass",
+      "reviewer": "first-look-3",
+      "status": "unverified",
       "applies": true,
-      "scopeReason": "粒数と段数を分ける比較",
-      "evidence": "同じ実験を20粒に戻して経路へ進み、4段と16段をそろえてから16段の位置を保って続ける。"
+      "scopeReason": "二つ目の山と次の一粒",
+      "evidence": "合うまで次の問いを出さない順に変更。変更後の初見審査なし。"
     }
   ],
-  "recurrences": [
-    {
-      "id": "G-READ",
-      "checkId": "FC-PREMISE",
-      "prior": "第8版と第9版の比較記録。中心と広がりを合わせる動機が見えにくい。",
-      "cause": "not_applied",
-      "evidence": "前版はすでに尺度をそろえた状態から始まり、初稿でも標準偏差の意味と箱の確率をつなぐ手がかりが不足。共通の箱幅から始め、中央6/16と緑の印の説明を追加した。"
-    }
-  ],
+  "recurrences": [],
   "metrics": {
-    "initialDefects": 6,
+    "initialDefects": 8,
     "authorDefects": null,
     "authorRevisionRequests": null,
-    "activeMinutes": 21,
+    "activeMinutes": 35,
     "authorWaitMinutes": 0,
     "otherPausedMinutes": 0
   },
-  "initialCounting": "初稿で再現した問題を親IDごとに1件として集計。条件付き細目、再検査での同一問題、負荷依存の速度警告は加算しない。",
-  "rounds": [
-    {
-      "revision": "6bcf2b2bc9d253c8aedc3010d0f6f4f01879fa15",
-      "findings": {
-        "G-MATH": "199/300で広がりの比が表示と異なる。有限区間の丸め。",
-        "G-OVERLAP": "落下中の玉に文字や輪が重なる。 選んだ端の位置が最終幕の尺度変更で画面外に出る。",
-        "G-FIRST": "1万粒から20粒へ戻すと次の一手が消える。",
-        "G-UI": "左右の反転後に交換の手がかりが消える。",
-        "G-READ": "4段中央の出どころと32段実測の基準が読みづらい。",
-        "G-MOTION": "10→16段の操作位置が動く。"
-      }
-    },
-    {
-      "revision": "79471b105d67b6e1e648cdae223132dd630cfde4",
-      "retest": "数理、初見操作、表示と引継ぎを再検査。375×667の右肩で輪が玉の芯に被る問題が残った。"
-    },
-    {
-      "revision": "7d8823212a390b3e4014978c0d998783501dab64",
-      "retest": "輪との近接時だけ描画順と輪の濃さを調整。落下位置の変更なし。初見記録は初稿の1回、以降は同担当の再操作。"
-    }
-  ],
+  "initialCounting": "初稿の審査で再現した欠陥を症状ごとに集計。好みの指摘は除く。",
   "axes": {
+    "experience": {
+      "reviewer": "first-look-3",
+      "status": "unverified",
+      "evidence": "予測不能、山の出現、道の数、形が丸くなる理由は画面から説明できた。二つで足りる理由は体験と文が半々。最終修正後は未審査。"
+    },
     "art": {
       "reviewer": "visual-review",
       "status": "pass",
-      "evidence": "1280×800で金の軌跡と操作の間に余白。375×667で見出し、図、操作が縦に収まる。輪の下に消えていた芯と尾を追える。冒頭の操作下に約160px残り、32段の釘と軌跡はやや小さい。"
-    },
-    "experience": {
-      "reviewer": "first-look",
-      "status": "pass",
-      "evidence": "375×812で平らな予想と中央5箱の実測を比較。順序の交換でも同じ箱、中央252通り、4段と16段での尺度の対応、1024段と正規曲線、次の一粒の範囲へ進めた。PCと狭幅で落下を各32コマ観察。範囲外の淡い球が境界の緑点に近いと一瞬見分けにくい。"
+      "evidence": "3回の審査で最終は合格。山の素材が石目に見える点は好みの課題として残る。"
     }
   },
-  "reproduce": "dist/index.html → 段を増やす → 4段と16段を比べる → 中心と広がりを順に合わせる → 山を重ねる → 16段から続ける → 1,024段。モデル試験と画素試験はREADME参照。",
+  "reproduce": "dist/index.html → 形を落とす → 積む → 落とす → 曲線を重ねる → 別の山で試す → 次の一粒へ",
   "testing": {
-    "chromium": "375×667、375×812、1280×800でcheck.html完走。比較の初回入力は375×812で17ms、1280×800で12ms、ドラッグ36入力の最大13ms、37ms。320×568は縦599pxでスクロールあり。844×390、390×844も比較進行中の操作位置は一定。",
-    "additional": "独立担当の追加計測で最大195.3msの描画待ち（比較元104.9ms）。該当JS描画3.2ms（同2.1ms）。原因未確定。標準試験の結果と区別する。",
-    "limits": "初見役、造形、計算とブラウザの独立AI担当3者。iPhone実機と人間の初学者による評価は未実施。作者判断・本番公開は含まない。",
-    "crossBrowser": "375×812。Firefox、WebKitで通し操作完了。Firefoxで区間操作のフレーム間隔300ms、WebKitで連続実行時に予想入力と巻戻しの応答が最大111、157msで要確認。WebKitで実操作を分けた予想、山の比較、区間の応答は最大12、31、14msでいずれもreview=false。",
-    "seek": "WebKitの全章通しで巻戻し最大157msと再測定149ms（比較元80ms）。理論値と前回を重ね、9950粒から8850粒まで100粒ずつ戻す操作だけを交互に測定。v9、v10、v10、v9の順に最大58、98、62、131ms。新旧とも警告あり。通しでの差の原因は未特定。G-PERFはChromium独立判定。WebKitの性能は保留。"
+    "limits": "審査はAI。iPhone実機、Safari、Firefox、人間の初学者、作者の評価は未実施。WebKitは合成操作の通しのみ。"
   },
-  "status": "ready",
-  "timing": {
-    "cycle": "9adbfc35-a04f-4f53-94da-656c2918542f",
-    "complete": true,
-    "elapsedMs": 1249065,
-    "totalsMs": {
-      "active": 1249065,
-      "author-wait": 0,
-      "other-paused": 0,
-      "unknown": 0
-    },
-    "phaseMs": {
-      "plan": 135104,
-      "verify": 572180,
-      "build": 167607,
-      "review": 232572,
-      "revise": 224466,
-      "knowledge": 44807,
-      "handoff": 62598
-    },
-    "roundMs": {
-      "0": 497379,
-      "1": 272750,
-      "2": 497469
-    },
-    "outcome": "ready"
-  }
+  "status": "held",
+  "holdReason": "最終修正後の初見審査と実機の確認が残る。"
 }
