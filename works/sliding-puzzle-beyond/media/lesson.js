@@ -3,34 +3,119 @@
 // 「空きマス」で、塗り分けたマスの上を空きが明・暗と渡り、二つの色がいつもいっしょに変わることに、手で気づく。
 // 1 が 5 の席に、3 が 1 の席に、5 が 3 の席にいる盤。たどると三角の輪になる
 const WALK = [2, 1, 4, 3, 0, 5, 6, 7, 8]
-const SHOWN = { ring: 6, pair: 7 }
-// これまでの並びの記録を、小さな札の列にする。rows: 'loops' 輪の数、'hole' 空きマス
-function ledger(list, rows, { named = true, steps = false } = {}) {
-  const from = Math.max(0, list.length - SHOWN[tab]),
+const SHOWN = 4
+// これまでの並びの記録を、札の列にする。一手ごとに、盤から一枚が飛んできて右端に加わる。
+// 札はどこでも、いつでも同じ大きさ。動く間も伸び縮みさせない（大きさが変わると、別の物に見える）。
+// rows: 'loops' 輪の数、'hole' 空きマス。counts: 札の下に輪の数を書く
+let dealt = {}
+function ledger(list, rows, { counts = false } = {}) {
+  const was = dealt,
+    fresh = was.list !== list || !$('extra').querySelector('.ledger')
+  if (!fresh && was.length === list.length && was.rows.length === rows.length) return
+  dealt = { list, length: list.length, rows }
+  const from = Math.max(0, list.length - SHOWN),
     part = list.slice(from),
-    row = (k) =>
-      '<li class="line"><span>' +
-      Copy.ledger[k] +
-      '</span>' +
-      part
-        .map(({ state, cut }, i) => {
-          const gap = steps && i ? state.count - part[i - 1].state.count : 0
-          return (
-            (gap ? '<u>' + (gap > 0 ? '＋1' : '−1') + '</u>' : '') +
-            '<b class="' +
-            (named ? (state[k] ? 'front' : 'back') : '') +
-            (cut ? ' cut' : '') +
-            (i === part.length - 1 ? ' now' : '') +
-            '">' +
-            (steps ? '<em>' + state.count + '</em>' : '') +
-            (named ? Copy.cardFace[k][state[k] ? 0 : 1] : '') +
-            '</b>'
-          )
-        })
-        .join('') +
-      '</li>'
+    slots = Array.from({ length: SHOWN }, (_, i) => part[i]),
+    now = part.length - 1,
+    line = (name, label, cell) =>
+      '<li class="line ' + name + '"><span>' + label + '</span>' + slots.map(cell).join('') + '</li>',
+    face = (k, { state }) =>
+      '<b class="' + (state[k] ? 'front' : 'back') + '">' + Copy.cardFace[k][state[k] ? 0 : 1] + '</b>'
   $('extra').innerHTML =
-    '<ol class="ledger' + (steps ? ' steps' : '') + '">' + rows.map(row).join('') + '</ol>'
+    '<ol class="ledger">' +
+    line('when', '', (c, i) =>
+      i === now
+        ? '<i class="now">' + Copy.ledgerNow + '</i>'
+        : '<i>' + (c && from + i === 0 ? Copy.ledgerFirst : '') + '</i>',
+    ) +
+    rows
+      .map((k) =>
+        line(
+          k,
+          Copy.ledger[k],
+          (c, i) => '<i class="slot' + (i === now ? ' now' : '') + '">' + (c ? face(k, c) : '') + '</i>',
+        ),
+      )
+      .join('') +
+    (counts
+      ? line(
+          'count',
+          '',
+          (c, i) =>
+            '<i' +
+            (i === now ? ' class="now"' : '') +
+            '>' +
+            (c ? c.state.count + Copy.ledgerUnit : '') +
+            '</i>',
+        )
+      : '') +
+    '</ol>'
+  if (quiet || fresh) return
+  const lines = [...$('extra').querySelectorAll('.line')]
+  // 下の段がふえた時は、左から一枚ずつ配る
+  if (was.rows.length < rows.length) {
+    lines
+      .at(-1)
+      .querySelectorAll('b')
+      .forEach((b, i) => fly(b, 200 + i * 220, 480))
+    return
+  }
+  const wait =
+    board.locked || ring.lab ? 0 : Math.max(0, ...board.tween.filter(Boolean).map((w) => w.ms)) * 0.7
+  for (const el of lines) {
+    const cells = [...el.querySelectorAll('i')]
+    // 四枚を超えたら、古い札から左へ送る
+    if (from)
+      cells.slice(0, -1).forEach((c) => {
+        const n = c.firstElementChild || c
+        n.animate(
+          [
+            { transform: 'translateX(' + (cells[1].offsetLeft - cells[0].offsetLeft) + 'px)' },
+            { transform: 'none' },
+          ],
+          {
+            duration: 300,
+            delay: wait,
+            easing: 'ease-in-out',
+            fill: 'backwards',
+          },
+        )
+      })
+    const c = cells[now]
+    if (c.firstElementChild) fly(c.firstElementChild, wait, board.locked ? 400 : 620)
+    else
+      c.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 200,
+        delay: wait + (board.locked ? 250 : 480),
+        fill: 'backwards',
+      })
+  }
+}
+// 空きの札は空いたマスから、輪の札は盤のまん中から
+function fly(card, delay, duration) {
+  const to = card.getBoundingClientRect(),
+    hole = card.closest('.hole') ? board.cells.children[Model.hole(board.a)] : board.el,
+    r = hole.getBoundingClientRect(),
+    x = r.x + r.width / 2 - to.x - to.width / 2,
+    y = r.y + r.height / 2 - to.y - to.height / 2
+  // 黒い札は暗い盤に沈むので、飛ぶ間だけ金の縁で追えるようにする
+  card.animate([{ boxShadow: '0 0 0 2px var(--blue)' }, { boxShadow: '0 0 0 2px var(--blue)' }], {
+    duration,
+    delay,
+  })
+  card.animate(
+    [
+      { transform: 'translate(' + x + 'px,' + y + 'px)', opacity: 0 },
+      {
+        transform: 'translate(' + x + 'px,' + y + 'px)',
+        opacity: 1,
+        offset: 0.25,
+        easing: 'cubic-bezier(.5,0,.2,1)',
+      },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration, delay, fill: 'backwards' },
+  )
 }
 function plainBoard(a, { painted, strings, lift }) {
   Object.assign(board, { painted, strings, lift, allowed: null, ontap: null })
@@ -121,11 +206,12 @@ const ring = {
     return this.swaps >= 3 || steps.has('ring')
   },
   show() {
-    ledger(this.list, ['loops'], { named: this.seen, steps: true })
+    ledger(this.list, ['loops'], { counts: true })
     actions(
       this.seen && button(Copy.ringNext, () => open('pair'), { main: true }),
-      this.seen && !this.understood && button(Copy.labButton, () => this.untie()),
-      button(Copy.mixButton, () => this.mix()),
+      this.seen && !this.understood
+        ? button(Copy.labButton, () => this.untie())
+        : button(Copy.mixButton, () => this.mix()),
     )
   },
   // つなぎ替わる輪だけを明るく残す。動く間はもとの輪の色、着いたら新しい輪の色
@@ -202,7 +288,7 @@ const ring = {
     say('title', Copy.labTitle)
     say('lead', Copy.labLead)
     say('message', Copy.labUntie)
-    ledger(lab.list, ['loops'], { steps: true })
+    ledger(lab.list, ['loops'], { counts: true })
     actions(button(Copy.labBack, () => this.tieAgain()))
     rest(350)
       .then(() => lab.untie())
@@ -214,7 +300,7 @@ const ring = {
   labShow() {
     const { lab } = this
     if (!lab.ready) return
-    ledger(lab.list, ['loops'], { steps: true })
+    ledger(lab.list, ['loops'], { counts: true })
     const both = lab.join && lab.split,
       next = lab.count === 1 || lab.join ? Copy.labSame : Copy.labApart
     if (lab.picked < 0)
@@ -325,7 +411,7 @@ const pair = {
     // 空きへの置き直しは、色の変わり方で見分ける
     const type = before.hole !== after.hole ? 'slide' : 'lift',
       differ = after.loops !== after.hole
-    this.list.push({ state: after, cut: type === 'lift' })
+    this.list.push({ state: after })
     if (type === 'slide') this.slides++
     if (!differ) this.stuck = -1
     else this.stuck = type === 'lift' ? 0 : this.stuck + 1

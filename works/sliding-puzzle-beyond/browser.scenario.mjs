@@ -61,12 +61,16 @@ export default async function ({ page, work, assert, width, checkBackground }) {
   await key('混ぜてみる').waitFor();
   await stage.waitForFunction(() => !board.locked);
   const rings = () => stage.evaluate(() => Model.loops(board.a).length);
-  for (const [i, j] of [[0, 1], [3, 6]]) {
+  for (const [i, j] of [[0, 1], [3, 6], [0, 1], [4, 7], [2, 5], [1, 4]]) {
     const before = await rings();
     for (const k of [i, j]) await frame.locator('#board button').nth(k).click();
     assert.equal(Math.abs(await rings() - before), 1);
     await stage.waitForFunction(() => !board.locked);
   }
+  // 札は一枚ずつふえ、どれも同じ大きさ
+  const cards = () => stage.evaluate(() => [...document.querySelectorAll('.ledger b')].map(b => b.offsetWidth + 'x' + b.offsetHeight));
+  assert.equal((await cards()).length, 4); // 六回入れかえても、四枚まで
+  assert.equal(new Set(await cards()).size, 1);
   assert.deepEqual(await place(), home);
   await fits();
 
