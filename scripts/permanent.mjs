@@ -4,4 +4,5 @@ export const permanent = [
   ["emerging-boundaries", "一人ずつ引っ越すと、街の模様はどう変わる？"],
   ["longer-light", "近道と遠回り、先に着く光はどっち？"],
   ["soaring-tracks", "まっすぐ走り続けると、どこへ着く？"],
+  ["sliding-puzzle-beyond", "どんな並びからでも、元の絵に戻せる？"],
 ];

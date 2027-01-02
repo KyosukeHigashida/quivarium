@@ -104,11 +104,52 @@ function town(t,pen){
  })
 }
 
+/* スライドパズルの裏の裏: 切り分けた同心円。規則どおりに一駒ずつすべって絵がそろい、最後の一枚が現れる */
+const SIDE=3,LAST=SIDE*SIDE-1,beside=i=>[i%SIDE?i-1:-1,i%SIDE<SIDE-1?i+1:-1,i-SIDE,i+SIDE].filter(j=>j>=0&&j<=LAST)
+const boards=[Array.from({length:LAST+1},(_,i)=>i)],slides=[] // boards[k][i]: 完成形から k 手くずした盤の、マス i の駒。LAST は空き
+for(let hole=LAST,was=-1;slides.length<22;){
+ const can=beside(hole).filter(i=>i!==was),i=can[floor(seeded(slides.length+48)*can.length)],b=[...boards.at(-1)]
+ b[hole]=b[i];b[i]=LAST;slides.push([i,hole]);boards.push(b);was=hole;hole=i
+}
+// 絵は、中央の駒を中心にした輪。駒の境で切り、駒ごとの座標で持つ
+const CELL=.60,HALF=.285,print=Array.from({length:LAST+1},()=>[])
+print.forEach((lines,n)=>{
+ const X=(n%SIDE-1)*CELL,Y=(1-floor(n/SIDE))*CELL,FINE=1440
+ for(const r of [.19,.42,.68]){
+  const at=k=>{const a=(k+.5)/FINE*tau+PI/4;return [r*cos(a)-X,r*sin(a)-Y]},inside=k=>at(k).every(v=>Math.abs(v)<=HALF)
+  for(let k=0;k<FINE;k++)if(inside(k)){
+   let end=k;while(end+1<=FINE&&inside(end+1))end++
+   const parts=Math.ceil((end-k)/FINE*tau*r/.09)
+   for(let i=0;i<parts;i++)lines.push([at(mix(k,end,i/parts)),at(mix(k,end,(i+1)/parts))])
+   k=end
+  }
+ }
+})
+function slide(t,pen){
+ const N=slides.length,pace=.62,go=N*pace,u=t%(go+6+go*.5+1.2)
+ // そろえる、眺める、速くくずす
+ const k=u<go?N-u/pace:u<go+6?0:min(N,(u-go-6)/(pace*.5)),i=min(N-1,floor(k)),e=u<go?1-S((1-(k-i))*1.5):S((k-i)*1.5)
+ const cell=h=>[(h%SIDE-1)*CELL,(1-floor(h/SIDE))*CELL],whole=u<go?0:S((u-go-.5)/1.1)*(1-S((u-go-4.7)/1.1))
+ const tile=(n,x,y,d,a)=>{
+  pen.plate([[x-HALF,y+HALF],[x+HALF,y+HALF],[x+HALF,y-HALF],[x-HALF,y-HALF]],d,.42*a)
+  for(const [p,q] of print[n])pen.wire(x+p[0],y+p[1],d,x+q[0],y+q[1],d,.021*a)
+  if(n===(LAST>>1))pen.bead(x,y,d+.02,.085,1)
+ }
+ boards[i].forEach((n,h)=>{
+  if(n===LAST)return
+  let [x,y]=cell(h)
+  if(h===slides[i][0]){const b=cell(slides[i][1]);x=mix(x,b[0],e);y=mix(y,b[1],e)}
+  tile(n,x,y,.34*sin(n*2.4+t*.23)*(1-.6*whole),1)
+ })
+ if(whole>.01)tile(LAST,...cell(LAST),.8*(1-whole),whole)
+}
+
 export const figures={
  'hanoi':hanoi,
  'logic-proof-studio':proof,
  'emerging-boundaries':town,
  'longer-light':light,
  'soaring-tracks':wheels,
+ 'sliding-puzzle-beyond':slide,
 }
-export const model={states,arcs,step,best,time,homes,around}
+export const model={states,arcs,step,best,time,homes,around,boards,slides}
