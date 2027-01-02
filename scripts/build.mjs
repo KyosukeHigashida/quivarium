@@ -204,9 +204,7 @@ function permanentGallery({ workById }) {
   });
   return page({ title: "常設展 | Quivarium", description: "五つの問いから数学に触れる。",
     extraHead: `<link rel="stylesheet" href="assets/permanent.css"><link rel="stylesheet" href="assets/permanent-wall/wall.css">
-  <script>try { if (document.createElement("canvas").getContext("webgl2")) document.documentElement.classList.add("wall");
-    const key = "permanent-arrival", from = JSON.parse(sessionStorage.getItem(key)); sessionStorage.removeItem(key);
-    if (from && Date.now() - from.at < 15000 && document.documentElement.matches(".wall")) { globalThis.permanentArrival = from; document.documentElement.classList.add("arrive"); } } catch {}</script>
+  <script>try { if (document.createElement("canvas").getContext("webgl2")) document.documentElement.classList.add("wall"); } catch {}</script>
   <script defer src="assets/permanent-flow.js"></script><script type="module" src="assets/permanent-wall/wall.js"></script>`,
     content: `<canvas id="kyokusui" aria-hidden="true"></canvas>
     <main class="wrap gallery selection">
@@ -215,11 +213,9 @@ function permanentGallery({ workById }) {
     </main>
     <div id="wall">
       <canvas tabindex="0" role="application" aria-label="常設展の壁。矢印キーで影から影へ灯りを運び、Enter キーで作品に入ります。"></canvas>
-      <canvas id="arrival" aria-hidden="true"></canvas>
       <p id="hint">灯りを運ぶ。気になる影を押すと、作品へ。</p>
       <div id="stage"></div>
-    </div>
-    <script src="assets/permanent-wall/arrive.js"></script>` });
+    </div>` });
 }
 
 function assessmentDetail(record) {

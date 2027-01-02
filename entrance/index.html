@@ -61,8 +61,8 @@ dt{color:#a6371c;letter-spacing:.12em}dd{margin:0}
 .horizontal a{writing-mode:horizontal-tb;letter-spacing:.19em;min-height:44px;font-size:clamp(17px,1.65vw,24px);gap:10px;margin:0;position:relative}
 .horizontal a:after{position:absolute;bottom:0;left:0;width:100%;height:1px;transform-origin:left}
 .horizontal a:hover:after,.horizontal a:focus-visible:after{transform:scaleX(.55)}
-#brand,nav,footer{transition:opacity .5s}
-.crossing :is(#brand,nav,footer){opacity:0;pointer-events:none}
+#brand,nav,footer{transition:opacity .5s,visibility .5s}
+.crossing :is(#brand,nav,footer){opacity:0;visibility:hidden}
 @media(max-width:540px){body{--edge:4%}nav{gap:0}.horizontal nav{left:7%}footer{gap:4px}}
 @media(max-height:400px){body{--top:2%;--logo:134px}nav{top:calc(2% + 50px)}a{gap:8px}article{width:min(60vw,340px)}}
 </style>
@@ -313,7 +313,15 @@ function step(){
 function paint(){
  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(paper,0,0);g.restore()
  waves()
- for(let f of A){g.save();g.translate(f.x,f.y);g.rotate(f.d);g.scale(f.len,f.len);g.fillStyle=f.red?'#d64019':'#1a211f';g.fill(fish);g.restore()}
+ for(let f of A){const [x,y,d]=hollow?flee(f):[f.x,f.y,f.d];g.save();g.translate(x,y);g.rotate(d);g.scale(f.len,f.len);g.fillStyle=f.red?'#d64019':'#1a211f';g.fill(fish);g.restore()}
+}
+// 水面がひらいている間、魚は穴の縁へ押しやられる
+let hollow=null,asleep=false
+function flee(f){
+ const dx=f.x-hollow[0],dy=f.y-hollow[1],r=hypot(dx,dy)||1,zone=hollow[2]+70
+ if(r>=zone)return [f.x,f.y,f.d]
+ const q=max(r,zone-(zone-hollow[2]-14)*(1-(r/zone)**2)),u=min(1,(q-r)/40),a=atan2(dy,dx)
+ return [hollow[0]+dx/r*q,hollow[1]+dy/r*q,f.d+atan2(sin(a-f.d),cos(a-f.d))*u]
 }
 function point(e){let x=e.clientX/K,y=e.clientY/K;p=portrait?{x:y,y:x}:{x,y};held=true}
 canvas.onpointerdown=e=>{point(e);drop(p.x,p.y);try{canvas.setPointerCapture(e.pointerId)}catch{}}
@@ -323,22 +331,7 @@ canvas.onpointerup=canvas.onlostpointercapture=canvas.onpointercancel=window.onb
 $('info').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)panel.scrollTop=0;paint();$('info').setAttribute('aria-expanded',String(!panel.hidden));$('info').querySelector('span').textContent=panel.hidden?'解説':'閉じる'}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){$('info').click();$('info').focus()}})
 let handle=0,resizeTimer
-// 常設展へ: 群れが字に集まってから移る。用意ができる前や、別の開き方のときは普通のリンク
-let crossing=null,frame=null
-const hall=document.querySelector('nav a[href="permanent.html"]'),cross=()=>location.assign(hall.href)
-hall.onclick=e=>{
- if(frame){e.preventDefault();cross();return}
- if(!crossing?.ready()||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
- e.preventDefault();if(!panel.hidden)$('info').click()
- const box=hall.getBoundingClientRect()
- document.body.classList.add('crossing')
- frame=crossing.depart({g,paper,path:fish,W,H,D:canvas.width/W,origin:[box.x+box.width/2,box.y+box.height/2],done:cross,
-  fish:A.map(f=>({x:(portrait?f.y:f.x)*K,y:(portrait?f.x:f.y)*K,d:portrait?PI/2-f.d:f.d,len:f.len*K,red:f.red}))})
-}
-addEventListener('load',()=>setTimeout(()=>import('./assets/permanent-wall/depart.js').then(m=>crossing=m,()=>{}),600))
-addEventListener('pageshow',e=>{if(e.persisted&&frame){frame=null;document.body.classList.remove('crossing');restart()}})
 function tick(now){
- if(frame){last=now;frame(now);return}
  if(!held&&now>expiry)p=null
  lag+=max(0,min(80,now-last));last=now
  while(lag>=25){step();lag-=25}
@@ -346,7 +339,7 @@ function tick(now){
 }
 function loop(){
  handle=0
- if(document.hidden)return
+ if(document.hidden||asleep)return
  handle=requestAnimationFrame(loop)
  tick(performance.now())
 
@@ -360,9 +353,15 @@ function restart(){reset();resume()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();else end()})
 window.addEventListener('pageshow',resume)
 canvas.addEventListener('contextrestored',restart)
-window.onresize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!frame&&(W!==innerWidth||H!==innerHeight))restart()},170)}
+window.onresize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(W!==innerWidth||H!==innerHeight)restart()},170)}
 setInterval(()=>{
- if(!document.hidden&&performance.now()-last>160)tick(performance.now())
+ if(!document.hidden&&!asleep&&performance.now()-last>160)tick(performance.now())
 },100)
 restart()
+// 常設展の壁とつなぐ (assets/permanent-wall/surface.js)
+const hall=document.querySelector('nav a[href="permanent.html"]'),spot=()=>{const b=hall.getBoundingClientRect();return [b.x+b.width/2,b.y+9.5]},inner=([x,y])=>portrait?[y/K,x/K]:[x/K,y/K]
+globalThis.entrance={origin:spot,ring(){drop(...inner(spot()))},hole(h){hollow=h&&h[2]>0?[...inner(h),h[2]/K]:null},
+ chrome(on){if(!on&&!panel.hidden)$('info').click();document.body.classList.toggle('crossing',!on)},
+ sleep(on){if(asleep===on)return;asleep=on;if(!on)resume()},focus(){hall.focus({preventScroll:true,focusVisible:false})}}
+addEventListener('load',()=>setTimeout(()=>import('./assets/permanent-wall/surface.js').catch(()=>{}),window.frameElement?0:600))
 })()</script></html>

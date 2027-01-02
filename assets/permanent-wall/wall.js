@@ -3,7 +3,8 @@
 // 影の点は T + δ(1-u)。δ は「その作品がきれいに結ぶ灯りの位置」からのずれ、u は部品の奥行きで決まる倍率。
 // 影を押すと u だけを大きくする。灯りが結ぶ位置にあるので、影は動かず、置物だけが壁から離れて手前に来る。
 import {figures} from './figures.js'
-const html=document.documentElement,$=s=>document.querySelector(s),canvas=$('#wall canvas'),arrival=globalThis.permanentArrival
+import './surface.js'
+const html=document.documentElement,$=s=>document.querySelector(s),canvas=$('#wall canvas')
 const cards=[...document.querySelectorAll('.selection li a')].map(a=>({href:a.href,id:a.pathname.split('/').at(-2),title:a.querySelector('h2').textContent,ask:a.querySelector('p').textContent}))
 const giveUp=()=>{html.classList.remove('wall');dispatchEvent(new Event('resize'))}
 if(html.classList.contains('wall'))try{if(!cards.every(c=>figures[c.id]))throw Error('A permanent work has no shadow figure');start()}catch(error){giveUp();console.warn(error)}
@@ -108,7 +109,7 @@ void main(){
  o=vec4(c,1);
 }`
 const toneFS=`#version 300 es
-precision highp float;in vec2 uv;out vec4 o;uniform sampler2D src,mask;uniform float time,page,ember;uniform vec2 heart;uniform float aspect;
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D src,mask;uniform float time,page;uniform vec2 heart;uniform float aspect;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
  vec3 c=texture(src,uv).rgb;c=1.-exp(-c*1.55);c=pow(c,vec3(.4545));c=mix(c,c*c*(3.-2.*c),.32);
@@ -116,8 +117,6 @@ void main(){
  if(page>0.){ // 灯りが強まり、壁がそのまま作品の紙になる。影は最後まで残る
   float r=length((uv-heart)*vec2(aspect,1.)),k=smoothstep(r*.55,r*.55+.35,page*1.25);
   vec3 paper=vec3(.973,.965,.941)*mix(.16,1.,texture(mask,uv).r);
-  paper=mix(paper,vec3(.84,.25,.10),ember*exp(-r*r*16000.)); // 赤い魚のいた場所に残る火
-  paper+=vec3(.0,-.10,-.20)*ember*exp(-r*r*700.);
   c=mix(c,paper,k);
  }
  c+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*.018;o=vec4(c,1);
@@ -221,7 +220,9 @@ function letter(){
 const first=cells[0],gaze=[ROOMS[0].x,TOP-.1],lamp=[gaze[0],gaze[1]-1,LZ],speed=[0,0],aim=[gaze[0],gaze[1]]
 let camX=0,camY=0,camGoal=0,t=0,born=0,last=0,lit=0,used=false
 let mouse=null,touch=null,fling=[0,0],still=0
-let chosen=null,phase=arrival?'arrive':'walk',open=0,page=arrival?1:0,shown=arrival?0:1,come=0,lettered=!document.fonts,since=0,ready=false,frameEl=null
+// 入口に重ねた枠の中では、住所と履歴は親のもの。波紋がひらくまで待つ
+let host=window;try{if(window.frameElement?.dataset.water!==undefined)host=parent}catch{}
+let chosen=null,phase=host===window?'walk':'hold',turn=0,from=null,to=null,lettered=!document.fonts,open=0,page=0,since=0,ready=false,frameEl=null
 const near=(x,y)=>cells.reduce((a,c)=>{const d=Math.hypot(c.x-x,c.y-y);return d<a.d?{c,d}:a},{d:1e9})
 const spanX=()=>{const h=W/unit/2;return WEST+h>EAST-h?[(WEST+EAST)/2,(WEST+EAST)/2]:[WEST+h,EAST-h]}
 const spanY=()=>{const h=H/unit/2,head=portrait?.62:.34;const lo=FLOOR-.42+h,hi=CEIL+head-h;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi]}
@@ -239,7 +240,7 @@ function paint(cell,k){
  const solid=k>.001?S(k*2.2):0
  const P3=(x,y,u)=>[lamp[0]+(cell.x+x*.98-lamp[0])/u,lamp[1]+(cell.y+y*.98-lamp[1])/u,LZ*(1-1/u)]
  const shine=p=>3.1/((p[0]-lamp[0])**2+(p[1]-lamp[1])**2+(p[2]-lamp[2])**2+.5)
- const dim=chosen&&cell!==chosen?1-S(open*1.6):shown // 選ばれなかった影は退く
+ const dim=chosen&&cell!==chosen?1-S(open*1.6):1 // 選ばれなかった影は退く
  if(dim<=.01)return
  const pen={
   wire(x,y,d,x2,y2,d2,w,red){const u=U(d),v=U(d2)
@@ -299,7 +300,7 @@ function render(){
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ink);gl.bindVertexArray(fullVAO)
  const reach=W/unit/2/zoom+1
  for(const l of labels)if(Math.abs((l.box[0]+l.box[2])/2-focus[0])<reach+1){
-  P.text.use({src:0,view,box:l.box,part:l.part,ink:l.ink*(l.ask?S(1.5-Math.hypot(aim[0]-l.cell.x,aim[1]-l.cell.y)/1.1):1)*(chosen?(l.cell===chosen?1:1-S(open*1.6)):l.cell?shown:1)});gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  P.text.use({src:0,view,box:l.box,part:l.part,ink:l.ink*(l.ask?S(1.5-Math.hypot(aim[0]-l.cell.x,aim[1]-l.cell.y)/1.1):1)*(chosen?(l.cell===chosen?1:1-S(open*1.6)):1)});gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
  gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND)
  gl.bindFramebuffer(gl.FRAMEBUFFER,room.fb);gl.bindTexture(gl.TEXTURE_2D,maskT.tex)
  P.wall.use({mask:0,view,lamp,aim,cam:[...eye,D],power:lit*(1+.35*open),floorY:FLOOR,px,open,seam:seams});full()
@@ -308,14 +309,14 @@ function render(){
  gl.blendFunc(gl.ONE,gl.ONE);P.glow.use({view,px});B.glow.draw()
  gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskT.tex);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,room.tex)
- P.tone.use({src:0,mask:1,time:calm.matches?0:t,page,ember:phase==='arrive'?S(come/.5):0,heart:[((lamp[0]-focus[0])*view[2]+1)/2,((lamp[1]-focus[1])*view[3]+1)/2],aspect:W/H});full()
+ P.tone.use({src:0,mask:1,time:calm.matches?0:t,page,heart:[((lamp[0]-focus[0])*view[2]+1)/2,((lamp[1]-focus[1])*view[3]+1)/2],aspect:W/H});full()
 }
 
 /* ---------- motion ---------- */
 function advance(dt){
  const age=t-born,quick=calm.matches
- lit=quick||phase==='arrive'?1:S((age-.35)/1.8)
- if(phase==='arrive'){arrive(dt);return}
+ lit=quick||turn?1:S((age-.35)/1.8)
+ if(phase==='hold'||phase==='rise'||phase==='sink'){tide(dt);return}
  if(phase==='walk'){
   if(!used&&age>2.1&&!quick){gaze[0]=mix(ROOMS[0].x,first.x,S((age-2.1)/1.9));gaze[1]=mix(TOP-.1,first.y,S((age-2.1)/1.9))}
   if(!used&&quick){gaze[0]=first.x;gaze[1]=first.y}
@@ -343,33 +344,34 @@ function advance(dt){
   open=quick?1:S((since-.1)/1.5)
   const start=quick?.1:2.0
   if(since>start&&(ready||since>start+9)||page>0)page=Math.min(1,page+dt/(quick?.3:.95))
-  if(page>=.82&&!frameEl.classList.contains('on')){frameEl.classList.add('on');html.classList.add('inside');document.title=frameEl.contentDocument?.title||home;frameEl.focus({preventScroll:true})}
+  if(page>=.82&&!frameEl.classList.contains('on')){frameEl.classList.add('on');html.classList.add('inside');host.document.title=frameEl.contentDocument?.title||home;frameEl.focus({preventScroll:true})}
   if(page===1&&since>start+1.6)phase='inside'
  }
  if(phase==='leave'){
   page=Math.max(0,page-dt/(quick?.3:.7))
   if(page<.35)open=Math.max(0,open-dt/(quick?.2:1.05))
-  if(open===0&&page===0){phase='walk';chosen=null;if(history.state?.work)route();html.classList.remove('entering');canvas.focus({preventScroll:true})}
+  if(open===0&&page===0){phase='walk';chosen=null;if(host.history.state?.work)route();html.classList.remove('entering');canvas.focus({preventScroll:true})}
  }
  eye=[camX,lamp[1]] // 目の高さを灯りにそろえ、灯りが図と題名のあいだに来るようにする
  const k=S(open);zoom=mix(1,zoomIn,k)
  focus=chosen?[mix(camX,chosen.x,k),mix(camY,chosen.y-.30,k)]:[camX,camY]
 }
-// 入口から来たとき: 魚が集まった字と同じ位置・大きさから始め、紙が壁に、赤い魚が灯りに変わる
-function arrive(dt){
- if(lettered)come+=dt
- const tx=ROOMS[0].x-.05,ty=TOP+.02,near=arrival.size/.66,k=S((come-.15)/2.1)
- page=1-S((come-.1)/1.5);shown=S((come-.9)/1.3)
- eye=[mix(tx,camX,k),lamp[1]];zoom=Math.exp(mix(Math.log(near/unit),0,k))
- lamp[0]=mix(tx+(arrival.lamp[0]-arrival.x)/near,gaze[0],k);lamp[1]=mix(ty-(arrival.lamp[1]-arrival.y)/near,gaze[1]-DROP,k)
- aim[0]=lamp[0];aim[1]=lamp[1]+DROP-.08
- // 字の画面での位置が、受け取った場所からいつもの場所へまっすぐ動くように、見る中心を決める
- const u=unit*zoom,x=mix(arrival.x,W/2+(tx-camX)*unit,k),y=mix(arrival.y,H/2-(ty-camY)*unit,k)
- focus=[tx-(x-W/2)/u,ty+(y-H/2)/u]
- if(come>.05)html.classList.add('arriving')
- if(come>1.7)html.classList.remove('arrive')
- if(k===1&&shown===1){phase='walk';born=t-2.1;html.classList.remove('arrive','arriving');$('#arrival').remove()}
+// 波紋がひらく・閉じる間の灯り。ひらく点から題字の下へ、閉じるときはその点へ
+const under=(x,y)=>[camX+(x-W/2)/unit*(1-LZ/D),camY-(y-H/2)/unit] // 画面のその場所に灯りが見える、灯りの位置
+function tide(dt){
+ turn+=dt;lit=1
+ if(from){const k=S((turn-.1)/(phase==='rise'?1.7:1.5));for(let i=0;i<2;i++){lamp[i]=mix(from[i],to[i],k);aim[i]=lamp[i]+(i?mix(from[2],to[2],k):0)}}
+ eye=[camX,lamp[1]];focus=[camX,camY];zoom=1
+ if(phase==='rise'&&turn>2){phase='walk';born=t-2.1}
 }
+function rise(x,y){
+ if(!html.classList.contains('wall'))return
+ chosen=null;open=page=0;html.classList.remove('entering','inside')
+ phase='rise';turn=.001;speed[0]=speed[1]=0;if(!used){gaze[0]=ROOMS[0].x;gaze[1]=TOP-.1;camX=camGoal=clamp(gaze[0],...spanX());camY=clamp(gaze[1]*.9,...spanY())}mouse=null;fling=[0,0]
+ from=[...under(x,y),0];to=[gaze[0],gaze[1]-DROP,DROP-.08];if(used){const n=near(...gaze).c;to=[n.x,n.y-DROP,DROP-.08]}
+ play()
+}
+function sink(x,y){if(phase!=='walk'&&phase!=='rise')return;from=[lamp[0],lamp[1],aim[1]-lamp[1]];to=[...under(x,y),0];phase='sink';turn=.001;touch=null;press=null}
 // 作品は本物のページを重ねて開く。住所も作品のものになり、ブラウザの「戻る」で壁に帰る
 let pushed=false
 const fixed=document.createElement('base');fixed.href=location.href.split('#')[0];document.head.prepend(fixed) // 住所が変わっても、このページの部品は元の場所から読む
@@ -387,7 +389,7 @@ function enter(cell,push=true){
    if(!d||d.querySelector('[data-example][data-ready="true"]')||notice&&!notice.hidden||n++>160)setTimeout(()=>ready=true,120);else setTimeout(look,60)}
   look()}
  f.src=cell.href;$('#stage').append(f)
- if(push){try{history.pushState({work:cell.id},'',cell.href);pushed=true}catch{pushed=false}}
+ if(push){try{host.history.pushState({work:cell.id},'',cell.href);pushed=true}catch{pushed=false}}
 }
 // 作品の中のリンク。常設展へ戻るものは壁に帰り、ほかはページごと移る
 function follow(e){
@@ -396,22 +398,22 @@ function follow(e){
  if(to.pathname===here.pathname&&to.search===here.search&&to.hash)return
  if(!/^https?:$/.test(to.protocol))return
  e.preventDefault()
- if(/\/permanent\.html$/.test(to.pathname)){if(pushed)history.back();else leave()}else location.assign(to)
+ if(/\/permanent\.html$/.test(to.pathname)){if(pushed)host.history.back();else leave()}else host.location.assign(to)
 }
 function leave(){
  if(phase!=='inside'&&phase!=='enter')return
- if(gl.isContextLost()){location.reload();return} // 端末が壁の絵を手放していたら、描き直す
- phase='leave';pushed=false;document.title=home;const f=frameEl;frameEl=null;f.classList.remove('on');html.classList.remove('inside')
+ if(gl.isContextLost()){host.location.reload();return} // 端末が壁の絵を手放していたら、描き直す
+ phase='leave';pushed=false;host.document.title=home;const f=frameEl;frameEl=null;f.classList.remove('on');html.classList.remove('inside')
  setTimeout(()=>f.remove(),450);play()
 }
 // 住所に合わせる: 作品か、壁か
 function route(){
- const id=history.state?.work
+ const id=host.history.state?.work
  if(id&&!chosen){const c=cells.find(c=>c.id===id);if(c){pushed=true;enter(c,false)}}
  else if(!id&&chosen)leave()
  play()
 }
-addEventListener('popstate',route);addEventListener('hashchange',route)
+host.addEventListener('popstate',route);if(host!==window)addEventListener('pagehide',()=>host.removeEventListener('popstate',route))
 
 /* ---------- input ---------- */
 const world=(x,y)=>[focus[0]+(x-W/2)/unit/zoom,focus[1]-(y-H/2)/unit/zoom]
@@ -457,7 +459,7 @@ canvas.onkeydown=e=>{
  if(to)walkTo(to)
 }
 function walkTo(c){begin();mouse=null;fling=[0,0];gaze[0]=c.x;gaze[1]=c.y}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&chosen){if(pushed)history.back();else leave()}})
+addEventListener('keydown',e=>{if(e.key==='Escape'&&chosen){if(pushed)host.history.back();else leave()}})
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 
@@ -471,14 +473,14 @@ function loop(now){
  // 作品を見ている間は、部屋を描かない
  if(phase!=='inside')handle=requestAnimationFrame(loop)
 }
-const play=()=>{cancelAnimationFrame(handle);if(!document.hidden){last=performance.now();handle=requestAnimationFrame(loop)}}
+const play=()=>{cancelAnimationFrame(handle);if(!document.hidden&&!html.classList.contains('away')){last=performance.now();handle=requestAnimationFrame(loop)}}
 document.addEventListener('visibilitychange',()=>{if(phase!=='inside')play()})
 addEventListener('resize',()=>{layout();if(phase==='inside'){build();render()}})
 canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(handle);if(!chosen)giveUp()})
 layout();camX=camGoal=clamp(gaze[0],...spanX());camY=clamp(gaze[1]*.9,...spanY())
 document.fonts?.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask).join('')+'常設展').then(letter,()=>{}).finally(()=>lettered=true)
 // 試験用: 時計を外から進める
-globalThis.permanentWall={freeze(){cancelAnimationFrame(handle)},play,walkTo:i=>walkTo(cells[i]),
+globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,route,focus(){canvas.focus({preventScroll:true})},get lettered(){return lettered},walkTo:i=>walkTo(cells[i]),
  run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}build();render();gl.finish()},
  get state(){return {phase,open,page,ready,near:near(...gaze).c.id}},
  screen(i){const c=cells[i];return [W/2+(c.x-focus[0])*unit*zoom,H/2-(c.y-focus[1])*unit*zoom]}}
