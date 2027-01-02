@@ -67,6 +67,10 @@ export default async function ({ page, work, assert, width, checkBackground }) {
     assert.equal(Math.abs(await rings() - before), 1);
     await stage.waitForFunction(() => !board.locked);
   }
+  // 札は一枚ずつふえ、どれも同じ大きさ
+  const cards = () => stage.evaluate(() => [...document.querySelectorAll('.ledger b')].map(b => b.offsetWidth + 'x' + b.offsetHeight));
+  assert.equal((await cards()).length, 3);
+  assert.equal(new Set(await cards()).size, 1);
   assert.deepEqual(await place(), home);
   await fits();
 

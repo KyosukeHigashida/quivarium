@@ -418,17 +418,22 @@ svg text {
 .card span {
   color: var(--soft);
 }
+/* 札の大きさは、どの場面でもこの一つ */
+:root {
+  --card-w: 54px;
+  --card-h: 74px;
+}
 .turn {
   position: relative;
-  width: 54px;
-  height: 74px;
+  width: var(--card-w);
+  height: var(--card-h);
   flex: none;
   transform-style: preserve-3d;
 }
 .turn i {
   position: absolute;
   inset: 0;
-  font-size: 24px;
+  font-size: calc(var(--card-w) * 0.46);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
@@ -513,19 +518,6 @@ svg text {
   font-size: 14px;
   color: var(--soft);
   line-height: 1.8;
-}
-#key b {
-  font: 500 13px var(--serif);
-  background: var(--BACK-INK);
-  color: var(--World-backPaper);
-  border: 1px solid var(--BACK-INK);
-  border-radius: 3px;
-  padding: 1px 6px;
-}
-#key .b {
-  background: var(--World-backPaper);
-  color: var(--BACK-INK);
-  border-color: var(--World-backEdge);
 }
 .score {
   font-size: 14px;
@@ -794,9 +786,9 @@ details p {
   color: var(--soft);
 }
 .first i {
-  width: 32px;
-  height: 43px;
-  font-size: 17px;
+  width: var(--card-w);
+  height: var(--card-h);
+  font-size: calc(var(--card-w) * 0.46);
 }
 .first span:last-child {
   color: var(--ink);
@@ -965,12 +957,9 @@ nav,
   .card p {
     font-size: 13px;
   }
-  .turn {
-    width: 40px;
-    height: 54px;
-  }
-  .turn i {
-    font-size: 19px;
+  :root {
+    --card-w: 40px;
+    --card-h: 54px;
   }
   [data-tab='judge'] #message {
     min-height: 1.5em;
@@ -1011,9 +1000,9 @@ nav,
   #cards {
     margin-top: 7px;
   }
-  .turn {
-    width: 32px;
-    height: 43px;
+  :root {
+    --card-w: 32px;
+    --card-h: 43px;
   }
   #actions {
     margin: 5px 0;
@@ -1098,12 +1087,9 @@ nav,
     padding: 2px 14px;
     min-height: 38px;
   }
-  .turn {
-    width: 32px;
-    height: 43px;
-  }
-  .turn i {
-    font-size: 16px;
+  :root {
+    --card-w: 32px;
+    --card-h: 43px;
   }
   .goal > svg {
     height: 40px;
@@ -1451,69 +1437,62 @@ nav .inner {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 5px;
+  gap: 7px;
 }
 .line {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
 }
 .line > span {
-  width: 50px;
+  width: 46px;
   font-size: 13px;
   color: var(--soft);
 }
-.line b {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1.5px solid var(--World-backEdge);
-  border-radius: 3px;
-  font: 500 15px/1 var(--serif);
+.line i {
+  width: var(--card-w);
+  text-align: center;
+  font:
+    500 13px/1.3 system-ui,
+    sans-serif;
+  color: var(--soft);
+  white-space: nowrap;
 }
-.line .front {
-  border-color: var(--BACK-INK);
+.when,
+.count {
+  height: 17px;
 }
 .line .now {
-  animation: pop 0.45s ease-out;
+  color: var(--blue);
+}
+.count .now {
+  color: var(--ink);
+  font-weight: 700;
+}
+/* 札の置き場。つぎの一枚が、どこに来るかが分かる */
+.slot {
+  position: relative;
+  height: var(--card-h);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--World-backEdge) 45%, transparent);
+}
+.slot.now {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-/* 二枚を入れかえた手の前に、切れ目を入れる */
-.line .cut {
-  position: relative;
-  margin-left: 9px;
-}
-.line .cut::before {
-  content: '';
+.slot b {
   position: absolute;
-  left: -10px;
-  top: -5px;
-  bottom: -5px;
-  border-left: 2px solid var(--blue);
+  inset: 0;
+  z-index: 3;
+  pointer-events: none; /* 盤の上を飛ぶ間も、駒を押せる */
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--World-backEdge);
+  border-radius: 4px;
+  font: 500 calc(var(--card-w) * 0.46) / 1 var(--serif);
 }
-.steps .line {
-  gap: 4px;
-}
-.steps b {
-  width: 34px;
-  height: 46px;
-  font-size: 12px;
-  align-content: center;
-  gap: 3px;
-}
-.steps em {
-  font:
-    600 19px/1 system-ui,
-    sans-serif;
-}
-.line u {
-  text-decoration: none;
-  width: 21px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--blue);
+.slot .front {
+  border-color: var(--BACK-INK);
 }
 [data-tab='ring'] #extra,
 [data-tab='pair'] #extra {
@@ -1540,13 +1519,8 @@ nav .inner {
 }
 @media (max-height: 720px) {
   .ledger {
-    margin-top: 9px;
-  }
-  .ledger b {
-    height: 27px;
-  }
-  .steps b {
-    height: 42px;
+    margin-top: 5px;
+    gap: 4px;
   }
 }
 
