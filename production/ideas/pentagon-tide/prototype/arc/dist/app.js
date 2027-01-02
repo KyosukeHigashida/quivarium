@@ -1,5 +1,5 @@
 import {clamp,layout,turn,sweep} from './floor.js';
-const $=id=>document.getElementById(id),canvas=$('sea'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id),canvas=$('sea'),ctx=canvas.getContext('2d',{alpha:false});
 const choices=[...document.querySelectorAll('[data-to]')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const ink='#133943', line='#f4f2df';
@@ -31,7 +31,7 @@ function draw(){
   const key=proof&&zoom===1?[W,H,dpr,r].join(':'):'';
   if(key&&key===cached)ctx.drawImage(floor,0,0,W,H);
   else{
-  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=line;ctx.fillRect(0,0,W,H);
   const paths=[polygon(p),polygon(q)],grid=new Path2D();
   const bounds=paths.map((_,i)=>{
     const poly=i?q:p, xs=poly.map(a=>a[0]),ys=poly.map(a=>a[1]);
@@ -99,11 +99,24 @@ function draw(){
       const [a,b]=p[i];
       if(Math.hypot(x-a,y-b)>15&&!p.slice(0,i).some(([s,t])=>Math.hypot(s-a,t-b)<7))dot(a,b,3.3,line,'#86331f',1);
     }
-    dot(x,y+2,drag?18:16,'#18282855');
-    dot(x,y,drag?16:14,'#ffd25a',ink,2.25);
+    // Keep the shrinking horizontal edge visible inside the handle.
+    const open=smooth((27-size*(1-r))/13),radius=drag?16:14;
+    ctx.save();ctx.globalAlpha=1-open;
+    dot(x,y+2,radius+2,'#18282855');
+    dot(x,y,radius,'#ffd25a',ink,2.25);
     ctx.fillStyle=ink;
     for(const s of [-1,1]){
       ctx.beginPath();ctx.moveTo(x+s*9,y);ctx.lineTo(x+s*3,y-4);ctx.lineTo(x+s*3,y+4);ctx.fill();
+    }
+    ctx.restore();
+    if(open){
+      ctx.save();ctx.globalAlpha=open;
+      ctx.beginPath();ctx.arc(x,y,radius,.38,2*Math.PI-.38);
+      ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.stroke();
+      ctx.strokeStyle='#ffd25a';ctx.lineWidth=3;ctx.stroke();
+      dot(x,y,3,'#ffd25a',ink,1);
+      if(x+6<p[0][0]&&x+15>=p[0][0])dot(...p[0],2.3,line,'#86331f',1);
+      ctx.restore();
     }
   }
   const tag=proof?'proof'+edges+proof.playing+(proof.back?'back':angle===1?'end':'turn'):edges!==5?String(edges):r<.32?'left':r>.68?'right':'5';
@@ -120,7 +133,7 @@ function draw(){
     $('flip').lastElementChild.textContent=proof?'変形へ':'半回転';
   }
   if(proof){
-    const degrees=angle===1?180:Math.min(179,Math.floor(angle*180+1e-7));
+    const degrees=angle===1?180:Math.min(179,Math.round(angle*180));
     if(canvas.getAttribute('aria-valuenow')!==String(degrees))canvas.setAttribute('aria-valuenow',degrees);
     const label='写しの回転角 '+degrees+'°';
     if(canvas.getAttribute('aria-valuetext')!==label){
@@ -165,7 +178,7 @@ function tick(now){
     }else{
       proof.amount=proof.fromAngle*(1-smooth(t/680));
       proof.zoom=proof.fromZoom*(1-smooth((t-680)/400));
-      if(t>=1080){proof=null;sync()}
+      if(t>=1080){const target=proof.target;proof=null;sync();if(target!=null){go(target);return}}
     }
   }else if(anim){
     const t=(anim.elapsed+=dt)/anim.duration;
@@ -196,7 +209,13 @@ function endDrag(rollback){
   draw();
 }
 function go(to){
-  endDrag(false);pause();proof=null;sync();
+  endDrag(false);
+  if(proof&&!reduced.matches){
+    if(!proof.back)flip();
+    proof.target=to;
+    proof.playing=true;sync();schedule();return;
+  }
+  pause();proof=null;sync();
   if(reduced.matches||Math.abs(to-r)<.001)r=to;
   else anim={from:r,to,elapsed:0,duration:300+Math.abs(to-r)*550};
   draw();schedule();
@@ -232,11 +251,12 @@ $('play').onclick=()=>{
 choices.forEach(b=>b.onclick=()=>go(+b.dataset.to));
 function begin(e,live){
   if(e.button!==0||!e.isPrimary||drag)return;
+  const previousProof=proof;
   if(proof&&proof.zoom<1){
     // Finish framing before measuring an angle around the shared midpoint.
     proof={...proof,zoom:1,fromZoom:1,elapsed:0,back:false,fromAngle:0,to:1};draw();
   }
-  drag={id:e.pointerId,r,run,anim,proof,hold,x:e.clientX,direction,scale:proof?layout(W,H,r).size:view.size};
+  drag={id:e.pointerId,r,run,anim,proof:previousProof,hold,x:e.clientX,direction,scale:proof?layout(W,H,r).size:view.size};
   pause();
   if(proof){
     drag.bounds=canvas.getBoundingClientRect();

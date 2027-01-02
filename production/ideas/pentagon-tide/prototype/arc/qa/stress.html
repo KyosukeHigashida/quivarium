@@ -74,9 +74,14 @@ for(const [width,height] of [[375,812],[390,844],[1280,830],[812,375],[320,680]]
  play.click();advance(5);check(active(),'turn');flip.click();advance(26);check(!active()&&val()===50,'reverse');
  flip.click();advance(41);
  send('pointerdown',100);send('pointermove',60);send('pointercancel',60);
- check(active(),'turned');choose(1);advance(25);check(val()===100&&!active(),'leave');
+ check(active(),'turned');choose(1);advance(5);check(active(),'smooth exit');advance(38);check(val()===100&&!active(),'leave');
  play.click();advance(6);send('pointerdown',140);check(!run(),'press');
  send('pointercancel',130);check(run(),'resume');play.click();
+ key('End');key('ArrowLeft');
+ const tipX=b.width/2-.025*Math.min(b.width*.374,b.height*.425,242);
+ const y=b.height/2+.57*Math.min(b.width*.374,b.height*.425,242);
+ const tip=c.getContext('2d').getImageData(Math.round(tipX*c.width/b.width),Math.round(y*c.height/b.height),1,1).data;
+ check(tip[0]>170&&tip[1]>120,'gold handle near square');
  key('Home');send('pointerdown',0);
  let times=[];
  for(let i=0;i<100;i++){
