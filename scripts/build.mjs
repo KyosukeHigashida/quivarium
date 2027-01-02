@@ -203,12 +203,19 @@ function permanentGallery({ workById }) {
     </a></li>`;
   });
   return page({ title: "常設展 | Quivarium", description: "五つの問いから数学に触れる。",
-    extraHead: '<link rel="stylesheet" href="assets/permanent.css"><script defer src="assets/permanent-flow.js"></script>',
+    extraHead: `<link rel="stylesheet" href="assets/permanent.css"><link rel="stylesheet" href="assets/permanent-wall/wall.css">
+  <script>try { if (document.createElement("canvas").getContext("webgl2")) document.documentElement.classList.add("wall"); } catch {}</script>
+  <script defer src="assets/permanent-flow.js"></script><script type="module" src="assets/permanent-wall/wall.js"></script>`,
     content: `<canvas id="kyokusui" aria-hidden="true"></canvas>
     <main class="wrap gallery selection">
       <div class="intro"><h1>常設展</h1><small lang="en">PERMANENT</small></div>
       <ol>${cards.join("")}</ol>
-    </main>` });
+    </main>
+    <div id="wall">
+      <canvas tabindex="0" role="application" aria-label="常設展の壁。矢印キーで影から影へ灯りを運び、Enter キーで作品に入ります。"></canvas>
+      <p id="hint">灯りを運ぶ。気になる影を押すと、作品へ。</p>
+      <div id="stage"></div>
+    </div>` });
 }
 
 function assessmentDetail(record) {
