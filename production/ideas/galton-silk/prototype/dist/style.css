@@ -255,3 +255,33 @@ body:not(.figures) #recount{color:var(--light);text-decoration:none}
 body:not(.figures) #measure:has(#center[hidden]){justify-content:center}
 .vars label:first-child{color:var(--gold)}
 .vars label:last-child{color:var(--mint)}
+button,nav,#board,#panel input,#coins,#stage{user-select:none;-webkit-user-select:none}
+#alignPanel small{font-size:13px;color:var(--mint)}
+#alignRead{color:var(--light);font-size:14px}
+body:not(.figures) #alignRead{display:none}
+#alignPanel .actions{margin-top:14px}
+#alignStep[aria-disabled=true]{opacity:.72}
+#pair.invite{background:linear-gradient(115deg,#f8da9f,#e5b86c);color:#122f2a;border-radius:28px;width:100%;font-weight:600;min-height:44px;text-decoration:none}
+#depthPanel .actions button{font-size:14px}
+@media(max-width:680px){
+ #depthPanel .actions button,#alignPanel .actions button{min-height:44px;font-size:14px}
+ #alignRead{font-size:13px}
+}
+
+#depthPanel .actions button{flex:1}
+#depthPanel #pair{width:100%;min-height:44px}
+#spreadHelp{color:var(--mint);font-size:14px;display:block;margin:4px auto 0}
+#spreadNote{margin:14px 0 24px;scroll-margin-top:14px}
+#spreadNote p{font-size:15px}
+#alignPanel .actions{margin-top:7px}
+#alignPanel .actions button{white-space:nowrap}
+@media(min-width:841px) and (min-height:611px){
+ #intro h1{min-height:3em}
+}
+@media(max-width:360px){
+ #intro h1{font-size:18px}
+ #lead{font-size:13px}
+ #alignPanel .actions button{font-size:13px}
+}
+#depthPanel .actions{display:grid;grid-template-columns:1fr 1fr}
+#depthPanel .actions button{min-width:0}
