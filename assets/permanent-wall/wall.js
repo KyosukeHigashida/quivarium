@@ -9,7 +9,7 @@ const cards=[...document.querySelectorAll('.selection li a')].map(a=>({href:a.hr
 const giveUp=()=>{html.classList.remove('wall');dispatchEvent(new Event('resize'))}
 if(html.classList.contains('wall'))try{if(!cards.every(c=>figures[c.id]))throw Error('A permanent work has no shadow figure');start()}catch(error){giveUp();console.warn(error)}
 function start(){
-const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+const gl=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance'})
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,S=t=>(t=clamp(t),t*t*(3-2*t))
 if(!gl)throw Error('WebGL2 is unavailable')
@@ -109,7 +109,7 @@ void main(){
  o=vec4(c,1);
 }`
 const toneFS=`#version 300 es
-precision highp float;in vec2 uv;out vec4 o;uniform sampler2D src,mask;uniform float time,page;uniform vec2 heart;uniform float aspect;
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D src,mask;uniform float time,page;uniform vec2 heart;uniform vec4 hole,rings,inks;uniform float aspect;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
  vec3 c=texture(src,uv).rgb;c=1.-exp(-c*1.55);c=pow(c,vec3(.4545));c=mix(c,c*c*(3.-2.*c),.32);
@@ -120,17 +120,29 @@ void main(){
   c=mix(c,paper,k);
  }
  c+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*.018;o=vec4(c,1);
+ if(hole.w>0.){ // 水面のひらいた所だけを描き、縁に波紋の輪を重ねる。外は透けて入口が見える
+  float d=length(vec2(gl_FragCoord.x/hole.w,gl_FragCoord.y/hole.w)-hole.xy),a=smoothstep(.6,-.6,d-hole.z)*step(.5,hole.z);
+  o=vec4(c*a,a);
+  for(int i=0;i<4;i++){
+   float k=smoothstep(1.,.2,abs(d-rings[i]))*inks[i],b=smoothstep(.9,.1,abs(d-rings[i]-1.6))*inks[i]*.8;
+   o=mix(o,vec4(1.,.992,.957,1.),k);o=mix(o,vec4(.553,.502,.384,1.),b);}
+ }
 }`
+const parallel=gl.getExtension('KHR_parallel_shader_compile') // 読み込みを待つ間、画面を止めない
 function program(vs,fs){
  const p=gl.createProgram()
  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
   const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s)
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
- gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- const at={};return {use(set){gl.useProgram(p);for(const k in set){const v=set[k],l=at[k]??=gl.getUniformLocation(p,k)
+  gl.attachShader(p,s)}
+ gl.linkProgram(p)
+ const at={};return {get busy(){return !!parallel&&!gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR)},
+  check(){if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join(''))},
+  use(set){gl.useProgram(p);for(const k in set){const v=set[k],l=at[k]??=gl.getUniformLocation(p,k)
   if(v.length)gl['uniform'+v.length+'fv'](l,v);else if(k==='mask'||k==='src')gl.uniform1i(l,v);else gl.uniform1f(l,v)}}}
 }
 const P={mask:program(capsuleVS,maskFS),plateMask:program(plateVS,plateMaskFS),wire:program(capsuleVS,wireFS),plate:program(plateVS,plateFS),glow:program(capsuleVS,glowFS),bead:program(capsuleVS,beadFS),text:program(textVS,textFS),wall:program(fullVS,wallFS),tone:program(fullVS,toneFS)}
+const hosted=(()=>{try{return window.frameElement?.dataset.water!==undefined}catch{return false}})()
+if(!hosted)for(const k in P)P[k].check()
 
 /* ---------- buffers ---------- */
 const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW)
@@ -170,14 +182,14 @@ while(seams.length<4)seams.push(-99)
 const WEST=-COL*.62,EAST=edge-GAP-COL*.25
 const DROP=1.20,LZ=2.5 // 結ぶ灯りの位置は図の中心の DROP 下、壁から LZ
 const D=14
-let W,H,ratio=2,unit,zoomIn,portrait
+let dirty=false,W,H,ratio=2,unit,zoomIn,portrait
 function layout(){
  W=innerWidth;H=innerHeight;portrait=H>W
  unit=Math.max(H/(portrait?8.45:7.62),portrait?0:82)
  zoomIn=Math.max(1.02,Math.min(W/3.12,H/3.75)/unit)
  const d=Math.min(devicePixelRatio||1,ratio,Math.sqrt(2.4e6/(W*H)))
  canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
- maskT.size(canvas.width,canvas.height);room.size(canvas.width,canvas.height);letter()
+ maskT.size(canvas.width,canvas.height);room.size(canvas.width,canvas.height);dirty=false;if(phase!=='hold'||lettered)letter()
 }
 // 壁の文字。影と同じ型に描くので、灯りが来たときに読める
 const ink=gl.createTexture();let labels=[]
@@ -221,8 +233,9 @@ const first=cells[0],gaze=[ROOMS[0].x,TOP-.1],lamp=[gaze[0],gaze[1]-1,LZ],speed=
 let camX=0,camY=0,camGoal=0,t=0,born=0,last=0,lit=0,used=false
 let mouse=null,touch=null,fling=[0,0],still=0
 // 入口に重ねた枠の中では、住所と履歴は親のもの。波紋がひらくまで待つ
-let host=window;try{if(window.frameElement?.dataset.water!==undefined)host=parent}catch{}
-let chosen=null,phase=host===window?'walk':'hold',turn=0,from=null,to=null,lettered=!document.fonts,open=0,page=0,since=0,ready=false,frameEl=null
+const host=hosted?parent:window
+if(hosted)html.classList.add('crossing')
+let chosen=null,phase=host===window?'walk':'hold',turn=0,from=null,to=null,lettered=false,prepared=false,hole=null,half=false,open=0,page=0,since=0,ready=false,frameEl=null
 const near=(x,y)=>cells.reduce((a,c)=>{const d=Math.hypot(c.x-x,c.y-y);return d<a.d?{c,d}:a},{d:1e9})
 const spanX=()=>{const h=W/unit/2;return WEST+h>EAST-h?[(WEST+EAST)/2,(WEST+EAST)/2]:[WEST+h,EAST-h]}
 const spanY=()=>{const h=H/unit/2,head=portrait?.62:.34;const lo=FLOOR-.42+h,hi=CEIL+head-h;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi]}
@@ -292,6 +305,20 @@ function build(){
 }
 const motes=Array.from({length:44},(_,i)=>[.618034,.754878,.569840,.381966].map(k=>(i*k+.17)%1))
 function render(){
+ // 波紋の間は、縁の動きを毎コマ、重い壁の絵は一コマおきに描く。見えている円の外は描かない
+ const ring=hole,dpr=canvas.width/W;let clip=null
+ if(ring){const r=ring[2]+60,x=Math.max(0,Math.floor((ring[0]-r)*dpr)),y=Math.max(0,Math.floor((H-ring[1]-r)*dpr));clip=[x,y,Math.min(canvas.width,Math.ceil((ring[0]+r)*dpr))-x,Math.min(canvas.height,Math.ceil((H-ring[1]+r)*dpr))-y]}
+ half=ring?!half:false
+ if(!ring||half)scene(clip)
+ const view=[focus[0],focus[1],2*unit/W*zoom,2*unit/H*zoom]
+ gl.viewport(0,0,canvas.width,canvas.height);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ if(clip){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.SCISSOR_TEST);gl.scissor(...clip)}
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskT.tex);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,room.tex)
+ P.tone.use({src:0,mask:1,time:calm.matches?0:t,page,hole:ring?[ring[0],H-ring[1],ring[2],dpr]:[0,0,0,0],rings:ring?ring[3]:[0,0,0,0],inks:ring?ring[4]:[0,0,0,0],heart:[((lamp[0]-focus[0])*view[2]+1)/2,((lamp[1]-focus[1])*view[3]+1)/2],aspect:W/H});full()
+ gl.disable(gl.SCISSOR_TEST)
+}
+function scene(clip){
+ build()
  const view=[focus[0],focus[1],2*unit/W*zoom,2*unit/H*zoom],px=1.1*W/(canvas.width*unit*zoom)
  gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.BLEND)
  gl.bindFramebuffer(gl.FRAMEBUFFER,maskT.fb);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT)
@@ -303,13 +330,12 @@ function render(){
   P.text.use({src:0,view,box:l.box,part:l.part,ink:l.ink*(l.ask?S(1.5-Math.hypot(aim[0]-l.cell.x,aim[1]-l.cell.y)/1.1):1)*(chosen?(l.cell===chosen?1:1-S(open*1.6)):1)});gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
  gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND)
  gl.bindFramebuffer(gl.FRAMEBUFFER,room.fb);gl.bindTexture(gl.TEXTURE_2D,maskT.tex)
+ if(clip){gl.enable(gl.SCISSOR_TEST);gl.scissor(...clip)}
  P.wall.use({mask:0,view,lamp,aim,cam:[...eye,D],power:lit*(1+.35*open),floorY:FLOOR,px,open,seam:seams});full()
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
  if(open>0){P.plate.use({view,px});B.plate.draw();P.wire.use({view,px});B.wire.draw();P.bead.use({view,px});B.bead.draw()}
  gl.blendFunc(gl.ONE,gl.ONE);P.glow.use({view,px});B.glow.draw()
- gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
- gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskT.tex);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,room.tex)
- P.tone.use({src:0,mask:1,time:calm.matches?0:t,page,heart:[((lamp[0]-focus[0])*view[2]+1)/2,((lamp[1]-focus[1])*view[3]+1)/2],aspect:W/H});full()
+ gl.disable(gl.SCISSOR_TEST)
 }
 
 /* ---------- motion ---------- */
@@ -367,6 +393,7 @@ function tide(dt){
 function rise(x,y){
  if(!html.classList.contains('wall'))return
  chosen=null;open=page=0;html.classList.remove('entering','inside')
+ if(dirty||W!==innerWidth||H!==innerHeight)layout()
  phase='rise';turn=.001;speed[0]=speed[1]=0;if(!used){gaze[0]=ROOMS[0].x;gaze[1]=TOP-.1;camX=camGoal=clamp(gaze[0],...spanX());camY=clamp(gaze[1]*.9,...spanY())}mouse=null;fling=[0,0]
  from=[...under(x,y),0];to=[gaze[0],gaze[1]-DROP,DROP-.08];if(used){const n=near(...gaze).c;to=[n.x,n.y-DROP,DROP-.08]}
  play()
@@ -467,21 +494,28 @@ canvas.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{pa
 let handle=0,slow=0
 function loop(now){
  const gap=now-last;last=now
- if(gap>26&&gap<200)slow++;else slow=Math.max(0,slow-1)
+ if(hole)slow=0;else if(gap>26&&gap<200)slow++;else slow=Math.max(0,slow-1)
  if(slow>45&&ratio>1){ratio=Math.max(1,ratio-.35);slow=-60;layout()}
- const dt=Math.min(.05,gap/1000||0);t+=dt;advance(dt);build();render()
+ const dt=Math.min(.05,gap/1000||0);t+=dt;advance(dt);render()
  // 作品を見ている間は、部屋を描かない
  if(phase!=='inside')handle=requestAnimationFrame(loop)
 }
-const play=()=>{cancelAnimationFrame(handle);if(!document.hidden&&!html.classList.contains('away')){last=performance.now();handle=requestAnimationFrame(loop)}}
+const resting=()=>phase==='hold'||html.classList.contains('away')||host!==window&&host.water?.at==='entrance'&&!host.water.busy // 水面が閉じている間は描かない
+const play=()=>{cancelAnimationFrame(handle);if(!document.hidden&&!resting()){last=performance.now();handle=requestAnimationFrame(loop)}}
 document.addEventListener('visibilitychange',()=>{if(phase!=='inside')play()})
-addEventListener('resize',()=>{layout();if(phase==='inside'){build();render()}})
+addEventListener('resize',()=>{if(resting()&&prepared){dirty=true;return}layout();if(phase==='inside')render()})
 canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(handle);if(!chosen)giveUp()})
 layout();camX=camGoal=clamp(gaze[0],...spanX());camY=clamp(gaze[1]*.9,...spanY())
-document.fonts?.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask).join('')+'常設展').then(letter,()=>{}).finally(()=>lettered=true)
+// 波紋がひらく前に、形の計算の準備と最初の一枚を済ませておく
+function prepare(){
+ if(host===window){prepared=true;return}
+ if(Object.values(P).some(p=>p.busy)){setTimeout(prepare,40);return}
+ try{for(const k in P)P[k].check();lit=1;eye=[camX,lamp[1]];focus=[camX,camY];hole=[20,20,8,[0,0,0,0],[0,0,0,0]];half=false;render();gl.flush();hole=null;prepared=true}catch(error){giveUp();console.warn(error)}
+}
+document.fonts.load('500 40px "Shippori Mincho Wall"',cells.map(c=>c.title+c.ask).join('')+'常設展').then(()=>{},()=>{}).finally(()=>{lettered=true;letter();prepare()})
 // 試験用: 時計を外から進める
-globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,route,focus(){canvas.focus({preventScroll:true})},get lettered(){return lettered},walkTo:i=>walkTo(cells[i]),
- run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}build();render();gl.finish()},
+globalThis.permanentWall={freeze(){cancelAnimationFrame(handle);handle=0},play,rise,sink,route,focus(){canvas.focus({preventScroll:true})},get prepared(){return prepared},hole(h){hole=h},walkTo:i=>walkTo(cells[i]),
+ run(sec){for(let i=0;i<Math.round(sec*60);i++){t+=1/60;advance(1/60)}render();gl.finish()},
  get state(){return {phase,open,page,ready,near:near(...gaze).c.id}},
  screen(i){const c=cells[i];return [W/2+(c.x-focus[0])*unit*zoom,H/2-(c.y-focus[1])*unit*zoom]}}
 route()

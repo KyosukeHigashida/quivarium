@@ -42,8 +42,8 @@ export async function checkPermanentArrival(chromium, base) {
       await page.waitForURL(base);
       await settled(page, "entrance");
       assert.equal(await page.title(), title);
-      assert.equal(await page.locator("iframe").count(), 0);
-      assert(await link.isVisible());
+      assert(await page.locator("iframe[data-water]").isHidden());
+      await link.waitFor();
 
       await page.goForward();
       await settled(page, "wall");
@@ -56,12 +56,12 @@ export async function checkPermanentArrival(chromium, base) {
       await page.locator("a.wordmark").click();
       assert.equal(page.url(), base);
       await settled(page, "entrance");
-      assert(await guest(page).locator("#info").isVisible());
+      await guest(page).locator("#info").waitFor();
       await guest(page).getByRole("link", { name: "常設展" }).click();
       await page.waitForURL(hall);
       await settled(page, "wall");
-      assert.equal(await page.locator("iframe").count(), 0);
-      assert(await page.locator(".site-header").isVisible());
+      assert(await page.locator("iframe[data-water]").isHidden());
+      await page.locator(".site-header").waitFor();
       await page.goForward();
       await settled(page, "entrance");
       await guest(page).getByRole("link", { name: "収蔵庫" }).click();
