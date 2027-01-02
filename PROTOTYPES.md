@@ -213,3 +213,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 光を追いかける 第9版（2027-01-01）
 
 [分解はいやだ](production/ideas/chasing-light-v9/prototype/dist/index.html) — 第8版を維持。2回目の使用レビューをもとに、事件を物語にし、2画面の比較、縮む場面、図の章を作り直し。[指摘と直し方](production/ideas/chasing-light-v9/prototype/REVIEW.md)。担当 Claude。試作のみ。
+
+## 光を追いかける 第10版（2027-01-02）
+
+[分解はいやだ](production/ideas/chasing-light-v10/prototype/dist/index.html) — 第9版を維持。船、光、文字、ピコまで宇宙の背景と同じ粒のドット絵にそろえ、日本語を見直し。[説明](production/ideas/chasing-light-v10/prototype/README.md)。担当 Claude。試作のみ。

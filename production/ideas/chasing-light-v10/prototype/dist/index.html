@@ -1,0 +1,47 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e1e"><title>光を追いかける</title><link rel="stylesheet" href="style.css"></head><body>
+<main>
+<header><b>光を追いかける</b><nav><button id="index">もくじ</button><button id="why">解説</button></nav></header>
+<div id="stage"><canvas id="art" role="img" aria-label="基地の窓と宇宙船"></canvas></div>
+<div id="eyes"><button id="eyeA"><canvas width="11" height="14"></canvas>基地から見る</button><button id="eyeB"><canvas width="11" height="14"></canvas>船から見る</button></div>
+<article><div id="top"><span id="tag"></span><span id="chapter"></span><button id="back" hidden>← ひとつ前</button></div><h1 id="title"></h1><p id="body" aria-live="polite"></p><div id="slot"></div><div id="actions"></div></article>
+</main>
+<section id="more">
+<h2>光の速さは、だれから見ても同じ</h2>
+<p>走っている電車の中でも、ジュースはいつもどおりに注げます。ゆれずにまっすぐ走る船の中にいるだけでは、自分が走っているのか止まっているのか、わかりません。</p>
+<p>もうひとつ、光は追いかけても遅くなりません。光の8割の速さで走る船から見ても、光はいつもの速さで逃げていきました。</p>
+<p class="key">中にいるだけでは、わからない。追いかけても、遅くならない。時間も、同時も、長さも、この２つから決まります。</p>
+<h3>時間　— 長い道には、長い時間がかかる</h3>
+<p>船の中で、光が真上の鏡へ行って戻ります。船から見ると、まっすぐな道です。基地から見ると、船が右へ進むぶん、ななめの長い道になります。光の速さは同じなので、長い道には長い時間がかかります。基地で10秒たつあいだに、船では6秒たっていました。</p>
+<h3>同時　— 左は光に近づき、右は光から逃げる</h3>
+<p>船のまん中から、左右のランプへ光を飛ばします。船から見ると、ふたつは同時につきます。基地から見ると、左のランプは光に近づき、右のランプは遠ざかるので、左が先につきます。離れた場所の「同時」は、見る場所でちがいます。</p>
+<h3>長さ　— ついた星は、消せない</h3>
+<p>ふたつの光が同時に戻ると、星がつきます。船でついた星は、基地から見てもついています。ところが、走る船の長さが変わらないと考えると、基地から見たふたつの光は、ばらばらに戻ってしまいます。光の速さは変えられず、高さも変えられません。残るのは長さだけ。走る船は、6割の長さになっていました。</p>
+
+<div class="next"><span>もっと知りたい人へ</span></div>
+<h2>縮んでいるのは、船か、基地か</h2>
+<p>船から見ると、動いているのは基地です。だから今度は、基地のほうが縮み、基地の時計のほうがゆっくり進みます。おたがいに「縮んでいるのはそちら」と言い合って、どちらも正しいのです。</p>
+<p>動いているものの長さをはかるには、左の端と右の端の場所を「同時に」しるします。基地から見て同時につけたふたつのしるしは、船から見ると、右が先で左があとです。同時がちがうので、はかった長さもちがいます。</p>
+<p>高さには、このちがいが出ません。すれちがう一瞬に背を比べれば、どちらが低いかは、基地と船の意見が一致します。もし走る側だけ低くなるなら、どちらが走っているのか決まってしまいます。だから高さは変わりません。</p>
+<p>ここに描いた「基地から見る」「船から見る」は、光が目に届くまでの遅れを差し引いて、場所と時刻を記録したものです。写真に写る姿は、これとは少しちがいます。</p>
+
+<div class="next"><span>数式でも知りたい人へ</span></div>
+<details><summary>数式でたどる</summary>
+<p>船の速さを <math><mi>v</mi></math>、光の速さを <math><mi>c</mi></math>、船から見た、まん中から鏡までの距離を <math><mi>D</mi></math> とします。等速でまっすぐ動く２人の間で、重力は考えません。</p>
+<h3>時間の遅れ</h3>
+<p>基地から見て、上の鏡まで <math><mi>t</mi></math> かかったとします。光の道、船の進み、高さは直角三角形をつくります。</p>
+<math display="block"><msup><mrow><mo>(</mo><mi>c</mi><mi>t</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><msup><mrow><mo>(</mo><mi>v</mi><mi>t</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mi>D</mi><mn>2</mn></msup><mspace width="1em"/><mo>⇒</mo><mspace width="1em"/><mi>t</mi><mo>=</mo><mi>γ</mi><mfrac><mi>D</mi><mi>c</mi></mfrac></math>
+<math display="block"><mi>γ</mi><mo>=</mo><mfrac><mn>1</mn><msqrt><mn>1</mn><mo>−</mo><msup><mi>v</mi><mn>2</mn></msup><mo>/</mo><msup><mi>c</mi><mn>2</mn></msup></msqrt></mfrac></math>
+<p>光の8割なら <math><mi>γ</mi><mo>=</mo><mn>5</mn><mo>/</mo><mn>3</mn></math>。船の6秒が、基地の10秒になります。</p>
+<h3>長さの収縮</h3>
+<p>基地から見た、まん中から右の鏡までの長さを <math><mi>L</mi></math> とします。行きは鏡が逃げるので差の速さ <math><mi>c</mi><mo>−</mo><mi>v</mi></math>、帰りは船のまん中が迎えにくるので <math><mi>c</mi><mo>+</mo><mi>v</mi></math> で距離が縮まります。上の光と同時に戻る条件は</p>
+<math display="block"><mfrac><mi>L</mi><mrow><mi>c</mi><mo>−</mo><mi>v</mi></mrow></mfrac><mo>+</mo><mfrac><mi>L</mi><mrow><mi>c</mi><mo>+</mo><mi>v</mi></mrow></mfrac><mo>=</mo><mi>γ</mi><mfrac><mrow><mn>2</mn><mi>D</mi></mrow><mi>c</mi></mfrac><mspace width="1em"/><mo>⇒</mo><mspace width="1em"/><mi>L</mi><mo>=</mo><mfrac><mi>D</mi><mi>γ</mi></mfrac></math>
+<h3>同時のずれと時空図</h3>
+<p>船から見た場所と時刻を <math><mi>x</mi><mo>,</mo><mi>t</mi></math>、基地から見たものを <math><mi>X</mi><mo>,</mo><mi>T</mi></math> とすると</p>
+<math display="block"><mi>X</mi><mo>=</mo><mi>γ</mi><mo>(</mo><mi>x</mi><mo>+</mo><mi>v</mi><mi>t</mi><mo>)</mo><mo>,</mo><mspace width="1em"/><mi>T</mi><mo>=</mo><mi>γ</mi><mo>(</mo><mi>t</mi><mo>+</mo><mfrac><mrow><mi>v</mi><mi>x</mi></mrow><msup><mi>c</mi><mn>2</mn></msup></mfrac><mo>)</mo></math>
+<p>船で同時の２つの出来事は、<math><mi>t</mi></math> が等しくても <math><mi>x</mi></math> が違えば <math><mi>T</mi></math> が違います。この図を時空図といいます。基地の図に、船にとっての「いま」の線をかくと、この項のぶんだけななめになります。傾きは <math><mi>v</mi><mo>/</mo><mi>c</mi></math> です。見る場所を替えても <math><msup><mrow><mo>(</mo><mi>c</mi><mi>T</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>−</mo><msup><mi>X</mi><mn>2</mn></msup></math> は変わりません。光の線が45度のままなのは、この値がいつも0だからです。</p>
+</details>
+</section>
+<dialog id="note"><h2 id="dt"></h2><div id="sheet"></div><button class="close">閉じる</button></dialog>
+<dialog id="toc"><h2>もくじ</h2><div id="list"></div><button class="close">閉じる</button></dialog>
+<script src="type.js"></script><script src="vendor/budoux-ja.js"></script><script src="art.js"></script><script src="physics.js"></script><script src="stage.js"></script><script src="story.js"></script>
+</body></html>
