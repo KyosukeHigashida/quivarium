@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><pre>running</pre><script type=module>
+const log=document.querySelector('pre'),check=(x,msg)=>{if(!x)throw Error(msg)};
+window.onunhandledrejection=e=>log.textContent+=e.reason.stack;window.onerror=msg=>log.textContent+=' Error '+msg;
+const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+for(const [width,height] of [[375,812],[390,844],[1280,830],[812,375],[320,680]]){
+ const f=document.createElement('iframe');f.width=width;f.height=height;
+ const loaded=new Promise(r=>f.onload=r);f.src='index.html';document.body.append(f);await loaded;
+ const w=f.contentWindow,d=f.contentDocument,$=x=>d.querySelector(x),c=$('#sea'),play=$('#play'),flip=$('#flip');
+ const val=()=>+c.getAttribute('aria-valuenow'),run=()=>play.getAttribute('aria-label')==='一時停止',active=()=>flip.getAttribute('aria-pressed')==='true';
+ check(c.dataset.ready&&d.documentElement.scrollWidth<=width,'ready/width '+width);
+ let start=val();for(let j=0;j<6;j++)await tick();
+ check(run()&&start!==val(),'auto');
+ play.click();check(!run(),'pause');
+ const b=c.getBoundingClientRect(),top=flip.getBoundingClientRect().top;
+ const offset=()=>Math.abs(top-flip.getBoundingClientRect().top);
+ let maxShift=0,now=0,id=0;const queue=new Map();
+ // Controlled animation time tests, no wall-clock or display assumptions.
+ w.requestAnimationFrame=fn=>{queue.set(++id,fn);return id};w.cancelAnimationFrame=k=>queue.delete(k);
+ function advance(n,step=50){for(let i=0;i<n;i++){
+   now+=step;const list=[...queue.values()];queue.clear();list.forEach(fn=>fn(now));maxShift=Math.max(maxShift,offset());
+   check(d.querySelectorAll('#sea').length===1,'duplicate');
+ }}
+ const choose=x=>$('[data-to="'+x+'"]').click();
+ const key=key=>c.dispatchEvent(new w.KeyboardEvent('keydown',{key,cancelable:true,bubbles:true}));
+ const send=(type,x,pointerId=2)=>c.dispatchEvent(new w.PointerEvent(type,{bubbles:true,pointerId,pointerType:width>900?'mouse':'touch',clientX:x,clientY:b.y+100,isPrimary:pointerId===2}));
+ c.setPointerCapture=()=>{}; // browser does not grant capture to untrusted events
+ flip.click();advance(3,1000);flip.click();advance(3,1000);check(!active(),'slow return');
+ choose(1);advance(2,1000);check(val()===100,'slow selection');
+ key('Home');check(val()===0,'home');key('End');check(val()===100,'end');
+ choose(0);advance(5);check(val()>0&&val()<100,'moving');
+ choose(.5);advance(20);check(val()===50,'retarget');
+ for(const event of ['pointercancel','lostpointercapture','Escape','blur']){
+  send('pointerdown',100);send('pointermove',-300,3);check(val()===50,'second');
+  send('pointermove',900);check(val()===100,'moved');
+  if(event==='Escape')key(event);else if(event==='blur')w.dispatchEvent(new w.Event(event));else send(event,160);
+  check(val()===50,'rollback '+event);
+ }
+ flip.click();advance(20);check(active(),'turn');flip.click();advance(26);check(!active()&&val()===50,'reverse');
+ flip.click();advance(41);
+ send('pointerdown',100);send('pointermove',60);send('pointercancel',60);
+ check(active(),'turned');choose(1);advance(25);check(val()===100&&!active(),'leave');
+ play.click();advance(6);send('pointerdown',140);check(!run(),'press');
+ send('pointercancel',130);check(run(),'resume');play.click();
+ key('Home');send('pointerdown',0);
+ let times=[];
+ for(let i=0;i<100;i++){
+  let x=i%2?width:-5,t=performance.now();send('pointermove',x);times.push(performance.now()-t);
+  check(val()===(i%2?100:0),'scrub');maxShift=Math.max(maxShift,offset());
+ }
+ send('pointerup',-40);send('pointermove',width);check(val()===0,'release');
+ const pix=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+ let blank=0;for(let j=3;j<pix.length;j+=4)if(pix[j]<180)blank++;
+ check(!blank,'blank '+blank);check(w.scrollY===0,'scroll');
+ times.sort((a,b)=>a-b);
+ log.textContent+='\n'+JSON.stringify({width,height,maxShift,bottom:Math.round(top+flip.offsetHeight),blank,p95:+times[94].toFixed(2),max:+times[99].toFixed(2)});
+ check(maxShift<1&&top+flip.offsetHeight<height,'motion / clipping');f.remove();
+}
+log.textContent+=' done';
+</script>

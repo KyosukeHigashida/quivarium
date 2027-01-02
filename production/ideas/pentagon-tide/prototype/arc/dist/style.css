@@ -1,0 +1,69 @@
+*{box-sizing:border-box}
+:root{--ink:#123e47;--jade:#0c5561;--paper:#f8f9f4;--line:#c9d4cf;--red:#bd422b;background:var(--paper);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+body{margin:0}
+main{max-width:540px;margin:auto;padding:env(safe-area-inset-top) 18px max(18px,env(safe-area-inset-bottom))}
+header,.brand,button,.choices,.inspect{display:flex;align-items:center}
+header,.inspect{justify-content:space-between}
+header{height:60px;border-bottom:1px solid var(--line)}
+.brand{gap:8px;font:20px Georgia,serif;letter-spacing:.03em}
+button{justify-content:center;gap:7px;min-height:44px;color:inherit;font:inherit;font-size:14px;appearance:none;cursor:pointer;touch-action:manipulation;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible{outline:3px solid #267482;outline-offset:2px}
+button:active{opacity:.7}
+#play{min-width:96px;background:#e5eeea;border-radius:28px;padding:0 13px}
+h1,p{margin:0}
+.intro{padding:14px 0 15px}
+h1{font:500 clamp(1.72rem,6vw,2.2rem)/1.35 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.08em}
+.intro p{font-size:clamp(14px,3.85vw,16px);margin-top:6px}
+#stage{height:clamp(290px,50svh,540px);margin:0 -18px;position:relative}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas:focus-visible{outline:3px solid #ffda7d;outline-offset:-4px}
+.choices{gap:7px;margin:16px 0}
+.choices button{border:1px solid var(--line);border-radius:12px;flex:1;min-height:54px;font-size:14px;white-space:nowrap}
+.choices svg{width:24px;fill:currentColor}
+.choices [aria-pressed=true]{color:white;background:var(--jade);border-color:var(--jade)}
+.choices [aria-pressed=true] svg{fill:#ffcf77}
+.inspect{gap:8px;min-height:82px;border-top:1px solid var(--line);padding:10px 0}
+#shape{font-family:"Yu Mincho",serif;font-size:20px;font-weight:600;letter-spacing:.06em;color:var(--red)}
+#observation{font-size:14px}
+#flip{border-radius:30px;border:1px solid #98afaa;min-width:98px}
+#flip svg{width:23px}
+#flip[aria-pressed=true]{background:#d9eae4}
+details{border-top:1px solid var(--line);font-size:15px}
+summary{cursor:pointer;padding:13px 0;min-height:46px;font-weight:500}
+details p{margin:0 0 12px}
+a{color:var(--jade)}
+@media(max-width:365px){main{padding-inline:12px}#stage{margin-inline:-12px}.choices{gap:4px}.choices button{gap:4px;font-size:13px}.choices svg{width:19px}#flip{min-width:82px;font-size:13px;gap:4px}#shape{font-size:18px}#observation{font-size:13px}.intro p{font-size:13px}}
+@media(max-width:759px) and (max-height:740px){header{height:52px}.intro{padding:8px 0}#stage{height:clamp(238px,47svh,354px)}.choices{margin:10px 0}.choices button{min-height:47px}.inspect{padding:6px 0;min-height:72px}}
+@media(min-width:760px),(orientation:landscape) and (min-width:610px){
+ main{max-width:1260px;padding-inline:4vw}header{height:74px}
+ section{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:0 clamp(22px,4vw,64px);margin-top:clamp(20px,5vh,68px);grid-template-rows:auto 1fr}
+ #stage{grid-column:1;grid-row:1/3;height:clamp(390px,73svh,780px);margin:0;border-radius:7px;overflow:hidden}
+ .intro,.controls{grid-column:2}.intro{padding:clamp(10px,9vh,115px) 0 25px}
+ h1{font-size:clamp(30px,3.45vw,49px)}.intro p{margin-top:13px;font-size:16px}
+ .choices{margin:0 0 22px}.choices button{min-height:76px;flex-direction:column;gap:4px}.choices svg{width:27px}
+ .inspect{min-height:100px}#shape{font-size:23px}summary{padding-block:18px}
+}
+@media(orientation:landscape) and (min-width:610px) and (max-height:520px){
+ main{padding-inline:3vw}header{height:50px}section{margin-top:10px;grid-template-columns:minmax(0,1fr) minmax(285px,.85fr)}
+ #stage{height:calc(100svh - 72px);min-height:232px}.intro{padding:0 0 10px}.intro p{font-size:13px;margin-top:4px}
+ h1{font-size:24px}.choices{margin:0 0 8px}.choices button{font-size:13px;min-height:50px;flex-direction:row}.choices svg{width:18px}.inspect{min-height:70px;padding:4px 0}#shape{font-size:18px}#observation{font-size:13px}summary{padding:8px 0}
+}
+.inspect>div{flex:1;min-width:0}
+#flip{flex-shrink:0}
+@media(max-width:365px),(orientation:landscape) and (max-height:520px){
+ #observation{font-size:12.5px}
+}
+@media(max-width:340px){.intro p{font-size:12.5px}}
+
+header,button,.intro,.inspect,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#hint{margin-top:2px;font-size:14px;color:#356168}
+#sea[data-turn="true"]{cursor:grab}
+#sea[data-turn="true"]:active{cursor:grabbing}
+article{border-top:1px solid var(--line);padding:18px 0;font-size:16px;line-height:1.8}
+article h2{font:600 20px/1.5 "Yu Mincho",serif;margin:0 0 10px}
+article p{margin:0 0 14px}
+article b{display:block;color:#99512a}
+@media(min-width:760px) and (min-height:600px){#stage{position:sticky;top:30px}.intro{padding-top:3vh}}
+@media(max-width:759px){#stage{height:clamp(224px,calc(100svh - 373px - env(safe-area-inset-top)),52svh)}}
+@media(max-width:370px),(max-height:520px){#hint{font-size:12.5px}.intro p{font-size:12.5px}}
+@media(max-height:615px) and (max-width:600px){header{height:48px}.intro{padding:6px 0}h1{font-size:22px}.choices{margin:6px 0}.inspect{min-height:62px;padding:3px 0}}

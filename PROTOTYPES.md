@@ -226,3 +226,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 [ゼロの生まれ際 v2（発展編試作）](production/ideas/pascal-light/prototype/zero-origin/v2/) — 整数の足し算から剰余への移行、0の由来、フォーカス表示・操作領域の文字選択抑止。数学4試験合格、ChromeのPC・375幅基本操作確認、実機・独立再審査・全条件未検証。v1.0は保持、本番未反映。
 
 [入口の別案（整数を一マスずつ作る）](production/ideas/pascal-light/prototype/zero-origin/alternate-entry/) — 本命v2と独立した比較用の再開試作。数学モデルは検算済み、実ブラウザ操作・独立審査は未検証、採否保留。
+
+## 五角形の潮目・半回転（2027-01-02）
+
+[五角形の潮目 v1.1-rc1](production/ideas/pentagon-tide/prototype/arc/) の dist/ を HTTP で開く。「半回転」を押し、金の点を弧に沿って動かす。node --test test.mjs。元版 v1.0 は親に保持。試作のみ。
